@@ -63,6 +63,30 @@ subprojects {
         options.compilerArgs.addAll(listOf("-Xlint:unchecked", "-Xlint:deprecation"))
     }
 
+    val checkNoJackson2 by tasks.registering {
+        group = "verification"
+        description = "Fails if any module still imports Jackson 2 databind/core packages"
+        doLast {
+            val forbidden = listOf("com.fasterxml.jackson.databind", "com.fasterxml.jackson.core")
+            val offenders = rootProject.fileTree(rootProject.rootDir) {
+                include("**/src/**/*.java")
+                exclude("**/build/**", "**/.gradle/**")
+            }.filter { file ->
+                file.readText().lines().any { line ->
+                    val trimmed = line.trim()
+                    trimmed.startsWith("import ") && forbidden.any { trimmed.contains(it + ".") }
+                }
+            }.map { it.relativeTo(rootProject.rootDir).path.replace('\\', '/') }
+            if (offenders.isNotEmpty()) {
+                throw org.gradle.api.GradleException(
+                    "Jackson 2 databind/core imports are forbidden after M1:\n" +
+                        offenders.joinToString("\n"))
+            }
+        }
+    }
+
+    tasks.named("check") { dependsOn(checkNoJackson2) }
+
     tasks.withType<Test> {
         useJUnitPlatform()
         testLogging {

@@ -26,5 +26,6 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Run tests
-        run: bash ./gradlew test --no-daemon --stacktrace
+      # Full build includes check: checkNoJackson2 (no Jackson 2 databind/core imports).
+      - name: Run tests and verification
+        run: bash ./gradlew build --no-daemon --stacktrace --console=plain

@@ -1,14 +1,12 @@
 package io.jguardrails.detectors.output.format;
 
-import com.fasterxml.jackson.core.JsonFactory;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.StreamReadConstraints;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
+import io.jguardrails.internal.json.JsonMappers;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,11 +30,7 @@ public class JsonSyntaxValidator implements OutputRail {
 
     private static final Logger log = LoggerFactory.getLogger(JsonSyntaxValidator.class);
 
-    private static final long MAX_DOCUMENT_LENGTH = 1_000_000L;
-    private static final int MAX_STRING_LENGTH = 100_000;
-    private static final int MAX_NESTING_DEPTH = 64;
-
-    private static final ObjectMapper MAPPER = createMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.json();
 
     private final String name;
     private final boolean enabled;
@@ -73,24 +67,11 @@ public class JsonSyntaxValidator implements OutputRail {
                 return RailResult.block(name(), "LLM response is not valid JSON");
             }
             return RailResult.pass(output, name());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // Never echo parser messages: they may contain fragments of the response.
             log.debug("JSON syntax validation failed: {}", e.getClass().getSimpleName());
             return RailResult.block(name(), "LLM response is not valid JSON");
         }
-    }
-
-    private static ObjectMapper createMapper() {
-        JsonFactory factory = JsonFactory.builder()
-                .streamReadConstraints(StreamReadConstraints.builder()
-                        .maxDocumentLength(MAX_DOCUMENT_LENGTH)
-                        .maxStringLength(MAX_STRING_LENGTH)
-                        .maxNestingDepth(MAX_NESTING_DEPTH)
-                        .build())
-                .build();
-        ObjectMapper mapper = new ObjectMapper(factory);
-        mapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-        return mapper;
     }
 
     /** @return a new builder */

@@ -1,10 +1,12 @@
 package io.jguardrails.llm;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.internal.json.JsonMappers;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,7 +34,7 @@ import java.util.concurrent.CompletableFuture;
 public class OllamaClient implements LlmClient {
 
     private static final Logger log = LoggerFactory.getLogger(OllamaClient.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.json();
 
     private final String baseUrl;
     private final String model;
@@ -111,7 +113,7 @@ public class OllamaClient implements LlmClient {
                 msgNode.put("content", msg.content());
             }
             return MAPPER.writeValueAsString(root);
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             throw new GuardrailException("Failed to serialize Ollama request", e);
         }
     }
@@ -124,9 +126,9 @@ public class OllamaClient implements LlmClient {
     private LlmResponse parseResponse(String responseBody) {
         try {
             JsonNode root = MAPPER.readTree(responseBody);
-            String content = root.path("message").path("content").asText();
+            String content = root.path("message").path("content").asString();
             return new LlmResponse(content, model, 0, 0);
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             throw new GuardrailException("Failed to parse Ollama response", e);
         }
     }

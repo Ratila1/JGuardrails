@@ -1,4 +1,5 @@
 dependencies {
+    implementation(platform(libs.jackson.bom))
     api(project(":jguardrails-core"))
-    api(libs.jackson.databind)
+    implementation(libs.jackson.databind)
 }

@@ -53,6 +53,30 @@ class YamlConfigLoaderTest {
     }
 
     @Test
+    @DisplayName("empty YAML fails with a controlled GuardrailException")
+    void emptyYaml_throws() {
+        assertThatThrownBy(() -> YamlConfigLoader.loadFromStream(
+                new ByteArrayInputStream(new byte[0])))
+                .isInstanceOf(GuardrailException.class)
+                .hasMessageContaining("Failed to parse guardrails YAML configuration");
+    }
+
+    @Test
+    @DisplayName("unknown nested properties are rejected")
+    void nestedUnknownProperty_throws() {
+        String yaml = """
+                jguardrails:
+                  audit:
+                    log-levl: DEBUG
+                """;
+
+        assertThatThrownBy(() -> YamlConfigLoader.loadFromStream(
+                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))))
+                .isInstanceOf(GuardrailException.class)
+                .hasMessageContaining("Failed to parse guardrails YAML configuration");
+    }
+
+    @Test
     @DisplayName("throws GuardrailException for invalid YAML")
     void throwsOnInvalidYaml() {
         String badYaml = "{ unclosed: [ brace";

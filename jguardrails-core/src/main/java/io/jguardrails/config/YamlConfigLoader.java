@@ -1,9 +1,9 @@
 package io.jguardrails.config;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.internal.json.JsonMappers;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,17 +27,9 @@ public final class YamlConfigLoader {
 
     private static final Logger log = LoggerFactory.getLogger(YamlConfigLoader.class);
 
-    private static final ObjectMapper MAPPER = createMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.yaml();
 
     private YamlConfigLoader() {}
-
-    private static ObjectMapper createMapper() {
-        ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
-        // Configuration mistakes must fail at startup, not silently change guardrail behaviour.
-        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);
-        mapper.configure(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, true);
-        return mapper;
-    }
 
     /**
      * Loads configuration from a file path.
@@ -89,14 +81,14 @@ public final class YamlConfigLoader {
         Objects.requireNonNull(inputStream, "inputStream must not be null");
         try {
             Map<?, ?> root = MAPPER.readValue(inputStream, Map.class);
-            Object jguardrailsNode = root.get("jguardrails");
+            Object jguardrailsNode = root == null ? null : root.get("jguardrails");
             if (jguardrailsNode == null) {
                 log.warn("No 'jguardrails' key found in YAML config; using defaults");
                 return new GuardrailConfig();
             }
             String json = MAPPER.writeValueAsString(jguardrailsNode);
             return MAPPER.readValue(json, GuardrailConfig.class);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new GuardrailException("Failed to parse guardrails YAML configuration", e);
         }
     }

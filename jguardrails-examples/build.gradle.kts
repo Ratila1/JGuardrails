@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation(platform(libs.jackson.bom))
     implementation(project(":jguardrails-core"))
     implementation(project(":jguardrails-detectors"))
     implementation(libs.logback.classic)

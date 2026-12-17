@@ -50,6 +50,28 @@ class JsonSyntaxValidatorTest {
     }
 
     @Test
+    @DisplayName("oversized JSON strings are blocked by shared read constraints")
+    void oversizedString_blocks() {
+        String output = "{\"answer\": \"" + "x".repeat(100_001) + "\"}";
+
+        RailResult result = validator.process(output, "question", context);
+
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.reason()).isEqualTo("LLM response is not valid JSON");
+    }
+
+    @Test
+    @DisplayName("oversized JSON documents are blocked by shared read constraints")
+    void oversizedDocument_blocks() {
+        String output = "[" + "1,".repeat(600_000) + "1]";
+
+        RailResult result = validator.process(output, "question", context);
+
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.reason()).isEqualTo("LLM response is not valid JSON");
+    }
+
+    @Test
     @DisplayName("disabled validation passes malformed JSON")
     void disabled_passes() {
         JsonSyntaxValidator disabled = JsonSyntaxValidator.builder()
