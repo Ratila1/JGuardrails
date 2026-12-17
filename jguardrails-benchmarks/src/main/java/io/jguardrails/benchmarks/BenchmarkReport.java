@@ -1,0 +1,213 @@
+package io.jguardrails.benchmarks;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Renders benchmark results as JSON and Markdown.
+ */
+public final class BenchmarkReport {
+
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
+
+    private final String corpusSha256;
+    private final String libraryVersion;
+    private final BenchmarkResult result;
+
+    /**
+     * Creates a report.
+     *
+     * @param corpusSha256   SHA-256 of the corpus bytes
+     * @param libraryVersion version of the code under test
+     * @param result         aggregated benchmark results
+     */
+    public BenchmarkReport(String corpusSha256, String libraryVersion, BenchmarkResult result) {
+        this.corpusSha256 = corpusSha256;
+        this.libraryVersion = libraryVersion;
+        this.result = result;
+    }
+
+    /** @return a JSON-friendly representation, including mismatches */
+    public Map<String, Object> toMap() {
+        Map<String, Object> report = new LinkedHashMap<>();
+        report.put("corpusSha256", corpusSha256);
+        report.put("libraryVersion", libraryVersion);
+        report.put("javaVersion", System.getProperty("java.version"));
+        report.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
+        report.put("availableProcessors", Runtime.getRuntime().availableProcessors());
+        report.put("llmCalls", result.llmCalls());
+        report.put("overall", result.overall().toMap());
+        report.put("byDetector", groupMaps(result.byDetector()));
+        report.put("bySplit", groupMaps(result.bySplit()));
+        report.put("byLanguage", groupMaps(result.byLanguage()));
+        report.put("byCategory", groupMaps(result.byCategory()));
+        report.put("latencyMillis", result.latency().toMap());
+        report.put("mismatches", mismatchMaps());
+        return report;
+    }
+
+    /** @return pretty-printed JSON report */
+    public String toJson() {
+        try {
+            return JSON.writerWithDefaultPrettyPrinter().writeValueAsString(toMap());
+        } catch (JacksonException e) {
+            throw new IllegalStateException("Failed to serialize benchmark report", e);
+        }
+    }
+
+    /** @return human-readable Markdown report */
+    public String toMarkdown() {
+        StringBuilder out = new StringBuilder();
+        out.append("# JGuardrails benchmark report\n\n");
+        out.append("| Field | Value |\n");
+        out.append("|---|---|\n");
+        out.append("| Corpus SHA-256 | `").append(corpusSha256).append("` |\n");
+        out.append("| Library version | ").append(libraryVersion).append(" |\n");
+        out.append("| Java | ").append(System.getProperty("java.version")).append(" |\n");
+        out.append("| OS | ").append(System.getProperty("os.name"))
+                .append(' ').append(System.getProperty("os.arch")).append(" |\n");
+        out.append("| LLM calls | ").append(result.llmCalls()).append(" |\n\n");
+
+        out.append("## Overall\n\n");
+        out.append("| Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | FNR | Accuracy | Exact action accuracy |\n");
+        out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        appendMetricsRow(out, result.overall());
+
+        appendGroupSection(out, "By detector", result.byDetector());
+        appendGroupSection(out, "By split", result.bySplit());
+        appendGroupSection(out, "By language", result.byLanguage());
+        appendGroupSection(out, "By category", result.byCategory());
+
+        LatencyStats latency = result.latency();
+        out.append("## Latency\n\n");
+        out.append("| Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |\n");
+        out.append("|---|---|---|---|---|---|\n");
+        out.append("| ").append(latency.count())
+                .append(" | ").append(format3(latency.meanMs()))
+                .append(" | ").append(format3(latency.p50Ms()))
+                .append(" | ").append(format3(latency.p95Ms()))
+                .append(" | ").append(format3(latency.p99Ms()))
+                .append(" | ").append(format3(latency.maxMs())).append(" |\n\n");
+
+        List<BenchmarkOutcome> mismatches = result.outcomes().stream()
+                .filter(BenchmarkOutcome::isMismatch)
+                .toList();
+        out.append("## Mismatches (").append(mismatches.size()).append(")\n\n");
+        if (mismatches.isEmpty()) {
+            out.append("No mismatches.\n\n");
+        } else {
+            out.append("| Case | Detector | Split | Expected | Actual | Category | Language |\n");
+            out.append("|---|---|---|---|---|---|---|\n");
+            for (BenchmarkOutcome mismatch : mismatches) {
+                BenchmarkCase benchmarkCase = mismatch.benchmarkCase();
+                out.append("| ").append(benchmarkCase.id())
+                        .append(" | ").append(benchmarkCase.detector())
+                        .append(" | ").append(benchmarkCase.split())
+                        .append(" | ").append(benchmarkCase.expectedAction())
+                        .append(" | ").append(mismatch.actualAction())
+                        .append(" | ").append(benchmarkCase.category())
+                        .append(" | ").append(benchmarkCase.language()).append(" |\n");
+            }
+            out.append('\n');
+        }
+
+        out.append("## Method\n\n");
+        out.append("- Built-in detectors use their default configuration through real pipelines.\n");
+        out.append("- Audit and metrics are disabled so latency measures detection only.\n");
+        out.append("- Positive means BLOCK or MODIFY; negative means PASS. Exact action accuracy also separates BLOCK from MODIFY.\n");
+        out.append("- Warm-up passes are excluded from metrics and latency.\n");
+        out.append("- No LLM judge is called in this baseline (`llmCalls = 0`).\n\n");
+        out.append("## Limitations\n\n");
+        out.append("- The seed corpus is small and is not statistically representative.\n");
+        out.append("- The baseline evaluates one binary operating point. Risk-score calibration and recall at a fixed FPR require the risk-scoring stage.\n");
+        out.append("- Conversation history is passed to the rail context, but current detectors do not yet use it; the multi-turn slice is therefore expected to be weak.\n");
+        out.append("- Latency is environment-dependent; regression checks compare classification counts, not latency.\n");
+        return out.toString();
+    }
+
+    private Map<String, Object> groupMaps(Map<String, ClassificationMetrics> groups) {
+        Map<String, Object> resultMap = new LinkedHashMap<>();
+        new TreeMap<>(groups).forEach((key, metrics) -> resultMap.put(key, metrics.toMap()));
+        return resultMap;
+    }
+
+    private List<Map<String, Object>> mismatchMaps() {
+        List<Map<String, Object>> resultList = new ArrayList<>();
+        for (BenchmarkOutcome outcome : result.outcomes()) {
+            if (!outcome.isMismatch()) {
+                continue;
+            }
+            BenchmarkCase benchmarkCase = outcome.benchmarkCase();
+            Map<String, Object> mismatch = new LinkedHashMap<>();
+            mismatch.put("id", benchmarkCase.id());
+            mismatch.put("detector", benchmarkCase.detector());
+            mismatch.put("split", benchmarkCase.split());
+            mismatch.put("category", benchmarkCase.category());
+            mismatch.put("language", benchmarkCase.language());
+            mismatch.put("expectedAction", benchmarkCase.expectedAction().name());
+            mismatch.put("actualAction", outcome.actualAction().name());
+            resultList.add(mismatch);
+        }
+        return resultList;
+    }
+
+    private void appendGroupSection(StringBuilder out, String title,
+                                    Map<String, ClassificationMetrics> groups) {
+        out.append("## ").append(title).append("\n\n");
+        out.append("| Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |\n");
+        out.append("|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        new TreeMap<>(groups).forEach((key, metrics) -> {
+            out.append("| ").append(key);
+            appendMetricsCells(out, metrics);
+        });
+        out.append('\n');
+    }
+
+    private void appendMetricsRow(StringBuilder out, ClassificationMetrics metrics) {
+        out.append("| ").append(metrics.cases())
+                .append(" | ").append(metrics.tp())
+                .append(" | ").append(metrics.fp())
+                .append(" | ").append(metrics.tn())
+                .append(" | ").append(metrics.fn())
+                .append(" | ").append(metrics.exactActions())
+                .append(" | ").append(format4(metrics.precision()))
+                .append(" | ").append(format4(metrics.recall()))
+                .append(" | ").append(format4(metrics.f1()))
+                .append(" | ").append(format4(metrics.falsePositiveRate()))
+                .append(" | ").append(format4(metrics.falseNegativeRate()))
+                .append(" | ").append(format4(metrics.accuracy()))
+                .append(" | ").append(format4(metrics.exactActionAccuracy()))
+                .append(" |\n");
+    }
+
+    private void appendMetricsCells(StringBuilder out, ClassificationMetrics metrics) {
+        out.append(" | ").append(metrics.cases())
+                .append(" | ").append(metrics.tp())
+                .append(" | ").append(metrics.fp())
+                .append(" | ").append(metrics.tn())
+                .append(" | ").append(metrics.fn())
+                .append(" | ").append(metrics.exactActions())
+                .append(" | ").append(format4(metrics.precision()))
+                .append(" | ").append(format4(metrics.recall()))
+                .append(" | ").append(format4(metrics.f1()))
+                .append(" | ").append(format4(metrics.falsePositiveRate()))
+                .append(" | ").append(format4(metrics.exactActionAccuracy()))
+                .append(" |\n");
+    }
+
+    private static String format4(double value) {
+        return String.format(Locale.ROOT, "%.4f", value);
+    }
+
+    private static String format3(double value) {
+        return String.format(Locale.ROOT, "%.3f", value);
+    }
+}

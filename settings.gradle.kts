@@ -6,5 +6,6 @@ include(
     "jguardrails-llm",
     "jguardrails-spring-ai",
     "jguardrails-langchain4j",
-    "jguardrails-examples"
+    "jguardrails-examples",
+    "jguardrails-benchmarks"
 )

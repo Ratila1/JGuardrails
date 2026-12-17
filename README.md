@@ -41,6 +41,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - [Metrics](#metrics)
 - [Running Examples](#running-examples)
 - [Building from Source](#building-from-source)
+- [Benchmarks](#benchmarks)
 - [What's New in 1.0.0](#whats-new-in-100)
 
 ---
@@ -1174,6 +1175,16 @@ cd JGuardrails
 - Merging `dev` into `main` triggers the Release workflow: it reads the project version from `build.gradle.kts`, requires that tag `v<version>` does not exist, runs the full build and creates a GitHub Release with the module JARs.
 - Bump the version in `build.gradle.kts` in `dev` before opening a release PR to `main`.
 
+### Benchmarks
+
+M2 adds a reproducible seed benchmark in [`benchmarks/`](benchmarks/README.md):
+
+```bash
+./gradlew :jguardrails-benchmarks:run
+```
+
+The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy and latency. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the full seed benchmark weekly.
+
 ### Module overview
 
 ```
@@ -1183,6 +1194,7 @@ JGuardrails/
 ├── jguardrails-llm/           # Experimental LLM provider clients (not wired into rails yet)
 ├── jguardrails-spring-ai/     # Spring AI Advisor + AutoConfiguration
 ├── jguardrails-langchain4j/   # LangChain4j ChatLanguageModel wrapper
+├── jguardrails-benchmarks/    # JSONL corpus harness, metrics and baseline
 └── jguardrails-examples/      # Runnable examples with no external dependencies
 ```
 
