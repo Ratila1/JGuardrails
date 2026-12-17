@@ -22,6 +22,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -119,7 +120,7 @@ public class ToxicityChecker implements OutputRail {
         this.multilingualEnabled = builder.multilingualEnabled;
         this.activeSpecs        = buildActiveSpecs(builder, this.categories);
         this.patternEngine      = buildEngine(builder);
-        this.multilingualMatcher = buildKeywordMatcher(builder);
+        this.multilingualMatcher = buildKeywordMatcher(builder, this.categories);
     }
 
     // ── Construction helpers ──────────────────────────────────────────────────
@@ -176,12 +177,16 @@ public class ToxicityChecker implements OutputRail {
         return new CompositePatternEngine(regexEngine, keywordEngine);
     }
 
-    private static KeywordMatcher buildKeywordMatcher(Builder builder) {
+    private static KeywordMatcher buildKeywordMatcher(Builder builder, Set<Category> categories) {
         List<String> keywords;
         if (builder.overrideKeywords != null) {
             keywords = builder.overrideKeywords;
         } else {
-            List<String> combined = new ArrayList<>(MultilingualToxicityKeywords.ALL);
+            List<String> combined = new ArrayList<>();
+            for (Category category : categories) {
+                combined.addAll(MultilingualToxicityKeywords.BY_CATEGORY.getOrDefault(
+                        category.name().toLowerCase(Locale.ROOT), List.of()));
+            }
             combined.addAll(builder.extraKeywords);
             keywords = List.copyOf(combined);
         }
@@ -207,17 +212,23 @@ public class ToxicityChecker implements OutputRail {
             log.debug("Toxicity pattern matched: id='{}' category='{}' type='{}'",
                     ms.spec().id(), ms.spec().category(), ms.spec().type());
             return RailResult.block(name(),
-                    "Toxic content detected in LLM response: matched pattern '"
-                    + ms.result().matchedText() + "'");
+                    "Toxic content detected in LLM response: pattern matched",
+                    1.0,
+                    Map.of(
+                            "patternId", ms.spec().id(),
+                            "category", ms.spec().category(),
+                            "patternType", ms.spec().type().name()));
         }
 
         // ── Phase 2: multilingual keyword matching (ZH/JA/AR/HI/TR/KO) ─────
         if (multilingualEnabled) {
             Optional<String> mlHit = multilingualMatcher.firstMatch(output);
             if (mlHit.isPresent()) {
-                log.debug("Multilingual toxicity keyword matched: '{}'", mlHit.get());
+                log.debug("Multilingual toxicity keyword matched");
                 return RailResult.block(name(),
-                        "Toxic multilingual content detected in LLM response");
+                        "Toxic multilingual content detected in LLM response",
+                        1.0,
+                        Map.of("detector", "multilingual-keyword"));
             }
         }
 

@@ -15,7 +15,7 @@ package io.jguardrails.normalize;
  * <pre>{@code
  * GuardrailPipeline pipeline = GuardrailPipeline.builder()
  *     .normalizer(myCustomNormalizer)
- *     .addInputRail(new JailbreakDetector())
+ *     .addInputRail(JailbreakDetector.builder().build())
  *     .build();
  * }</pre>
  *

@@ -1,0 +1,3 @@
+jguardrails:
+  input-rails:
+    - type: not-a-real-rail

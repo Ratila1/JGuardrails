@@ -33,7 +33,9 @@ public final class YamlConfigLoader {
 
     private static ObjectMapper createMapper() {
         ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
-        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        // Configuration mistakes must fail at startup, not silently change guardrail behaviour.
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);
+        mapper.configure(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, true);
         return mapper;
     }
 

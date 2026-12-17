@@ -24,9 +24,19 @@ public class GuardrailProperties {
      */
     private String configPath = "classpath:guardrails.yml";
 
+    /**
+     * Allows starting with an empty pipeline when the configuration file is missing or contains
+     * no enabled rails. Disabled by default so a misconfiguration cannot silently remove all
+     * protection.
+     */
+    private boolean allowEmpty;
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
     public String getConfigPath() { return configPath; }
     public void setConfigPath(String configPath) { this.configPath = configPath; }
+
+    public boolean isAllowEmpty() { return allowEmpty; }
+    public void setAllowEmpty(boolean allowEmpty) { this.allowEmpty = allowEmpty; }
 }

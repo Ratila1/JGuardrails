@@ -106,7 +106,7 @@ public class OpenAiClient implements LlmClient {
     private String buildRequestBody(LlmRequest request) {
         try {
             ObjectNode root = MAPPER.createObjectNode();
-            root.put("model", defaultModel);
+            root.put("model", resolveModel(request));
             root.put("temperature", request.getTemperature());
             root.put("max_tokens", request.getMaxTokens());
 
@@ -120,6 +120,11 @@ public class OpenAiClient implements LlmClient {
         } catch (Exception e) {
             throw new GuardrailException("Failed to serialize OpenAI request", e);
         }
+    }
+
+    private String resolveModel(LlmRequest request) {
+        String model = request.getModel();
+        return model == null || model.isBlank() ? defaultModel : model;
     }
 
     private LlmResponse parseResponse(String responseBody) {

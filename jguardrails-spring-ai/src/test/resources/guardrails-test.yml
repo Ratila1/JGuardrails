@@ -1,0 +1,56 @@
+jguardrails:
+  fail-strategy: closed
+  blocked-response: "Blocked by test configuration"
+  audit:
+    enabled: true
+    log-level: INFO
+    include-original-text: false
+  metrics:
+    enabled: true
+  input-rails:
+    - type: input-length
+      priority: 5
+      config:
+        max-characters: 500
+        max-words: 100
+    - type: jailbreak-detect
+      priority: 10
+      config:
+        sensitivity: high
+        mode: pattern
+        multilingual-enabled: true
+    - type: pii-mask
+      priority: 20
+      config:
+        entities:
+          - EMAIL
+          - PHONE
+        strategy: redact
+    - type: topic-filter
+      priority: 30
+      config:
+        mode: blocklist
+        topics:
+          - violence
+        custom-topics:
+          competitors:
+            - "CompetitorX"
+  output-rails:
+    - type: toxicity-check
+      priority: 10
+      config:
+        categories:
+          - PROFANITY
+          - HATE_SPEECH
+        multilingual-enabled: true
+    - type: output-pii-scan
+      priority: 20
+      config:
+        entities:
+          - EMAIL
+        strategy: mask-partial
+    - type: output-length
+      priority: 30
+      config:
+        max-characters: 200
+        truncate: true

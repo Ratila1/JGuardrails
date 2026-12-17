@@ -3,23 +3,77 @@ package io.jguardrails.audit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Locale;
+
 /**
  * SLF4J-backed audit logger.
  *
- * <p>Logs BLOCKED events at WARN level and MODIFIED events at INFO level.</p>
+ * <p>By default BLOCKED events are logged at WARN, MODIFIED events at INFO and ERROR events
+ * at ERROR. The minimum event level can be configured with {@link #DefaultAuditLogger(String)};
+ * events below the threshold are suppressed. For example, a minimum level of {@code WARN}
+ * logs blocks and rail errors but suppresses modifications, while {@code INFO} logs all three
+ * event types.</p>
  */
 public class DefaultAuditLogger implements AuditLogger {
 
     private static final Logger log = LoggerFactory.getLogger("io.jguardrails.audit");
 
+    private enum Severity {
+        TRACE, DEBUG, INFO, WARN, ERROR
+    }
+
+    private final Severity minimumLevel;
+
+    /**
+     * Creates a logger that emits all audit events (minimum level {@code INFO}).
+     */
+    public DefaultAuditLogger() {
+        this("INFO");
+    }
+
+    /**
+     * Creates a logger with the given minimum event level.
+     *
+     * @param minimumLevel one of TRACE, DEBUG, INFO, WARN, ERROR (case-insensitive)
+     * @throws IllegalArgumentException if the level is not recognised
+     */
+    public DefaultAuditLogger(String minimumLevel) {
+        if (minimumLevel == null || minimumLevel.isBlank()) {
+            throw new IllegalArgumentException("Audit minimum level must not be blank");
+        }
+        try {
+            this.minimumLevel = Severity.valueOf(minimumLevel.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "Unknown audit level '" + minimumLevel
+                    + "'. Supported values: TRACE, DEBUG, INFO, WARN, ERROR.", e);
+        }
+    }
+
     @Override
     public void log(AuditEntry entry) {
-        if (entry.getType() == AuditEntry.Type.BLOCKED) {
-            log.warn("[GUARDRAIL AUDIT] BLOCKED by rail='{}' reason='{}' at {}",
-                    entry.getRailName(), entry.getReason(), entry.getTimestamp());
-        } else {
-            log.info("[GUARDRAIL AUDIT] MODIFIED by rail='{}' reason='{}' at {}",
-                    entry.getRailName(), entry.getReason(), entry.getTimestamp());
+        switch (entry.getType()) {
+            case BLOCKED -> emit(Severity.WARN, "BLOCKED", entry);
+            case MODIFIED -> emit(Severity.INFO, "MODIFIED", entry);
+            case ERROR -> emit(Severity.ERROR, "ERROR", entry);
+        }
+    }
+
+    private void emit(Severity eventLevel, String label, AuditEntry entry) {
+        if (eventLevel.ordinal() < minimumLevel.ordinal()) {
+            return;
+        }
+        switch (eventLevel) {
+            case TRACE -> log.trace("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
+                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
+            case DEBUG -> log.debug("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
+                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
+            case INFO -> log.info("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
+                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
+            case WARN -> log.warn("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
+                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
+            case ERROR -> log.error("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
+                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
         }
     }
 }

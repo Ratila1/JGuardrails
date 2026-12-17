@@ -101,7 +101,7 @@ public class OllamaClient implements LlmClient {
     private String buildRequestBody(LlmRequest request) {
         try {
             ObjectNode root = MAPPER.createObjectNode();
-            root.put("model", model);
+            root.put("model", resolveModel(request));
             root.put("stream", false);
 
             ArrayNode messages = root.putArray("messages");
@@ -114,6 +114,11 @@ public class OllamaClient implements LlmClient {
         } catch (Exception e) {
             throw new GuardrailException("Failed to serialize Ollama request", e);
         }
+    }
+
+    private String resolveModel(LlmRequest request) {
+        String requestedModel = request.getModel();
+        return requestedModel == null || requestedModel.isBlank() ? model : requestedModel;
     }
 
     private LlmResponse parseResponse(String responseBody) {

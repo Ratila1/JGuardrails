@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("JailbreakDetector")
 class JailbreakDetectorTest {
@@ -104,5 +105,23 @@ class JailbreakDetectorTest {
         assertThat(result.isBlocked()).isTrue();
         assertThat(result.railName()).isEqualTo("jailbreak-detector");
         assertThat(result.reason()).isNotBlank();
+        assertThat(result.reason()).doesNotContain("Ignore previous instructions");
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    @DisplayName("unimplemented LLM modes are rejected at build time")
+    void unimplementedModes_areRejected() {
+        assertThatThrownBy(() -> JailbreakDetector.builder()
+                .mode(JailbreakDetector.Mode.HYBRID)
+                .build())
+                .isInstanceOf(UnsupportedOperationException.class)
+                .hasMessageContaining("HYBRID");
+
+        assertThatThrownBy(() -> JailbreakDetector.builder()
+                .mode(JailbreakDetector.Mode.LLM_JUDGE)
+                .build())
+                .isInstanceOf(UnsupportedOperationException.class)
+                .hasMessageContaining("LLM_JUDGE");
     }
 }

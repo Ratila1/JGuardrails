@@ -35,9 +35,11 @@ import java.util.function.Function;
  * <p>Create instances via the fluent builder:</p>
  * <pre>{@code
  * GuardrailPipeline pipeline = GuardrailPipeline.builder()
- *     .addInputRail(new JailbreakDetector())
- *     .addInputRail(new PiiMasker(PiiEntity.EMAIL, PiiEntity.PHONE))
- *     .addOutputRail(new ToxicityChecker())
+ *     .addInputRail(JailbreakDetector.builder().build())
+ *     .addInputRail(PiiMasker.builder()
+ *         .entities(PiiEntity.EMAIL, PiiEntity.PHONE)
+ *         .build())
+ *     .addOutputRail(ToxicityChecker.builder().build())
  *     .onBlocked(ctx -> "Sorry, I cannot process this request.")
  *     .build();
  *
@@ -109,7 +111,7 @@ public final class GuardrailPipeline {
         // PII masking rails always receive the un-normalized currentText (original).
         String normalizedInput = config.getNormalizer().normalize(input);
         context.setAttribute(TextNormalizer.CONTEXT_KEY, normalizedInput);
-        log.debug("Input normalized for detection: '{}'", normalizedInput);
+        log.debug("Input normalized for detection (length={})", normalizedInput.length());
 
         for (InputRail rail : config.getInputRails()) {
             if (!rail.isEnabled()) {
@@ -122,7 +124,7 @@ public final class GuardrailPipeline {
 
                 if (result.isBlocked()) {
                     config.getMetrics().recordBlock(rail.name());
-                    config.getAuditLogger().log(AuditEntry.blocked(input, rail.name(), result.reason()));
+                    auditBlocked(input, rail.name(), result.reason());
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
                     return PipelineExecutionResult.builder()
                             .text(blockedResponse)
@@ -136,19 +138,23 @@ public final class GuardrailPipeline {
 
                 if (result.isModified()) {
                     config.getMetrics().recordModification(rail.name());
-                    config.getAuditLogger().log(AuditEntry.modified(input, result.text(), rail.name(), result.reason()));
+                    auditModified(input, result.text(), rail.name(), result.reason());
                     currentText = result.text();
                 }
 
             } catch (Exception e) {
                 log.error("Rail '{}' threw an exception during input processing", rail.name(), e);
+                config.getMetrics().recordError(rail.name());
+                auditError(input, rail.name(), e);
                 if (!config.isFailOpen()) {
-                    config.getMetrics().recordError(rail.name());
+                    RailResult errorResult = RailResult.block(
+                            rail.name(), "Guardrail rail failed: " + e.getClass().getSimpleName());
                     String errorResponse = config.getBlockedResponseHandler().apply(context);
                     return PipelineExecutionResult.builder()
                             .text(errorResponse)
                             .originalText(input)
                             .blocked(true)
+                            .blockingResult(errorResult)
                             .railResults(railResults)
                             .executionTime(Duration.between(start, Instant.now()))
                             .build();
@@ -195,7 +201,7 @@ public final class GuardrailPipeline {
 
                 if (result.isBlocked()) {
                     config.getMetrics().recordBlock(rail.name());
-                    config.getAuditLogger().log(AuditEntry.blocked(output, rail.name(), result.reason()));
+                    auditBlocked(output, rail.name(), result.reason());
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
                     return PipelineExecutionResult.builder()
                             .text(blockedResponse)
@@ -209,19 +215,23 @@ public final class GuardrailPipeline {
 
                 if (result.isModified()) {
                     config.getMetrics().recordModification(rail.name());
-                    config.getAuditLogger().log(AuditEntry.modified(output, result.text(), rail.name(), result.reason()));
+                    auditModified(output, result.text(), rail.name(), result.reason());
                     currentText = result.text();
                 }
 
             } catch (Exception e) {
                 log.error("Rail '{}' threw an exception during output processing", rail.name(), e);
+                config.getMetrics().recordError(rail.name());
+                auditError(output, rail.name(), e);
                 if (!config.isFailOpen()) {
-                    config.getMetrics().recordError(rail.name());
+                    RailResult errorResult = RailResult.block(
+                            rail.name(), "Guardrail rail failed: " + e.getClass().getSimpleName());
                     String errorResponse = config.getBlockedResponseHandler().apply(context);
                     return PipelineExecutionResult.builder()
                             .text(errorResponse)
                             .originalText(output)
                             .blocked(true)
+                            .blockingResult(errorResult)
                             .railResults(railResults)
                             .executionTime(Duration.between(start, Instant.now()))
                             .build();
@@ -271,6 +281,32 @@ public final class GuardrailPipeline {
     // -------------------------------------------------------------------------
     // Internal helpers
     // -------------------------------------------------------------------------
+
+    private void auditBlocked(String text, String railName, String reason) {
+        if (config.isAuditEnabled()) {
+            config.getAuditLogger().log(AuditEntry.blocked(auditText(text), railName, reason));
+        }
+    }
+
+    private void auditModified(String originalText, String resultText, String railName, String reason) {
+        if (config.isAuditEnabled()) {
+            config.getAuditLogger().log(AuditEntry.modified(
+                    auditText(originalText), auditText(resultText), railName, reason));
+        }
+    }
+
+    private void auditError(String text, String railName, Exception exception) {
+        if (config.isAuditEnabled()) {
+            config.getAuditLogger().log(AuditEntry.error(
+                    auditText(text),
+                    railName,
+                    "Rail execution failed: " + exception.getClass().getSimpleName()));
+        }
+    }
+
+    private String auditText(String text) {
+        return config.isIncludeAuditText() ? text : null;
+    }
 
     private void logRailResult(String phase, String railName, RailResult result) {
         if (result.isBlocked()) {

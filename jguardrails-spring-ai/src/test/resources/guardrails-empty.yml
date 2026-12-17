@@ -1,0 +1,4 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+      enabled: false

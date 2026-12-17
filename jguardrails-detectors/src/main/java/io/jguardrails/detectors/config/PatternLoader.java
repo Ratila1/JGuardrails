@@ -13,10 +13,13 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -118,7 +121,7 @@ public final class PatternLoader {
      */
     public static List<String> loadAllKeywords(String resource) {
         Map<String, Object> yaml = loadYamlResource(resource);
-        return collectAllKeywords(yaml);
+        return collectAllKeywords(yaml, resource);
     }
 
     /**
@@ -131,6 +134,49 @@ public final class PatternLoader {
     public static List<String> loadKeywords(String resource, String sectionKey) {
         Map<String, Object> yaml = loadYamlResource(resource);
         return getKeywordSection(yaml, sectionKey, resource);
+    }
+
+    /**
+     * Loads categorized keywords from the given language sections.
+     *
+     * <p>Use this for keyword resources whose language section is a map of
+     * {@code category -> [keyword, ...]}, such as the multilingual toxicity resource. Keywords
+     * from all requested languages are merged per category. Flat language sections are not
+     * accepted by this method.</p>
+     *
+     * @param resource      classpath-relative resource path
+     * @param languageKeys  language section keys to merge (for example {@code "zh"}, {@code "ja"})
+     * @return immutable map of category name to keywords, preserving declaration order
+     */
+    public static Map<String, List<String>> loadCategorizedKeywords(String resource,
+                                                                    String... languageKeys) {
+        Map<String, Object> yaml = loadYamlResource(resource);
+        Map<String, List<String>> grouped = new LinkedHashMap<>();
+        for (String language : languageKeys) {
+            Object section = yaml.get(language);
+            if (section == null) {
+                log.warn("Keyword section '{}' not found in '{}'; skipping", language, resource);
+                continue;
+            }
+            if (!(section instanceof Map<?, ?> categories)) {
+                throw new IllegalStateException(
+                        "Keyword section '" + language + "' in '" + resource
+                        + "' must be a category map, not " + section.getClass().getSimpleName());
+            }
+            for (Map.Entry<?, ?> entry : categories.entrySet()) {
+                String category = String.valueOf(entry.getKey());
+                if (category.isBlank()) {
+                    throw new IllegalStateException(
+                            "Blank keyword category in '" + resource + "' section '" + language + "'");
+                }
+                List<String> keywords = new ArrayList<>();
+                collectStrings(entry.getValue(), keywords, resource, language + "." + category);
+                grouped.computeIfAbsent(category, ignored -> new ArrayList<>()).addAll(keywords);
+            }
+        }
+        Map<String, List<String>> result = new LinkedHashMap<>();
+        grouped.forEach((category, keywords) -> result.put(category, List.copyOf(keywords)));
+        return Collections.unmodifiableMap(result);
     }
 
     /**
@@ -317,7 +363,7 @@ public final class PatternLoader {
      */
     public static List<String> loadAllKeywordsFromFile(Path file) {
         Map<String, Object> yaml = loadYamlFile(file);
-        return collectAllKeywords(yaml);
+        return collectAllKeywords(yaml, file.toString());
     }
 
     /**
@@ -400,24 +446,23 @@ public final class PatternLoader {
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
-    @SuppressWarnings("unchecked")
     private static List<Pattern> compileSection(
             Map<String, Object> yaml, String key, String source) {
-        Object section = yaml.get(key);
-        if (section == null) {
+        List<Map<String, Object>> entries = patternEntries(yaml, key, source);
+        if (entries == null) {
             log.warn("Pattern section '{}' not found in '{}'; returning empty list", key, source);
             return List.of();
         }
-        List<Map<String, Object>> entries = (List<Map<String, Object>>) section;
         List<Pattern> compiled = new ArrayList<>(entries.size());
-        for (Map<String, Object> entry : entries) {
-            // Skip keyword-type entries — they are not compiled as regex
-            if (isKeywordType(entry)) continue;
-            String pat   = String.valueOf(entry.get("pattern")).trim();
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Map<String, Object> entry = entries.get(i);
+            String id = requireId(entry, source, key, i, ids);
+            String pat = requirePattern(entry, source, key, i);
+            PatternSpec.Type type = parseType(entry, source, key, i);
+            if (type == PatternSpec.Type.KEYWORD) continue;
             String flags = entry.containsKey("flags")
                     ? String.valueOf(entry.get("flags")) : "CI";
-            String id    = entry.containsKey("id")
-                    ? String.valueOf(entry.get("id")) : "(unknown)";
             try {
                 compiled.add(Pattern.compile(pat, parseFlags(flags)));
             } catch (PatternSyntaxException ex) {
@@ -429,16 +474,14 @@ public final class PatternLoader {
         return List.copyOf(compiled);
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<String> collectAllKeywords(Map<String, Object> yaml) {
+    private static List<String> collectAllKeywords(Map<String, Object> yaml, String source) {
         List<String> all = new ArrayList<>();
-        for (Object value : yaml.values()) {
-            all.addAll((List<String>) value);
+        for (Map.Entry<String, Object> entry : yaml.entrySet()) {
+            collectStrings(entry.getValue(), all, source, entry.getKey());
         }
         return List.copyOf(all);
     }
 
-    @SuppressWarnings("unchecked")
     private static List<String> getKeywordSection(
             Map<String, Object> yaml, String sectionKey, String source) {
         Object section = yaml.get(sectionKey);
@@ -446,45 +489,45 @@ public final class PatternLoader {
             log.warn("Keyword section '{}' not found in '{}'; returning empty list", sectionKey, source);
             return List.of();
         }
-        return List.copyOf((List<String>) section);
+        List<String> keywords = new ArrayList<>();
+        collectStrings(section, keywords, source, sectionKey);
+        return List.copyOf(keywords);
     }
 
-    @SuppressWarnings("unchecked")
     private static List<PatternSpec> buildSpecList(
             Map<String, Object> yaml, String key, String source) {
-        Object section = yaml.get(key);
-        if (section == null) {
+        List<Map<String, Object>> entries = patternEntries(yaml, key, source);
+        if (entries == null) {
             log.warn("Pattern section '{}' not found in '{}'; returning empty spec list", key, source);
             return List.of();
         }
-        List<Map<String, Object>> entries = (List<Map<String, Object>>) section;
         List<PatternSpec> specs = new ArrayList<>(entries.size());
-        for (Map<String, Object> entry : entries) {
-            String id   = entry.containsKey("id")
-                    ? String.valueOf(entry.get("id")) : "(unknown)";
-            PatternSpec.Type type = isKeywordType(entry)
-                    ? PatternSpec.Type.KEYWORD : PatternSpec.Type.REGEX;
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Map<String, Object> entry = entries.get(i);
+            String id = requireId(entry, source, key, i, ids);
+            requirePattern(entry, source, key, i);
+            PatternSpec.Type type = parseType(entry, source, key, i);
             specs.add(new PatternSpec(id, key, type));   // category = section key
         }
         return List.copyOf(specs);
     }
 
-    @SuppressWarnings("unchecked")
     private static void addSectionToEngine(
             Map<String, Object> yaml, String key, String source,
             RegexPatternEngine.Builder builder) {
-        Object section = yaml.get(key);
-        if (section == null) {
+        List<Map<String, Object>> entries = patternEntries(yaml, key, source);
+        if (entries == null) {
             log.warn("Pattern section '{}' not found in '{}'; skipping for engine", key, source);
             return;
         }
-        List<Map<String, Object>> entries = (List<Map<String, Object>>) section;
-        for (Map<String, Object> entry : entries) {
-            // Skip keyword-type entries — they belong in the KeywordAutomatonEngine
-            if (isKeywordType(entry)) continue;
-            String id    = entry.containsKey("id")
-                    ? String.valueOf(entry.get("id")) : "(unknown)";
-            String pat   = String.valueOf(entry.get("pattern")).trim();
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Map<String, Object> entry = entries.get(i);
+            String id = requireId(entry, source, key, i, ids);
+            String pat = requirePattern(entry, source, key, i);
+            PatternSpec.Type type = parseType(entry, source, key, i);
+            if (type == PatternSpec.Type.KEYWORD) continue;
             String flags = entry.containsKey("flags")
                     ? String.valueOf(entry.get("flags")) : "CI";
             try {
@@ -497,44 +540,149 @@ public final class PatternLoader {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private static Map<String, String> collectKeywordSection(
             Map<String, Object> yaml, String key, String source) {
-        Object section = yaml.get(key);
-        if (section == null) {
+        List<Map<String, Object>> entries = patternEntries(yaml, key, source);
+        if (entries == null) {
             log.debug("Pattern section '{}' not found in '{}'; no keywords collected", key, source);
             return Map.of();
         }
-        List<Map<String, Object>> entries = (List<Map<String, Object>>) section;
         Map<String, String> result = new LinkedHashMap<>();
-        for (Map<String, Object> entry : entries) {
-            if (!isKeywordType(entry)) continue;
-            String id      = entry.containsKey("id")
-                    ? String.valueOf(entry.get("id")) : "(unknown)";
-            String pattern = String.valueOf(entry.get("pattern")).trim();
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Map<String, Object> entry = entries.get(i);
+            String id = requireId(entry, source, key, i, ids);
+            String pattern = requirePattern(entry, source, key, i);
+            PatternSpec.Type type = parseType(entry, source, key, i);
+            if (type != PatternSpec.Type.KEYWORD) continue;
             result.put(id, pattern);
         }
         return result;
     }
 
-    /** Returns true if the YAML entry has {@code type: KEYWORD} (case-insensitive). */
-    private static boolean isKeywordType(Map<String, Object> entry) {
-        if (!entry.containsKey("type")) return false;
-        return "KEYWORD".equalsIgnoreCase(String.valueOf(entry.get("type")).strip());
+    private static List<Map<String, Object>> patternEntries(
+            Map<String, Object> yaml, String key, String source) {
+        Object section = yaml.get(key);
+        if (section == null) return null;
+        if (!(section instanceof List<?> rawEntries)) {
+            throw new IllegalStateException(
+                    "Pattern section '" + key + "' in '" + source
+                    + "' must be a list, not " + section.getClass().getSimpleName());
+        }
+        List<Map<String, Object>> entries = new ArrayList<>(rawEntries.size());
+        for (int i = 0; i < rawEntries.size(); i++) {
+            Object raw = rawEntries.get(i);
+            if (!(raw instanceof Map<?, ?> map)) {
+                throw new IllegalStateException(
+                        "Pattern entry " + i + " in '" + source + "' section '" + key
+                        + "' must be a map");
+            }
+            Map<String, Object> entry = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> field : map.entrySet()) {
+                if (!(field.getKey() instanceof String fieldName)) {
+                    throw new IllegalStateException(
+                            "Pattern entry " + i + " in '" + source + "' section '" + key
+                            + "' has a non-string key");
+                }
+                entry.put(fieldName, field.getValue());
+            }
+            entries.add(entry);
+        }
+        return entries;
     }
 
-    @SuppressWarnings("unchecked")
+    private static String requireId(Map<String, Object> entry, String source, String section,
+                                    int index, Set<String> seenIds) {
+        Object value = entry.get("id");
+        if (!(value instanceof String id) || id.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing or blank 'id' at " + source + " section '" + section
+                    + "', entry " + index);
+        }
+        id = id.trim();
+        if (!seenIds.add(id)) {
+            throw new IllegalStateException(
+                    "Duplicate pattern id '" + id + "' in " + source + " section '" + section + "'");
+        }
+        return id;
+    }
+
+    private static String requirePattern(Map<String, Object> entry, String source, String section,
+                                         int index) {
+        Object value = entry.get("pattern");
+        if (!(value instanceof String pattern) || pattern.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing or blank 'pattern' at " + source + " section '" + section
+                    + "', entry " + index);
+        }
+        return pattern.trim();
+    }
+
+    private static PatternSpec.Type parseType(Map<String, Object> entry, String source,
+                                              String section, int index) {
+        Object value = entry.get("type");
+        if (value == null) return PatternSpec.Type.REGEX;
+        if (!(value instanceof String type) || type.isBlank()) {
+            throw new IllegalStateException(
+                    "Blank 'type' at " + source + " section '" + section + "', entry " + index);
+        }
+        try {
+            return PatternSpec.Type.valueOf(type.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException(
+                    "Unknown pattern type '" + value + "' at " + source + " section '" + section
+                    + "', entry " + index + ". Supported values: REGEX, KEYWORD", e);
+        }
+    }
+
+    private static void collectStrings(Object node, List<String> out, String source, String path) {
+        if (node instanceof String keyword) {
+            if (keyword.isBlank()) {
+                throw new IllegalStateException(
+                        "Blank keyword at " + source + " section '" + path + "'");
+            }
+            out.add(keyword);
+            return;
+        }
+        if (node instanceof List<?> list) {
+            for (Object item : list) {
+                collectStrings(item, out, source, path);
+            }
+            return;
+        }
+        if (node instanceof Map<?, ?> map) {
+            for (Object value : map.values()) {
+                collectStrings(value, out, source, path);
+            }
+            return;
+        }
+        throw new IllegalStateException(
+                "Expected keyword string, list or category map at " + source
+                + " section '" + path + "', found "
+                + (node == null ? "null" : node.getClass().getSimpleName()));
+    }
+
     private static Map<String, Pattern> compilePiiPatterns(
             Map<String, Object> yaml, String source) {
         Map<String, Pattern> result = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : yaml.entrySet()) {
             String entityName = entry.getKey();
-            Map<String, Object> def = (Map<String, Object>) entry.getValue();
-            String pat   = String.valueOf(def.get("pattern")).trim();
+            if (entityName == null || entityName.isBlank()) {
+                throw new IllegalStateException("Blank PII entity name in " + source);
+            }
+            if (!(entry.getValue() instanceof Map<?, ?> def)) {
+                throw new IllegalStateException(
+                        "PII entity '" + entityName + "' in " + source + " must be a map");
+            }
+            Object patternValue = def.get("pattern");
+            if (!(patternValue instanceof String pattern) || pattern.isBlank()) {
+                throw new IllegalStateException(
+                        "Missing or blank 'pattern' for PII entity '" + entityName + "' in " + source);
+            }
             String flags = def.containsKey("flags")
                     ? String.valueOf(def.get("flags")) : "NONE";
             try {
-                result.put(entityName, Pattern.compile(pat, parseFlags(flags)));
+                result.put(entityName, Pattern.compile(pattern.trim(), parseFlags(flags)));
             } catch (PatternSyntaxException ex) {
                 log.error("Invalid PII regex for entity '{}' in '{}': {}",
                         entityName, source, ex.getMessage());

@@ -5,7 +5,7 @@ plugins {
 dependencies {
     implementation(project(":jguardrails-core"))
     implementation(project(":jguardrails-detectors"))
-    implementation("ch.qos.logback:logback-classic:1.5.6")
+    implementation(libs.logback.classic)
 }
 
 // Позволяет передавать -PmainClass=... при запуске

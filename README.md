@@ -69,6 +69,8 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 ### Known limitations
 
 - Detection is pattern-based (regex + Aho-Corasick), without semantic understanding — JGuardrails is a guardrail layer, not a complete security solution.
+- LLM-as-judge and hybrid escalation are not implemented in this release; `JailbreakDetector.Mode` supports only `PATTERN`. The LLM clients in `jguardrails-llm` are experimental and not wired into built-in rails.
+- Spring AI and LangChain4j adapters cover blocking calls only; streaming requires a separate policy.
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
 - Obfuscated toxicity (full leet, heavy spacing, reversed text) and sophisticated social-engineering prompts can still pass.
 - PII patterns are intentionally conservative and may sometimes mask technical identifiers (UUIDs, ticket numbers, etc.).
@@ -127,7 +129,7 @@ dependencies {
     // LangChain4j adapter (optional)
     implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.0.0")
 
-    // LLM-as-judge support (optional)
+    // LLM provider clients (experimental; not wired into built-in rails yet)
     implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.0.0")
 }
 ```
@@ -177,7 +179,7 @@ dependencies {
 </dependencies>
 ```
 
-> **Tip:** replace `v1.0.0` with `master-SNAPSHOT` to always get the latest build from the master branch.
+> **Tip:** replace `v1.0.0` with `dev-SNAPSHOT` to always get the latest build from the `dev` branch.
 
 ### Option 2 — Build from source
 
@@ -215,9 +217,9 @@ import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
 import io.jguardrails.pipeline.GuardrailPipeline;
 
 GuardrailPipeline pipeline = GuardrailPipeline.builder()
-    .addInputRail(new JailbreakDetector())
+    .addInputRail(JailbreakDetector.builder().build())
     .addInputRail(PiiMasker.builder().entities(PiiEntity.EMAIL, PiiEntity.PHONE).build())
-    .addOutputRail(new ToxicityChecker())
+    .addOutputRail(ToxicityChecker.builder().build())
     .blockedResponse("I'm unable to process this request.")
     .build();
 
@@ -239,7 +241,7 @@ String safeResponse = pipeline.execute(
 
 Detects prompt injection and jailbreak attempts locally — no API calls required.
 
-Uses a **hybrid engine**: regex for complex structural patterns, Aho-Corasick automaton for O(n) literal phrase matching. Both engines run in parallel and the result with the earlier position in text wins.
+Uses a **composite engine**: regex for complex structural patterns and Aho-Corasick automaton for O(n) literal phrase matching. Both sub-engines are evaluated and the result with the earlier position in text wins.
 
 ```java
 JailbreakDetector detector = JailbreakDetector.builder()
@@ -345,7 +347,7 @@ InputLengthValidator validator = InputLengthValidator.builder()
 
 Blocks toxic LLM responses before they reach the user.
 
-Uses the same **hybrid engine** as `JailbreakDetector`: regex for structural patterns, Aho-Corasick for literal phrases. Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`.
+Uses the same **composite engine** as `JailbreakDetector`: regex for structural patterns and Aho-Corasick for literal phrases. Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`, grouped by toxicity category.
 
 ```java
 ToxicityChecker checker = ToxicityChecker.builder()
@@ -425,12 +427,12 @@ OutputLengthValidator validator = OutputLengthValidator.builder()
 
 ---
 
-#### JsonSchemaValidator
+#### JsonSyntaxValidator
 
-Validates that the LLM returned valid JSON (useful for structured output).
+Validates that the LLM returned syntactically valid JSON (useful for structured output). It does **not** validate a JSON Schema or required fields. `JsonSchemaValidator` remains as a deprecated compatibility alias and has the same syntax-only behaviour.
 
 ```java
-JsonSchemaValidator validator = JsonSchemaValidator.builder()
+JsonSyntaxValidator validator = JsonSyntaxValidator.builder()
     .requireValidJson(true)
     .build();
 ```
@@ -575,7 +577,7 @@ jguardrails:
       priority: 10
       config:
         sensitivity: high       # low | medium | high
-        mode: pattern           # pattern | llm-judge | hybrid
+        mode: pattern           # only 'pattern' is implemented in this release
 
     - type: pii-mask
       enabled: true
@@ -642,6 +644,15 @@ jguardrails:
   metrics:
     enabled: true
 ```
+
+Supported input rail types: `input-length`, `jailbreak-detect`, `pii-mask`, `topic-filter`.
+Supported output rail types: `toxicity-check`, `output-pii-scan`, `output-length`.
+
+Configuration is strict: unknown rail types, unknown config keys and unsupported values fail
+startup instead of being silently ignored. Missing configuration also fails startup unless
+`jguardrails.allow-empty=true` is set explicitly. `audit.log-level` is the minimum audit event
+level: `INFO` (default) logs blocks, modifications and rail errors; `WARN` logs blocks and
+errors; `ERROR` logs only rail errors.
 
 ### Loading in code
 
@@ -815,6 +826,9 @@ jguardrails:
 
 `GuardrailPipeline` and `GuardrailAdvisor` are created automatically as Spring beans. No additional code needed.
 
+Configuration errors fail startup. Streaming responses are not intercepted by the current advisor:
+guardrails cover the blocking `.call()` path unless you add a streaming-specific policy.
+
 ### Option 2 — Manual configuration
 
 ```java
@@ -824,11 +838,11 @@ public class LlmConfig {
     @Bean
     public GuardrailPipeline guardrailPipeline() {
         return GuardrailPipeline.builder()
-            .addInputRail(new JailbreakDetector())
+            .addInputRail(JailbreakDetector.builder().build())
             .addInputRail(PiiMasker.builder()
                 .entities(PiiEntity.EMAIL, PiiEntity.PHONE)
                 .build())
-            .addOutputRail(new ToxicityChecker())
+            .addOutputRail(ToxicityChecker.builder().build())
             .blockedResponse("I'm unable to process this request.")
             .build();
     }
@@ -876,7 +890,8 @@ implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.0.0")
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
 
-Wraps any `ChatLanguageModel`. All `generate()` calls automatically pass through the pipeline.
+Wraps any `ChatLanguageModel`. Blocking `generate()` calls pass through the pipeline. Streaming
+models (`StreamingChatLanguageModel`) are not wrapped by this class yet.
 
 ```java
 ChatLanguageModel baseModel = OpenAiChatModel.builder()
@@ -885,9 +900,9 @@ ChatLanguageModel baseModel = OpenAiChatModel.builder()
     .build();
 
 GuardrailPipeline pipeline = GuardrailPipeline.builder()
-    .addInputRail(new JailbreakDetector())
+    .addInputRail(JailbreakDetector.builder().build())
     .addInputRail(PiiMasker.builder().entities(PiiEntity.EMAIL).build())
-    .addOutputRail(new ToxicityChecker())
+    .addOutputRail(ToxicityChecker.builder().build())
     .blockedResponse("Request blocked.")
     .build();
 
@@ -1008,9 +1023,15 @@ GuardrailPipeline pipeline = GuardrailPipeline.builder()
 By default, `DefaultAuditLogger` writes to SLF4J:
 - `WARN` for every block
 - `INFO` for every modification
+- `ERROR` for a rail failure
+
+Audit entries omit the evaluated text by default; only rail name, event type, safe reason and
+timestamp are stored. Enable raw text explicitly with `PipelineBuilder#includeAuditText(true)`
+only when the audit sink is approved to store user content. Audit can be disabled with
+`PipelineBuilder#auditEnabled(false)` or `jguardrails.audit.enabled=false`.
 
 ```
-[GUARDRAIL AUDIT] BLOCKED by rail='jailbreak-detector' reason='Prompt injection detected' at 2024-...
+[GUARDRAIL AUDIT] BLOCKED by rail='jailbreak-detector' reason='Prompt injection detected: pattern matched' at 2024-...
 [GUARDRAIL AUDIT] MODIFIED by rail='pii-masker' reason='Masked 2 PII entities' at 2024-...
 ```
 
@@ -1020,7 +1041,7 @@ By default, `DefaultAuditLogger` writes to SLF4J:
 InMemoryAuditLogger auditLogger = new InMemoryAuditLogger();
 
 GuardrailPipeline pipeline = GuardrailPipeline.builder()
-    .addInputRail(new JailbreakDetector())
+    .addInputRail(JailbreakDetector.builder().build())
     .auditLogger(auditLogger)
     .build();
 
@@ -1034,6 +1055,7 @@ assertThat(auditLogger.getEntries().get(0).getRailName()).isEqualTo("jailbreak-d
 // Filter by type:
 List<AuditEntry> blocks         = auditLogger.getEntries(AuditEntry.Type.BLOCKED);
 List<AuditEntry> modifications  = auditLogger.getEntries(AuditEntry.Type.MODIFIED);
+List<AuditEntry> errors         = auditLogger.getEntries(AuditEntry.Type.ERROR);
 ```
 
 ### Custom AuditLogger (e.g., write to database)
@@ -1145,13 +1167,20 @@ cd JGuardrails
 ./gradlew publishToMavenLocal
 ```
 
+### Branches and releases
+
+- `main` is the release branch. Changes reach it only through a pull request from `dev`, and only the repository owner can merge.
+- `dev` is the integration branch for ongoing work.
+- Merging `dev` into `main` triggers the Release workflow: it reads the project version from `build.gradle.kts`, requires that tag `v<version>` does not exist, runs the full build and creates a GitHub Release with the module JARs.
+- Bump the version in `build.gradle.kts` in `dev` before opening a release PR to `main`.
+
 ### Module overview
 
 ```
 JGuardrails/
 ├── jguardrails-core/          # Interfaces, pipeline, config, audit, metrics
 ├── jguardrails-detectors/     # Built-in rails (jailbreak, PII, toxicity, ...)
-├── jguardrails-llm/           # LLM clients for LLM-as-judge
+├── jguardrails-llm/           # Experimental LLM provider clients (not wired into rails yet)
 ├── jguardrails-spring-ai/     # Spring AI Advisor + AutoConfiguration
 ├── jguardrails-langchain4j/   # LangChain4j ChatLanguageModel wrapper
 └── jguardrails-examples/      # Runnable examples with no external dependencies

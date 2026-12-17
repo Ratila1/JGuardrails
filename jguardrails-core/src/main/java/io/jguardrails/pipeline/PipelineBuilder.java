@@ -23,9 +23,9 @@ import java.util.function.Function;
  * <p>Example:</p>
  * <pre>{@code
  * GuardrailPipeline pipeline = GuardrailPipeline.builder()
- *     .addInputRail(new JailbreakDetector())
- *     .addInputRail(new PiiMasker(PiiEntity.EMAIL))
- *     .addOutputRail(new ToxicityChecker())
+ *     .addInputRail(JailbreakDetector.builder().build())
+ *     .addInputRail(PiiMasker.builder().entities(PiiEntity.EMAIL).build())
+ *     .addOutputRail(ToxicityChecker.builder().build())
  *     .onBlocked(ctx -> "I cannot process this request.")
  *     .failOpen(false)
  *     .build();
@@ -38,6 +38,8 @@ public final class PipelineBuilder {
     private Function<RailContext, String> blockedResponseHandler;
     private AuditLogger auditLogger = new DefaultAuditLogger();
     private GuardrailMetrics metrics = new DefaultMetrics();
+    private boolean auditEnabled = true;
+    private boolean includeAuditText = false;
     private boolean failOpen = false;
     private String defaultBlockedResponse = "I'm unable to process this request.";
     private TextNormalizer normalizer = new DefaultTextNormalizer();
@@ -150,6 +152,31 @@ public final class PipelineBuilder {
     }
 
     /**
+     * Enables or disables audit event creation.
+     *
+     * @param auditEnabled {@code false} to skip audit logging entirely
+     * @return this builder
+     */
+    public PipelineBuilder auditEnabled(boolean auditEnabled) {
+        this.auditEnabled = auditEnabled;
+        return this;
+    }
+
+    /**
+     * Controls whether raw text is stored in audit entries.
+     *
+     * <p>Disabled by default: audit entries contain only rail, type and reason metadata. Enable
+     * this only when the audit sink is approved to store user content.</p>
+     *
+     * @param includeAuditText {@code true} to store the evaluated text in audit entries
+     * @return this builder
+     */
+    public PipelineBuilder includeAuditText(boolean includeAuditText) {
+        this.includeAuditText = includeAuditText;
+        return this;
+    }
+
+    /**
      * Sets the metrics collector.
      *
      * @param metrics metrics implementation
@@ -180,8 +207,7 @@ public final class PipelineBuilder {
      *
      * <p>The normalized text is stored in the {@link io.jguardrails.core.RailContext}
      * under {@link io.jguardrails.normalize.TextNormalizer#CONTEXT_KEY} and consumed by
-     * detectors such as {@link io.jguardrails.detectors.input.jailbreak.JailbreakDetector}
-     * and {@link io.jguardrails.detectors.input.topic.TopicFilter}.</p>
+     * detectors such as {@code JailbreakDetector} and {@code TopicFilter}.</p>
      *
      * <p>Defaults to {@link DefaultTextNormalizer}. Pass {@code text -> text} to disable
      * normalization entirely.</p>
@@ -218,6 +244,8 @@ public final class PipelineBuilder {
                 sortedOutputRails,
                 handler,
                 auditLogger,
+                auditEnabled,
+                includeAuditText,
                 metrics,
                 failOpen,
                 defaultBlockedResponse,

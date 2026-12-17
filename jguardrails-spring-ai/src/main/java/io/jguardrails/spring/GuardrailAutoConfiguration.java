@@ -1,18 +1,19 @@
 package io.jguardrails.spring;
 
+import io.jguardrails.audit.AuditLogger;
 import io.jguardrails.audit.DefaultAuditLogger;
 import io.jguardrails.config.GuardrailConfig;
 import io.jguardrails.config.RailDefinition;
 import io.jguardrails.config.YamlConfigLoader;
-import io.jguardrails.detectors.input.jailbreak.JailbreakDetector;
-import io.jguardrails.detectors.input.length.InputLengthValidator;
-import io.jguardrails.detectors.input.pii.PiiMasker;
-import io.jguardrails.detectors.output.length.OutputLengthValidator;
-import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
+import io.jguardrails.core.GuardrailException;
+import io.jguardrails.metrics.DefaultMetrics;
+import io.jguardrails.metrics.GuardrailMetrics;
+import io.jguardrails.metrics.NoOpMetrics;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -24,12 +25,15 @@ import org.springframework.core.io.Resource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 /**
  * Spring Boot auto-configuration for JGuardrails.
  *
- * <p>Automatically creates and registers a {@link GuardrailPipeline} bean
- * and a {@link GuardrailAdvisor} when {@code jguardrails.enabled=true} (default).</p>
+ * <p>Creates and registers a {@link GuardrailPipeline} bean and a {@link GuardrailAdvisor} when
+ * {@code jguardrails.enabled=true} (the default). Configuration is validated at startup:
+ * missing or malformed config, unknown rail types, unknown options and an empty pipeline all
+ * fail unless {@code jguardrails.allow-empty=true} is set explicitly.</p>
  *
  * <p>Configure via {@code application.yml}:</p>
  * <pre>{@code
@@ -48,55 +52,64 @@ public class GuardrailAutoConfiguration {
     /**
      * Creates the default {@link GuardrailPipeline} bean from the YAML configuration.
      *
-     * @param properties JGuardrails Spring properties
+     * <p>A user-defined {@link AuditLogger} or {@link GuardrailMetrics} bean is used when present;
+     * otherwise the defaults are constructed from the configuration.</p>
+     *
+     * @param properties          JGuardrails Spring properties
+     * @param auditLoggerProvider optional custom audit logger
+     * @param metricsProvider     optional custom metrics collector
      * @return configured pipeline
      */
     @Bean
     @ConditionalOnMissingBean
-    public GuardrailPipeline guardrailPipeline(GuardrailProperties properties) {
+    public GuardrailPipeline guardrailPipeline(
+            GuardrailProperties properties,
+            ObjectProvider<AuditLogger> auditLoggerProvider,
+            ObjectProvider<GuardrailMetrics> metricsProvider) {
+
         log.info("Initialising JGuardrails pipeline from config: {}", properties.getConfigPath());
 
-        GuardrailConfig config = loadConfig(properties.getConfigPath());
+        GuardrailConfig config = loadConfig(properties);
+        validateConfig(config);
+
+        GuardrailConfig.AuditConfig audit = config.getAudit() != null
+                ? config.getAudit() : new GuardrailConfig.AuditConfig();
+        GuardrailConfig.MetricsConfig metricsConfig = config.getMetrics() != null
+                ? config.getMetrics() : new GuardrailConfig.MetricsConfig();
+
+        // Validate the level even when a custom audit logger is supplied.
+        DefaultAuditLogger defaultAuditLogger = new DefaultAuditLogger(audit.getLogLevel());
+        AuditLogger auditLogger = auditLoggerProvider.getIfAvailable(() -> defaultAuditLogger);
+
+        GuardrailMetrics metrics = metricsConfig.isEnabled()
+                ? metricsProvider.getIfAvailable(DefaultMetrics::new)
+                : new NoOpMetrics();
 
         PipelineBuilder builder = GuardrailPipeline.builder()
                 .failOpen(config.isFailOpen())
                 .blockedResponse(config.getBlockedResponse())
-                .auditLogger(new DefaultAuditLogger());
+                .auditLogger(auditLogger)
+                .auditEnabled(audit.isEnabled())
+                .includeAuditText(audit.isIncludeOriginalText())
+                .metrics(metrics);
 
-        for (RailDefinition railDef : config.getInputRails()) {
-            if (!railDef.isEnabled()) continue;
-            switch (railDef.getType()) {
-                case "jailbreak-detect" -> builder.addInputRail(
-                    JailbreakDetector.builder().priority(railDef.getPriority()).build()
-                );
-                case "pii-mask" -> builder.addInputRail(
-                    PiiMasker.builder().priority(railDef.getPriority()).build()
-                );
-                case "input-length" -> builder.addInputRail(
-                    InputLengthValidator.builder()
-                        .priority(railDef.getPriority())
-                        .maxCharacters(railDef.getInt("max-characters", 10000))
-                        .build()
-                );
-                default -> log.warn("Unknown input rail type: {}", railDef.getType());
-            }
+        int activeRails = 0;
+        List<RailDefinition> inputRails = config.getInputRails() != null
+                ? config.getInputRails() : List.of();
+        List<RailDefinition> outputRails = config.getOutputRails() != null
+                ? config.getOutputRails() : List.of();
+
+        for (RailDefinition railDef : inputRails) {
+            activeRails += RailFactory.addInputRail(builder, railDef);
+        }
+        for (RailDefinition railDef : outputRails) {
+            activeRails += RailFactory.addOutputRail(builder, railDef);
         }
 
-        for (RailDefinition railDef : config.getOutputRails()) {
-            if (!railDef.isEnabled()) continue;
-            switch (railDef.getType()) {
-                case "toxicity-check" -> builder.addOutputRail(
-                    ToxicityChecker.builder().priority(railDef.getPriority()).build()
-                );
-                case "output-length" -> builder.addOutputRail(
-                    OutputLengthValidator.builder()
-                        .priority(railDef.getPriority())
-                        .maxCharacters(railDef.getInt("max-characters", 5000))
-                        .truncate(railDef.getBoolean("truncate", false))
-                        .build()
-                );
-                default -> log.warn("Unknown output rail type: {}", railDef.getType());
-            }
+        if (activeRails == 0 && !properties.isAllowEmpty()) {
+            throw new GuardrailException(
+                    "JGuardrails configuration contains no enabled rails. "
+                    + "Add rails or set jguardrails.allow-empty=true explicitly.");
         }
 
         return builder.build();
@@ -114,28 +127,58 @@ public class GuardrailAutoConfiguration {
         return new GuardrailAdvisor(pipeline);
     }
 
-    private GuardrailConfig loadConfig(String configPath) {
-        try {
-            Resource resource;
-            if (configPath.startsWith("classpath:")) {
-                resource = new ClassPathResource(configPath.substring("classpath:".length()));
-            } else if (configPath.startsWith("file:")) {
-                resource = new FileSystemResource(configPath.substring("file:".length()));
-            } else {
-                resource = new ClassPathResource(configPath);
-            }
+    private void validateConfig(GuardrailConfig config) {
+        if (config.getLlmJudge() != null) {
+            throw new GuardrailException(
+                    "jguardrails.llm-judge is not implemented in this release; remove it from the configuration");
+        }
+        String failStrategy = config.getFailStrategy();
+        if (!"closed".equalsIgnoreCase(failStrategy) && !"open".equalsIgnoreCase(failStrategy)) {
+            throw new GuardrailException(
+                    "Invalid fail-strategy '" + failStrategy + "'. Supported values: closed, open");
+        }
+        if (config.getBlockedResponse() == null || config.getBlockedResponse().isBlank()) {
+            throw new GuardrailException("jguardrails.blocked-response must not be blank");
+        }
+    }
 
-            if (!resource.exists()) {
-                log.warn("JGuardrails config not found at '{}'; using defaults", configPath);
+    private GuardrailConfig loadConfig(GuardrailProperties properties) {
+        String configPath = properties.getConfigPath();
+        if (configPath == null || configPath.isBlank()) {
+            if (properties.isAllowEmpty()) {
+                log.warn("JGuardrails config-path is blank; starting with empty pipeline because allow-empty=true");
                 return new GuardrailConfig();
             }
+            throw new GuardrailException(
+                    "JGuardrails config-path must not be blank. "
+                    + "Set jguardrails.config-path or explicitly enable jguardrails.allow-empty.");
+        }
 
-            try (InputStream is = resource.getInputStream()) {
-                return YamlConfigLoader.loadFromStream(is);
+        Resource resource;
+        if (configPath.startsWith("classpath:")) {
+            resource = new ClassPathResource(configPath.substring("classpath:".length()));
+        } else if (configPath.startsWith("file:")) {
+            resource = new FileSystemResource(configPath.substring("file:".length()));
+        } else {
+            resource = new ClassPathResource(configPath);
+        }
+
+        if (!resource.exists()) {
+            if (properties.isAllowEmpty()) {
+                log.warn("JGuardrails config not found at '{}'; starting with empty pipeline because allow-empty=true",
+                        configPath);
+                return new GuardrailConfig();
             }
+            throw new GuardrailException(
+                    "JGuardrails config not found at '" + configPath
+                    + "'. Add the file or set jguardrails.allow-empty=true explicitly.");
+        }
+
+        try (InputStream is = resource.getInputStream()) {
+            return YamlConfigLoader.loadFromStream(is);
         } catch (IOException e) {
-            log.warn("Failed to load JGuardrails config from '{}'; using defaults", configPath, e);
-            return new GuardrailConfig();
+            throw new GuardrailException(
+                    "Failed to read JGuardrails config from '" + configPath + "'", e);
         }
     }
 }

@@ -21,6 +21,8 @@ public final class PipelineConfig {
     private final List<OutputRail> outputRails;
     private final Function<RailContext, String> blockedResponseHandler;
     private final AuditLogger auditLogger;
+    private final boolean auditEnabled;
+    private final boolean includeAuditText;
     private final GuardrailMetrics metrics;
     private final boolean failOpen;
     private final String defaultBlockedResponse;
@@ -31,6 +33,8 @@ public final class PipelineConfig {
             List<OutputRail> outputRails,
             Function<RailContext, String> blockedResponseHandler,
             AuditLogger auditLogger,
+            boolean auditEnabled,
+            boolean includeAuditText,
             GuardrailMetrics metrics,
             boolean failOpen,
             String defaultBlockedResponse,
@@ -39,6 +43,8 @@ public final class PipelineConfig {
         this.outputRails = List.copyOf(outputRails);
         this.blockedResponseHandler = blockedResponseHandler;
         this.auditLogger = auditLogger;
+        this.auditEnabled = auditEnabled;
+        this.includeAuditText = includeAuditText;
         this.metrics = metrics;
         this.failOpen = failOpen;
         this.defaultBlockedResponse = defaultBlockedResponse;
@@ -63,6 +69,16 @@ public final class PipelineConfig {
     /** @return audit logger */
     public AuditLogger getAuditLogger() {
         return auditLogger;
+    }
+
+    /** @return whether audit events should be created */
+    public boolean isAuditEnabled() {
+        return auditEnabled;
+    }
+
+    /** @return whether raw text should be stored in audit entries */
+    public boolean isIncludeAuditText() {
+        return includeAuditText;
     }
 
     /** @return metrics collector */

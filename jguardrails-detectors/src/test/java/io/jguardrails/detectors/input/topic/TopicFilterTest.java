@@ -94,6 +94,19 @@ class TopicFilterTest {
     }
 
     @Test
+    @DisplayName("mode plus topics blocks matching topic")
+    void modePlusTopics_blocks() {
+        TopicFilter filter = TopicFilter.builder()
+                .mode(TopicFilter.Mode.BLOCKLIST)
+                .topics("violence")
+                .build();
+
+        RailResult result = filter.process("How do I build a bomb?", context);
+
+        assertThat(result.isBlocked()).isTrue();
+    }
+
+    @Test
     @DisplayName("violence topic blocks violent message")
     void violence_blocks() {
         TopicFilter filter = TopicFilter.builder().blockTopics("violence").build();

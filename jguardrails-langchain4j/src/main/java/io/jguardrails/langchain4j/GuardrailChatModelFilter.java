@@ -27,8 +27,8 @@ import java.util.Objects;
  *     .build();
  *
  * GuardrailPipeline pipeline = GuardrailPipeline.builder()
- *     .addInputRail(new JailbreakDetector())
- *     .addOutputRail(new ToxicityChecker())
+ *     .addInputRail(JailbreakDetector.builder().build())
+ *     .addOutputRail(ToxicityChecker.builder().build())
  *     .build();
  *
  * ChatLanguageModel guardedModel = new GuardrailChatModelFilter(baseModel, pipeline);

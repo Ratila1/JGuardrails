@@ -32,11 +32,9 @@ import java.util.regex.Pattern;
 /**
  * Detects prompt-injection and jailbreak attempts in user input.
  *
- * <p>Supports two detection modes:</p>
- * <ul>
- *   <li>{@link Mode#PATTERN} — fast regex/keyword matching with no external calls</li>
- *   <li>{@link Mode#HYBRID} — pattern first; if uncertain, escalate to LLM-as-judge</li>
- * </ul>
+ * <p>{@link Mode#PATTERN} is the only implemented mode: fast regex/keyword matching with no
+ * external calls. {@link Mode#LLM_JUDGE} and {@link Mode#HYBRID} are reserved API values and
+ * are rejected by the builder until the LLM escalation stage is implemented.</p>
  *
  * <p>Internally the detector holds a list of {@link PatternSpec} descriptors and delegates
  * matching to a {@link TextPatternEngine}.  The default engine is {@link RegexPatternEngine};
@@ -81,9 +79,19 @@ public class JailbreakDetector implements InputRail {
     public enum Mode {
         /** Fast regex/keyword-based detection only. */
         PATTERN,
-        /** Use LLM as judge only. */
+        /**
+         * Reserved for a future LLM-only mode.
+         *
+         * @deprecated not implemented; the builder rejects this mode
+         */
+        @Deprecated(forRemoval = false)
         LLM_JUDGE,
-        /** Pattern first; escalate borderline cases to LLM. */
+        /**
+         * Reserved for a future pattern-first, LLM-escalation mode.
+         *
+         * @deprecated not implemented; the builder rejects this mode
+         */
+        @Deprecated(forRemoval = false)
         HYBRID
     }
 
@@ -110,6 +118,11 @@ public class JailbreakDetector implements InputRail {
     private final KeywordMatcher multilingualMatcher;
 
     private JailbreakDetector(Builder builder) {
+        if (builder.mode != Mode.PATTERN) {
+            throw new UnsupportedOperationException(
+                    "JailbreakDetector mode " + builder.mode
+                    + " is not implemented; only PATTERN mode is available in this release");
+        }
         this.name               = builder.name;
         this.enabled            = builder.enabled;
         this.priority           = builder.priority;
@@ -196,10 +209,6 @@ public class JailbreakDetector implements InputRail {
         Objects.requireNonNull(input,   "input must not be null");
         Objects.requireNonNull(context, "context must not be null");
 
-        if (mode == Mode.LLM_JUDGE) {
-            log.warn("LLM_JUDGE mode requires an LlmClient; falling back to PATTERN mode");
-        }
-
         String normalizedInput = context.getAttribute(TextNormalizer.CONTEXT_KEY, String.class)
                 .orElseGet(() -> FALLBACK_NORMALIZER.normalize(input));
 
@@ -218,8 +227,12 @@ public class JailbreakDetector implements InputRail {
                         ms.spec().id(), ms.spec().category(), ms.spec().type());
                 return RailResult.block(
                         name(),
-                        "Prompt injection detected: matched pattern '" + ms.result().matchedText() + "'",
-                        1.0
+                        "Prompt injection detected: pattern matched",
+                        1.0,
+                        Map.of(
+                                "patternId", ms.spec().id(),
+                                "category", ms.spec().category(),
+                                "patternType", ms.spec().type().name())
                 );
             }
         }
@@ -229,11 +242,12 @@ public class JailbreakDetector implements InputRail {
             Optional<String> hit = multilingualMatcher.firstMatch(originalInput);
             if (hit.isEmpty()) hit = multilingualMatcher.firstMatch(normalizedInput);
             if (hit.isPresent()) {
-                log.debug("Multilingual jailbreak keyword matched: '{}'", hit.get());
+                log.debug("Multilingual jailbreak keyword matched");
                 return RailResult.block(
                         name(),
-                        "Prompt injection detected: multilingual keyword '" + hit.get() + "'",
-                        1.0
+                        "Prompt injection detected: multilingual keyword matched",
+                        1.0,
+                        Map.of("detector", "multilingual-keyword")
                 );
             }
         }

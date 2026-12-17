@@ -13,7 +13,7 @@ import java.util.Objects;
  *   <li>Result text (after modification; {@code null} if blocked)</li>
  *   <li>The rail that produced the event</li>
  *   <li>The reason for the action</li>
- *   <li>The type of event: BLOCKED or MODIFIED</li>
+ *   <li>The type of event: BLOCKED, MODIFIED or ERROR</li>
  * </ul>
  */
 public final class AuditEntry {
@@ -23,7 +23,9 @@ public final class AuditEntry {
         /** The request or response was blocked. */
         BLOCKED,
         /** The text was modified (e.g., PII masked). */
-        MODIFIED
+        MODIFIED,
+        /** A rail failed while evaluating the request or response. */
+        ERROR
     }
 
     private final Instant timestamp;
@@ -66,6 +68,18 @@ public final class AuditEntry {
      */
     public static AuditEntry modified(String originalText, String resultText, String railName, String reason) {
         return new AuditEntry(Instant.now(), originalText, resultText, railName, reason, Type.MODIFIED);
+    }
+
+    /**
+     * Creates an ERROR audit entry for a rail that failed during evaluation.
+     *
+     * @param originalText original text being evaluated; may be {@code null} when content logging is disabled
+     * @param railName     name of the failing rail
+     * @param reason       safe, human-readable reason (must not contain raw user content)
+     * @return audit entry
+     */
+    public static AuditEntry error(String originalText, String railName, String reason) {
+        return new AuditEntry(Instant.now(), originalText, null, railName, reason, Type.ERROR);
     }
 
     /** @return when the event occurred */

@@ -62,6 +62,20 @@ class YamlConfigLoaderTest {
     }
 
     @Test
+    @DisplayName("throws GuardrailException for an unknown jguardrails property")
+    void throwsOnUnknownProperty() {
+        String yaml = """
+                jguardrails:
+                  fail-stratgy: open
+                """;
+
+        assertThatThrownBy(() -> YamlConfigLoader.loadFromStream(
+                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))))
+                .isInstanceOf(GuardrailException.class)
+                .hasMessageContaining("Failed to parse guardrails YAML configuration");
+    }
+
+    @Test
     @DisplayName("throws GuardrailException when classpath resource not found")
     void throwsWhenClasspathResourceMissing() {
         assertThatThrownBy(() -> YamlConfigLoader.loadFromClasspath("nonexistent-file.yml"))

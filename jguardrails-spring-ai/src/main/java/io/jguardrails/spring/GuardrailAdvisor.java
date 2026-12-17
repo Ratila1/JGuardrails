@@ -18,7 +18,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Spring AI {@link CallAroundAdvisor} that applies guardrail rails to all ChatClient calls.
+ * Spring AI {@link CallAroundAdvisor} that applies guardrail rails to blocking ChatClient calls.
+ *
+ * <p>Streaming calls require a separate streaming advisor and are not covered by this class.</p>
  *
  * <p>Integrate via ChatClient builder:</p>
  * <pre>{@code
@@ -105,6 +107,10 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
                     .build();
         }
 
+        if (!llmOutput.equals(outputResult.getText())) {
+            return withResponseText(response, outputResult.getText());
+        }
+
         return response;
     }
 
@@ -122,6 +128,29 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    private AdvisedResponse withResponseText(AdvisedResponse response, String newText) {
+        ChatResponse chatResponse = response.response();
+        if (chatResponse == null || chatResponse.getResults().isEmpty()) {
+            return response;
+        }
+
+        List<Generation> results = new java.util.ArrayList<>(chatResponse.getResults());
+        Generation original = results.get(0);
+        AssistantMessage originalMessage = original.getOutput();
+        AssistantMessage modifiedMessage = new AssistantMessage(
+                newText,
+                originalMessage.getMetadata(),
+                originalMessage.getToolCalls(),
+                originalMessage.getMedia());
+        results.set(0, new Generation(modifiedMessage, original.getMetadata()));
+
+        ChatResponse updated = new ChatResponse(results, chatResponse.getMetadata());
+        return AdvisedResponse.builder()
+                .response(updated)
+                .adviseContext(response.adviseContext())
+                .build();
     }
 
     private ChatResponse buildBlockedChatResponse(String message) {

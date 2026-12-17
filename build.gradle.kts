@@ -41,8 +41,6 @@ subprojects {
     }
 
     java {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
         withJavadocJar()
         withSourcesJar()
     }
@@ -60,6 +58,8 @@ subprojects {
 
     tasks.withType<JavaCompile> {
         options.encoding = "UTF-8"
+        // Compile against the Java 17 API surface, not only Java 17 bytecode.
+        options.release.set(17)
         options.compilerArgs.addAll(listOf("-Xlint:unchecked", "-Xlint:deprecation"))
     }
 
@@ -77,5 +77,11 @@ subprojects {
             addBooleanOption("html5", true)
             addStringOption("Xdoclint:none", "-quiet")
         }
+    }
+}
+
+tasks.register("printVersion") {
+    doLast {
+        println(project.version)
     }
 }

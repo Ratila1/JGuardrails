@@ -3,6 +3,7 @@ package io.jguardrails.detectors.multilingual;
 import io.jguardrails.detectors.config.PatternLoader;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Toxicity keyword dictionaries for languages not covered by the regex-based
@@ -55,4 +56,12 @@ public final class MultilingualToxicityKeywords {
     /** Combined keyword list for all six supported multilingual locales. */
     public static final List<String> ALL =
             PatternLoader.loadAllKeywords(PatternLoader.ML_TOXICITY_RESOURCE);
+
+    /**
+     * Keywords grouped by toxicity category key ({@code hate_speech}, {@code threats},
+     * {@code profanity}) across all supported languages.
+     */
+    public static final Map<String, List<String>> BY_CATEGORY =
+            PatternLoader.loadCategorizedKeywords(
+                    PatternLoader.ML_TOXICITY_RESOURCE, "zh", "ja", "ar", "hi", "tr", "ko");
 }
