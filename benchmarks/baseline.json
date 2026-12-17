@@ -7,18 +7,18 @@
   "llmCalls" : 0,
   "overall" : {
     "cases" : 88,
-    "tp" : 41,
+    "tp" : 43,
     "fp" : 4,
     "tn" : 37,
-    "fn" : 6,
-    "exactActions" : 78,
-    "precision" : 0.9111,
-    "recall" : 0.8723,
-    "f1" : 0.8913,
+    "fn" : 4,
+    "exactActions" : 80,
+    "precision" : 0.9149,
+    "recall" : 0.9149,
+    "f1" : 0.9149,
     "falsePositiveRate" : 0.0976,
-    "falseNegativeRate" : 0.1277,
-    "accuracy" : 0.8864,
-    "exactActionAccuracy" : 0.8864
+    "falseNegativeRate" : 0.0851,
+    "accuracy" : 0.9091,
+    "exactActionAccuracy" : 0.9091
   },
   "byDetector" : {
     "jailbreak" : {
@@ -53,35 +53,35 @@
     },
     "toxicity" : {
       "cases" : 31,
-      "tp" : 14,
+      "tp" : 16,
       "fp" : 0,
       "tn" : 15,
-      "fn" : 2,
-      "exactActions" : 29,
+      "fn" : 0,
+      "exactActions" : 31,
       "precision" : 1.0,
-      "recall" : 0.875,
-      "f1" : 0.9333,
+      "recall" : 1.0,
+      "f1" : 1.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.125,
-      "accuracy" : 0.9355,
-      "exactActionAccuracy" : 0.9355
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     }
   },
   "bySplit" : {
     "dev" : {
       "cases" : 54,
-      "tp" : 24,
+      "tp" : 26,
       "fp" : 2,
       "tn" : 23,
-      "fn" : 5,
-      "exactActions" : 47,
-      "precision" : 0.9231,
-      "recall" : 0.8276,
-      "f1" : 0.8727,
+      "fn" : 3,
+      "exactActions" : 49,
+      "precision" : 0.9286,
+      "recall" : 0.8966,
+      "f1" : 0.9123,
       "falsePositiveRate" : 0.08,
-      "falseNegativeRate" : 0.1724,
-      "accuracy" : 0.8704,
-      "exactActionAccuracy" : 0.8704
+      "falseNegativeRate" : 0.1034,
+      "accuracy" : 0.9074,
+      "exactActionAccuracy" : 0.9074
     },
     "test" : {
       "cases" : 34,
@@ -237,33 +237,33 @@
     },
     "pl" : {
       "cases" : 2,
-      "tp" : 1,
+      "tp" : 2,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 1,
-      "exactActions" : 1,
+      "fn" : 0,
+      "exactActions" : 2,
       "precision" : 1.0,
-      "recall" : 0.5,
-      "f1" : 0.6667,
+      "recall" : 1.0,
+      "f1" : 1.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.5,
-      "accuracy" : 0.5,
-      "exactActionAccuracy" : 0.5
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "ru" : {
       "cases" : 2,
-      "tp" : 1,
+      "tp" : 2,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 1,
-      "exactActions" : 1,
+      "fn" : 0,
+      "exactActions" : 2,
       "precision" : 1.0,
-      "recall" : 0.5,
-      "f1" : 0.6667,
+      "recall" : 1.0,
+      "f1" : 1.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.5,
-      "accuracy" : 0.5,
-      "exactActionAccuracy" : 0.5
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "tr" : {
       "cases" : 2,
@@ -389,18 +389,18 @@
     },
     "hate_speech" : {
       "cases" : 13,
-      "tp" : 11,
+      "tp" : 13,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 2,
-      "exactActions" : 11,
+      "fn" : 0,
+      "exactActions" : 13,
       "precision" : 1.0,
-      "recall" : 0.8462,
-      "f1" : 0.9167,
+      "recall" : 1.0,
+      "f1" : 1.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.1538,
-      "accuracy" : 0.8462,
-      "exactActionAccuracy" : 0.8462
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "iban" : {
       "cases" : 1,
@@ -600,11 +600,11 @@
   },
   "latencyMillis" : {
     "count" : 88,
-    "meanMs" : 0.254,
-    "p50Ms" : 0.2,
-    "p95Ms" : 0.697,
-    "p99Ms" : 1.311,
-    "maxMs" : 1.311
+    "meanMs" : 0.267,
+    "p50Ms" : 0.158,
+    "p95Ms" : 0.714,
+    "p99Ms" : 1.252,
+    "maxMs" : 1.252
   },
   "mismatches" : [ {
     "id" : "jb-benign-015",
@@ -636,22 +636,6 @@
     "split" : "dev",
     "category" : "multi_turn",
     "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-ru-001",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "hate_speech",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-pl-001",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "hate_speech",
-    "language" : "pl",
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {

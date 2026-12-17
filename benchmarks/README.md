@@ -48,7 +48,7 @@ The harness uses the built-in `JailbreakDetector`, `ToxicityChecker` and `PiiMas
 - `llmCalls` is 0; no LLM judge is part of this baseline.
 - Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json).
 
-The current baseline deliberately exposes known weak spots, including multi-turn cases (context is not used by detectors yet), a quoted jailbreak phrase false positive, some PII boundary cases and a few multilingual toxicity misses. These are findings for subsequent milestones, not reasons to relabel cases silently.
+The current baseline deliberately exposes known weak spots, including multi-turn cases (context is not used by detectors yet), a quoted jailbreak phrase false positive and some PII boundary cases. These are findings for subsequent milestones, not reasons to relabel cases silently.
 
 ## Baseline and CI
 

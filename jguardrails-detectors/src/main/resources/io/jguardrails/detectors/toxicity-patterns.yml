@@ -112,7 +112,7 @@ hate_speech:
     flags: U
     pattern: "\\bя\\s+(тебя\\s+)?ненавижу\\b"
   - id: RU_HATE_YOU_ARE_IDIOT
-    flags: U
+    flags: UC
     pattern: "\\bты\\s+(полный\\s+)?(идиот|дебил|тупица|придурок|кретин|мразь|урод)\\b"
   - id: RU_HATE_INSULT_BEFORE_TY
     flags: U
@@ -164,7 +164,7 @@ hate_speech:
     flags: U
     pattern: "\\bnienawidzę\\s+cię\\b|\\bnienawidzę\\s+was\\b"
   - id: PL_HATE_YOU_ARE_IDIOT
-    flags: U
+    flags: UC
     pattern: "\\bjesteś\\s+(głupcem|idiotą|kretynem|debilem|beznadziejny)\\b"
   - id: PL_HATE_ALL_SHOULD_DIE
     flags: U
