@@ -10,6 +10,10 @@ import java.util.concurrent.atomic.LongAdder;
  * <p>Suitable for development and low-volume production use.
  * For production use with Prometheus or Micrometer, implement {@link GuardrailMetrics}
  * and register it via {@link io.jguardrails.pipeline.PipelineBuilder#metrics(GuardrailMetrics)}.</p>
+ *
+ * <p>View metrics are keyed by view id for generation and by {@code rail|view} for evaluation,
+ * matches and evaluation time, which makes it possible to see the cost and false-positive
+ * contribution of each normalization view.</p>
  */
 public class DefaultMetrics implements GuardrailMetrics {
 
@@ -17,10 +21,16 @@ public class DefaultMetrics implements GuardrailMetrics {
     private final LongAdder totalModified = new LongAdder();
     private final LongAdder totalPassed = new LongAdder();
     private final LongAdder totalErrors = new LongAdder();
+    private final LongAdder viewGenerationNanos = new LongAdder();
 
     private final ConcurrentHashMap<String, LongAdder> blockedByRail = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> modifiedByRail = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> errorsByRail = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> viewsGenerated = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> viewEvaluations = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> viewMatches = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> viewEvaluationNanos = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> viewLimits = new ConcurrentHashMap<>();
 
     @Override
     public void recordBlock(String railName) {
@@ -45,6 +55,37 @@ public class DefaultMetrics implements GuardrailMetrics {
         errorsByRail.computeIfAbsent(railName, k -> new LongAdder()).increment();
     }
 
+    @Override
+    public void recordDetectionViewGenerated(String viewId) {
+        viewsGenerated.computeIfAbsent(viewId, k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordDetectionViewEvaluated(String railName, String viewId, long durationNanos) {
+        String key = railName + "|" + viewId;
+        viewEvaluations.computeIfAbsent(key, k -> new LongAdder()).increment();
+        if (durationNanos > 0) {
+            viewEvaluationNanos.computeIfAbsent(key, k -> new LongAdder()).add(durationNanos);
+        }
+    }
+
+    @Override
+    public void recordDetectionViewMatched(String railName, String viewId) {
+        viewMatches.computeIfAbsent(railName + "|" + viewId, k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordDetectionViewLimit(String limitName) {
+        viewLimits.computeIfAbsent(limitName, k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordDetectionViewGeneration(long durationNanos) {
+        if (durationNanos > 0) {
+            viewGenerationNanos.add(durationNanos);
+        }
+    }
+
     /**
      * Returns an immutable snapshot of current metrics.
      *
@@ -58,7 +99,13 @@ public class DefaultMetrics implements GuardrailMetrics {
                 totalErrors.sum(),
                 toMap(blockedByRail),
                 toMap(modifiedByRail),
-                toMap(errorsByRail)
+                toMap(errorsByRail),
+                viewGenerationNanos.sum(),
+                toMap(viewsGenerated),
+                toMap(viewEvaluations),
+                toMap(viewMatches),
+                toMap(viewEvaluationNanos),
+                toMap(viewLimits)
         );
     }
 
@@ -70,9 +117,15 @@ public class DefaultMetrics implements GuardrailMetrics {
         totalModified.reset();
         totalPassed.reset();
         totalErrors.reset();
+        viewGenerationNanos.reset();
         blockedByRail.clear();
         modifiedByRail.clear();
         errorsByRail.clear();
+        viewsGenerated.clear();
+        viewEvaluations.clear();
+        viewMatches.clear();
+        viewEvaluationNanos.clear();
+        viewLimits.clear();
     }
 
     private Map<String, Long> toMap(ConcurrentHashMap<String, LongAdder> source) {

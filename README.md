@@ -28,6 +28,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 
 - [Why JGuardrails](#why-jguardrails)
 - [How It Works](#how-it-works)
+- [Normalization and Detection Views](#normalization-and-detection-views)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Built-in Rails](#built-in-rails)
@@ -73,7 +74,8 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - LLM-as-judge and hybrid escalation are not implemented in this release; `JailbreakDetector.Mode` supports only `PATTERN`. The LLM clients in `jguardrails-llm` are experimental and not wired into built-in rails.
 - Spring AI and LangChain4j adapters cover blocking calls only; streaming requires a separate policy.
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
-- Obfuscated toxicity (full leet, heavy spacing, reversed text) and sophisticated social-engineering prompts can still pass.
+- Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
+- Signals and stages are additive in M3; PASS/BLOCK/MODIFY routing is still performed by the legacy rails. The decision engine planned for M4 will consume signals and replace that compatibility policy.
 - PII patterns are intentionally conservative and may sometimes mask technical identifiers (UUIDs, ticket numbers, etc.).
 - For high-risk or regulated use cases, JGuardrails should be combined with additional LLM- or ML-based safety systems.
 
@@ -96,6 +98,50 @@ Each rail returns one of three decisions:
 | **MODIFY** | Text is transformed (e.g., PII masked) and forwarded to the next rail |
 
 **Important:** the pipeline does **not** call the LLM itself. Your code calls the LLM — the pipeline only processes text before and after.
+
+---
+
+## Normalization and Detection Views
+
+Before rails run, the pipeline builds a bounded set of **detection views** from the original text and stores the original unchanged. The canonical view is the same normalized text used by earlier releases; additional views cover:
+
+- Unicode NFKC/NFKD, case folding, diacritics and common Cyrillic/Greek homoglyphs
+- zero-width characters, bidi controls, variation selectors and Unicode tags
+- whitespace/punctuation tricks, spaced letters and an extended leet alphabet
+- ROT13 and reversed text
+- base64/base64url, hex, percent-encoding and HTML entities
+- emoji markers and mixed-script observations
+
+Every view records its id, ordered transformation chain, decode depth and source span. PII masking still runs on the original text only. Whole-text encoded payloads are decoded up to the configured depth; embedded base64/hex tokens are deliberately not decoded by default because a technical sentence can quote an encoded example (the seed corpus contains such a benign case).
+
+Generation is bounded by `DetectionViewLimits`: input size, number of views, decode depth, view size and time spent on optional views. When a limit stops work early, `DetectionViews#limitsReached()` and the `viewLimits` metric record why.
+
+```java
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    // default: full normalization v2 with default limits
+    .detectionViewLimits(new DetectionViewLimits(
+        100_000,                   // max input length
+        24,                        // max views
+        2,                         // max decode depth
+        200_000,                   // max view length
+        Duration.ofMillis(200)))   // optional-view time budget
+    .addInputRail(JailbreakDetector.builder().build())
+    .build();
+
+// Opt out: detectors receive the original text as the only view.
+GuardrailPipeline fast = GuardrailPipeline.builder()
+    .normalizationEnabled(false)
+    .addInputRail(JailbreakDetector.builder().build())
+    .build();
+```
+
+The legacy `.normalizer(TextNormalizer)` setter keeps the pre-M3 single-view behavior (a custom normalizer produces exactly one view). Use `.detectionViews(DetectionViewGenerator)` for a custom v2 generator.
+
+### Signals and stages
+
+Legacy `InputRail`/`OutputRail` results are adapted to immutable `Signal`s; `PipelineExecutionResult#getSignals()` returns de-duplicated findings, and `PipelineExecutionResult#getDetectionViews()` exposes the views used for the phase. A pattern seen in several views is one signal with the strongest score, not several contributions.
+
+`GuardrailStage` is the stage contract introduced in M3: a stage returns signals and/or a proposed text modification, never a final `BLOCK`. Existing rails can be wrapped with `RailStageAdapter` (PASS → no signal; BLOCK → hard-deny signal; MODIFY → sanitizer signal). In M3 these signals are additive observability; PASS/BLOCK/MODIFY routing is still performed by the legacy rails and the M4 decision engine will consume signals directly.
 
 ---
 
@@ -1099,6 +1145,12 @@ snapshot.totalPassed();     // long — total requests passed
 snapshot.totalErrors();     // long — rail errors
 snapshot.blockedByRail();   // Map<String, Long> — per rail
 snapshot.modifiedByRail();  // Map<String, Long>
+snapshot.viewsGenerated();  // Map<String, Long> — per view id
+snapshot.viewEvaluations(); // Map<"rail|view", Long>
+snapshot.viewMatches();     // Map<"rail|view", Long> — false-positive analysis
+snapshot.viewEvaluationNanos(); // Map<"rail|view", Long> — cost per view
+snapshot.viewLimits();      // Map<String, Long> — limits reached
+snapshot.viewGenerationNanos(); // total view generation time
 ```
 
 ### Custom GuardrailMetrics (Micrometer / Prometheus)
@@ -1184,6 +1236,12 @@ M2 adds a reproducible seed benchmark in [`benchmarks/`](benchmarks/README.md):
 ```
 
 The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy and latency. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the full seed benchmark weekly.
+
+To measure the normalization opt-out path, run the same seed benchmark with an identity-only view:
+
+```bash
+./gradlew :jguardrails-benchmarks:run --args="--normalization off --out build/benchmark/disabled"
+```
 
 ### Module overview
 

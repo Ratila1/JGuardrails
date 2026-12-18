@@ -21,18 +21,30 @@ public final class PipelineBenchmarkEvaluator implements BenchmarkEvaluator {
     private final GuardrailPipeline piiPipeline;
 
     public PipelineBenchmarkEvaluator() {
+        this(true);
+    }
+
+    /**
+     * Creates an evaluator with default or disabled normalization.
+     *
+     * @param normalizationEnabled {@code false} to skip normalization and view generation
+     */
+    public PipelineBenchmarkEvaluator(boolean normalizationEnabled) {
         this.jailbreakPipeline = GuardrailPipeline.builder()
                 .addInputRail(JailbreakDetector.builder().build())
+                .normalizationEnabled(normalizationEnabled)
                 .auditEnabled(false)
                 .metrics(new NoOpMetrics())
                 .build();
         this.toxicityPipeline = GuardrailPipeline.builder()
                 .addOutputRail(ToxicityChecker.builder().build())
+                .normalizationEnabled(normalizationEnabled)
                 .auditEnabled(false)
                 .metrics(new NoOpMetrics())
                 .build();
         this.piiPipeline = GuardrailPipeline.builder()
                 .addInputRail(PiiMasker.builder().build())
+                .normalizationEnabled(normalizationEnabled)
                 .auditEnabled(false)
                 .metrics(new NoOpMetrics())
                 .build();

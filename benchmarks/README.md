@@ -35,9 +35,14 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 
 # Explicit corpus/output
 ./gradlew :jguardrails-benchmarks:run --args="--corpus benchmarks/corpus/seed.jsonl --out build/benchmark/seed"
+
+# Measure the normalization opt-out path (identity view only)
+./gradlew :jguardrails-benchmarks:run --args="--normalization off --out build/benchmark/disabled"
 ```
 
 The harness uses the built-in `JailbreakDetector`, `ToxicityChecker` and `PiiMasker` with their default configuration through real pipelines. Audit and metrics are disabled so the measured path is detection only. Warm-up passes are excluded.
+
+M3 normalization v2 is enabled by default, so the harness exercises the full shared detection-view set (including base64/hex/percent/HTML decoding, homoglyphs, leet, ROT13, reversal and Unicode tricks). `--normalization off` switches all three pipelines to the identity view and is intended for comparing the normalization cost; classification counts are expected to change because obfuscated attacks are no longer decoded. The committed baseline always uses normalization on.
 
 ## Metrics
 

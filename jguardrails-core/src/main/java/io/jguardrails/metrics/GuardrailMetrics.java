@@ -36,4 +36,52 @@ public interface GuardrailMetrics {
      * @param railName the name of the failing rail
      */
     void recordError(String railName);
+
+    /**
+     * Records that a detection view was generated for a request.
+     *
+     * @param viewId view identifier, e.g. {@code canonical} or {@code base64-decoded}
+     */
+    default void recordDetectionViewGenerated(String viewId) {
+        // no-op by default
+    }
+
+    /**
+     * Records that a detector evaluated one detection view.
+     *
+     * @param railName      detector/rail name
+     * @param viewId        view identifier
+     * @param durationNanos time spent matching this view
+     */
+    default void recordDetectionViewEvaluated(String railName, String viewId, long durationNanos) {
+        // no-op by default
+    }
+
+    /**
+     * Records that a detector reported a match on a detection view.
+     *
+     * @param railName detector/rail name
+     * @param viewId   view identifier that produced the match
+     */
+    default void recordDetectionViewMatched(String railName, String viewId) {
+        // no-op by default
+    }
+
+    /**
+     * Records that a view-generation limit stopped further work.
+     *
+     * @param limitName limit identifier, e.g. {@code max-views} or {@code generation-time}
+     */
+    default void recordDetectionViewLimit(String limitName) {
+        // no-op by default
+    }
+
+    /**
+     * Records total time spent generating detection views for one text.
+     *
+     * @param durationNanos generation duration
+     */
+    default void recordDetectionViewGeneration(long durationNanos) {
+        // no-op by default
+    }
 }

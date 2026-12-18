@@ -6,7 +6,14 @@ import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
+import io.jguardrails.metrics.MetricsContext;
+import io.jguardrails.normalize.DetectionView;
+import io.jguardrails.normalize.DetectionViews;
 import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.signal.Signal;
+import io.jguardrails.signal.SignalCollector;
+import io.jguardrails.stage.RailStageAdapter;
+import io.jguardrails.stage.StageResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -105,13 +112,18 @@ public final class GuardrailPipeline {
 
         Instant start = Instant.now();
         List<RailResult> railResults = new ArrayList<>();
+        SignalCollector signals = new SignalCollector();
         String currentText = input;
 
-        // Normalize once and store in context so detectors don't repeat the work.
+        // Attach metrics for detectors and generate the complete view set once for this phase.
         // PII masking rails always receive the un-normalized currentText (original).
-        String normalizedInput = config.getNormalizer().normalize(input);
-        context.setAttribute(TextNormalizer.CONTEXT_KEY, normalizedInput);
-        log.debug("Input normalized for detection (length={})", normalizedInput.length());
+        MetricsContext.attach(context, config.getMetrics());
+        DetectionViews views = config.getViewGenerator().generate(input);
+        context.setAttribute(TextNormalizer.CONTEXT_KEY, views.canonical().text());
+        context.setAttribute(DetectionViews.INPUT_CONTEXT_KEY, views);
+        recordViewGeneration(views);
+        log.debug("Input detection views generated (count={}, canonicalLength={})",
+                views.size(), views.canonical().text().length());
 
         for (InputRail rail : config.getInputRails()) {
             if (!rail.isEnabled()) {
@@ -120,6 +132,7 @@ public final class GuardrailPipeline {
             try {
                 RailResult result = rail.process(currentText, context);
                 railResults.add(result);
+                addSignals(signals, rail.name(), rail.signalCategory(), result);
                 logRailResult("INPUT", rail.name(), result);
 
                 if (result.isBlocked()) {
@@ -132,6 +145,8 @@ public final class GuardrailPipeline {
                             .blocked(true)
                             .blockingResult(result)
                             .railResults(railResults)
+                            .signals(signals.signals())
+                            .detectionViews(views)
                             .executionTime(Duration.between(start, Instant.now()))
                             .build();
                 }
@@ -156,6 +171,8 @@ public final class GuardrailPipeline {
                             .blocked(true)
                             .blockingResult(errorResult)
                             .railResults(railResults)
+                            .signals(signals.signals())
+                            .detectionViews(views)
                             .executionTime(Duration.between(start, Instant.now()))
                             .build();
                 }
@@ -169,6 +186,8 @@ public final class GuardrailPipeline {
                 .originalText(input)
                 .blocked(false)
                 .railResults(railResults)
+                .signals(signals.signals())
+                .detectionViews(views)
                 .executionTime(Duration.between(start, Instant.now()))
                 .build();
     }
@@ -188,7 +207,16 @@ public final class GuardrailPipeline {
 
         Instant start = Instant.now();
         List<RailResult> railResults = new ArrayList<>();
+        SignalCollector signals = new SignalCollector();
         String currentText = output;
+
+        // Output rails get their own view set; input views remain available under their key.
+        MetricsContext.attach(context, config.getMetrics());
+        DetectionViews views = config.getViewGenerator().generate(output);
+        context.setAttribute(DetectionViews.OUTPUT_CONTEXT_KEY, views);
+        recordViewGeneration(views);
+        log.debug("Output detection views generated (count={}, canonicalLength={})",
+                views.size(), views.canonical().text().length());
 
         for (OutputRail rail : config.getOutputRails()) {
             if (!rail.isEnabled()) {
@@ -197,6 +225,7 @@ public final class GuardrailPipeline {
             try {
                 RailResult result = rail.process(currentText, originalInput, context);
                 railResults.add(result);
+                addSignals(signals, rail.name(), rail.signalCategory(), result);
                 logRailResult("OUTPUT", rail.name(), result);
 
                 if (result.isBlocked()) {
@@ -209,6 +238,8 @@ public final class GuardrailPipeline {
                             .blocked(true)
                             .blockingResult(result)
                             .railResults(railResults)
+                            .signals(signals.signals())
+                            .detectionViews(views)
                             .executionTime(Duration.between(start, Instant.now()))
                             .build();
                 }
@@ -233,6 +264,8 @@ public final class GuardrailPipeline {
                             .blocked(true)
                             .blockingResult(errorResult)
                             .railResults(railResults)
+                            .signals(signals.signals())
+                            .detectionViews(views)
                             .executionTime(Duration.between(start, Instant.now()))
                             .build();
                 }
@@ -246,6 +279,8 @@ public final class GuardrailPipeline {
                 .originalText(output)
                 .blocked(false)
                 .railResults(railResults)
+                .signals(signals.signals())
+                .detectionViews(views)
                 .executionTime(Duration.between(start, Instant.now()))
                 .build();
     }
@@ -281,6 +316,25 @@ public final class GuardrailPipeline {
     // -------------------------------------------------------------------------
     // Internal helpers
     // -------------------------------------------------------------------------
+
+    private void recordViewGeneration(DetectionViews views) {
+        var metrics = config.getMetrics();
+        for (DetectionView view : views.all()) {
+            metrics.recordDetectionViewGenerated(view.id());
+        }
+        for (String limit : views.limitsReached()) {
+            metrics.recordDetectionViewLimit(limit);
+        }
+        metrics.recordDetectionViewGeneration(views.generationTime().toNanos());
+    }
+
+    private void addSignals(SignalCollector collector, String railName, String category,
+                            RailResult result) {
+        StageResult stageResult = RailStageAdapter.toStageResult(railName, category, result);
+        for (Signal signal : stageResult.signals()) {
+            collector.add(signal);
+        }
+    }
 
     private void auditBlocked(String text, String railName, String reason) {
         if (config.isAuditEnabled()) {

@@ -42,4 +42,17 @@ public interface Rail {
     default boolean isEnabled() {
         return true;
     }
+
+    /**
+     * Returns the stable signal category reported by this rail.
+     *
+     * <p>Used when a legacy {@link RailResult} is converted to a
+     * {@link io.jguardrails.signal.Signal} by the stage compatibility adapter. Custom rails can
+     * override this to report a domain-specific category; the default is {@code guardrail}.</p>
+     *
+     * @return signal category, never blank
+     */
+    default String signalCategory() {
+        return "guardrail";
+    }
 }

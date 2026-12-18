@@ -7,7 +7,11 @@ import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.metrics.DefaultMetrics;
 import io.jguardrails.metrics.GuardrailMetrics;
+import io.jguardrails.normalize.DefaultDetectionViewGenerator;
 import io.jguardrails.normalize.DefaultTextNormalizer;
+import io.jguardrails.normalize.DetectionViewGenerator;
+import io.jguardrails.normalize.DetectionViewLimits;
+import io.jguardrails.normalize.SingleViewDetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
 
 import java.util.ArrayList;
@@ -43,6 +47,9 @@ public final class PipelineBuilder {
     private boolean failOpen = false;
     private String defaultBlockedResponse = "I'm unable to process this request.";
     private TextNormalizer normalizer = new DefaultTextNormalizer();
+    /** Null means: build the default v2 generator from the normalizer and limits at build time. */
+    private DetectionViewGenerator viewGenerator;
+    private DetectionViewLimits viewLimits = DetectionViewLimits.defaults();
 
     PipelineBuilder() {}
 
@@ -203,20 +210,72 @@ public final class PipelineBuilder {
     }
 
     /**
-     * Sets a custom text normalizer applied once before all input rails.
+     * Sets a custom canonical text normalizer and keeps the legacy single-view behaviour.
      *
-     * <p>The normalized text is stored in the {@link io.jguardrails.core.RailContext}
-     * under {@link io.jguardrails.normalize.TextNormalizer#CONTEXT_KEY} and consumed by
-     * detectors such as {@code JailbreakDetector} and {@code TopicFilter}.</p>
-     *
-     * <p>Defaults to {@link DefaultTextNormalizer}. Pass {@code text -> text} to disable
-     * normalization entirely.</p>
+     * <p>This preserves the pre-M3 contract: exactly one view, produced by the supplied
+     * normalizer, is passed to detectors. Pass {@code text -> text} to disable normalization
+     * entirely. To configure the full normalization-v2 view set, use
+     * {@link #detectionViews(DetectionViewGenerator)} instead.</p>
      *
      * @param normalizer the normalizer to use; must not be {@code null}
      * @return this builder
      */
     public PipelineBuilder normalizer(TextNormalizer normalizer) {
         this.normalizer = Objects.requireNonNull(normalizer, "normalizer must not be null");
+        this.viewGenerator = new SingleViewDetectionViewGenerator(normalizer);
+        return this;
+    }
+
+    /**
+     * Sets the detection-view generator used for both input and output phases.
+     *
+     * <p>Defaults to {@link DefaultDetectionViewGenerator} with the default normalizer and
+     * limits. Use {@link DetectionViewGenerator#identity()} to disable all normalization.</p>
+     *
+     * @param viewGenerator view generator; must not be {@code null}
+     * @return this builder
+     */
+    public PipelineBuilder detectionViews(DetectionViewGenerator viewGenerator) {
+        this.viewGenerator = Objects.requireNonNull(viewGenerator, "viewGenerator must not be null");
+        return this;
+    }
+
+    /**
+     * Sets resource limits for the default detection-view generator.
+     *
+     * <p>Ignored when a custom generator was installed with
+     * {@link #detectionViews(DetectionViewGenerator)} or a legacy custom normalizer with
+     * {@link #normalizer(TextNormalizer)}.</p>
+     *
+     * @param limits view-generation limits; must not be {@code null}
+     * @return this builder
+     */
+    public PipelineBuilder detectionViewLimits(DetectionViewLimits limits) {
+        this.viewLimits = Objects.requireNonNull(limits, "limits must not be null");
+        if (this.viewGenerator == null) {
+            this.normalizer = new DefaultTextNormalizer();
+        }
+        return this;
+    }
+
+    /**
+     * Enables or disables normalization and view generation.
+     *
+     * <p>Disabled means detectors receive the original text as the only view. This is an
+     * explicit escape hatch for latency-sensitive deployments; PII detection already uses the
+     * original text either way.</p>
+     *
+     * @param enabled {@code false} to disable normalization entirely
+     * @return this builder
+     */
+    public PipelineBuilder normalizationEnabled(boolean enabled) {
+        if (enabled) {
+            this.normalizer = new DefaultTextNormalizer();
+            this.viewGenerator = null;
+        } else {
+            this.normalizer = text -> text;
+            this.viewGenerator = DetectionViewGenerator.identity();
+        }
         return this;
     }
 
@@ -239,6 +298,10 @@ public final class PipelineBuilder {
                 ? blockedResponseHandler
                 : ctx -> defaultBlockedResponse;
 
+        DetectionViewGenerator generator = viewGenerator != null
+                ? viewGenerator
+                : new DefaultDetectionViewGenerator(normalizer, viewLimits);
+
         PipelineConfig config = new PipelineConfig(
                 sortedInputRails,
                 sortedOutputRails,
@@ -249,7 +312,8 @@ public final class PipelineBuilder {
                 metrics,
                 failOpen,
                 defaultBlockedResponse,
-                normalizer
+                normalizer,
+                generator
         );
 
         return new GuardrailPipeline(config);

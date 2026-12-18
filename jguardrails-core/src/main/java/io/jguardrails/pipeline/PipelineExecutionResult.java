@@ -1,6 +1,8 @@
 package io.jguardrails.pipeline;
 
 import io.jguardrails.core.RailResult;
+import io.jguardrails.normalize.DetectionViews;
+import io.jguardrails.signal.Signal;
 
 import java.time.Duration;
 import java.util.List;
@@ -27,6 +29,8 @@ public final class PipelineExecutionResult {
     private final RailResult blockingResult;
     private final List<RailResult> railResults;
     private final Duration executionTime;
+    private final List<Signal> signals;
+    private final DetectionViews detectionViews;
 
     private PipelineExecutionResult(Builder builder) {
         this.text = builder.text;
@@ -35,6 +39,8 @@ public final class PipelineExecutionResult {
         this.blockingResult = builder.blockingResult;
         this.railResults = List.copyOf(builder.railResults);
         this.executionTime = builder.executionTime;
+        this.signals = List.copyOf(builder.signals);
+        this.detectionViews = builder.detectionViews;
     }
 
     // -------------------------------------------------------------------------
@@ -97,6 +103,28 @@ public final class PipelineExecutionResult {
     }
 
     /**
+     * Returns the de-duplicated signals produced by all executed rails in this phase.
+     *
+     * <p>Signals are additive in M3: legacy block/modify results are adapted to signals, and
+     * the decision engine consumes them from M4 onward. They describe findings and never replace
+     * the legacy rail results in this milestone.</p>
+     *
+     * @return immutable list of signals in first-seen order
+     */
+    public List<Signal> getSignals() {
+        return signals;
+    }
+
+    /**
+     * Returns the detection views generated for the original text of this phase.
+     *
+     * @return optional view set; empty only for results created without pipeline execution
+     */
+    public Optional<DetectionViews> getDetectionViews() {
+        return Optional.ofNullable(detectionViews);
+    }
+
+    /**
      * Returns the blocked-response message if the pipeline was blocked.
      *
      * @return optional blocked-response text
@@ -126,6 +154,8 @@ public final class PipelineExecutionResult {
         private RailResult blockingResult;
         private List<RailResult> railResults = List.of();
         private Duration executionTime = Duration.ZERO;
+        private List<Signal> signals = List.of();
+        private DetectionViews detectionViews;
 
         private Builder() {}
 
@@ -156,6 +186,16 @@ public final class PipelineExecutionResult {
 
         public Builder executionTime(Duration executionTime) {
             this.executionTime = Objects.requireNonNull(executionTime);
+            return this;
+        }
+
+        public Builder signals(List<Signal> signals) {
+            this.signals = Objects.requireNonNull(signals);
+            return this;
+        }
+
+        public Builder detectionViews(DetectionViews detectionViews) {
+            this.detectionViews = detectionViews;
             return this;
         }
 

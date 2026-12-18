@@ -27,11 +27,21 @@ public final class BenchmarkMain {
         Path corpus = DEFAULT_CORPUS;
         Path outPrefix = DEFAULT_OUT;
         int warmupPasses = 2;
+        boolean normalizationEnabled = true;
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--corpus" -> corpus = Path.of(requireValue(args, ++i, "--corpus"));
                 case "--out" -> outPrefix = Path.of(requireValue(args, ++i, "--out"));
+                case "--normalization" -> {
+                    String value = requireValue(args, ++i, "--normalization");
+                    normalizationEnabled = switch (value) {
+                        case "on" -> true;
+                        case "off" -> false;
+                        default -> throw new IllegalArgumentException(
+                                "--normalization must be 'on' or 'off'");
+                    };
+                }
                 case "--warmup" -> {
                     String value = requireValue(args, ++i, "--warmup");
                     try {
@@ -56,10 +66,13 @@ public final class BenchmarkMain {
         String libraryVersion = System.getProperty("jguardrails.version", "dev");
 
         BenchmarkResult result = new BenchmarkRunner()
-                .run(cases, new PipelineBenchmarkEvaluator(), warmupPasses);
+                .run(cases, new PipelineBenchmarkEvaluator(normalizationEnabled), warmupPasses);
         BenchmarkReport report = new BenchmarkReport(corpusHash, libraryVersion, result);
 
         String markdown = report.toMarkdown();
+        if (!normalizationEnabled) {
+            System.out.println("Normalization: disabled (identity view only)");
+        }
         System.out.println(markdown);
 
         Path parent = outPrefix.toAbsolutePath().getParent();
@@ -81,10 +94,12 @@ public final class BenchmarkMain {
     private static void printUsage() {
         System.out.println("""
                 Usage: BenchmarkMain [--corpus PATH] [--out PREFIX] [--warmup N]
+                                     [--normalization on|off]
 
-                  --corpus PATH  JSONL corpus file (default: benchmarks/corpus/seed.jsonl)
-                  --out PREFIX   write PREFIX.json and PREFIX.md (default: build/benchmark/report)
-                  --warmup N     untimed warm-up passes before measurement (default: 2)
+                  --corpus PATH          JSONL corpus file (default: benchmarks/corpus/seed.jsonl)
+                  --out PREFIX           write PREFIX.json and PREFIX.md (default: build/benchmark/report)
+                  --warmup N             untimed warm-up passes before measurement (default: 2)
+                  --normalization on|off disable normalization and detection-view generation (default: on)
                 """);
     }
 }

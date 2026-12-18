@@ -40,6 +40,9 @@ public class InputLengthValidator implements InputRail {
     public boolean isEnabled() { return enabled; }
 
     @Override
+    public String signalCategory() { return "length"; }
+
+    @Override
     public RailResult process(String input, RailContext context) {
         Objects.requireNonNull(input, "input must not be null");
 

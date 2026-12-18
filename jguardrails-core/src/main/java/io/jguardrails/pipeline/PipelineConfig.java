@@ -5,6 +5,7 @@ import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.metrics.GuardrailMetrics;
+import io.jguardrails.normalize.DetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
 
 import java.util.List;
@@ -27,6 +28,7 @@ public final class PipelineConfig {
     private final boolean failOpen;
     private final String defaultBlockedResponse;
     private final TextNormalizer normalizer;
+    private final DetectionViewGenerator viewGenerator;
 
     PipelineConfig(
             List<InputRail> inputRails,
@@ -38,7 +40,8 @@ public final class PipelineConfig {
             GuardrailMetrics metrics,
             boolean failOpen,
             String defaultBlockedResponse,
-            TextNormalizer normalizer) {
+            TextNormalizer normalizer,
+            DetectionViewGenerator viewGenerator) {
         this.inputRails = List.copyOf(inputRails);
         this.outputRails = List.copyOf(outputRails);
         this.blockedResponseHandler = blockedResponseHandler;
@@ -49,6 +52,7 @@ public final class PipelineConfig {
         this.failOpen = failOpen;
         this.defaultBlockedResponse = defaultBlockedResponse;
         this.normalizer = normalizer;
+        this.viewGenerator = viewGenerator;
     }
 
     /** @return ordered list of input rails */
@@ -101,11 +105,20 @@ public final class PipelineConfig {
     }
 
     /**
-     * Returns the text normalizer applied once before all input rails.
+     * Returns the text normalizer configured for canonical normalization.
      *
      * @return text normalizer
      */
     public TextNormalizer getNormalizer() {
         return normalizer;
+    }
+
+    /**
+     * Returns the generator that produces all detection views for a text.
+     *
+     * @return detection-view generator
+     */
+    public DetectionViewGenerator getViewGenerator() {
+        return viewGenerator;
     }
 }

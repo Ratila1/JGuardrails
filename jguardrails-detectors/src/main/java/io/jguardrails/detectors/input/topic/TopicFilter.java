@@ -232,6 +232,9 @@ public class TopicFilter implements InputRail {
     public boolean isEnabled() { return enabled; }
 
     @Override
+    public String signalCategory() { return "topic"; }
+
+    @Override
     public RailResult process(String input, RailContext context) {
         Objects.requireNonNull(input, "input must not be null");
 
@@ -240,8 +243,10 @@ public class TopicFilter implements InputRail {
         // When running standalone (no pipeline), fall back to simple toLowerCase.
         String textToCheck;
         if (!caseSensitive) {
-            textToCheck = context.getAttribute(TextNormalizer.CONTEXT_KEY, String.class)
-                    .orElseGet(() -> input.toLowerCase(Locale.ROOT));
+            String candidate = context.getAttribute(TextNormalizer.CONTEXT_KEY, String.class)
+                    .orElse(input);
+            // Canonical text is already case-folded; identity/custom views may not be.
+            textToCheck = candidate.toLowerCase(Locale.ROOT);
         } else {
             textToCheck = input;
         }
