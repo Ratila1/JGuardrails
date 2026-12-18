@@ -8,6 +8,7 @@ import io.jguardrails.decision.DecisionEngine;
 import io.jguardrails.metrics.GuardrailMetrics;
 import io.jguardrails.normalize.DetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.policy.PolicyEngine;
 import io.jguardrails.stage.GuardrailStage;
 
 import java.util.List;
@@ -25,6 +26,7 @@ public final class PipelineConfig {
     private final List<GuardrailStage> inputStages;
     private final List<GuardrailStage> outputStages;
     private final DecisionEngine decisionEngine;
+    private final PolicyEngine policyEngine;
     private final Function<RailContext, String> blockedResponseHandler;
     private final AuditLogger auditLogger;
     private final boolean auditEnabled;
@@ -49,12 +51,14 @@ public final class PipelineConfig {
             DetectionViewGenerator viewGenerator,
             List<GuardrailStage> inputStages,
             List<GuardrailStage> outputStages,
-            DecisionEngine decisionEngine) {
+            DecisionEngine decisionEngine,
+            PolicyEngine policyEngine) {
         this.inputRails = List.copyOf(inputRails);
         this.outputRails = List.copyOf(outputRails);
         this.inputStages = List.copyOf(inputStages);
         this.outputStages = List.copyOf(outputStages);
         this.decisionEngine = decisionEngine;
+        this.policyEngine = policyEngine;
         this.blockedResponseHandler = blockedResponseHandler;
         this.auditLogger = auditLogger;
         this.auditEnabled = auditEnabled;
@@ -89,6 +93,11 @@ public final class PipelineConfig {
     /** @return decision engine used to turn signals into actions */
     public DecisionEngine getDecisionEngine() {
         return decisionEngine;
+    }
+
+    /** @return policy engine, or {@code null} when policy is not configured */
+    public PolicyEngine getPolicyEngine() {
+        return policyEngine;
     }
 
     /** @return handler that produces the blocked-response message */

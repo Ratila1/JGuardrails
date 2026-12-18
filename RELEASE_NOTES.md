@@ -1,3 +1,50 @@
+# Release notes — M5: policy engine
+
+Статус: реализовано поверх M0–M4 (ветка `dev`).
+
+## Изменения
+
+### Декларативный policy engine
+- Добавлен пакет `io.jguardrails.policy`: `PolicyLoader`, `PolicySet`, `PolicyRule`, `PolicyCondition` (sealed typed AST), `PolicyOperator`, `PolicyAction`, `PolicyFacts`, `PolicyEngine`, `PolicyEvaluation`, `PolicyRuleMatch`, `PolicyFactMatch`, `PolicyException`.
+- `PolicyLoader` читает YAML v1 (`version: 1`, `rules: [...]`, `when`, `then`) строго через общий Jackson 3 YAML-mapper. Неизвестные поля, факты, операторы, действия, профили, дубли id, дубли priority, несовместимые оператор/тип значения и слишком глубокая вложенность условий (`>32`) отклоняются при загрузке с `PolicyException`.
+- Условия: `all`, `any`, `not` и сравнения `fact` + `op` + `value`; операторы `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`, `exists`. Никакого SpEL/MVEL/eval: значения сравниваются как данные.
+- Действия: `DENY`, `ALLOW`, `REQUIRE_REVIEW`, `REQUIRE_EXTRA_MODERATION`, `SET_THRESHOLD_PROFILE` (с `profile: strict|balanced|monitor`).
+- Факты: `user.role`, `tenant`, `topic`, `conversation.length`, `document.type`, `channel`, `risk.*` и `signal.*` (`risk.score`, `risk.rawScore`, `risk.calibratedScore`, `risk.hardDeny`, `risk.sanitizer`, `risk.modelVersion`, `risk.bucket`, `risk.groupCount`, `signal.count`, `signal.hardDeny`, `signal.sanitizer`, `signal.categories`, `signal.sources`, `signal.labels`).
+
+### Доверенный контекст и разрешение конфликтов
+- `user.role`, `tenant`, `topic`, `document.type`, `channel` берутся только из `PolicyFacts`, который приложение прикрепляет к `RailContext` через `PolicyFacts.attach(...)`. Библиотека не парсит роль из текста сообщения и не использует произвольные `RailContext`-атрибуты. `conversation.length` берётся из `PolicyFacts` override или из размера истории контекста.
+- Приоритеты правил должны быть уникальными; `PolicySet` сортирует правила по убыванию priority. Это делает разрешение конфликтов детерминированным и ловит конфликт на загрузке.
+- hard-deny сигналы всегда дают BLOCK; policy `DENY` также всегда перекрывает `ALLOW`. Sanitizer даёт MODIFY; `REQUIRE_REVIEW`/`REQUIRE_EXTRA_MODERATION` могут эскалировать sanitizer до REVIEW, но `ALLOW` не может его отключить. Для soft-решений высший приоритет имеют: правило `SET_THRESHOLD_PROFILE`, затем правило действия `ALLOW`/`REQUIRE_REVIEW`/`REQUIRE_EXTRA_MODERATION`.
+- `REQUIRE_EXTRA_MODERATION` в M5 маппится в REVIEW; отдельного extra-moderation/human-review контура пока нет.
+- `Decision.appliedPolicies` содержит ссылки `ruleId@v<policyVersion>`; причины включают id, версию, priority, действие и reason правила.
+
+### Интеграция с pipeline и explain/dry-run
+- `PipelineBuilder` получил `policy(PolicySet)` и `policyEngine(PolicyEngine)`. `GuardrailPipeline` применяет policy engine на каждом шаге; `PipelineExecutionResult#getPolicyEvaluation()` отдаёт `PolicyEvaluation` (все правила, matched-статус, проверки фактов, snapshot фактов, baseDecision и decision). `DecisionEngine#decide(RiskAssessment, ThresholdProfile)` выделен для пересчёта решения при `SET_THRESHOLD_PROFILE`.
+- Добавлены `PolicyEngine#dryRun` и `#explain`: возвращают `PolicyEvaluation` с флагом `dryRun=true`, не применяя результат в pipeline.
+- Исправлен финальный путь pipeline: policy-решения, возникающие после последнего шага (например, в pipeline без rails/stages по фактам `user.role`/`conversation.length`), теперь корректно останавливают выполнение с BLOCK/REVIEW, blocked-response, audit, метриками и `policy` как источником решения.
+- Policy по-прежнему не отменяет mandatory rails и не заменяет authentication/authorization.
+
+### Документация
+- Обновлены README (раздел «Policy Engine», доверенные факты, формат, конфликты, dry-run/explain), ROADMAP (M0–M5 выполнены, следующий M6).
+
+## Проверка
+
+```bash
+./gradlew build --no-daemon --console=plain
+./gradlew :jguardrails-core:test --tests "io.jguardrails.policy.*" --no-daemon --console=plain
+```
+
+Добавлены тесты загрузчика (валидный пример roadmap, все операторы/логика, unknown field/fact/op/action/profile, type mismatch, duplicate id/priority, глубина условий), `PolicyEngine` (ALLOW/REVIEW/DENY, hard-deny и sanitizer precedence, priority, SET_THRESHOLD_PROFILE, risk/signal-факты, dry-run/explain, literal вместо исполняемого выражения) и pipeline-интеграции (роль только из `PolicyFacts`, conversation.length из истории, policy ALLOW поверх soft REVIEW, policy profile override).
+
+## Ограничения
+
+- Policy YAML не подключён к Spring Boot properties автоматически — это остаётся в M8; в M5 используется `PolicyLoader` + `PipelineBuilder.policy(...)`.
+- `REQUIRE_EXTRA_MODERATION` не имеет отдельного DecisionAction: он маппится в REVIEW и отражается в applied rule/reason.
+- `SET_THRESHOLD_PROFILE` поддерживает только встроенные `strict`/`balanced`/`monitor`.
+- Контекст истории всё ещё `List<String>`; структурированный `ConversationContext` и provenance документов/tool calls относятся к M6. Policy-факты `document.type` и `channel` предоставляет приложение.
+
+---
+
 # Release notes — M4: risk scoring и Decision Engine
 
 Статус: реализовано поверх M0–M3 (ветка `dev`).

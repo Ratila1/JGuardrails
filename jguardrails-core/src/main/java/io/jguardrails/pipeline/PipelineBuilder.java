@@ -16,6 +16,8 @@ import io.jguardrails.normalize.DetectionViewGenerator;
 import io.jguardrails.normalize.DetectionViewLimits;
 import io.jguardrails.normalize.SingleViewDetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.policy.PolicyEngine;
+import io.jguardrails.policy.PolicySet;
 import io.jguardrails.risk.RiskModel;
 import io.jguardrails.stage.GuardrailStage;
 
@@ -60,6 +62,8 @@ public final class PipelineBuilder {
     private RiskModel riskModel = RiskModel.defaults();
     private ThresholdProfile thresholdProfile = ThresholdProfiles.balanced();
     private DecisionEngine decisionEngine;
+    private PolicySet policySet;
+    private PolicyEngine policyEngine;
 
     PipelineBuilder() {}
 
@@ -309,6 +313,31 @@ public final class PipelineBuilder {
     }
 
     /**
+     * Installs a validated policy set. The pipeline builds a {@link PolicyEngine} around its
+     * decision engine.
+     *
+     * @param policySet validated policy rules
+     * @return this builder
+     */
+    public PipelineBuilder policy(PolicySet policySet) {
+        this.policySet = Objects.requireNonNull(policySet, "policySet must not be null");
+        this.policyEngine = null;
+        return this;
+    }
+
+    /**
+     * Supplies a complete policy engine, overriding a previously configured policy set.
+     *
+     * @param policyEngine policy engine; must not be {@code null}
+     * @return this builder
+     */
+    public PipelineBuilder policyEngine(PolicyEngine policyEngine) {
+        this.policyEngine = Objects.requireNonNull(policyEngine, "policyEngine must not be null");
+        this.policySet = null;
+        return this;
+    }
+
+    /**
      * Sets a custom canonical text normalizer and keeps the legacy single-view behaviour.
      *
      * <p>This preserves the pre-M3 contract: exactly one view, produced by the supplied
@@ -405,6 +434,11 @@ public final class PipelineBuilder {
                 ? decisionEngine
                 : new DecisionEngine(riskModel, thresholdProfile);
 
+        PolicyEngine effectivePolicy = policyEngine;
+        if (effectivePolicy == null && policySet != null) {
+            effectivePolicy = new PolicyEngine(policySet, engine);
+        }
+
         PipelineConfig config = new PipelineConfig(
                 sortedInputRails,
                 sortedOutputRails,
@@ -419,7 +453,8 @@ public final class PipelineBuilder {
                 generator,
                 inputStages,
                 outputStages,
-                engine
+                engine,
+                effectivePolicy
         );
 
         return new GuardrailPipeline(config);

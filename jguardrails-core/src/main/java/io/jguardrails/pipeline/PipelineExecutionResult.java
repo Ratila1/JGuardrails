@@ -4,6 +4,7 @@ import io.jguardrails.core.RailResult;
 import io.jguardrails.decision.Decision;
 import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.normalize.DetectionViews;
+import io.jguardrails.policy.PolicyEvaluation;
 import io.jguardrails.signal.Signal;
 
 import java.time.Duration;
@@ -34,6 +35,7 @@ public final class PipelineExecutionResult {
     private final List<Signal> signals;
     private final DetectionViews detectionViews;
     private final Decision decision;
+    private final PolicyEvaluation policyEvaluation;
 
     private PipelineExecutionResult(Builder builder) {
         this.text = builder.text;
@@ -45,6 +47,7 @@ public final class PipelineExecutionResult {
         this.signals = List.copyOf(builder.signals);
         this.detectionViews = builder.detectionViews;
         this.decision = builder.decision;
+        this.policyEvaluation = builder.policyEvaluation;
     }
 
     // -------------------------------------------------------------------------
@@ -161,6 +164,16 @@ public final class PipelineExecutionResult {
     }
 
     /**
+     * Returns the policy evaluation (matched rules, fact checks and base vs final decision) when
+     * a policy engine was configured.
+     *
+     * @return optional policy evaluation
+     */
+    public Optional<PolicyEvaluation> getPolicyEvaluation() {
+        return Optional.ofNullable(policyEvaluation);
+    }
+
+    /**
      * Returns the blocked-response message if the pipeline was blocked.
      *
      * @return optional blocked-response text
@@ -193,6 +206,7 @@ public final class PipelineExecutionResult {
         private List<Signal> signals = List.of();
         private DetectionViews detectionViews;
         private Decision decision;
+        private PolicyEvaluation policyEvaluation;
 
         private Builder() {}
 
@@ -238,6 +252,11 @@ public final class PipelineExecutionResult {
 
         public Builder decision(Decision decision) {
             this.decision = decision;
+            return this;
+        }
+
+        public Builder policyEvaluation(PolicyEvaluation policyEvaluation) {
+            this.policyEvaluation = policyEvaluation;
             return this;
         }
 

@@ -86,13 +86,28 @@ public final class DecisionEngine {
     }
 
     /**
-     * Decides from a prepared risk assessment.
+     * Decides from a prepared risk assessment using the engine's configured profile.
      *
      * @param risk risk assessment
      * @return decision with reasons and applied policy list
      */
     public Decision decide(RiskAssessment risk) {
+        return decide(risk, profile);
+    }
+
+    /**
+     * Decides from a prepared risk assessment using an explicit threshold profile.
+     *
+     * <p>Used by the policy engine when a {@code SET_THRESHOLD_PROFILE} rule selects another
+     * operating profile without changing the risk model.</p>
+     *
+     * @param risk    risk assessment
+     * @param profile threshold profile to apply
+     * @return decision with reasons and applied policy list
+     */
+    public Decision decide(RiskAssessment risk, ThresholdProfile profile) {
         Objects.requireNonNull(risk, "risk must not be null");
+        Objects.requireNonNull(profile, "profile must not be null");
         List<String> reasons = new ArrayList<>();
 
         if (risk.hardDeny()) {

@@ -12,7 +12,8 @@ import java.util.Objects;
  * @param risk            risk assessment behind the decision
  * @param profileName     threshold profile used
  * @param reasons         human-readable reasons, including signal/weight contributions
- * @param appliedPolicies policy rule ids that fired; empty in M4, populated by M5
+ * @param appliedPolicies applied policy rule references such as {@code ruleId@v1}; empty when no
+ *                        policy rule was applied
  */
 public record Decision(
         DecisionAction action,

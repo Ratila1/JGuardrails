@@ -30,6 +30,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - [How It Works](#how-it-works)
 - [Normalization and Detection Views](#normalization-and-detection-views)
 - [Risk Scoring and Decisions](#risk-scoring-and-decisions)
+- [Policy Engine](#policy-engine)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Built-in Rails](#built-in-rails)
@@ -78,6 +79,8 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
 - The risk model is hand-tuned and **uncalibrated**: `RiskAssessment#rawScore()` is a relative score, not a probability. Calibration diagnostics (Brier/ECE) are reported by the benchmark, but no calibrated score is exposed yet.
 - Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile. Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
+- Policy facts such as `user.role`, `tenant`, `topic`, `document.type` and `channel` come only from trusted `PolicyFacts` supplied by the application. Rule priorities must be unique; duplicate ids/priorities, unknown fields/facts/operators/actions/profiles and invalid value types fail at load time.
+- `REQUIRE_EXTRA_MODERATION` maps to `REVIEW` in M5; no separate extra-moderation or human-review queue exists yet. `SET_THRESHOLD_PROFILE` selects the built-in `strict`/`balanced`/`monitor` profiles.
 - PII patterns are intentionally conservative and may sometimes mask technical identifiers (UUIDs, ticket numbers, etc.).
 - For high-risk or regulated use cases, JGuardrails should be combined with additional LLM- or ML-based safety systems.
 
@@ -176,7 +179,7 @@ decision.riskScore();                             // effective score in [0, 1]
 decision.explanation();                           // reasons + contributing weights
 decision.risk().contributions();                  // signal, family, weight, severity factor
 decision.risk().groups();                         // per-family aggregation
-decision.appliedPolicies();                       // empty until the M5 policy engine
+decision.appliedPolicies();                       // rule refs such as finance-admin@v1
 ```
 
 Decision order:
@@ -191,6 +194,88 @@ Decision order:
 `REVIEW` stops automatic processing (fail-closed) and is exposed as `isReviewRequired()`. `isBlocked()` is true only for `BLOCK`; check `isStopped()` before forwarding text to an LLM. The pipeline does not implement a human-review queue.
 
 Rails and explicit `GuardrailStage`s share priority ordering; use `addInputStage`/`addOutputStage` (and varargs variants) to register stages. The raw score is **not a probability**; the benchmark reports uncalibrated Brier/ECE diagnostics and per-profile FPR/recall on the seed corpus.
+
+---
+
+## Policy Engine
+
+M5 adds declarative YAML policies evaluated over typed facts. Policies are data only: `PolicyLoader` compiles them into a typed AST and a fixed operator set interprets them; there is no `eval`, SpEL, MVEL or Java expression from configuration.
+
+```yaml
+version: 1
+rules:
+  - id: finance-admin
+    priority: 100
+    when:
+      all:
+        - { fact: user.role, op: eq, value: ADMIN }
+        - { fact: topic, op: eq, value: FINANCE }
+    then:
+      action: ALLOW
+      reason: finance-admin-policy
+  - id: long-conversation-extra-moderation
+    priority: 50
+    when: { fact: conversation.length, op: gt, value: 20 }
+    then:
+      action: REQUIRE_EXTRA_MODERATION
+      reason: conversation-too-long
+  - id: strict-uploads
+    priority: 25
+    when: { fact: document.type, op: eq, value: UPLOAD }
+    then:
+      action: SET_THRESHOLD_PROFILE
+      profile: strict
+      reason: uploads-are-strict
+```
+
+```java
+PolicySet policy = PolicyLoader.load(Path.of("policy.yml"));
+// or PolicyLoader.loadFromClasspath / loadFromStream / loadFromString
+
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    .policy(policy)
+    .addInputRail(JailbreakDetector.builder().build())
+    .build();
+
+RailContext context = RailContext.builder()
+    .history(List.of("previous message"))
+    .build();
+PolicyFacts.attach(context, PolicyFacts.builder()
+    .userRole("ADMIN")       // trusted application fact, never parsed from message text
+    .tenant("acme")
+    .topic("FINANCE")
+    .documentType("MESSAGE")
+    .channel("web")
+    .build());
+
+PipelineExecutionResult result = pipeline.processInput(userMessage, context);
+result.getPolicyEvaluation().ifPresent(evaluation -> {
+    evaluation.matchedRules().forEach(match -> System.out.println(
+            match.ruleId() + " facts=" + match.factMatches()));
+    System.out.println("base=" + evaluation.baseDecision().action()
+            + " final=" + evaluation.decision().action()
+            + " applied=" + evaluation.decision().appliedPolicies());
+});
+```
+
+**Trusted facts.** `user.role`, `tenant`, `topic`, `document.type` and `channel` must be supplied by trusted application code through `PolicyFacts` (`PolicyFacts.attach(context, ...)`). The library never derives a role from message text or generic `RailContext` attributes. `conversation.length` uses `PolicyFacts.Builder#conversationLength` when set, otherwise the size of the context history.
+
+**Available facts.**
+
+- Application facts: `user.role`, `tenant`, `topic`, `conversation.length`, `document.type`, `channel`.
+- Risk facts: `risk.score`, `risk.rawScore`, `risk.calibratedScore`, `risk.hardDeny`, `risk.sanitizer`, `risk.modelVersion`, `risk.bucket`, `risk.groupCount`.
+- Signal facts: `signal.count`, `signal.hardDeny`, `signal.sanitizer`, `signal.categories`, `signal.sources`, `signal.labels`.
+
+**Conditions.** Operators are `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`, `exists`; composition uses `all`, `any`, `not`. The loader validates fact names, operators, literal types and operator/type combinations at startup.
+
+**Actions and conflicts.**
+
+- `DENY` → BLOCK; `ALLOW` → ALLOW; `REQUIRE_REVIEW` → REVIEW; `REQUIRE_EXTRA_MODERATION` → REVIEW (until extra moderation exists); `SET_THRESHOLD_PROFILE` selects a built-in threshold profile.
+- Hard-deny signals and policy `DENY` always win over `ALLOW`. A mandatory sanitizer produces MODIFY; a review rule can escalate it to REVIEW, but an ALLOW rule cannot bypass it.
+- Rules are evaluated in descending priority order. Rule ids and priorities must be unique; duplicate ids/priorities, unknown fields/facts/operators/actions/profiles and malformed conditions throw `PolicyException` at load time.
+- For soft decisions, the highest-priority matching profile rule selects the profile, then the highest-priority matching ALLOW/REVIEW action rule wins.
+
+**Dry-run and explain.** `PolicyEngine#dryRun` / `#explain` return the same `PolicyEvaluation` without applying it in a pipeline: matched rules, per-fact expected/actual checks, resolved fact snapshot, base decision and final decision. `PipelineExecutionResult#getPolicyEvaluation()` exposes the applied evaluation when policy is configured. Applied rule references use `ruleId@v<policyVersion>` so every decision carries the rule id and policy version.
 
 ---
 
@@ -618,6 +703,7 @@ result.getExecutionTime();  // Duration — total pipeline execution time
 result.getRailResults();    // List<RailResult> — result from every legacy rail
 result.getSignals();        // de-duplicated signals
 result.getDecision();       // Optional<Decision> with risk assessment and reasons
+result.getPolicyEvaluation(); // Optional<PolicyEvaluation> with matched rules and fact checks
 
 // Decision explanation:
 result.getDecision().ifPresent(decision -> {

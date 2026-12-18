@@ -1,6 +1,6 @@
 # JGuardrails — дорожная карта развития
 
-> **Статус на 2026-12-18:** M0–M4 выполнены. Закрыты High/Medium находки ревью, выполнен переход на Jackson 3, добавлен benchmark-модуль с seed-корпусом, baseline-отчётом и CI-smoke проверкой, реализованы stage-модель и bounded-слой `DetectionViews`, добавлены `RiskAssessment`/`DecisionEngine` с агрегацией по семействам, профилями порогов `strict`/`balanced`/`monitor`, объяснимостью решений и калибровочной диагностикой (Brier/ECE, FPR/recall по профилям) в benchmark. Полный `./gradlew build` проходит. Streaming-путь явно помечен как неподдерживаемый. Следующий этап — M5.
+> **Статус на 2026-12-18:** M0–M5 выполнены. Закрыты High/Medium находки ревью, выполнен переход на Jackson 3, добавлен benchmark-модуль с seed-корпусом, baseline-отчётом и CI-smoke проверкой, реализованы stage-модель и bounded-слой `DetectionViews`, добавлены `RiskAssessment`/`DecisionEngine` с агрегацией по семействам, профилями порогов и калибровочной диагностикой, а также декларативный policy engine (типизированный AST, YAML, факты из доверенного контекста, dry-run/explain). Полный `./gradlew build` проходит. Streaming-путь явно помечен как неподдерживаемый. Следующий этап — M6.
 >
 > **Статус:** предложение для обсуждения.  
 > **База:** JGuardrails 1.0.0, ветка `master`, коммит `2beb14d`.  
