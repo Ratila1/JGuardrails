@@ -1,3 +1,58 @@
+# Release notes — M4: risk scoring и Decision Engine
+
+Статус: реализовано поверх M0–M3 (ветка `dev`).
+
+## Изменения
+
+### Risk scoring
+- Добавлен пакет `io.jguardrails.risk`: `RiskModel`, `RiskScorer`, `RiskAssessment`, `RiskContribution`, `RiskGroup`, `RiskBuckets`.
+- Каждый сигнал даёт вклад `score × categoryWeight × severityFactor` (clamp в `[0, 1]`). Семейство — `source|category`; внутри семейства берётся максимум, а не сумма паттернов. Независимые семейства комбинируются saturating-формулой `1 - Π(1 - familyScore)`.
+- `RiskAssessment` содержит `rawScore`, опциональный `calibratedScore`/`calibrationVersion`, версию модели, вклады, группы и флаги `hardDeny`/`sanitizer`. `effectiveScore()` использует калиброванный score только если он есть; иначе возвращается raw score.
+- Сигналы дедуплицируются по `Signal#dedupKey()`; одинаковый паттерн из нескольких views не увеличивает риск многократно.
+- Веса по умолчанию: `prompt_injection=0.90`, `toxicity=0.85`, `pii=0.60`, `topic=0.50`, `length=0.40`, `format=0.40`, `error=1.00`, default `0.50`; severity factors LOW `0.50`, MEDIUM `0.75`, HIGH/CRITICAL `1.00`. Модель помечена `risk-model-v1` и считается **некалиброванной**.
+
+### Decision Engine и профили порогов
+- Добавлен пакет `io.jguardrails.decision`: `DecisionAction` (ALLOW/MODIFY/REVIEW/BLOCK), `Decision`, `DecisionEngine`, `ThresholdProfile`, `ThresholdProfiles`.
+- Порядок решения: hard-deny → BLOCK; sanitizer без hard-deny → MODIFY; иначе score маппится через профиль в ALLOW/REVIEW/BLOCK.
+- Профили: `strict` (ALLOW < 0.15, REVIEW [0.15,0.45), BLOCK >= 0.45), `balanced` (ALLOW < 0.30, REVIEW [0.30,0.70), BLOCK >= 0.70), `monitor` (ALLOW < 0.50, REVIEW [0.50,1.00), BLOCK >= 1.00). Пороги — начальные operating points, не вероятности.
+- `Decision` содержит action, `RiskAssessment`, имя профиля, причины с весами/вкладами и `appliedPolicies` (пока пустой — policy engine относится к M5).
+
+### Pipeline и stage-интеграция
+- `GuardrailPipeline` теперь выполняет legacy rails и явные `GuardrailStage` в одном priority-порядке; добавлены `PipelineBuilder#addInputStage`/`#addOutputStage` и varargs-варианты.
+- После каждого шага сигналы агрегируются и прогоняются через `DecisionEngine`; `PipelineExecutionResult` получил `getDecision()`, `isReviewRequired()`, `isStopped()`.
+- `isBlocked()` остаётся `true` только для BLOCK; REVIEW останавливает автоматическую обработку (fail-closed), возвращает blocked-response и должен обрабатываться приложением как ручная проверка. `execute()`, Spring AI advisor и LangChain4j-обёртки проверяют `isStopped()`.
+- Legacy mapping сохранён: `PASS` → ALLOW (если нет накопленного MODIFY), `BLOCK` → hard-deny BLOCK, `MODIFY` → sanitizer MODIFY. Старые тесты не менялись.
+- `GuardrailMetrics` расширен default-методами `recordDecision(action, profile, bucket)` и `recordReview(stepName)`; `MetricsSnapshot` получил `decisions`, `riskScoreBuckets`, `totalReviews`, `reviewsByRail`. Старые конструкторы `MetricsSnapshot` сохранены.
+- Добавлен `AuditEntry.Type.REVIEW` и `AuditEntry#review(...)`; REVIEW пишется в audit на уровне WARN.
+- Добавлено debug-логирование решения с action, профилем, score и бакетом (без исходного текста).
+
+### Benchmark и калибровка
+- `PipelineBenchmarkEvaluator` реализует `DecisionAwareBenchmarkEvaluator`; `BenchmarkOutcome` несёт `RiskAssessment` и `DecisionAction`. REVIEW в benchmark-метриках считается BLOCK (fail-closed).
+- Добавлен `RiskCalibration`: Brier score, ECE, 10 score-бакетов и метрики `strict`/`balanced`/`monitor` (ALLOW/MODIFY/REVIEW/BLOCK, TP/FP/TN/FN, FPR, recall). Секция добавлена в JSON/Markdown отчёт.
+- Seed-прогон M4: классификационные метрики не изменились (TP=43, FP=4, TN=37, FN=4, exact=80; overall FPR=0.0976, recall=0.9149). Raw score: Brier `0.1140`, ECE `0.1443`; все три профиля на seed дают одинаковые counts (41 ALLOW, 12 MODIFY, 35 BLOCK, 0 REVIEW), поскольку legacy detections — hard-deny, а PII — sanitizer. Это измерено, а не предположено; отчёт сохранён в baseline.
+- Benchmark CLI по-прежнему поддерживает `--normalization on|off`.
+
+### Документация
+- Обновлены README (раздел «Risk Scoring and Decisions», `isStopped()` в примерах, новые метрики), ROADMAP (M0–M4 выполнены, следующий M5), `benchmarks/README.md` (калибровка и профили).
+
+## Проверка
+
+```bash
+./gradlew build --no-daemon --console=plain
+./gradlew :jguardrails-benchmarks:run --no-daemon --console=plain
+```
+
+Добавлены тесты для risk-агрегации (family max, saturating combination, dedupe, веса, severity, модель), порогов и профилей, `DecisionEngine` (hard-deny/sanitizer/ALLOW/REVIEW/BLOCK, калиброванный score, объяснимость), pipeline-интеграции (legacy mapping, soft stages, REVIEW fail-closed, порядок rails/stages, audit/metrics для review), а также `RiskCalibration` (Brier/ECE, buckets, профили, FPR/recall).
+
+## Ограничения
+
+- Модель некалибрована; Brier/ECE — диагностика raw score. Для `calibratedScore` нужен размеченный корпус достаточного размера.
+- На seed нет soft-сигналов вне hard-deny/sanitizer, поэтому профили порогов на нём не различаются; их влияние проверяется синтетическими стадиями и должно перепроверяться на расширенном корпусе.
+- Policy engine, контекст, LLM judge и экосистемные интеграции остаются M5–M8.
+- `REVIEW` не реализует очередь ручной проверки: библиотека только останавливает автоматическую обработку и отдаёт решение/контекст приложению.
+
+---
+
 # Release notes — M3: stage model, DetectionViews и нормализация v2
 
 Статус: реализовано поверх M0–M2 (ветка `dev`).

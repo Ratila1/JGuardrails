@@ -6,13 +6,21 @@ import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
+import io.jguardrails.decision.Decision;
+import io.jguardrails.decision.DecisionAction;
+import io.jguardrails.decision.DecisionEngine;
 import io.jguardrails.metrics.MetricsContext;
 import io.jguardrails.normalize.DetectionView;
 import io.jguardrails.normalize.DetectionViews;
 import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.risk.RiskBuckets;
+import io.jguardrails.signal.Severity;
 import io.jguardrails.signal.Signal;
 import io.jguardrails.signal.SignalCollector;
+import io.jguardrails.stage.GuardrailStage;
 import io.jguardrails.stage.RailStageAdapter;
+import io.jguardrails.stage.StageInput;
+import io.jguardrails.stage.StagePhase;
 import io.jguardrails.stage.StageResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -27,17 +36,20 @@ import java.util.function.Function;
 /**
  * The central guardrail pipeline.
  *
- * <p>Processes text through a chain of input and output rails:</p>
- * <ol>
- *   <li>User input is run through all {@link InputRail}s in priority order.</li>
- *   <li>If any rail returns BLOCK, processing stops and a blocked response is returned.</li>
- *   <li>The (possibly modified) input is returned to the caller for LLM invocation.</li>
- *   <li>The LLM response is run through all {@link OutputRail}s in priority order.</li>
- *   <li>The final (possibly modified) response is returned to the user.</li>
- * </ol>
+ * <p>Processes text through a priority-ordered chain of legacy rails and explicit
+ * {@link GuardrailStage}s. Each step produces signals; the {@link DecisionEngine} turns all
+ * signals accumulated so far into an {@link DecisionAction}.</p>
+ *
+ * <ul>
+ *   <li>{@code ALLOW} — continue with the current text;</li>
+ *   <li>{@code MODIFY} — apply the sanitizer's proposed text and continue;</li>
+ *   <li>{@code REVIEW} — stop automatic processing and mark the result for manual review;</li>
+ *   <li>{@code BLOCK} — stop and return the blocked response.</li>
+ * </ul>
  *
  * <p><strong>Important:</strong> the pipeline does <em>not</em> call the LLM itself.
- * That is the responsibility of the calling code or an adapter (Spring AI, LangChain4j).</p>
+ * That is the responsibility of the calling code or an adapter (Spring AI, LangChain4j).
+ * Check {@link PipelineExecutionResult#isStopped()} before forwarding text to an LLM.</p>
  *
  * <p>Create instances via the fluent builder:</p>
  * <pre>{@code
@@ -50,24 +62,14 @@ import java.util.function.Function;
  *     .onBlocked(ctx -> "Sorry, I cannot process this request.")
  *     .build();
  *
- * // Step 1: process input
  * PipelineExecutionResult inputResult = pipeline.processInput(userMessage, context);
- * if (inputResult.isBlocked()) {
- *     return inputResult.getText(); // blocked-response message
+ * if (inputResult.isStopped()) {
+ *     return inputResult.getText();
  * }
  *
- * // Step 2: call LLM (outside pipeline)
  * String llmResponse = myLlmClient.chat(inputResult.getText());
- *
- * // Step 3: process output
  * PipelineExecutionResult outputResult = pipeline.processOutput(llmResponse, userMessage, context);
  * return outputResult.getText();
- * }</pre>
- *
- * <p>Or use the single-call helper with a callback:</p>
- * <pre>{@code
- * String safeResponse = pipeline.execute(userMessage, context,
- *     processedInput -> myLlmClient.chat(processedInput));
  * }</pre>
  *
  * <p>This class is immutable and thread-safe.</p>
@@ -77,9 +79,40 @@ public final class GuardrailPipeline {
     private static final Logger log = LoggerFactory.getLogger(GuardrailPipeline.class);
 
     private final PipelineConfig config;
+    private final DecisionEngine decisionEngine;
+    private final List<PipelineStep> inputSteps;
+    private final List<PipelineStep> outputSteps;
 
     GuardrailPipeline(PipelineConfig config) {
         this.config = Objects.requireNonNull(config, "config must not be null");
+        this.decisionEngine = Objects.requireNonNull(
+                config.getDecisionEngine(), "decisionEngine must not be null");
+        this.inputSteps = buildInputSteps(config);
+        this.outputSteps = buildOutputSteps(config);
+    }
+
+    private static List<PipelineStep> buildInputSteps(PipelineConfig config) {
+        List<PipelineStep> steps = new ArrayList<>();
+        for (InputRail rail : config.getInputRails()) {
+            steps.add(PipelineStep.inputRail(rail));
+        }
+        for (GuardrailStage stage : config.getInputStages()) {
+            steps.add(PipelineStep.stage(stage));
+        }
+        steps.sort(Comparator.comparingInt(PipelineStep::priority));
+        return List.copyOf(steps);
+    }
+
+    private static List<PipelineStep> buildOutputSteps(PipelineConfig config) {
+        List<PipelineStep> steps = new ArrayList<>();
+        for (OutputRail rail : config.getOutputRails()) {
+            steps.add(PipelineStep.outputRail(rail));
+        }
+        for (GuardrailStage stage : config.getOutputStages()) {
+            steps.add(PipelineStep.stage(stage));
+        }
+        steps.sort(Comparator.comparingInt(PipelineStep::priority));
+        return List.copyOf(steps);
     }
 
     // -------------------------------------------------------------------------
@@ -100,11 +133,12 @@ public final class GuardrailPipeline {
     // -------------------------------------------------------------------------
 
     /**
-     * Processes user input through all configured input rails.
+     * Processes user input through all configured input rails and stages.
      *
      * @param input   user message text
      * @param context execution context
-     * @return execution result (check {@link PipelineExecutionResult#isBlocked()} before calling LLM)
+     * @return execution result; check {@link PipelineExecutionResult#isStopped()} before calling
+     *         an LLM
      */
     public PipelineExecutionResult processInput(String input, RailContext context) {
         Objects.requireNonNull(input, "input must not be null");
@@ -114,6 +148,7 @@ public final class GuardrailPipeline {
         List<RailResult> railResults = new ArrayList<>();
         SignalCollector signals = new SignalCollector();
         String currentText = input;
+        Decision decision = null;
 
         // Attach metrics for detectors and generate the complete view set once for this phase.
         // PII masking rails always receive the un-normalized currentText (original).
@@ -125,82 +160,104 @@ public final class GuardrailPipeline {
         log.debug("Input detection views generated (count={}, canonicalLength={})",
                 views.size(), views.canonical().text().length());
 
-        for (InputRail rail : config.getInputRails()) {
-            if (!rail.isEnabled()) {
+        for (PipelineStep step : inputSteps) {
+            if (!step.isEnabled()) {
                 continue;
             }
             try {
-                RailResult result = rail.process(currentText, context);
-                railResults.add(result);
-                addSignals(signals, rail.name(), rail.signalCategory(), result);
-                logRailResult("INPUT", rail.name(), result);
+                RailResult railResult = null;
+                StageResult stepResult;
+                if (step.isInputRail()) {
+                    railResult = step.inputRail().process(currentText, context);
+                    if (railResult == null) {
+                        throw new IllegalStateException("Rail returned null result");
+                    }
+                    railResults.add(railResult);
+                    stepResult = RailStageAdapter.toStageResult(
+                            step.name(), step.signalCategory(), railResult);
+                    logRailResult("INPUT", step.name(), railResult);
+                } else {
+                    stepResult = step.stage().evaluate(
+                            new StageInput(StagePhase.INPUT, currentText, input, views), context);
+                    if (stepResult == null) {
+                        throw new IllegalStateException("Stage returned null result");
+                    }
+                    logStageResult("INPUT", step.name(), stepResult);
+                }
+                addSignals(signals, stepResult);
 
-                if (result.isBlocked()) {
-                    config.getMetrics().recordBlock(rail.name());
-                    auditBlocked(input, rail.name(), result.reason());
+                decision = decisionEngine.decide(signals.signals());
+                logDecision("INPUT", step.name(), decision);
+
+                if (decision.action() == DecisionAction.BLOCK) {
+                    RailResult blockingResult = railResult != null && railResult.isBlocked()
+                            ? railResult
+                            : RailResult.block(step.name(),
+                                    stopReason(stepResult, decision));
+                    config.getMetrics().recordBlock(step.name());
+                    recordDecision(decision);
+                    auditBlocked(input, step.name(), blockingResult.reason());
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
-                    return PipelineExecutionResult.builder()
-                            .text(blockedResponse)
-                            .originalText(input)
-                            .blocked(true)
-                            .blockingResult(result)
-                            .railResults(railResults)
-                            .signals(signals.signals())
-                            .detectionViews(views)
-                            .executionTime(Duration.between(start, Instant.now()))
-                            .build();
+                    return buildResult(blockedResponse, input, true, blockingResult,
+                            railResults, signals, views, decision, start);
                 }
 
-                if (result.isModified()) {
-                    config.getMetrics().recordModification(rail.name());
-                    auditModified(input, result.text(), rail.name(), result.reason());
-                    currentText = result.text();
+                if (decision.action() == DecisionAction.REVIEW) {
+                    config.getMetrics().recordReview(step.name());
+                    recordDecision(decision);
+                    auditReview(input, step.name(), decision.explanation());
+                    String blockedResponse = config.getBlockedResponseHandler().apply(context);
+                    return buildResult(blockedResponse, input, false, null,
+                            railResults, signals, views, decision, start);
                 }
 
+                if (decision.action() == DecisionAction.MODIFY) {
+                    String modifiedText = stepResult.modifiedText();
+                    if (modifiedText != null) {
+                        String reason = stepResult.reason() != null
+                                ? stepResult.reason()
+                                : decision.explanation();
+                        config.getMetrics().recordModification(step.name());
+                        auditModified(input, modifiedText, step.name(), reason);
+                        currentText = modifiedText;
+                    }
+                }
             } catch (Exception e) {
-                log.error("Rail '{}' threw an exception during input processing", rail.name(), e);
-                config.getMetrics().recordError(rail.name());
-                auditError(input, rail.name(), e);
+                log.error("Step '{}' threw an exception during input processing",
+                        step.name(), e);
+                config.getMetrics().recordError(step.name());
+                auditError(input, step.name(), e);
                 if (!config.isFailOpen()) {
-                    RailResult errorResult = RailResult.block(
-                            rail.name(), "Guardrail rail failed: " + e.getClass().getSimpleName());
+                    signals.add(errorSignal(step, e));
+                    decision = decisionEngine.decide(signals.signals());
+                    recordDecision(decision);
+                    RailResult errorResult = RailResult.block(step.name(),
+                            "Guardrail rail failed: " + e.getClass().getSimpleName());
                     String errorResponse = config.getBlockedResponseHandler().apply(context);
-                    return PipelineExecutionResult.builder()
-                            .text(errorResponse)
-                            .originalText(input)
-                            .blocked(true)
-                            .blockingResult(errorResult)
-                            .railResults(railResults)
-                            .signals(signals.signals())
-                            .detectionViews(views)
-                            .executionTime(Duration.between(start, Instant.now()))
-                            .build();
+                    return buildResult(errorResponse, input, true, errorResult,
+                            railResults, signals, views, decision, start);
                 }
-                log.warn("Fail-open: skipping rail '{}' after error", rail.name());
+                log.warn("Fail-open: skipping step '{}' after error", step.name());
             }
         }
 
+        decision = decisionEngine.decide(signals.signals());
+        recordDecision(decision);
         config.getMetrics().recordPass("input");
-        return PipelineExecutionResult.builder()
-                .text(currentText)
-                .originalText(input)
-                .blocked(false)
-                .railResults(railResults)
-                .signals(signals.signals())
-                .detectionViews(views)
-                .executionTime(Duration.between(start, Instant.now()))
-                .build();
+        return buildResult(currentText, input, false, null,
+                railResults, signals, views, decision, start);
     }
 
     /**
-     * Processes LLM output through all configured output rails.
+     * Processes LLM output through all configured output rails and stages.
      *
      * @param output        LLM response text
      * @param originalInput the original user request (for relevance checks)
      * @param context       execution context
      * @return execution result with processed text
      */
-    public PipelineExecutionResult processOutput(String output, String originalInput, RailContext context) {
+    public PipelineExecutionResult processOutput(String output, String originalInput,
+                                                 RailContext context) {
         Objects.requireNonNull(output, "output must not be null");
         Objects.requireNonNull(originalInput, "originalInput must not be null");
         Objects.requireNonNull(context, "context must not be null");
@@ -209,6 +266,7 @@ public final class GuardrailPipeline {
         List<RailResult> railResults = new ArrayList<>();
         SignalCollector signals = new SignalCollector();
         String currentText = output;
+        Decision decision = null;
 
         // Output rails get their own view set; input views remain available under their key.
         MetricsContext.attach(context, config.getMetrics());
@@ -218,78 +276,100 @@ public final class GuardrailPipeline {
         log.debug("Output detection views generated (count={}, canonicalLength={})",
                 views.size(), views.canonical().text().length());
 
-        for (OutputRail rail : config.getOutputRails()) {
-            if (!rail.isEnabled()) {
+        for (PipelineStep step : outputSteps) {
+            if (!step.isEnabled()) {
                 continue;
             }
             try {
-                RailResult result = rail.process(currentText, originalInput, context);
-                railResults.add(result);
-                addSignals(signals, rail.name(), rail.signalCategory(), result);
-                logRailResult("OUTPUT", rail.name(), result);
+                RailResult railResult = null;
+                StageResult stepResult;
+                if (step.isOutputRail()) {
+                    railResult = step.outputRail().process(currentText, originalInput, context);
+                    if (railResult == null) {
+                        throw new IllegalStateException("Rail returned null result");
+                    }
+                    railResults.add(railResult);
+                    stepResult = RailStageAdapter.toStageResult(
+                            step.name(), step.signalCategory(), railResult);
+                    logRailResult("OUTPUT", step.name(), railResult);
+                } else {
+                    stepResult = step.stage().evaluate(
+                            new StageInput(StagePhase.OUTPUT, currentText, originalInput, views),
+                            context);
+                    if (stepResult == null) {
+                        throw new IllegalStateException("Stage returned null result");
+                    }
+                    logStageResult("OUTPUT", step.name(), stepResult);
+                }
+                addSignals(signals, stepResult);
 
-                if (result.isBlocked()) {
-                    config.getMetrics().recordBlock(rail.name());
-                    auditBlocked(output, rail.name(), result.reason());
+                decision = decisionEngine.decide(signals.signals());
+                logDecision("OUTPUT", step.name(), decision);
+
+                if (decision.action() == DecisionAction.BLOCK) {
+                    RailResult blockingResult = railResult != null && railResult.isBlocked()
+                            ? railResult
+                            : RailResult.block(step.name(),
+                                    stopReason(stepResult, decision));
+                    config.getMetrics().recordBlock(step.name());
+                    recordDecision(decision);
+                    auditBlocked(output, step.name(), blockingResult.reason());
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
-                    return PipelineExecutionResult.builder()
-                            .text(blockedResponse)
-                            .originalText(output)
-                            .blocked(true)
-                            .blockingResult(result)
-                            .railResults(railResults)
-                            .signals(signals.signals())
-                            .detectionViews(views)
-                            .executionTime(Duration.between(start, Instant.now()))
-                            .build();
+                    return buildResult(blockedResponse, output, true, blockingResult,
+                            railResults, signals, views, decision, start);
                 }
 
-                if (result.isModified()) {
-                    config.getMetrics().recordModification(rail.name());
-                    auditModified(output, result.text(), rail.name(), result.reason());
-                    currentText = result.text();
+                if (decision.action() == DecisionAction.REVIEW) {
+                    config.getMetrics().recordReview(step.name());
+                    recordDecision(decision);
+                    auditReview(output, step.name(), decision.explanation());
+                    String blockedResponse = config.getBlockedResponseHandler().apply(context);
+                    return buildResult(blockedResponse, output, false, null,
+                            railResults, signals, views, decision, start);
                 }
 
+                if (decision.action() == DecisionAction.MODIFY) {
+                    String modifiedText = stepResult.modifiedText();
+                    if (modifiedText != null) {
+                        String reason = stepResult.reason() != null
+                                ? stepResult.reason()
+                                : decision.explanation();
+                        config.getMetrics().recordModification(step.name());
+                        auditModified(output, modifiedText, step.name(), reason);
+                        currentText = modifiedText;
+                    }
+                }
             } catch (Exception e) {
-                log.error("Rail '{}' threw an exception during output processing", rail.name(), e);
-                config.getMetrics().recordError(rail.name());
-                auditError(output, rail.name(), e);
+                log.error("Step '{}' threw an exception during output processing",
+                        step.name(), e);
+                config.getMetrics().recordError(step.name());
+                auditError(output, step.name(), e);
                 if (!config.isFailOpen()) {
-                    RailResult errorResult = RailResult.block(
-                            rail.name(), "Guardrail rail failed: " + e.getClass().getSimpleName());
+                    signals.add(errorSignal(step, e));
+                    decision = decisionEngine.decide(signals.signals());
+                    recordDecision(decision);
+                    RailResult errorResult = RailResult.block(step.name(),
+                            "Guardrail rail failed: " + e.getClass().getSimpleName());
                     String errorResponse = config.getBlockedResponseHandler().apply(context);
-                    return PipelineExecutionResult.builder()
-                            .text(errorResponse)
-                            .originalText(output)
-                            .blocked(true)
-                            .blockingResult(errorResult)
-                            .railResults(railResults)
-                            .signals(signals.signals())
-                            .detectionViews(views)
-                            .executionTime(Duration.between(start, Instant.now()))
-                            .build();
+                    return buildResult(errorResponse, output, true, errorResult,
+                            railResults, signals, views, decision, start);
                 }
-                log.warn("Fail-open: skipping rail '{}' after error", rail.name());
+                log.warn("Fail-open: skipping step '{}' after error", step.name());
             }
         }
 
+        decision = decisionEngine.decide(signals.signals());
+        recordDecision(decision);
         config.getMetrics().recordPass("output");
-        return PipelineExecutionResult.builder()
-                .text(currentText)
-                .originalText(output)
-                .blocked(false)
-                .railResults(railResults)
-                .signals(signals.signals())
-                .detectionViews(views)
-                .executionTime(Duration.between(start, Instant.now()))
-                .build();
+        return buildResult(currentText, output, false, null,
+                railResults, signals, views, decision, start);
     }
 
     /**
      * Executes a full guardrail-guarded LLM interaction in a single call.
      *
-     * <p>The {@code llmInvoker} function is called only if input rails pass.
-     * Its output is then passed through output rails.</p>
+     * <p>The {@code llmInvoker} function is called only if input processing is not stopped
+     * (ALLOW or MODIFY). Its output is then passed through output rails.</p>
      *
      * @param userInput   the raw user message
      * @param context     execution context
@@ -297,13 +377,14 @@ public final class GuardrailPipeline {
      * @return the final safe response (or blocked-response message)
      * @throws BlockedRequestException if throwOnBlock is configured (not default)
      */
-    public String execute(String userInput, RailContext context, Function<String, String> llmInvoker) {
+    public String execute(String userInput, RailContext context,
+                          Function<String, String> llmInvoker) {
         Objects.requireNonNull(userInput, "userInput must not be null");
         Objects.requireNonNull(context, "context must not be null");
         Objects.requireNonNull(llmInvoker, "llmInvoker must not be null");
 
         PipelineExecutionResult inputResult = processInput(userInput, context);
-        if (inputResult.isBlocked()) {
+        if (inputResult.isStopped()) {
             return inputResult.getText();
         }
 
@@ -317,6 +398,23 @@ public final class GuardrailPipeline {
     // Internal helpers
     // -------------------------------------------------------------------------
 
+    private PipelineExecutionResult buildResult(
+            String text, String originalText, boolean blocked, RailResult blockingResult,
+            List<RailResult> railResults, SignalCollector signals, DetectionViews views,
+            Decision decision, Instant start) {
+        return PipelineExecutionResult.builder()
+                .text(text)
+                .originalText(originalText)
+                .blocked(blocked)
+                .blockingResult(blockingResult)
+                .railResults(railResults)
+                .signals(signals.signals())
+                .detectionViews(views)
+                .decision(decision)
+                .executionTime(Duration.between(start, Instant.now()))
+                .build();
+    }
+
     private void recordViewGeneration(DetectionViews views) {
         var metrics = config.getMetrics();
         for (DetectionView view : views.all()) {
@@ -328,21 +426,53 @@ public final class GuardrailPipeline {
         metrics.recordDetectionViewGeneration(views.generationTime().toNanos());
     }
 
-    private void addSignals(SignalCollector collector, String railName, String category,
-                            RailResult result) {
-        StageResult stageResult = RailStageAdapter.toStageResult(railName, category, result);
+    private void addSignals(SignalCollector collector, StageResult stageResult) {
         for (Signal signal : stageResult.signals()) {
             collector.add(signal);
         }
     }
 
+    private void recordDecision(Decision decision) {
+        config.getMetrics().recordDecision(
+                decision.action(),
+                decision.profileName(),
+                RiskBuckets.bucket(decision.riskScore()));
+    }
+
+    private static String stopReason(StageResult stageResult, Decision decision) {
+        if (stageResult.reason() != null && !stageResult.reason().isBlank()) {
+            return stageResult.reason();
+        }
+        return decision.explanation();
+    }
+
+    private static Signal errorSignal(PipelineStep step, Exception exception) {
+        String reason = "Step execution failed: " + exception.getClass().getSimpleName();
+        return Signal.builder(step.name(), "error")
+                .score(1.0)
+                .severity(Severity.CRITICAL)
+                .label(Signal.HARD_DENY_LABEL)
+                .view("original")
+                .metadata(Signal.REASON_METADATA_KEY, reason)
+                .build();
+    }
+
     private void auditBlocked(String text, String railName, String reason) {
         if (config.isAuditEnabled()) {
-            config.getAuditLogger().log(AuditEntry.blocked(auditText(text), railName, reason));
+            config.getAuditLogger().log(
+                    AuditEntry.blocked(auditText(text), railName, reason));
         }
     }
 
-    private void auditModified(String originalText, String resultText, String railName, String reason) {
+    private void auditReview(String text, String stepName, String reason) {
+        if (config.isAuditEnabled()) {
+            config.getAuditLogger().log(
+                    AuditEntry.review(auditText(text), stepName, reason));
+        }
+    }
+
+    private void auditModified(String originalText, String resultText, String railName,
+                               String reason) {
         if (config.isAuditEnabled()) {
             config.getAuditLogger().log(AuditEntry.modified(
                     auditText(originalText), auditText(resultText), railName, reason));
@@ -370,5 +500,18 @@ public final class GuardrailPipeline {
         } else {
             log.debug("[{}][{}] PASS", phase, railName);
         }
+    }
+
+    private void logStageResult(String phase, String stageName, StageResult result) {
+        log.debug("[{}][{}] STAGE signals={} modified={}",
+                phase, stageName, result.signals().size(), result.isModifying());
+    }
+
+    private void logDecision(String phase, String stepName, Decision decision) {
+        log.debug("[{}][{}] decision={} profile={} risk={} bucket={} reasons={}",
+                phase, stepName, decision.action(), decision.profileName(),
+                String.format(java.util.Locale.ROOT, "%.3f", decision.riskScore()),
+                RiskBuckets.bucket(decision.riskScore()),
+                decision.explanation());
     }
 }

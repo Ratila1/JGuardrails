@@ -80,8 +80,9 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
 
         // Process input through guardrails
         PipelineExecutionResult inputResult = pipeline.processInput(userText, context);
-        if (inputResult.isBlocked()) {
-            log.info("GuardrailAdvisor: input blocked by pipeline");
+        if (inputResult.isStopped()) {
+            log.info("GuardrailAdvisor: input stopped by pipeline (blocked={}, review={})",
+                    inputResult.isBlocked(), inputResult.isReviewRequired());
             return AdvisedResponse.builder()
                     .response(buildBlockedChatResponse(inputResult.getText()))
                     .adviseContext(advisedRequest.adviseContext())
@@ -99,8 +100,9 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
         String llmOutput = extractResponseText(response);
         PipelineExecutionResult outputResult = pipeline.processOutput(llmOutput, userText, context);
 
-        if (outputResult.isBlocked()) {
-            log.info("GuardrailAdvisor: output blocked by pipeline");
+        if (outputResult.isStopped()) {
+            log.info("GuardrailAdvisor: output stopped by pipeline (blocked={}, review={})",
+                    outputResult.isBlocked(), outputResult.isReviewRequired());
             return AdvisedResponse.builder()
                     .response(buildBlockedChatResponse(outputResult.getText()))
                     .adviseContext(response.adviseContext())

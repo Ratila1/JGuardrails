@@ -48,7 +48,18 @@ public final class BenchmarkRunner {
         int index = 0;
         for (BenchmarkCase benchmarkCase : cases) {
             long start = System.nanoTime();
-            BenchmarkAction actual = evaluator.evaluate(benchmarkCase);
+            BenchmarkAction actual;
+            io.jguardrails.risk.RiskAssessment riskAssessment = null;
+            io.jguardrails.decision.DecisionAction decisionAction = null;
+            if (evaluator instanceof DecisionAwareBenchmarkEvaluator detailedEvaluator) {
+                DecisionAwareBenchmarkEvaluator.Evaluation detailed =
+                        detailedEvaluator.evaluateDetailed(benchmarkCase);
+                actual = detailed.action();
+                riskAssessment = detailed.riskAssessment();
+                decisionAction = detailed.decisionAction();
+            } else {
+                actual = evaluator.evaluate(benchmarkCase);
+            }
             long elapsed = System.nanoTime() - start;
             if (actual == null) {
                 throw new IllegalStateException(
@@ -56,7 +67,8 @@ public final class BenchmarkRunner {
             }
 
             latencies[index++] = elapsed;
-            outcomes.add(new BenchmarkOutcome(benchmarkCase, actual, elapsed));
+            outcomes.add(new BenchmarkOutcome(
+                    benchmarkCase, actual, elapsed, riskAssessment, decisionAction));
 
             overall.record(benchmarkCase, actual);
             record(byDetector, benchmarkCase.detector(), benchmarkCase, actual);

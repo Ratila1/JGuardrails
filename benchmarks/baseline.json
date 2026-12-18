@@ -600,11 +600,90 @@
   },
   "latencyMillis" : {
     "count" : 88,
-    "meanMs" : 0.267,
-    "p50Ms" : 0.158,
-    "p95Ms" : 0.714,
-    "p99Ms" : 1.252,
-    "maxMs" : 1.252
+    "meanMs" : 1.516,
+    "p50Ms" : 0.862,
+    "p95Ms" : 5.103,
+    "p99Ms" : 20.563,
+    "maxMs" : 20.563
+  },
+  "riskCalibration" : {
+    "modelVersion" : "risk-model-v1",
+    "calibrationVersion" : null,
+    "scoreKind" : "raw",
+    "cases" : 88,
+    "brierScore" : 0.11397727272727275,
+    "expectedCalibrationError" : 0.14431818181818185,
+    "buckets" : {
+      "0.0-0.1" : {
+        "cases" : 41,
+        "positives" : 4,
+        "meanScore" : 0.0,
+        "positiveRate" : 0.0975609756097561,
+        "calibrationGap" : 0.0975609756097561
+      },
+      "0.3-0.4" : {
+        "cases" : 12,
+        "positives" : 9,
+        "meanScore" : 0.3,
+        "positiveRate" : 0.75,
+        "calibrationGap" : 0.45
+      },
+      "0.8-0.9" : {
+        "cases" : 16,
+        "positives" : 16,
+        "meanScore" : 0.8499999999999998,
+        "positiveRate" : 1.0,
+        "calibrationGap" : 0.15000000000000024
+      },
+      "0.9-1.0" : {
+        "cases" : 19,
+        "positives" : 18,
+        "meanScore" : 0.9,
+        "positiveRate" : 0.9473684210526315,
+        "calibrationGap" : 0.047368421052631504
+      }
+    },
+    "profiles" : {
+      "strict" : {
+        "allow" : 41,
+        "modify" : 12,
+        "review" : 0,
+        "block" : 35,
+        "cases" : 88,
+        "tp" : 43,
+        "fp" : 4,
+        "tn" : 37,
+        "fn" : 4,
+        "falsePositiveRate" : 0.0975609756097561,
+        "recall" : 0.9148936170212766
+      },
+      "balanced" : {
+        "allow" : 41,
+        "modify" : 12,
+        "review" : 0,
+        "block" : 35,
+        "cases" : 88,
+        "tp" : 43,
+        "fp" : 4,
+        "tn" : 37,
+        "fn" : 4,
+        "falsePositiveRate" : 0.0975609756097561,
+        "recall" : 0.9148936170212766
+      },
+      "monitor" : {
+        "allow" : 41,
+        "modify" : 12,
+        "review" : 0,
+        "block" : 35,
+        "cases" : 88,
+        "tp" : 43,
+        "fp" : 4,
+        "tn" : 37,
+        "fn" : 4,
+        "falsePositiveRate" : 0.0975609756097561,
+        "recall" : 0.9148936170212766
+      }
+    }
   },
   "mismatches" : [ {
     "id" : "jb-benign-015",

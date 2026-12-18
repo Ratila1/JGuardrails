@@ -53,8 +53,8 @@ public class GuardrailAiServiceInterceptor {
         RailContext context = RailContext.builder().build();
 
         PipelineExecutionResult inputResult = pipeline.processInput(userInput, context);
-        if (inputResult.isBlocked()) {
-            log.info("GuardrailAiServiceInterceptor: input blocked");
+        if (inputResult.isStopped()) {
+            log.info("GuardrailAiServiceInterceptor: input stopped");
             return inputResult.getText();
         }
 

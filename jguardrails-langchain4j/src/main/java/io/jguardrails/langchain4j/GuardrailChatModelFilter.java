@@ -62,8 +62,8 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
 
         // Apply input rails
         PipelineExecutionResult inputResult = pipeline.processInput(userInput, context);
-        if (inputResult.isBlocked()) {
-            log.info("GuardrailChatModelFilter: input blocked — returning safe response");
+        if (inputResult.isStopped()) {
+            log.info("GuardrailChatModelFilter: input stopped — returning safe response");
             return Response.from(AiMessage.from(inputResult.getText()));
         }
 
@@ -75,8 +75,8 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
         String llmOutput = llmResponse.content().text();
         PipelineExecutionResult outputResult = pipeline.processOutput(llmOutput, userInput, context);
 
-        if (outputResult.isBlocked()) {
-            log.info("GuardrailChatModelFilter: output blocked — returning safe response");
+        if (outputResult.isStopped()) {
+            log.info("GuardrailChatModelFilter: output stopped — returning safe response");
             return Response.from(AiMessage.from(outputResult.getText()),
                     llmResponse.tokenUsage(), llmResponse.finishReason());
         }

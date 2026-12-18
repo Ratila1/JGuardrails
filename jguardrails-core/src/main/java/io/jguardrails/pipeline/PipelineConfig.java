@@ -4,9 +4,11 @@ import io.jguardrails.audit.AuditLogger;
 import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.decision.DecisionEngine;
 import io.jguardrails.metrics.GuardrailMetrics;
 import io.jguardrails.normalize.DetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.stage.GuardrailStage;
 
 import java.util.List;
 import java.util.function.Function;
@@ -20,6 +22,9 @@ public final class PipelineConfig {
 
     private final List<InputRail> inputRails;
     private final List<OutputRail> outputRails;
+    private final List<GuardrailStage> inputStages;
+    private final List<GuardrailStage> outputStages;
+    private final DecisionEngine decisionEngine;
     private final Function<RailContext, String> blockedResponseHandler;
     private final AuditLogger auditLogger;
     private final boolean auditEnabled;
@@ -41,9 +46,15 @@ public final class PipelineConfig {
             boolean failOpen,
             String defaultBlockedResponse,
             TextNormalizer normalizer,
-            DetectionViewGenerator viewGenerator) {
+            DetectionViewGenerator viewGenerator,
+            List<GuardrailStage> inputStages,
+            List<GuardrailStage> outputStages,
+            DecisionEngine decisionEngine) {
         this.inputRails = List.copyOf(inputRails);
         this.outputRails = List.copyOf(outputRails);
+        this.inputStages = List.copyOf(inputStages);
+        this.outputStages = List.copyOf(outputStages);
+        this.decisionEngine = decisionEngine;
         this.blockedResponseHandler = blockedResponseHandler;
         this.auditLogger = auditLogger;
         this.auditEnabled = auditEnabled;
@@ -63,6 +74,21 @@ public final class PipelineConfig {
     /** @return ordered list of output rails */
     public List<OutputRail> getOutputRails() {
         return outputRails;
+    }
+
+    /** @return ordered list of explicit input stages */
+    public List<GuardrailStage> getInputStages() {
+        return inputStages;
+    }
+
+    /** @return ordered list of explicit output stages */
+    public List<GuardrailStage> getOutputStages() {
+        return outputStages;
+    }
+
+    /** @return decision engine used to turn signals into actions */
+    public DecisionEngine getDecisionEngine() {
+        return decisionEngine;
     }
 
     /** @return handler that produces the blocked-response message */

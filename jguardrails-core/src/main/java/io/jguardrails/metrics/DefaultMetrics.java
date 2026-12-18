@@ -1,5 +1,7 @@
 package io.jguardrails.metrics;
 
+import io.jguardrails.decision.DecisionAction;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
@@ -22,6 +24,7 @@ public class DefaultMetrics implements GuardrailMetrics {
     private final LongAdder totalPassed = new LongAdder();
     private final LongAdder totalErrors = new LongAdder();
     private final LongAdder viewGenerationNanos = new LongAdder();
+    private final LongAdder totalReviews = new LongAdder();
 
     private final ConcurrentHashMap<String, LongAdder> blockedByRail = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> modifiedByRail = new ConcurrentHashMap<>();
@@ -31,6 +34,9 @@ public class DefaultMetrics implements GuardrailMetrics {
     private final ConcurrentHashMap<String, LongAdder> viewMatches = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> viewEvaluationNanos = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> viewLimits = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> reviewsByRail = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> decisions = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> riskScoreBuckets = new ConcurrentHashMap<>();
 
     @Override
     public void recordBlock(String railName) {
@@ -86,6 +92,19 @@ public class DefaultMetrics implements GuardrailMetrics {
         }
     }
 
+    @Override
+    public void recordDecision(DecisionAction action, String profile, String scoreBucket) {
+        decisions.computeIfAbsent(action + "|" + profile + "|" + scoreBucket,
+                k -> new LongAdder()).increment();
+        riskScoreBuckets.computeIfAbsent(scoreBucket, k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordReview(String railName) {
+        totalReviews.increment();
+        reviewsByRail.computeIfAbsent(railName, k -> new LongAdder()).increment();
+    }
+
     /**
      * Returns an immutable snapshot of current metrics.
      *
@@ -105,7 +124,11 @@ public class DefaultMetrics implements GuardrailMetrics {
                 toMap(viewEvaluations),
                 toMap(viewMatches),
                 toMap(viewEvaluationNanos),
-                toMap(viewLimits)
+                toMap(viewLimits),
+                totalReviews.sum(),
+                toMap(reviewsByRail),
+                toMap(decisions),
+                toMap(riskScoreBuckets)
         );
     }
 
@@ -118,6 +141,7 @@ public class DefaultMetrics implements GuardrailMetrics {
         totalPassed.reset();
         totalErrors.reset();
         viewGenerationNanos.reset();
+        totalReviews.reset();
         blockedByRail.clear();
         modifiedByRail.clear();
         errorsByRail.clear();
@@ -126,6 +150,9 @@ public class DefaultMetrics implements GuardrailMetrics {
         viewMatches.clear();
         viewEvaluationNanos.clear();
         viewLimits.clear();
+        reviewsByRail.clear();
+        decisions.clear();
+        riskScoreBuckets.clear();
     }
 
     private Map<String, Long> toMap(ConcurrentHashMap<String, LongAdder> source) {

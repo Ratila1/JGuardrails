@@ -44,14 +44,25 @@ The harness uses the built-in `JailbreakDetector`, `ToxicityChecker` and `PiiMas
 
 M3 normalization v2 is enabled by default, so the harness exercises the full shared detection-view set (including base64/hex/percent/HTML decoding, homoglyphs, leet, ROT13, reversal and Unicode tricks). `--normalization off` switches all three pipelines to the identity view and is intended for comparing the normalization cost; classification counts are expected to change because obfuscated attacks are no longer decoded. The committed baseline always uses normalization on.
 
+## Risk calibration and threshold profiles (M4)
+
+M4 adds a risk/decision section to every report (`riskCalibration` in JSON, "Risk calibration" in Markdown):
+
+- **Brier score** and **expected calibration error (ECE)** for the effective risk score against the corpus labels. The default model is uncalibrated, so the report labels the score kind as `raw`; these are diagnostics, not a probability guarantee.
+- **Score buckets** (ten equal buckets) with case count, positive count, mean score, positive rate and calibration gap.
+- **Threshold profiles** (`strict`, `balanced`, `monitor`) evaluated over the same risk assessments, with ALLOW/MODIFY/REVIEW/BLOCK counts and binary FPR/recall. `REVIEW` is treated as a stop for binary metrics because the pipeline fails closed on it; hard-deny signals remain BLOCK under every profile.
+
+Threshold changes must be checked against these per-profile FPR/recall numbers. The seed is small, so the report is a regression and sanity check, not a statistical calibration dataset. The tuned `RiskModel` weights are hand-selected initial values; no calibrated score is produced until a larger labelled corpus is available.
+
 ## Metrics
 
 - Binary positive means `BLOCK` or `MODIFY`; negative means `PASS`.
 - `TP`, `FP`, `TN`, `FN`, precision, recall, F1, FPR and FNR use that binary view.
 - `Exact` counts cases where the exact action (`PASS`/`BLOCK`/`MODIFY`) matches the label.
+- A library `REVIEW` decision stops automatic processing and is counted as `BLOCK` for binary metrics.
 - Latency is reported as mean and p50/p95/p99/max in milliseconds.
 - `llmCalls` is 0; no LLM judge is part of this baseline.
-- Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json).
+- Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json). M4 also stores the risk calibration/bucket/profile diagnostics there.
 
 The current baseline deliberately exposes known weak spots, including multi-turn cases (context is not used by detectors yet), a quoted jailbreak phrase false positive and some PII boundary cases. These are findings for subsequent milestones, not reasons to relabel cases silently.
 
@@ -71,7 +82,8 @@ Do not regenerate the baseline merely to make a regression green.
 ## Limitations
 
 - The seed is small and not statistically representative; it is a harness foundation, not a public leaderboard.
-- The current milestone evaluates a single binary operating point. Risk-score calibration, ROC/PR curves and recall at a fixed FPR require the risk-scoring stage.
+- The risk model is uncalibrated. Brier/ECE describe the raw score's behavior; they do not make it a probability. Recall at a fixed FPR and threshold fitting need a larger labelled corpus.
+- Hard-deny legacy rails dominate the seed, so the three threshold profiles currently produce identical counts on it; soft signals from explicit stages are where profile changes become visible.
 - There is no LLM cost measurement because no LLM judge is called yet.
 - Multi-turn history is passed through `RailContext`, but current detectors ignore it; that slice is intentionally expected to be weak until the context milestone.
 - Latency depends on the JVM, CPU and OS; only classification counts are regression-gated.

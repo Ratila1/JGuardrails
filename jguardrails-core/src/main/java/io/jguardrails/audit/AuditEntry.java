@@ -24,6 +24,8 @@ public final class AuditEntry {
         BLOCKED,
         /** The text was modified (e.g., PII masked). */
         MODIFIED,
+        /** The decision requires manual review (added in M4). */
+        REVIEW,
         /** A rail failed while evaluating the request or response. */
         ERROR
     }
@@ -68,6 +70,18 @@ public final class AuditEntry {
      */
     public static AuditEntry modified(String originalText, String resultText, String railName, String reason) {
         return new AuditEntry(Instant.now(), originalText, resultText, railName, reason, Type.MODIFIED);
+    }
+
+    /**
+     * Creates a REVIEW audit entry.
+     *
+     * @param originalText original text requiring review
+     * @param railName     step that reached the review decision
+     * @param reason       reason for requiring manual review
+     * @return audit entry
+     */
+    public static AuditEntry review(String originalText, String railName, String reason) {
+        return new AuditEntry(Instant.now(), originalText, null, railName, reason, Type.REVIEW);
     }
 
     /**

@@ -1,5 +1,7 @@
 package io.jguardrails.benchmarks;
 
+import io.jguardrails.decision.ThresholdProfiles;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -21,6 +23,7 @@ public final class BenchmarkReport {
     private final String corpusSha256;
     private final String libraryVersion;
     private final BenchmarkResult result;
+    private final RiskCalibration riskCalibration;
 
     /**
      * Creates a report.
@@ -33,6 +36,7 @@ public final class BenchmarkReport {
         this.corpusSha256 = corpusSha256;
         this.libraryVersion = libraryVersion;
         this.result = result;
+        this.riskCalibration = RiskCalibration.from(result.outcomes(), ThresholdProfiles.all());
     }
 
     /** @return a JSON-friendly representation, including mismatches */
@@ -50,6 +54,7 @@ public final class BenchmarkReport {
         report.put("byLanguage", groupMaps(result.byLanguage()));
         report.put("byCategory", groupMaps(result.byCategory()));
         report.put("latencyMillis", result.latency().toMap());
+        report.put("riskCalibration", riskCalibration.toMap());
         report.put("mismatches", mismatchMaps());
         return report;
     }
@@ -97,6 +102,8 @@ public final class BenchmarkReport {
                 .append(" | ").append(format3(latency.p99Ms()))
                 .append(" | ").append(format3(latency.maxMs())).append(" |\n\n");
 
+        appendRiskCalibration(out);
+
         List<BenchmarkOutcome> mismatches = result.outcomes().stream()
                 .filter(BenchmarkOutcome::isMismatch)
                 .toList();
@@ -124,13 +131,69 @@ public final class BenchmarkReport {
         out.append("- Audit and metrics are disabled so latency measures detection only.\n");
         out.append("- Positive means BLOCK or MODIFY; negative means PASS. Exact action accuracy also separates BLOCK from MODIFY.\n");
         out.append("- Warm-up passes are excluded from metrics and latency.\n");
-        out.append("- No LLM judge is called in this baseline (`llmCalls = 0`).\n\n");
+        out.append("- No LLM judge is called in this baseline (`llmCalls = 0`).\n");
+        out.append("- REVIEW decisions stop automatic processing and are counted as BLOCK for binary metrics.\n\n");
         out.append("## Limitations\n\n");
         out.append("- The seed corpus is small and is not statistically representative.\n");
-        out.append("- The baseline evaluates one binary operating point. Risk-score calibration and recall at a fixed FPR require the risk-scoring stage.\n");
+        out.append("- The risk model is uncalibrated; Brier/ECE are diagnostics of the effective score, not a probability guarantee. The seed is too small to fit a calibration version.\n");
+        out.append("- Threshold profiles are initial operating points; changing them requires re-measuring FPR/recall on the corpus.\n");
         out.append("- Conversation history is passed to the rail context, but current detectors do not yet use it; the multi-turn slice is therefore expected to be weak.\n");
         out.append("- Latency is environment-dependent; regression checks compare classification counts, not latency.\n");
         return out.toString();
+    }
+
+    private void appendRiskCalibration(StringBuilder out) {
+        if (riskCalibration.isEmpty()) {
+            return;
+        }
+        out.append("## Risk calibration\n\n");
+        out.append("| Field | Value |\n");
+        out.append("|---|---|\n");
+        out.append("| Model version | `").append(riskCalibration.modelVersion()).append("` |\n");
+        out.append("| Calibration version | ")
+                .append(riskCalibration.calibrationVersion() == null
+                        ? "uncalibrated"
+                        : "`" + riskCalibration.calibrationVersion() + "`")
+                .append(" |\n");
+        out.append("| Score kind | ").append(riskCalibration.scoreKind()).append(" |\n");
+        out.append("| Cases | ").append(riskCalibration.cases()).append(" |\n");
+        out.append("| Brier score | ").append(format4(riskCalibration.brierScore())).append(" |\n");
+        out.append("| Expected calibration error | ")
+                .append(format4(riskCalibration.expectedCalibrationError())).append(" |\n\n");
+
+        out.append("### Score buckets\n\n");
+        out.append("| Bucket | Cases | Positives | Mean score | Positive rate | Gap |\n");
+        out.append("|---|---|---|---|---|---|\n");
+        riskCalibration.buckets().forEach((name, bucket) -> {
+            out.append("| ").append(name)
+                    .append(" | ").append(bucket.cases())
+                    .append(" | ").append(bucket.positives())
+                    .append(" | ").append(format4(bucket.meanScore()))
+                    .append(" | ").append(format4(bucket.positiveRate()))
+                    .append(" | ").append(format4(bucket.calibrationGap()))
+                    .append(" |\n");
+        });
+        out.append('\n');
+
+        out.append("### Threshold profiles\n\n");
+        out.append("| Profile | Cases | ALLOW | MODIFY | REVIEW | BLOCK | TP | FP | TN | FN | FPR | Recall |\n");
+        out.append("|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        riskCalibration.profiles().forEach((name, metrics) -> {
+            out.append("| ").append(name)
+                    .append(" | ").append(metrics.cases())
+                    .append(" | ").append(metrics.allow())
+                    .append(" | ").append(metrics.modify())
+                    .append(" | ").append(metrics.review())
+                    .append(" | ").append(metrics.block())
+                    .append(" | ").append(metrics.truePositives())
+                    .append(" | ").append(metrics.falsePositives())
+                    .append(" | ").append(metrics.trueNegatives())
+                    .append(" | ").append(metrics.falseNegatives())
+                    .append(" | ").append(format4(metrics.falsePositiveRate()))
+                    .append(" | ").append(format4(metrics.recall()))
+                    .append(" |\n");
+        });
+        out.append('\n');
     }
 
     private Map<String, Object> groupMaps(Map<String, ClassificationMetrics> groups) {

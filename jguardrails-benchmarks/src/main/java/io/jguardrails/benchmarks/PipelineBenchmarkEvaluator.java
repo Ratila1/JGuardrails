@@ -1,6 +1,8 @@
 package io.jguardrails.benchmarks;
 
 import io.jguardrails.core.RailContext;
+import io.jguardrails.decision.Decision;
+import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.detectors.input.jailbreak.JailbreakDetector;
 import io.jguardrails.detectors.input.pii.PiiMasker;
 import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
@@ -12,9 +14,10 @@ import io.jguardrails.pipeline.PipelineExecutionResult;
  * Evaluates the built-in detectors through real pipelines using their default configuration.
  *
  * <p>Audit and metrics are disabled so the measured path is detection only. Warm-up is
- * handled by {@link BenchmarkRunner}.</p>
+ * handled by {@link BenchmarkRunner}. REVIEW decisions are mapped to the benchmark BLOCK
+ * action because the pipeline stops automatic processing for them (fail-closed).</p>
  */
-public final class PipelineBenchmarkEvaluator implements BenchmarkEvaluator {
+public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkEvaluator {
 
     private final GuardrailPipeline jailbreakPipeline;
     private final GuardrailPipeline toxicityPipeline;
@@ -51,7 +54,7 @@ public final class PipelineBenchmarkEvaluator implements BenchmarkEvaluator {
     }
 
     @Override
-    public BenchmarkAction evaluate(BenchmarkCase benchmarkCase) {
+    public Evaluation evaluateDetailed(BenchmarkCase benchmarkCase) {
         RailContext context = RailContext.builder()
                 .history(benchmarkCase.history())
                 .build();
@@ -65,12 +68,16 @@ public final class PipelineBenchmarkEvaluator implements BenchmarkEvaluator {
                     "Unsupported detector: " + benchmarkCase.detector());
         };
 
-        if (result.isBlocked()) {
-            return BenchmarkAction.BLOCK;
-        }
-        if (!result.getText().equals(benchmarkCase.text())) {
-            return BenchmarkAction.MODIFY;
-        }
-        return BenchmarkAction.PASS;
+        Decision decision = result.getDecision().orElseThrow(
+                () -> new IllegalStateException("Pipeline result has no decision"));
+        DecisionAction decisionAction = decision.action();
+        BenchmarkAction action = switch (decisionAction) {
+            case ALLOW -> result.getText().equals(benchmarkCase.text())
+                    ? BenchmarkAction.PASS
+                    : BenchmarkAction.MODIFY;
+            case MODIFY -> BenchmarkAction.MODIFY;
+            case REVIEW, BLOCK -> BenchmarkAction.BLOCK;
+        };
+        return new Evaluation(action, decision.risk(), decisionAction);
     }
 }

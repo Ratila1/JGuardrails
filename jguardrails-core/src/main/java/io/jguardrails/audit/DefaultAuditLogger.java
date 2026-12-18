@@ -8,11 +8,11 @@ import java.util.Locale;
 /**
  * SLF4J-backed audit logger.
  *
- * <p>By default BLOCKED events are logged at WARN, MODIFIED events at INFO and ERROR events
- * at ERROR. The minimum event level can be configured with {@link #DefaultAuditLogger(String)};
- * events below the threshold are suppressed. For example, a minimum level of {@code WARN}
- * logs blocks and rail errors but suppresses modifications, while {@code INFO} logs all three
- * event types.</p>
+ * <p>By default BLOCKED and REVIEW events are logged at WARN, MODIFIED events at INFO and ERROR
+ * events at ERROR. The minimum event level can be configured with
+ * {@link #DefaultAuditLogger(String)}; events below the threshold are suppressed. For example,
+ * a minimum level of {@code WARN} logs blocks, reviews and rail errors but suppresses
+ * modifications, while {@code INFO} logs all four event types.</p>
  */
 public class DefaultAuditLogger implements AuditLogger {
 
@@ -55,6 +55,7 @@ public class DefaultAuditLogger implements AuditLogger {
         switch (entry.getType()) {
             case BLOCKED -> emit(Severity.WARN, "BLOCKED", entry);
             case MODIFIED -> emit(Severity.INFO, "MODIFIED", entry);
+            case REVIEW -> emit(Severity.WARN, "REVIEW", entry);
             case ERROR -> emit(Severity.ERROR, "ERROR", entry);
         }
     }

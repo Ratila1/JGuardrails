@@ -29,6 +29,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - [Why JGuardrails](#why-jguardrails)
 - [How It Works](#how-it-works)
 - [Normalization and Detection Views](#normalization-and-detection-views)
+- [Risk Scoring and Decisions](#risk-scoring-and-decisions)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Built-in Rails](#built-in-rails)
@@ -75,7 +76,8 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - Spring AI and LangChain4j adapters cover blocking calls only; streaming requires a separate policy.
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
 - Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
-- Signals and stages are additive in M3; PASS/BLOCK/MODIFY routing is still performed by the legacy rails. The decision engine planned for M4 will consume signals and replace that compatibility policy.
+- The risk model is hand-tuned and **uncalibrated**: `RiskAssessment#rawScore()` is a relative score, not a probability. Calibration diagnostics (Brier/ECE) are reported by the benchmark, but no calibrated score is exposed yet.
+- Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile. Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
 - PII patterns are intentionally conservative and may sometimes mask technical identifiers (UUIDs, ticket numbers, etc.).
 - For high-risk or regulated use cases, JGuardrails should be combined with additional LLM- or ML-based safety systems.
 
@@ -141,7 +143,54 @@ The legacy `.normalizer(TextNormalizer)` setter keeps the pre-M3 single-view beh
 
 Legacy `InputRail`/`OutputRail` results are adapted to immutable `Signal`s; `PipelineExecutionResult#getSignals()` returns de-duplicated findings, and `PipelineExecutionResult#getDetectionViews()` exposes the views used for the phase. A pattern seen in several views is one signal with the strongest score, not several contributions.
 
-`GuardrailStage` is the stage contract introduced in M3: a stage returns signals and/or a proposed text modification, never a final `BLOCK`. Existing rails can be wrapped with `RailStageAdapter` (PASS → no signal; BLOCK → hard-deny signal; MODIFY → sanitizer signal). In M3 these signals are additive observability; PASS/BLOCK/MODIFY routing is still performed by the legacy rails and the M4 decision engine will consume signals directly.
+`GuardrailStage` is the stage contract introduced in M3: a stage returns signals and/or a proposed text modification, never a final `BLOCK`. Existing rails can be wrapped with `RailStageAdapter` (PASS → no signal; BLOCK → hard-deny signal; MODIFY → sanitizer signal). M4 connects signals to the decision engine; see the next section.
+
+---
+
+## Risk Scoring and Decisions
+
+M4 adds an explainable decision layer over signals. Each signal contributes
+`score × categoryWeight × severityFactor`; signals are grouped by family (`source|category`), the strongest contribution per family is used (patterns are never summed), and independent families are combined with the saturating formula `1 − Π(1 − familyScore)`. Duplicate findings from several normalization views are counted once.
+
+```java
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    .riskModel(RiskModel.builder()
+        .version("risk-model-v1")
+        .weight("prompt_injection", 0.9)
+        .weight("custom_category", 0.8)
+        .build())
+    .thresholdProfile(ThresholdProfiles.strict()) // strict | balanced (default) | monitor
+    .addInputRail(JailbreakDetector.builder().build())
+    .addInputStage(myCustomStage)                 // optional GuardrailStage
+    .build();
+
+PipelineExecutionResult result = pipeline.processInput(userMessage, context);
+if (result.isStopped()) {                         // BLOCK or REVIEW
+    return result.getText();                      // blocked-response text
+}
+
+Decision decision = result.getDecision().orElseThrow();
+decision.action();                                // ALLOW, MODIFY, REVIEW or BLOCK
+decision.profileName();                           // strict, balanced, monitor or custom
+decision.riskScore();                             // effective score in [0, 1]
+decision.explanation();                           // reasons + contributing weights
+decision.risk().contributions();                  // signal, family, weight, severity factor
+decision.risk().groups();                         // per-family aggregation
+decision.appliedPolicies();                       // empty until the M5 policy engine
+```
+
+Decision order:
+
+1. Any hard-deny signal → `BLOCK`. Legacy rail `BLOCK` results carry `hard-deny`, so they cannot be weakened by a profile.
+2. A sanitizer signal with no hard-deny → `MODIFY`; the sanitizer's proposed text is applied.
+3. Otherwise the effective score is mapped through the profile:
+   - `strict`: ALLOW `< 0.15`, REVIEW `[0.15, 0.45)`, BLOCK `>= 0.45`;
+   - `balanced` (default): ALLOW `< 0.30`, REVIEW `[0.30, 0.70)`, BLOCK `>= 0.70`;
+   - `monitor`: ALLOW `< 0.50`, REVIEW `[0.50, 1.00)`, BLOCK `>= 1.00`.
+
+`REVIEW` stops automatic processing (fail-closed) and is exposed as `isReviewRequired()`. `isBlocked()` is true only for `BLOCK`; check `isStopped()` before forwarding text to an LLM. The pipeline does not implement a human-review queue.
+
+Rails and explicit `GuardrailStage`s share priority ordering; use `addInputStage`/`addOutputStage` (and varargs variants) to register stages. The raw score is **not a probability**; the benchmark reports uncalibrated Brier/ECE diagnostics and per-profile FPR/recall on the seed corpus.
 
 ---
 
@@ -532,8 +581,8 @@ RailContext context = RailContext.builder()
 // Step 1: process input
 PipelineExecutionResult inputResult = pipeline.processInput(userMessage, context);
 
-if (inputResult.isBlocked()) {
-    return inputResult.getText(); // returns blockedResponse — do not call LLM
+if (inputResult.isStopped()) {
+    return inputResult.getText(); // blockedResponse — do not call LLM (BLOCK or REVIEW)
 }
 
 // Step 2: call your LLM (pipeline never does this itself)
@@ -560,11 +609,25 @@ String response = pipeline.execute(
 ```java
 PipelineExecutionResult result = pipeline.processInput(userMessage, context);
 
-result.isBlocked();         // whether the pipeline blocked this request
-result.getText();           // final text (or blockedResponse if blocked)
+result.isBlocked();         // whether the decision action is BLOCK
+result.isReviewRequired();  // whether the decision action is REVIEW
+result.isStopped();         // BLOCK or REVIEW — do not forward the text automatically
+result.getText();           // final text (or blockedResponse if stopped)
 result.getOriginalText();   // original text before any rails ran
 result.getExecutionTime();  // Duration — total pipeline execution time
-result.getRailResults();    // List<RailResult> — result from every rail
+result.getRailResults();    // List<RailResult> — result from every legacy rail
+result.getSignals();        // de-duplicated signals
+result.getDecision();       // Optional<Decision> with risk assessment and reasons
+
+// Decision explanation:
+result.getDecision().ifPresent(decision -> {
+    System.out.println("Action:   " + decision.action());
+    System.out.println("Risk:     " + decision.riskScore()); // uncalibrated score
+    System.out.println("Profile:  " + decision.profileName());
+    System.out.println("Why:      " + decision.explanation());
+    decision.risk().contributions().forEach(c -> System.out.println(
+            c.family() + " weight=" + c.weight() + " weighted=" + c.weightedScore()));
+});
 
 // Details of the blocking rail (if blocked):
 result.getBlockingResult().ifPresent(r -> {
@@ -1151,6 +1214,10 @@ snapshot.viewMatches();     // Map<"rail|view", Long> — false-positive analysi
 snapshot.viewEvaluationNanos(); // Map<"rail|view", Long> — cost per view
 snapshot.viewLimits();      // Map<String, Long> — limits reached
 snapshot.viewGenerationNanos(); // total view generation time
+snapshot.totalReviews();    // long — phases requiring manual review
+snapshot.reviewsByRail();   // Map<String, Long> — review step
+snapshot.decisions();       // Map<"ACTION|profile|bucket", Long>
+snapshot.riskScoreBuckets(); // Map<bucket, Long> — all decisions
 ```
 
 ### Custom GuardrailMetrics (Micrometer / Prometheus)

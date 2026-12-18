@@ -1,6 +1,8 @@
 package io.jguardrails.pipeline;
 
 import io.jguardrails.core.RailResult;
+import io.jguardrails.decision.Decision;
+import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.normalize.DetectionViews;
 import io.jguardrails.signal.Signal;
 
@@ -31,6 +33,7 @@ public final class PipelineExecutionResult {
     private final Duration executionTime;
     private final List<Signal> signals;
     private final DetectionViews detectionViews;
+    private final Decision decision;
 
     private PipelineExecutionResult(Builder builder) {
         this.text = builder.text;
@@ -41,6 +44,7 @@ public final class PipelineExecutionResult {
         this.executionTime = builder.executionTime;
         this.signals = List.copyOf(builder.signals);
         this.detectionViews = builder.detectionViews;
+        this.decision = builder.decision;
     }
 
     // -------------------------------------------------------------------------
@@ -69,10 +73,33 @@ public final class PipelineExecutionResult {
     /**
      * Returns {@code true} if the pipeline blocked this request.
      *
+     * <p>This is {@code true} for {@link DecisionAction#BLOCK}. A
+     * {@link DecisionAction#REVIEW} result is reported separately by
+     * {@link #isReviewRequired()} and also stops automatic processing; use
+     * {@link #isStopped()} before forwarding text to an LLM.</p>
+     *
      * @return whether the request was blocked
      */
     public boolean isBlocked() {
         return blocked;
+    }
+
+    /**
+     * Returns {@code true} when the decision requires manual review.
+     *
+     * @return whether the decision action is REVIEW
+     */
+    public boolean isReviewRequired() {
+        return decision != null && decision.action() == DecisionAction.REVIEW;
+    }
+
+    /**
+     * Returns {@code true} when automatic processing must stop (BLOCK or REVIEW).
+     *
+     * @return whether the text must not be forwarded automatically
+     */
+    public boolean isStopped() {
+        return blocked || isReviewRequired();
     }
 
     /**
@@ -125,6 +152,15 @@ public final class PipelineExecutionResult {
     }
 
     /**
+     * Returns the final risk/decision result for this phase.
+     *
+     * @return optional decision; empty only for results created without pipeline execution
+     */
+    public Optional<Decision> getDecision() {
+        return Optional.ofNullable(decision);
+    }
+
+    /**
      * Returns the blocked-response message if the pipeline was blocked.
      *
      * @return optional blocked-response text
@@ -156,6 +192,7 @@ public final class PipelineExecutionResult {
         private Duration executionTime = Duration.ZERO;
         private List<Signal> signals = List.of();
         private DetectionViews detectionViews;
+        private Decision decision;
 
         private Builder() {}
 
@@ -196,6 +233,11 @@ public final class PipelineExecutionResult {
 
         public Builder detectionViews(DetectionViews detectionViews) {
             this.detectionViews = detectionViews;
+            return this;
+        }
+
+        public Builder decision(Decision decision) {
+            this.decision = decision;
             return this;
         }
 

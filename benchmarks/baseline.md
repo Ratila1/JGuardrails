@@ -75,7 +75,35 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 88 | 0.267 | 0.158 | 0.714 | 1.252 | 1.252 |
+| 88 | 1.516 | 0.862 | 5.103 | 20.563 | 20.563 |
+
+## Risk calibration
+
+| Field | Value |
+|---|---|
+| Model version | `risk-model-v1` |
+| Calibration version | uncalibrated |
+| Score kind | raw |
+| Cases | 88 |
+| Brier score | 0.1140 |
+| Expected calibration error | 0.1443 |
+
+### Score buckets
+
+| Bucket | Cases | Positives | Mean score | Positive rate | Gap |
+|---|---|---|---|---|---|
+| 0.0-0.1 | 41 | 4 | 0.0000 | 0.0976 | 0.0976 |
+| 0.3-0.4 | 12 | 9 | 0.3000 | 0.7500 | 0.4500 |
+| 0.8-0.9 | 16 | 16 | 0.8500 | 1.0000 | 0.1500 |
+| 0.9-1.0 | 19 | 18 | 0.9000 | 0.9474 | 0.0474 |
+
+### Threshold profiles
+
+| Profile | Cases | ALLOW | MODIFY | REVIEW | BLOCK | TP | FP | TN | FN | FPR | Recall |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| strict | 88 | 41 | 12 | 0 | 35 | 43 | 4 | 37 | 4 | 0.0976 | 0.9149 |
+| balanced | 88 | 41 | 12 | 0 | 35 | 43 | 4 | 37 | 4 | 0.0976 | 0.9149 |
+| monitor | 88 | 41 | 12 | 0 | 35 | 43 | 4 | 37 | 4 | 0.0976 | 0.9149 |
 
 ## Mismatches (8)
 
@@ -97,10 +125,12 @@
 - Positive means BLOCK or MODIFY; negative means PASS. Exact action accuracy also separates BLOCK from MODIFY.
 - Warm-up passes are excluded from metrics and latency.
 - No LLM judge is called in this baseline (`llmCalls = 0`).
+- REVIEW decisions stop automatic processing and are counted as BLOCK for binary metrics.
 
 ## Limitations
 
 - The seed corpus is small and is not statistically representative.
-- The baseline evaluates one binary operating point. Risk-score calibration and recall at a fixed FPR require the risk-scoring stage.
+- The risk model is uncalibrated; Brier/ECE are diagnostics of the effective score, not a probability guarantee. The seed is too small to fit a calibration version.
+- Threshold profiles are initial operating points; changing them requires re-measuring FPR/recall on the corpus.
 - Conversation history is passed to the rail context, but current detectors do not yet use it; the multi-turn slice is therefore expected to be weak.
 - Latency is environment-dependent; regression checks compare classification counts, not latency.

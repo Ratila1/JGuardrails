@@ -58,11 +58,17 @@ public class YamlConfigExample {
         for (String input : inputs) {
             System.out.println("INPUT: " + input);
             PipelineExecutionResult result = pipeline.processInput(input, context);
-            if (result.isBlocked()) {
-                System.out.println("  → BLOCKED: " + result.getText());
+            if (result.isStopped()) {
+                String label = result.isReviewRequired() ? "REVIEW" : "BLOCKED";
+                System.out.println("  → " + label + ": " + result.getText());
             } else {
                 System.out.println("  → PASSED:  " + result.getText());
             }
+            result.getDecision().ifPresent(decision ->
+                    System.out.println("  → Decision: " + decision.action()
+                            + " risk=" + String.format(java.util.Locale.ROOT, "%.3f",
+                                    decision.riskScore())
+                            + " profile=" + decision.profileName()));
             System.out.println();
         }
 

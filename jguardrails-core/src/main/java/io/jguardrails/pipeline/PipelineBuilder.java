@@ -5,6 +5,9 @@ import io.jguardrails.audit.DefaultAuditLogger;
 import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.decision.DecisionEngine;
+import io.jguardrails.decision.ThresholdProfile;
+import io.jguardrails.decision.ThresholdProfiles;
 import io.jguardrails.metrics.DefaultMetrics;
 import io.jguardrails.metrics.GuardrailMetrics;
 import io.jguardrails.normalize.DefaultDetectionViewGenerator;
@@ -13,6 +16,8 @@ import io.jguardrails.normalize.DetectionViewGenerator;
 import io.jguardrails.normalize.DetectionViewLimits;
 import io.jguardrails.normalize.SingleViewDetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.risk.RiskModel;
+import io.jguardrails.stage.GuardrailStage;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,6 +44,8 @@ public final class PipelineBuilder {
 
     private final List<InputRail> inputRails = new ArrayList<>();
     private final List<OutputRail> outputRails = new ArrayList<>();
+    private final List<GuardrailStage> inputStages = new ArrayList<>();
+    private final List<GuardrailStage> outputStages = new ArrayList<>();
     private Function<RailContext, String> blockedResponseHandler;
     private AuditLogger auditLogger = new DefaultAuditLogger();
     private GuardrailMetrics metrics = new DefaultMetrics();
@@ -50,6 +57,9 @@ public final class PipelineBuilder {
     /** Null means: build the default v2 generator from the normalizer and limits at build time. */
     private DetectionViewGenerator viewGenerator;
     private DetectionViewLimits viewLimits = DetectionViewLimits.defaults();
+    private RiskModel riskModel = RiskModel.defaults();
+    private ThresholdProfile thresholdProfile = ThresholdProfiles.balanced();
+    private DecisionEngine decisionEngine;
 
     PipelineBuilder() {}
 
@@ -120,6 +130,55 @@ public final class PipelineBuilder {
     public PipelineBuilder addOutputRails(List<OutputRail> rails) {
         Objects.requireNonNull(rails, "rails must not be null");
         rails.forEach(this::addOutputRail);
+        return this;
+    }
+
+    /**
+     * Adds an explicit input {@link GuardrailStage} to the pipeline.
+     *
+     * <p>Stages and rails share the same priority ordering. A stage returns signals and/or
+     * proposed text; the decision layer maps them to ALLOW, MODIFY, REVIEW or BLOCK.</p>
+     *
+     * @param stage input stage
+     * @return this builder
+     */
+    public PipelineBuilder addInputStage(GuardrailStage stage) {
+        this.inputStages.add(Objects.requireNonNull(stage, "stage must not be null"));
+        return this;
+    }
+
+    /**
+     * Adds multiple input stages.
+     *
+     * @param stages input stages
+     * @return this builder
+     */
+    public PipelineBuilder addInputStages(GuardrailStage... stages) {
+        Arrays.stream(Objects.requireNonNull(stages, "stages must not be null"))
+                .forEach(this::addInputStage);
+        return this;
+    }
+
+    /**
+     * Adds an explicit output {@link GuardrailStage} to the pipeline.
+     *
+     * @param stage output stage
+     * @return this builder
+     */
+    public PipelineBuilder addOutputStage(GuardrailStage stage) {
+        this.outputStages.add(Objects.requireNonNull(stage, "stage must not be null"));
+        return this;
+    }
+
+    /**
+     * Adds multiple output stages.
+     *
+     * @param stages output stages
+     * @return this builder
+     */
+    public PipelineBuilder addOutputStages(GuardrailStage... stages) {
+        Arrays.stream(Objects.requireNonNull(stages, "stages must not be null"))
+                .forEach(this::addOutputStage);
         return this;
     }
 
@@ -206,6 +265,46 @@ public final class PipelineBuilder {
      */
     public PipelineBuilder failOpen(boolean failOpen) {
         this.failOpen = failOpen;
+        return this;
+    }
+
+    /**
+     * Sets the risk model used by the default decision engine.
+     *
+     * <p>Ignored when a complete {@link #decisionEngine(DecisionEngine)} is supplied.</p>
+     *
+     * @param riskModel risk model; must not be {@code null}
+     * @return this builder
+     */
+    public PipelineBuilder riskModel(RiskModel riskModel) {
+        this.riskModel = Objects.requireNonNull(riskModel, "riskModel must not be null");
+        return this;
+    }
+
+    /**
+     * Sets the threshold profile used by the default decision engine.
+     *
+     * <p>Ignored when a complete {@link #decisionEngine(DecisionEngine)} is supplied.</p>
+     *
+     * @param thresholdProfile threshold profile; must not be {@code null}
+     * @return this builder
+     */
+    public PipelineBuilder thresholdProfile(ThresholdProfile thresholdProfile) {
+        this.thresholdProfile = Objects.requireNonNull(
+                thresholdProfile, "thresholdProfile must not be null");
+        return this;
+    }
+
+    /**
+     * Supplies a complete decision engine, overriding {@link #riskModel(RiskModel)} and
+     * {@link #thresholdProfile(ThresholdProfile)}.
+     *
+     * @param decisionEngine decision engine; must not be {@code null}
+     * @return this builder
+     */
+    public PipelineBuilder decisionEngine(DecisionEngine decisionEngine) {
+        this.decisionEngine = Objects.requireNonNull(
+                decisionEngine, "decisionEngine must not be null");
         return this;
     }
 
@@ -302,6 +401,10 @@ public final class PipelineBuilder {
                 ? viewGenerator
                 : new DefaultDetectionViewGenerator(normalizer, viewLimits);
 
+        DecisionEngine engine = decisionEngine != null
+                ? decisionEngine
+                : new DecisionEngine(riskModel, thresholdProfile);
+
         PipelineConfig config = new PipelineConfig(
                 sortedInputRails,
                 sortedOutputRails,
@@ -313,7 +416,10 @@ public final class PipelineBuilder {
                 failOpen,
                 defaultBlockedResponse,
                 normalizer,
-                generator
+                generator,
+                inputStages,
+                outputStages,
+                engine
         );
 
         return new GuardrailPipeline(config);

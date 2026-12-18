@@ -1,5 +1,7 @@
 package io.jguardrails.metrics;
 
+import io.jguardrails.decision.DecisionAction;
+
 /**
  * Interface for collecting guardrail pipeline metrics.
  *
@@ -82,6 +84,26 @@ public interface GuardrailMetrics {
      * @param durationNanos generation duration
      */
     default void recordDetectionViewGeneration(long durationNanos) {
+        // no-op by default
+    }
+
+    /**
+     * Records the final decision of one pipeline phase.
+     *
+     * @param action      final decision action
+     * @param profile     threshold-profile name
+     * @param scoreBucket risk score bucket, e.g. {@code 0.3-0.4}
+     */
+    default void recordDecision(DecisionAction action, String profile, String scoreBucket) {
+        // no-op by default
+    }
+
+    /**
+     * Records that a phase requires manual review.
+     *
+     * @param railName step that reached the review decision
+     */
+    default void recordReview(String railName) {
         // no-op by default
     }
 }
