@@ -80,16 +80,26 @@ public class BasicExample {
     }
 
     private static void printResult(PipelineExecutionResult result) {
-        if (result.isBlocked()) {
-            System.out.println("  BLOCKED by: " + result.getBlockingResult()
-                    .map(r -> r.railName() + " — " + r.reason()).orElse("unknown"));
+        if (result.isStopped()) {
+            String label = result.isReviewRequired() ? "REVIEW" : "BLOCKED";
+            System.out.println("  " + label + " by: " + result.getBlockingResult()
+                    .map(r -> r.railName() + " — " + r.reason()).orElse("decision engine"));
             System.out.println("  Response:   " + result.getText());
+            result.getDecision().ifPresent(decision ->
+                    System.out.println("  Decision:   " + decision.action()
+                            + " risk=" + String.format(java.util.Locale.ROOT, "%.3f",
+                                    decision.riskScore())
+                            + " profile=" + decision.profileName()));
         } else {
             System.out.println("  PASSED — text: " + result.getText());
             result.getRailResults().stream()
                     .filter(r -> r.isModified())
                     .forEach(r -> System.out.println("  MODIFIED by: " + r.railName()
                             + " — " + r.reason()));
+            result.getDecision().ifPresent(decision -> System.out.println(
+                    "  Decision:   " + decision.action()
+                            + " risk=" + String.format(java.util.Locale.ROOT, "%.3f",
+                                    decision.riskScore())));
         }
         System.out.println("  Duration: " + result.getExecutionTime().toMillis() + " ms\n");
     }

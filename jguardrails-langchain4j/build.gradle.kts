@@ -1,6 +1,8 @@
 dependencies {
+    implementation(platform(libs.jackson.bom))
     api(project(":jguardrails-core"))
     api(project(":jguardrails-detectors"))
-    compileOnly("dev.langchain4j:langchain4j-core:0.32.0")
-    testImplementation("ch.qos.logback:logback-classic:1.5.6")
+    compileOnly(libs.langchain4j.core)
+    testImplementation(libs.langchain4j.core)
+    testImplementation(libs.logback.classic)
 }

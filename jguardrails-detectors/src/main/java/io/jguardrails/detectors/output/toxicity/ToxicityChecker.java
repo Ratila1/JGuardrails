@@ -5,6 +5,7 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.detectors.config.PatternLoader;
 import io.jguardrails.detectors.engine.CompositePatternEngine;
+import io.jguardrails.detectors.engine.DetectionViewSearch;
 import io.jguardrails.detectors.engine.KeywordAutomatonEngine;
 import io.jguardrails.detectors.engine.MatchedSpec;
 import io.jguardrails.detectors.engine.PatternSpec;
@@ -12,6 +13,10 @@ import io.jguardrails.detectors.engine.RegexPatternEngine;
 import io.jguardrails.detectors.engine.TextPatternEngine;
 import io.jguardrails.detectors.multilingual.KeywordMatcher;
 import io.jguardrails.detectors.multilingual.MultilingualToxicityKeywords;
+import io.jguardrails.normalize.DefaultDetectionViewGenerator;
+import io.jguardrails.normalize.DetectionView;
+import io.jguardrails.normalize.DetectionViewGenerator;
+import io.jguardrails.normalize.DetectionViews;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,6 +27,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -119,7 +125,7 @@ public class ToxicityChecker implements OutputRail {
         this.multilingualEnabled = builder.multilingualEnabled;
         this.activeSpecs        = buildActiveSpecs(builder, this.categories);
         this.patternEngine      = buildEngine(builder);
-        this.multilingualMatcher = buildKeywordMatcher(builder);
+        this.multilingualMatcher = buildKeywordMatcher(builder, this.categories);
     }
 
     // ── Construction helpers ──────────────────────────────────────────────────
@@ -176,12 +182,16 @@ public class ToxicityChecker implements OutputRail {
         return new CompositePatternEngine(regexEngine, keywordEngine);
     }
 
-    private static KeywordMatcher buildKeywordMatcher(Builder builder) {
+    private static KeywordMatcher buildKeywordMatcher(Builder builder, Set<Category> categories) {
         List<String> keywords;
         if (builder.overrideKeywords != null) {
             keywords = builder.overrideKeywords;
         } else {
-            List<String> combined = new ArrayList<>(MultilingualToxicityKeywords.ALL);
+            List<String> combined = new ArrayList<>();
+            for (Category category : categories) {
+                combined.addAll(MultilingualToxicityKeywords.BY_CATEGORY.getOrDefault(
+                        category.name().toLowerCase(Locale.ROOT), List.of()));
+            }
             combined.addAll(builder.extraKeywords);
             keywords = List.copyOf(combined);
         }
@@ -193,31 +203,63 @@ public class ToxicityChecker implements OutputRail {
     @Override public String name()       { return name; }
     @Override public int priority()      { return priority; }
     @Override public boolean isEnabled() { return enabled; }
+    @Override public String signalCategory() { return "toxicity"; }
+
+    private static final DetectionViewGenerator FALLBACK_VIEW_GENERATOR =
+            new DefaultDetectionViewGenerator();
 
     @Override
     public RailResult process(String output, String originalInput, RailContext context) {
         Objects.requireNonNull(output, "output must not be null");
+        Objects.requireNonNull(context, "context must not be null");
 
-        // ── Phase 1: spec-based pattern matching (EN/RU/FR/DE/ES/PL/IT) ────
-        // findFirst() dispatches KEYWORD specs to Aho-Corasick and REGEX specs to the regex
-        // engine in a single call, providing O(n) keyword matching across all active specs.
-        Optional<MatchedSpec> hit = patternEngine.findFirst(output, activeSpecs);
+        DetectionViews views = context
+                .getAttribute(DetectionViews.OUTPUT_CONTEXT_KEY, DetectionViews.class)
+                .orElseGet(() -> FALLBACK_VIEW_GENERATOR.generate(output));
+
+        // ── Phase 1: spec-based pattern matching across shared detection views ────
+        Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
+                views, name(), context,
+                view -> patternEngine.findFirst(view.text(), activeSpecs));
         if (hit.isPresent()) {
-            MatchedSpec ms = hit.get();
-            log.debug("Toxicity pattern matched: id='{}' category='{}' type='{}'",
-                    ms.spec().id(), ms.spec().category(), ms.spec().type());
+            MatchedSpec ms = hit.get().value();
+            DetectionView view = hit.get().view();
+            log.debug("Toxicity pattern matched: id='{}' category='{}' type='{}' view='{}'",
+                    ms.spec().id(), ms.spec().category(), ms.spec().type(), view.id());
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("patternId", ms.spec().id());
+            metadata.put("category", ms.spec().category());
+            metadata.put("patternType", ms.spec().type().name());
+            metadata.put("view", view.id());
+            metadata.put("viewKind", view.kind().id());
+            metadata.put("matchedStart", ms.result().start());
+            metadata.put("matchedEnd", ms.result().end());
+            metadata.put("sourceStart", view.sourceStart());
+            metadata.put("sourceEnd", view.sourceEnd());
             return RailResult.block(name(),
-                    "Toxic content detected in LLM response: matched pattern '"
-                    + ms.result().matchedText() + "'");
+                    "Toxic content detected in LLM response: pattern matched",
+                    1.0,
+                    metadata);
         }
 
         // ── Phase 2: multilingual keyword matching (ZH/JA/AR/HI/TR/KO) ─────
         if (multilingualEnabled) {
-            Optional<String> mlHit = multilingualMatcher.firstMatch(output);
+            Optional<DetectionViewSearch.Found<String>> mlHit = DetectionViewSearch.findFirst(
+                    views, name(), context,
+                    view -> multilingualMatcher.firstMatch(view.text()));
             if (mlHit.isPresent()) {
-                log.debug("Multilingual toxicity keyword matched: '{}'", mlHit.get());
+                DetectionView view = mlHit.get().view();
+                log.debug("Multilingual toxicity keyword matched in view='{}'", view.id());
+                Map<String, Object> metadata = new LinkedHashMap<>();
+                metadata.put("detector", "multilingual-keyword");
+                metadata.put("view", view.id());
+                metadata.put("viewKind", view.kind().id());
+                metadata.put("sourceStart", view.sourceStart());
+                metadata.put("sourceEnd", view.sourceEnd());
                 return RailResult.block(name(),
-                        "Toxic multilingual content detected in LLM response");
+                        "Toxic multilingual content detected in LLM response",
+                        1.0,
+                        metadata);
             }
         }
 

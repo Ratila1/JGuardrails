@@ -35,6 +35,17 @@ logs/
 .claude/settings.local.json
 
 # Extracted jar artifacts (should never be committed)
-META-INF/
-antlr4/
-embedding/
+/META-INF/
+/antlr4/
+/embedding/
+
+# Local agent/tool state (generated, not project sources)
+.opencode/
+.swarm/
+.claude/
+.aider*
+.qwen/
+.gemini/
+.codex/
+.roo/
+.cline/

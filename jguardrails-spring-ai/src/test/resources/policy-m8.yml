@@ -1,0 +1,11 @@
+version: 1
+rules:
+  - id: web-review
+    priority: 10
+    when:
+      fact: channel
+      op: eq
+      value: web
+    then:
+      action: REQUIRE_REVIEW
+      reason: web-channel-review

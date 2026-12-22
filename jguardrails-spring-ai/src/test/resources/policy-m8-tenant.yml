@@ -1,0 +1,11 @@
+version: 1
+rules:
+  - id: tenant-web-deny
+    priority: 10
+    when:
+      fact: channel
+      op: eq
+      value: web
+    then:
+      action: DENY
+      reason: tenant-web-deny

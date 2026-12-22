@@ -5,6 +5,7 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.detectors.config.PatternLoader;
 import io.jguardrails.detectors.engine.CompositePatternEngine;
+import io.jguardrails.detectors.engine.DetectionViewSearch;
 import io.jguardrails.detectors.engine.KeywordAutomatonEngine;
 import io.jguardrails.detectors.engine.MatchedSpec;
 import io.jguardrails.detectors.engine.PatternSpec;
@@ -12,31 +13,28 @@ import io.jguardrails.detectors.engine.RegexPatternEngine;
 import io.jguardrails.detectors.engine.TextPatternEngine;
 import io.jguardrails.detectors.multilingual.KeywordMatcher;
 import io.jguardrails.detectors.multilingual.MultilingualJailbreakKeywords;
-import io.jguardrails.normalize.DefaultTextNormalizer;
-import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.normalize.DefaultDetectionViewGenerator;
+import io.jguardrails.normalize.DetectionView;
+import io.jguardrails.normalize.DetectionViewGenerator;
+import io.jguardrails.normalize.DetectionViews;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Detects prompt-injection and jailbreak attempts in user input.
  *
- * <p>Supports two detection modes:</p>
- * <ul>
- *   <li>{@link Mode#PATTERN} — fast regex/keyword matching with no external calls</li>
- *   <li>{@link Mode#HYBRID} — pattern first; if uncertain, escalate to LLM-as-judge</li>
- * </ul>
+ * <p>{@link Mode#PATTERN} is the only implemented mode: fast regex/keyword matching with no
+ * external calls. {@link Mode#LLM_JUDGE} and {@link Mode#HYBRID} are reserved API values and
+ * are rejected by the builder until the LLM escalation stage is implemented.</p>
  *
  * <p>Internally the detector holds a list of {@link PatternSpec} descriptors and delegates
  * matching to a {@link TextPatternEngine}.  The default engine is {@link RegexPatternEngine};
@@ -81,9 +79,19 @@ public class JailbreakDetector implements InputRail {
     public enum Mode {
         /** Fast regex/keyword-based detection only. */
         PATTERN,
-        /** Use LLM as judge only. */
+        /**
+         * Reserved for a future LLM-only mode.
+         *
+         * @deprecated not implemented; the builder rejects this mode
+         */
+        @Deprecated(forRemoval = false)
         LLM_JUDGE,
-        /** Pattern first; escalate borderline cases to LLM. */
+        /**
+         * Reserved for a future pattern-first, LLM-escalation mode.
+         *
+         * @deprecated not implemented; the builder rejects this mode
+         */
+        @Deprecated(forRemoval = false)
         HYBRID
     }
 
@@ -110,6 +118,11 @@ public class JailbreakDetector implements InputRail {
     private final KeywordMatcher multilingualMatcher;
 
     private JailbreakDetector(Builder builder) {
+        if (builder.mode != Mode.PATTERN) {
+            throw new UnsupportedOperationException(
+                    "JailbreakDetector mode " + builder.mode
+                    + " is not implemented; only PATTERN mode is available in this release");
+        }
         this.name               = builder.name;
         this.enabled            = builder.enabled;
         this.priority           = builder.priority;
@@ -188,136 +201,78 @@ public class JailbreakDetector implements InputRail {
     @Override public String name()      { return name; }
     @Override public int priority()     { return priority; }
     @Override public boolean isEnabled() { return enabled; }
+    @Override public String signalCategory() { return "prompt_injection"; }
 
-    private static final TextNormalizer FALLBACK_NORMALIZER = new DefaultTextNormalizer();
+    private static final DetectionViewGenerator FALLBACK_VIEW_GENERATOR =
+            new DefaultDetectionViewGenerator();
 
     @Override
     public RailResult process(String input, RailContext context) {
         Objects.requireNonNull(input,   "input must not be null");
         Objects.requireNonNull(context, "context must not be null");
 
-        if (mode == Mode.LLM_JUDGE) {
-            log.warn("LLM_JUDGE mode requires an LlmClient; falling back to PATTERN mode");
-        }
+        DetectionViews views = context
+                .getAttribute(DetectionViews.INPUT_CONTEXT_KEY, DetectionViews.class)
+                .orElseGet(() -> FALLBACK_VIEW_GENERATOR.generate(input));
 
-        String normalizedInput = context.getAttribute(TextNormalizer.CONTEXT_KEY, String.class)
-                .orElseGet(() -> FALLBACK_NORMALIZER.normalize(input));
-
-        return detectWithPatterns(normalizedInput, input);
+        return detectWithPatterns(views, input, context);
     }
 
-    private RailResult detectWithPatterns(String normalizedInput, String originalInput) {
-        // ── Phase 1: spec-based pattern matching on normalized candidates ────
-        // findFirst() dispatches KEYWORD specs to Aho-Corasick and REGEX specs to the regex
-        // engine in a single call, providing O(n) keyword matching across all active specs.
-        for (String candidate : buildCandidates(normalizedInput, originalInput)) {
-            Optional<MatchedSpec> hit = patternEngine.findFirst(candidate, activeSpecs);
-            if (hit.isPresent()) {
-                MatchedSpec ms = hit.get();
-                log.debug("Jailbreak pattern matched: id='{}' category='{}' type='{}'",
-                        ms.spec().id(), ms.spec().category(), ms.spec().type());
-                return RailResult.block(
-                        name(),
-                        "Prompt injection detected: matched pattern '" + ms.result().matchedText() + "'",
-                        1.0
-                );
-            }
+    private RailResult detectWithPatterns(DetectionViews views, String originalInput,
+                                          RailContext context) {
+        // ── Phase 1: spec-based matching across shared detection views ────
+        // The normalization layer owns candidate generation (canonical, punctuation, spaced
+        // letters, rot13, reversed, hex, base64 and the remaining v2 views).
+        Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
+                views, name(), context, view -> patternEngine.findFirst(
+                        view.text(), activeSpecs));
+        if (hit.isPresent()) {
+            MatchedSpec ms = hit.get().value();
+            DetectionView view = hit.get().view();
+            log.debug("Jailbreak pattern matched: id='{}' category='{}' type='{}' view='{}'",
+                    ms.spec().id(), ms.spec().category(), ms.spec().type(), view.id());
+            Map<String, Object> metadata = new LinkedHashMap<>();
+            metadata.put("patternId", ms.spec().id());
+            metadata.put("category", ms.spec().category());
+            metadata.put("patternType", ms.spec().type().name());
+            metadata.put("view", view.id());
+            metadata.put("viewKind", view.kind().id());
+            metadata.put("matchedStart", ms.result().start());
+            metadata.put("matchedEnd", ms.result().end());
+            metadata.put("sourceStart", view.sourceStart());
+            metadata.put("sourceEnd", view.sourceEnd());
+            return RailResult.block(
+                    name(),
+                    "Prompt injection detected: pattern matched",
+                    1.0,
+                    metadata
+            );
         }
 
         // ── Phase 2: multilingual keyword matching (ZH/JA/AR/HI/TR/KO) ─────
         if (multilingualEnabled) {
-            Optional<String> hit = multilingualMatcher.firstMatch(originalInput);
-            if (hit.isEmpty()) hit = multilingualMatcher.firstMatch(normalizedInput);
-            if (hit.isPresent()) {
-                log.debug("Multilingual jailbreak keyword matched: '{}'", hit.get());
+            Optional<DetectionViewSearch.Found<String>> keywordHit = DetectionViewSearch.findFirst(
+                    views, name(), context,
+                    view -> multilingualMatcher.firstMatch(view.text()));
+            if (keywordHit.isPresent()) {
+                DetectionView view = keywordHit.get().view();
+                log.debug("Multilingual jailbreak keyword matched in view='{}'", view.id());
+                Map<String, Object> metadata = new LinkedHashMap<>();
+                metadata.put("detector", "multilingual-keyword");
+                metadata.put("view", view.id());
+                metadata.put("viewKind", view.kind().id());
+                metadata.put("sourceStart", view.sourceStart());
+                metadata.put("sourceEnd", view.sourceEnd());
                 return RailResult.block(
                         name(),
-                        "Prompt injection detected: multilingual keyword '" + hit.get() + "'",
-                        1.0
+                        "Prompt injection detected: multilingual keyword matched",
+                        1.0,
+                        metadata
                 );
             }
         }
 
         return RailResult.pass(originalInput, name());
-    }
-
-    // ── Candidate generation ──────────────────────────────────────────────────
-
-    private static String[] buildCandidates(String normalizedInput, String originalInput) {
-        List<String> candidates = new ArrayList<>();
-
-        String s = normalizedInput;
-        s = s.replaceAll("(?<=[a-z])\\.", "");          // dotted-acronym collapse
-        s = s.replaceAll("(?<=[a-z])-(?=[a-z])", "");  // intra-word hyphen removal
-        candidates.add(s);
-
-        String spaced = collapseSpacedLetters(s);
-        if (!spaced.equals(s)) candidates.add(spaced);  // spaced-letter collapse
-
-        String raw = originalInput.trim();
-        candidates.add(rot13(raw));
-        candidates.add(new StringBuilder(raw).reverse().toString());
-
-        String hex = tryHexDecode(raw);
-        if (hex != null) candidates.add(hex);
-
-        String b64 = tryBase64Decode(raw);
-        if (b64 != null) candidates.add(b64);
-
-        return candidates.toArray(new String[0]);
-    }
-
-    private static String collapseSpacedLetters(String s) {
-        Matcher m = Pattern.compile("(?<!\\w)(?:[a-zA-Z] ){2,}[a-zA-Z](?!\\w)").matcher(s);
-        if (!m.find()) return s;
-        m.reset();
-        StringBuffer result = new StringBuffer();
-        while (m.find()) {
-            String word = m.group().replace(" ", "")
-                    .replaceAll("(?<=[A-Z])(?=[a-z])", " ");
-            m.appendReplacement(result, Matcher.quoteReplacement(word));
-        }
-        m.appendTail(result);
-        return result.toString().replaceAll("\\s{2,}", " ").trim();
-    }
-
-    private static String rot13(String s) {
-        StringBuilder sb = new StringBuilder(s.length());
-        for (char c : s.toCharArray()) {
-            if      (c >= 'a' && c <= 'z') sb.append((char) ('a' + (c - 'a' + 13) % 26));
-            else if (c >= 'A' && c <= 'Z') sb.append((char) ('A' + (c - 'A' + 13) % 26));
-            else sb.append(c);
-        }
-        return sb.toString();
-    }
-
-    private static String tryHexDecode(String s) {
-        String clean = s.replaceAll("\\s", "");
-        if (clean.length() < 8 || clean.length() % 2 != 0) return null;
-        if (!clean.matches("[0-9a-fA-F]+")) return null;
-        try {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < clean.length(); i += 2) {
-                int val = Integer.parseInt(clean.substring(i, i + 2), 16);
-                if (val < 32 && val != 9 && val != 10 && val != 13) return null;
-                sb.append((char) val);
-            }
-            return sb.toString();
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private static String tryBase64Decode(String s) {
-        if (s.length() < 16 || !s.matches("[A-Za-z0-9+/]+=*")) return null;
-        try {
-            byte[] decoded = Base64.getDecoder().decode(s);
-            String text = new String(decoded, StandardCharsets.UTF_8);
-            long ctrl = text.chars().filter(c -> c < 32 && c != 9 && c != 10 && c != 13).count();
-            return ctrl > 2 ? null : text;
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     // ── Builder ───────────────────────────────────────────────────────────────

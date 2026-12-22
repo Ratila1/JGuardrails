@@ -13,8 +13,10 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
+[![Release](https://img.shields.io/badge/release-v1.1.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v1.1.0)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
+[![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
 
 **The first Java guardrails library for LLM applications.**
 
@@ -22,12 +24,28 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 
 > A system prompt is a request. Guardrails are enforcement.
 
+### v1.1.0 at a glance
+
+- **Defense in depth:** deterministic pattern/PII/topic/toxicity rails → explainable risk scoring → declarative YAML policies → optional hybrid LLM judge.
+- **Context-aware:** bounded `ConversationContext` with roles, trust levels, documents, tool calls/results and provenance.
+- **Full adapter coverage:** Spring AI and LangChain4j adapters scan system/history/tool-call/tool-result messages and all output generations; streaming fails closed.
+- **Production controls:** fail-closed configuration, policy bundles per tenant, custom threshold profiles, audit + MDC correlation ids, Micrometer/OTLP metrics, configurable JSON Schema validation and red-team/incident CLI.
+- **No accidental cloud calls:** local-first Ollama judge; external providers require explicit opt-in and PII redaction.
+
+**Docs:** [Release notes](RELEASE_NOTES.md) · [Roadmap](ROADMAP.md) · [Migration guide](MIGRATION.md) · [Plan](PLAN.md) · [Review history](review.md) · [Benchmarks](benchmarks/README.md)
+
 ---
 
 ## Table of Contents
 
 - [Why JGuardrails](#why-jguardrails)
 - [How It Works](#how-it-works)
+- [Normalization and Detection Views](#normalization-and-detection-views)
+- [Risk Scoring and Decisions](#risk-scoring-and-decisions)
+- [Policy Engine](#policy-engine)
+- [Structured Context and Provenance](#structured-context-and-provenance)
+- [Hybrid LLM Judge](#hybrid-llm-judge)
+- [Ecosystem Integrations (M8)](#ecosystem-integrations-m8)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Built-in Rails](#built-in-rails)
@@ -41,7 +59,9 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - [Metrics](#metrics)
 - [Running Examples](#running-examples)
 - [Building from Source](#building-from-source)
-- [What's New in 1.0.0](#whats-new-in-100)
+- [Benchmarks](#benchmarks)
+- [What's New in 1.1.0](#whats-new-in-110)
+- [Historical: What's New in 1.0.0](#whats-new-in-100)
 
 ---
 
@@ -69,8 +89,18 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 ### Known limitations
 
 - Detection is pattern-based (regex + Aho-Corasick), without semantic understanding — JGuardrails is a guardrail layer, not a complete security solution.
+- `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). The judge only adds a signal and never overrides the decision engine to `ALLOW`.
+- Spring AI and LangChain4j blocking adapters guard every message source: system text/messages, all user and assistant history, assistant tool-call arguments, tool responses/results, and all output generations and output tool-call arguments. Modified parts are written back; BLOCK/REVIEW stops before forwarding. Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids; multimodal/unknown messages that require modification fail closed.
+- Streaming with active guardrails is explicitly refused (`GuardrailStreamAroundAdvisor`, `GuardrailStreamingChatModelFilter`) so a stream cannot bypass input/output protection. Buffering streaming output for guardrails is left to the application.
+- OpenTelemetry export is provided through the Micrometer adapter (`jguardrails-micrometer` + Micrometer OTLP registry); there is no direct OpenTelemetry SDK/API adapter in this repository.
+- `JsonSyntaxValidator` checks JSON syntax only. `JsonSchemaOutputValidator` validates an explicit strict JSON Schema subset (types, properties, required, additionalProperties, items, enum, const, bounds, pattern) at output; unsupported schema keywords (`allOf`, `anyOf`, `oneOf`, `$ref`, etc.) fail closed at rail build time. `JsonSchemaValidator` remains a deprecated syntax-only alias.
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
-- Obfuscated toxicity (full leet, heavy spacing, reversed text) and sophisticated social-engineering prompts can still pass.
+- Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
+- The risk model is hand-tuned and **uncalibrated**: `RiskAssessment#rawScore()` is a relative score, not a probability. Calibration diagnostics (Brier/ECE) are reported by the benchmark, but no calibrated score is exposed yet.
+- Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile. Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
+- Policy facts such as `user.role`, `tenant`, `topic`, `document.type`, `channel` and `turn.role` come from trusted `PolicyFacts` supplied by the application; `conversation.length`, `turn.role` and `document.type` can be derived from the application-assigned `ConversationContext` provenance. Rule priorities must be unique; duplicate ids/priorities, unknown fields/facts/operators/actions/profiles and invalid value types fail at load time.
+- `REQUIRE_EXTRA_MODERATION` maps to `REVIEW`; no separate extra-moderation or human-review queue exists yet. `SET_THRESHOLD_PROFILE` resolves built-in `strict`/`balanced`/`monitor` or custom profiles registered in `ThresholdProfileRegistry` (or YAML `threshold-profiles`).
+- Tool-call guardrails (`ToolCallGuard`) require an application-attached permission set and an explicit tool allow-list; permissions are never inferred from tool arguments. RAG document sanitization (`RagContextGuard`) marks accepted retrieved documents untrusted by default.
 - PII patterns are intentionally conservative and may sometimes mask technical identifiers (UUIDs, ticket numbers, etc.).
 - For high-risk or regulated use cases, JGuardrails should be combined with additional LLM- or ML-based safety systems.
 
@@ -93,6 +123,390 @@ Each rail returns one of three decisions:
 | **MODIFY** | Text is transformed (e.g., PII masked) and forwarded to the next rail |
 
 **Important:** the pipeline does **not** call the LLM itself. Your code calls the LLM — the pipeline only processes text before and after.
+
+---
+
+## Normalization and Detection Views
+
+Before rails run, the pipeline builds a bounded set of **detection views** from the original text and stores the original unchanged. The canonical view is the same normalized text used by earlier releases; additional views cover:
+
+- Unicode NFKC/NFKD, case folding, diacritics and common Cyrillic/Greek homoglyphs
+- zero-width characters, bidi controls, variation selectors and Unicode tags
+- whitespace/punctuation tricks, spaced letters and an extended leet alphabet
+- ROT13 and reversed text
+- base64/base64url, hex, percent-encoding and HTML entities
+- emoji markers and mixed-script observations
+
+Every view records its id, ordered transformation chain, decode depth and source span. PII masking still runs on the original text only. Whole-text encoded payloads are decoded up to the configured depth; embedded base64/hex tokens are deliberately not decoded by default because a technical sentence can quote an encoded example (the seed corpus contains such a benign case).
+
+Generation is bounded by `DetectionViewLimits`: input size, number of views, decode depth, view size and time spent on optional views. When a limit stops work early, `DetectionViews#limitsReached()` and the `viewLimits` metric record why.
+
+```java
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    // default: full normalization v2 with default limits
+    .detectionViewLimits(new DetectionViewLimits(
+        100_000,                   // max input length
+        24,                        // max views
+        2,                         // max decode depth
+        200_000,                   // max view length
+        Duration.ofMillis(200)))   // optional-view time budget
+    .addInputRail(JailbreakDetector.builder().build())
+    .build();
+
+// Opt out: detectors receive the original text as the only view.
+GuardrailPipeline fast = GuardrailPipeline.builder()
+    .normalizationEnabled(false)
+    .addInputRail(JailbreakDetector.builder().build())
+    .build();
+```
+
+The legacy `.normalizer(TextNormalizer)` setter keeps the pre-M3 single-view behavior (a custom normalizer produces exactly one view). Use `.detectionViews(DetectionViewGenerator)` for a custom v2 generator.
+
+### Signals and stages
+
+Legacy `InputRail`/`OutputRail` results are adapted to immutable `Signal`s; `PipelineExecutionResult#getSignals()` returns de-duplicated findings, and `PipelineExecutionResult#getDetectionViews()` exposes the views used for the phase. A pattern seen in several views is one signal with the strongest score, not several contributions.
+
+`GuardrailStage` is the stage contract introduced in M3: a stage returns signals and/or a proposed text modification, never a final `BLOCK`. Existing rails can be wrapped with `RailStageAdapter` (PASS → no signal; BLOCK → hard-deny signal; MODIFY → sanitizer signal). M4 connects signals to the decision engine; see the next section.
+
+---
+
+## Risk Scoring and Decisions
+
+M4 adds an explainable decision layer over signals. Each signal contributes
+`score × categoryWeight × severityFactor`; signals are grouped by family (`source|category`), the strongest contribution per family is used (patterns are never summed), and independent families are combined with the saturating formula `1 − Π(1 − familyScore)`. Duplicate findings from several normalization views are counted once.
+
+```java
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    .riskModel(RiskModel.builder()
+        .version("risk-model-v1")
+        .weight("prompt_injection", 0.9)
+        .weight("custom_category", 0.8)
+        .build())
+    .thresholdProfile(ThresholdProfiles.strict()) // strict | balanced (default) | monitor
+    .addInputRail(JailbreakDetector.builder().build())
+    .addInputStage(myCustomStage)                 // optional GuardrailStage
+    .build();
+
+PipelineExecutionResult result = pipeline.processInput(userMessage, context);
+if (result.isStopped()) {                         // BLOCK or REVIEW
+    return result.getText();                      // blocked-response text
+}
+
+Decision decision = result.getDecision().orElseThrow();
+decision.action();                                // ALLOW, MODIFY, REVIEW or BLOCK
+decision.profileName();                           // strict, balanced, monitor or custom
+decision.riskScore();                             // effective score in [0, 1]
+decision.explanation();                           // reasons + contributing weights
+decision.risk().contributions();                  // signal, family, weight, severity factor
+decision.risk().groups();                         // per-family aggregation
+decision.appliedPolicies();                       // rule refs such as finance-admin@v1
+```
+
+Decision order:
+
+1. Any hard-deny signal → `BLOCK`. Legacy rail `BLOCK` results carry `hard-deny`, so they cannot be weakened by a profile.
+2. A sanitizer signal with no hard-deny → `MODIFY`; the sanitizer's proposed text is applied.
+3. Otherwise the effective score is mapped through the profile:
+   - `strict`: ALLOW `< 0.15`, REVIEW `[0.15, 0.45)`, BLOCK `>= 0.45`;
+   - `balanced` (default): ALLOW `< 0.30`, REVIEW `[0.30, 0.70)`, BLOCK `>= 0.70`;
+   - `monitor`: ALLOW `< 0.50`, REVIEW `[0.50, 1.00)`, BLOCK `>= 1.00`.
+
+`REVIEW` stops automatic processing (fail-closed) and is exposed as `isReviewRequired()`. `isBlocked()` is true only for `BLOCK`; check `isStopped()` before forwarding text to an LLM. The pipeline does not implement a human-review queue.
+
+Rails and explicit `GuardrailStage`s share priority ordering; use `addInputStage`/`addOutputStage` (and varargs variants) to register stages. The raw score is **not a probability**; the benchmark reports uncalibrated Brier/ECE diagnostics and per-profile FPR/recall on the seed corpus.
+
+---
+
+## Policy Engine
+
+M5 adds declarative YAML policies evaluated over typed facts. Policies are data only: `PolicyLoader` compiles them into a typed AST and a fixed operator set interprets them; there is no `eval`, SpEL, MVEL or Java expression from configuration.
+
+```yaml
+version: 1
+rules:
+  - id: finance-admin
+    priority: 100
+    when:
+      all:
+        - { fact: user.role, op: eq, value: ADMIN }
+        - { fact: topic, op: eq, value: FINANCE }
+    then:
+      action: ALLOW
+      reason: finance-admin-policy
+  - id: long-conversation-extra-moderation
+    priority: 50
+    when: { fact: conversation.length, op: gt, value: 20 }
+    then:
+      action: REQUIRE_EXTRA_MODERATION
+      reason: conversation-too-long
+  - id: strict-uploads
+    priority: 25
+    when: { fact: document.type, op: eq, value: UPLOAD }
+    then:
+      action: SET_THRESHOLD_PROFILE
+      profile: strict
+      reason: uploads-are-strict
+```
+
+```java
+PolicySet policy = PolicyLoader.load(Path.of("policy.yml"));
+// or PolicyLoader.loadFromClasspath / loadFromStream / loadFromString
+
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    .policy(policy)
+    .addInputRail(JailbreakDetector.builder().build())
+    .build();
+
+RailContext context = RailContext.builder()
+    .history(List.of("previous message"))
+    .build();
+PolicyFacts.attach(context, PolicyFacts.builder()
+    .userRole("ADMIN")       // trusted application fact, never parsed from message text
+    .tenant("acme")
+    .topic("FINANCE")
+    .documentType("MESSAGE")
+    .channel("web")
+    .build());
+
+PipelineExecutionResult result = pipeline.processInput(userMessage, context);
+result.getPolicyEvaluation().ifPresent(evaluation -> {
+    evaluation.matchedRules().forEach(match -> System.out.println(
+            match.ruleId() + " facts=" + match.factMatches()));
+    System.out.println("base=" + evaluation.baseDecision().action()
+            + " final=" + evaluation.decision().action()
+            + " applied=" + evaluation.decision().appliedPolicies());
+});
+```
+
+**Trusted facts.** `user.role`, `tenant`, `topic`, `document.type` and `channel` must be supplied by trusted application code through `PolicyFacts` (`PolicyFacts.attach(context, ...)`). The library never derives a role from message text or generic `RailContext` attributes. `conversation.length` uses `PolicyFacts.Builder#conversationLength` when set, otherwise the size of the context history.
+
+**Available facts.**
+
+- Application facts: `user.role`, `tenant`, `topic`, `conversation.length`, `document.type`, `channel`.
+- Risk facts: `risk.score`, `risk.rawScore`, `risk.calibratedScore`, `risk.hardDeny`, `risk.sanitizer`, `risk.modelVersion`, `risk.bucket`, `risk.groupCount`.
+- Signal facts: `signal.count`, `signal.hardDeny`, `signal.sanitizer`, `signal.categories`, `signal.sources`, `signal.labels`.
+
+**Conditions.** Operators are `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `contains`, `exists`; composition uses `all`, `any`, `not`. The loader validates fact names, operators, literal types and operator/type combinations at startup.
+
+**Actions and conflicts.**
+
+- `DENY` → BLOCK; `ALLOW` → ALLOW; `REQUIRE_REVIEW` → REVIEW; `REQUIRE_EXTRA_MODERATION` → REVIEW (until extra moderation exists); `SET_THRESHOLD_PROFILE` selects a built-in threshold profile.
+- Hard-deny signals and policy `DENY` always win over `ALLOW`. A mandatory sanitizer produces MODIFY; a review rule can escalate it to REVIEW, but an ALLOW rule cannot bypass it.
+- Rules are evaluated in descending priority order. Rule ids and priorities must be unique; duplicate ids/priorities, unknown fields/facts/operators/actions/profiles and malformed conditions throw `PolicyException` at load time.
+- For soft decisions, the highest-priority matching profile rule selects the profile, then the highest-priority matching ALLOW/REVIEW action rule wins.
+
+**Dry-run and explain.** `PolicyEngine#dryRun` / `#explain` return the same `PolicyEvaluation` without applying it in a pipeline: matched rules, per-fact expected/actual checks, resolved fact snapshot, base decision and final decision. `PipelineExecutionResult#getPolicyEvaluation()` exposes the applied evaluation when policy is configured. Applied rule references use `ruleId@v<policyVersion>` so every decision carries the rule id and policy version.
+
+`REQUIRE_LLM_JUDGE` is a request flag only: it triggers the configured escalation judge and feeds the resulting signal back through the decision engine without directly changing the action. It cannot produce `ALLOW`.
+
+---
+
+## Structured Context and Provenance
+
+M6 adds an immutable, bounded `ConversationContext` that replaces flat history when the application can supply provenance. Every message, document, tool call and tool result carries an application-assigned `TrustLevel`, source, id and optional timestamp. Content never upgrades its own trust level; the `RailContext` builder attaches the context:
+
+```java
+ConversationContext history = ConversationContext.builder()
+    .message(new ConversationMessage("u1", MessageRole.USER, "My card is 4111 1111 1111 1111",
+        TrustLevel.UNTRUSTED, "chat", Instant.now()))
+    .document(new ContextDocument("d1", "example", "Example card: 4111 1111 1111 1111",
+        TrustLevel.TRUSTED, "docs", Instant.now()))
+    .summary("Billing support conversation")
+    .build();
+
+RailContext context = RailContext.builder().conversationContext(history).build();
+```
+
+`ConversationContextLimits` bounds messages, documents, tool events, summaries and per-entry characters; the builder keeps the newest entries deterministically. `withWindow(n)` narrows the message window. Legacy `RailContext.builder().history(...)` remains supported.
+
+`ContextualProvenanceStage` (opt-in; YAML type `contextual-provenance`) evaluates provenance explicitly:
+
+- The current input always has `user` provenance by default, so matching text or a document in context cannot downgrade active PII/instructions to quoted examples.
+- Document/assistant quoting is opt-in via `ContextualProvenanceStage.builder().inputProvenance(InputProvenance.DOCUMENT)` (and `assistant` for model output): PII becomes a low-severity `pii.contextual-example` signal and instructions become `instruction.quoted`.
+- PII in user input or model output remains an active signal (`pii.active`), and instructions in user input remain active `instruction.user` findings.
+- Repeated risky user turns, including the current uncached risky input, add a bounded `dialogue.accumulated-risk` signal.
+
+Policy facts `conversation.length`, `turn.role` and `document.type` are derived from the structured context when not explicitly set in trusted `PolicyFacts`. The card-number scenario is covered by tests: user-supplied card → REVIEW risk, document example → ALLOW with a different signal/explanation.
+
+---
+
+## Hybrid LLM Judge
+
+M7 moves semantic escalation behind the `EscalationJudge` SPI; `jguardrails-llm` provides `LlmJudge` and `LlmJudgeFactory`. The pattern-only path never calls an LLM. A judge is called only when the local risk falls in the ambiguous band (default `[0.30, 0.70)`) or when a matched policy rule uses `REQUIRE_LLM_JUDGE`; clear hard-deny/BLOCK decisions skip it. The validated verdict is converted into one additional `llm-judge` signal and re-evaluated by the decision engine, so the LLM can escalate or leave a decision unchanged but can never unilaterally produce `ALLOW` (a low-risk verdict emits only a low-weight signal).
+
+Safety and control:
+
+- **Local-first:** provider defaults to `ollama` on `http://localhost:11434`. External providers (OpenAI or remote Ollama) require explicit `allow-external-provider: true`; OpenAI also requires `api-key`.
+- **Strict structured response:** JSON must contain exactly `risk` (0..1), `labels`, `confidence` (0..1), `rationale`, `prompt_version` (must match configured prompt version) and `model_version`; malformed JSON, wrong fields, out-of-range values, oversized output and provider refusals fail safely. Reserved control labels (`hard-deny`, `sanitizer`, `legacy-block`, `legacy-modify`, `require-review`) are rejected; judge labels are kept only as signal metadata and never become decision control labels.
+- **Prompt-injection isolation:** fixed system message, checked text and bounded context sent as escaped JSON fields explicitly marked untrusted data.
+- **Bounds:** timeout, `max-tokens`, `max-response-chars`, `max-input-chars`, `max-context-chars`, per-minute call rate, daily cost budget, circuit breaker (`failure-threshold`, `cooldown-ms`) and bounded TTL verdict cache.
+- **Fallback:** `fallback: ignore | review | block` (default `review` adds a signal carrying a review floor that stays `REVIEW` under `monitor`, permissive custom profiles and policy `ALLOW`; `block` adds a hard-deny; `ignore` adds nothing).
+- **Model limits:** HTTP clients enforce a total request+body deadline and read response bodies through a bounded streaming subscriber for both sync and async calls.
+- **PII minimization:** external calls redact common direct identifiers by default (`redact-pii: true`), and context is truncated/minimized.
+- **Measured:** `MetricsSnapshot` exposes `judgeOpportunities`, `judgeEscalations`, `judgeEscalationRate()`, cache hits, fallbacks/timeouts/circuit-open counts, tokens and estimated USD cost.
+
+Programmatic usage:
+
+```java
+EscalationJudge judge = LlmJudge.builder(ollamaClient).model("llama3").external(false).build();
+EscalationConfig bounds = EscalationConfig.builder()
+    .ambiguousRiskBand(0.30, 0.70)
+    .timeoutMs(1500)
+    .fallback(JudgeFallback.REVIEW)
+    .build();
+
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    .addInputRail(JailbreakDetector.builder().build())
+    .escalationJudge(judge, bounds)
+    .build();
+
+PipelineExecutionResult result = pipeline.processInput(text, RailContext.empty());
+result.getJudgeEvaluation().ifPresent(System.out::println);
+```
+
+YAML/Spring configuration:
+
+```yaml
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+  llm-judge:
+    provider: ollama          # local-first; "openai" requires allow-external-provider
+    model: llama3
+    timeout-ms: 1500
+    max-tokens: 128
+    fallback: review          # ignore | review | block
+    ambiguous-min-risk: 0.30
+    ambiguous-max-risk: 0.70
+    max-calls-per-minute: 60
+    failure-threshold: 3
+    cooldown-ms: 30000
+    cache-max-entries: 256
+    cache-ttl-ms: 300000
+    max-input-chars: 2000
+    max-context-chars: 1000
+    redact-pii: true
+    # allow-external-provider: true # explicit opt-in for external providers
+```
+
+`jailbreak-detect.mode` supports only `pattern`; hybrid semantic escalation is configured through `llm-judge`, not through `jailbreak-detect`. The test resource `guardrails-hybrid.yml` exists only to verify that the unsupported rail mode still fails startup.
+
+---
+
+## Ecosystem Integrations (M8)
+
+### Streaming refusal
+
+Streaming responses cannot be output-guarded before tokens reach the caller, so M8 adds explicit fail-closed streaming wrappers:
+
+- Spring AI: `GuardrailStreamAroundAdvisor` (auto-configured bean) throws `GuardrailException` in `aroundStream`. `GuardrailAutoConfiguration` also registers a `ChatClientCustomizer` that adds both `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` to Spring AI's auto-configured `ChatClient.Builder`.
+- LangChain4j: `GuardrailStreamingChatModelFilter` implements `StreamingChatLanguageModel` and refuses before invoking its delegate.
+
+```java
+// LangChain4j: blocking path is guarded; streaming path is refused.
+StreamingChatLanguageModel streaming = new GuardrailStreamingChatModelFilter(delegate, pipeline);
+```
+
+### Tool-call guardrails
+
+`ToolCallGuard` checks tool allow/deny lists, trusted granted permissions, argument size and argument/result text. Policy violations are hard-deny signals; argument and result text can be scanned by the attached `GuardrailPipeline`.
+
+```java
+ToolGuardConfig toolConfig = ToolGuardConfig.builder()
+    .allowTool("search")
+    .denyTool("delete")
+    .requirePermission("search", "kb:read")
+    .maxArgumentChars(4096)
+    .build();
+ToolCallGuard tools = new ToolCallGuard(toolConfig, pipeline);
+
+ToolCallDecision decision = tools.evaluate(new ToolCallRequest(
+    "search", "{\"q\":\"java\"}", Set.of("kb:read"), context));
+if (decision.isStopped()) {
+    return decision.explanation();
+}
+String safeArguments = decision.arguments(); // MODIFY applies sanitizer output, e.g. PII masking
+PipelineExecutionResult result = tools.processResult(
+    "search", rawToolResult, safeArguments, context);
+```
+
+When the guard is attached to a `GuardrailPipeline`, tool blocks/modifications also flow through the pipeline's audit logger, metrics and judge escalation (step name `tool-guard`); without a pipeline it evaluates tool policy with the default balanced decision engine only.
+
+Spring Boot auto-configuration registers a `ToolCallGuard` bean from YAML `tool-guard` (defaults are fail-closed: unknown tools denied). The guard is attached to the auto-configured pipeline for argument/result scanning:
+
+```yaml
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+    - type: pii-mask
+  tool-guard:
+    allowed-tools: [search]
+    denied-tools: [delete]
+    required-permissions:
+      search: [kb:read]
+    deny-unknown-tools: true
+    max-argument-chars: 4096
+  rag-guard:
+    force-untrusted: true
+```
+
+### RAG retrieved-context guard
+
+`RagContextGuard` scans each retrieved `ContextDocument` through input rails before insertion: prompt-injection documents are rejected, PII is sanitized, and accepted documents are forced to `TrustLevel.UNTRUSTED` by default. The scanner uses an isolated context without the conversation's documents so a document cannot whitelist itself by provenance.
+
+```java
+RagContextGuard ragGuard = new RagContextGuard(pipeline);
+RagGuardResult guarded = ragGuard.guard(retrievedDocuments, context);
+ConversationContext updated = RagContextGuard.withAcceptedDocuments(guarded, existing);
+```
+
+Spring Boot auto-configuration also registers a `RagContextGuard` bean from YAML `rag-guard` (accepted documents are forced untrusted by default; set `force-untrusted: false` only when the application owns trust).
+
+### Extensible profiles, multi-tenant bundles and policy audit
+
+- `ThresholdProfileRegistry` extends built-in profiles without code changes; `PolicyLoader` and `PolicyEngine` accept a registry. YAML can define custom profiles and select one.
+- `PolicyBundleRegistry` maps trusted `tenant` facts to versioned `PolicyBundle`s (`default` required; an explicitly supplied unknown tenant fails closed instead of falling back).
+- `PolicyFingerprint` computes deterministic SHA-256 fingerprints and rule-level diffs; `PolicyBundleRegistry` emits `PolicyAuditEvent`s (`LOADED`/`UPDATED`/`UNCHANGED` with added/removed/changed rule ids) to `PolicyAuditLogger`.
+
+```yaml
+jguardrails:
+  threshold-profile: custom-strict
+  threshold-profiles:
+    custom-strict:
+      allow-below: 0.05
+      block-from: 0.20
+  policy:
+    path: classpath:policy.yml
+    tenant-paths:
+      acme: classpath:policy-acme.yml
+```
+
+### Correlation IDs, audit and Micrometer/OpenTelemetry metrics
+
+- `RailContext.builder().correlationId("...")` propagates a correlation id into `AuditEntry` along with session id, decision action and risk score for BLOCKED, REVIEW, MODIFIED and ERROR events; raw text remains omitted unless `include-original-text` is explicitly enabled. During `processInput`/`processOutput` the same ids are placed in SLF4J MDC (`correlationId`, `sessionId`) and previous values are restored afterwards.
+- `GuardrailPipeline` also records a BLOCKED metric/audit when a rail fails under fail-closed and converts a `MODIFY` decision without replacement text into fail-closed `REVIEW`; `decision-source` audit attribution uses `llm-judge` only when the judge verdict actually changed the action.
+- `GuardrailMetrics`/`DefaultMetrics` now also count fail-open events, policy evaluations, policy matches and risk-score observations (`recordRiskScore`, no double count with `recordDecision`); `MetricsSnapshot` exposes `totalFailOpen()`, `failOpenByRail()`, `policyEvaluations()`, `policyMatches()` and `riskScoreBuckets()`.
+- Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry; tags use bounded values (rail, action, profile, bucket, view, rule id, stable failure reason) and never user text.
+
+```kotlin
+implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.0")
+```
+
+```java
+GuardrailMetrics metrics = new MicrometerGuardrailMetrics(registry);
+GuardrailPipeline pipeline = GuardrailPipeline.builder().metrics(metrics).build();
+```
+
+### Red-team / incident CLI
+
+`jguardrails-benchmarks` includes `RedTeamMain` (Gradle task `redTeam`) for reproducible red-team corpus runs and single-incident reproduction:
+
+```bash
+./gradlew :jguardrails-benchmarks:redTeam --args="--corpus path/to/corpus.jsonl --out build/redteam/report"
+./gradlew :jguardrails-benchmarks:redTeam --args="--incident incident.json --out build/redteam/incident --fail-on-mismatch"
+```
+
+JSONL case fields: `id`, `text`, `expectedAction` (`ALLOW|MODIFY|REVIEW|BLOCK`, comma/`|` alternatives, or `ANY`), optional `category`, `language`, `history`, `incidentId`, `source`. Supports `--policy PATH`, `--threshold-profile NAME`, `--include-text` (off by default), `--no-normalization` and `--fail-on-mismatch` (non-zero exit). Reports include decision, risk score, signals, applied policy references and explanations without raw text by default.
 
 ---
 
@@ -119,16 +533,19 @@ Step 2 — add dependencies to `build.gradle.kts`:
 ```kotlin
 dependencies {
     // Core + built-in detectors (required)
-    implementation("com.github.Ratila1:JGuardrails:v1.0.0")
+    implementation("com.github.Ratila1:JGuardrails:v1.1.0")
 
     // Spring AI adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.1.0")
 
     // LangChain4j adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.0")
 
-    // LLM-as-judge support (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.0.0")
+    // LLM clients + hybrid LlmJudge (optional; local-first, external opt-in)
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.1.0")
+
+    // Micrometer/OpenTelemetry metrics adapter (optional)
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.0")
 }
 ```
 
@@ -148,7 +565,7 @@ dependencyResolutionManagement {
 ```groovy
 // build.gradle
 dependencies {
-    implementation 'com.github.Ratila1:JGuardrails:v1.0.0'
+    implementation 'com.github.Ratila1:JGuardrails:v1.1.0'
 }
 ```
 
@@ -167,17 +584,17 @@ dependencies {
     <dependency>
         <groupId>com.github.Ratila1.JGuardrails</groupId>
         <artifactId>jguardrails-core</artifactId>
-        <version>v1.0.0</version>
+        <version>v1.1.0</version>
     </dependency>
     <dependency>
         <groupId>com.github.Ratila1.JGuardrails</groupId>
         <artifactId>jguardrails-detectors</artifactId>
-        <version>v1.0.0</version>
+        <version>v1.1.0</version>
     </dependency>
 </dependencies>
 ```
 
-> **Tip:** replace `v1.0.0` with `master-SNAPSHOT` to always get the latest build from the master branch.
+> **Tip:** replace `v1.1.0` with `dev-SNAPSHOT` to always get the latest build from the `dev` branch.
 
 ### Option 2 — Build from source
 
@@ -196,10 +613,19 @@ repositories {
 }
 
 dependencies {
-    implementation("io.jguardrails:jguardrails-core:1.0.0")
-    implementation("io.jguardrails:jguardrails-detectors:1.0.0")
+    implementation("io.jguardrails:jguardrails-core:1.1.0")
+    implementation("io.jguardrails:jguardrails-detectors:1.1.0")
 }
 ```
+
+### Dependency and API compatibility (verified against upstream docs, 2026-12-22)
+
+The repository is pinned to `options.release = 17`, Spring Boot `3.2.5`, Spring AI `1.0.0-M6`, LangChain4j `0.32.0`, Micrometer `1.14.3` and Jackson `3.1.4` (see `gradle/libs.versions.toml`; test dependencies also resolve through the catalog). Current upstream documentation notes the following upgrade boundaries:
+
+- **Spring AI 1.0.0+** renamed the advisor API: `CallAroundAdvisor` → `CallAdvisor`, `StreamAroundAdvisor` → `StreamAdvisor`, `CallAroundAdvisorChain`/`StreamAroundAdvisorChain` → `CallAdvisorChain`/`StreamAdvisorChain`, and `AdvisedRequest`/`AdvisedResponse` → `ChatClientRequest`/`ChatClientResponse`. The adapter currently targets the older M6 API; a Spring AI upgrade requires a dedicated adapter migration.
+- **LangChain4j 1.x** uses `ChatModel` / `StreamingChatModel` with `chat(...)`. The 0.x `ChatLanguageModel` / `StreamingChatLanguageModel` / `generate(...)` APIs used by this adapter do not compile against 1.x and need a separate migration.
+- **Jackson 3** uses the `tools.jackson` group/packages for databind/core/YAML, while `jackson-annotations` stays in `com.fasterxml.jackson.annotation`; the build uses `tools.jackson:jackson-bom`. This matches the M1 migration.
+- **Micrometer OTLP/OpenTelemetry** export is configured by the application through a `MeterRegistry` (for example `OtlpMeterRegistry` or Spring Boot `management.otlp.metrics.export.*`); `MicrometerGuardrailMetrics` only instruments the registry and does not create an exporter itself.
 
 ---
 
@@ -215,9 +641,9 @@ import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
 import io.jguardrails.pipeline.GuardrailPipeline;
 
 GuardrailPipeline pipeline = GuardrailPipeline.builder()
-    .addInputRail(new JailbreakDetector())
+    .addInputRail(JailbreakDetector.builder().build())
     .addInputRail(PiiMasker.builder().entities(PiiEntity.EMAIL, PiiEntity.PHONE).build())
-    .addOutputRail(new ToxicityChecker())
+    .addOutputRail(ToxicityChecker.builder().build())
     .blockedResponse("I'm unable to process this request.")
     .build();
 
@@ -239,7 +665,7 @@ String safeResponse = pipeline.execute(
 
 Detects prompt injection and jailbreak attempts locally — no API calls required.
 
-Uses a **hybrid engine**: regex for complex structural patterns, Aho-Corasick automaton for O(n) literal phrase matching. Both engines run in parallel and the result with the earlier position in text wins.
+Uses a **composite engine**: regex for complex structural patterns and Aho-Corasick automaton for O(n) literal phrase matching. Both sub-engines are evaluated and the result with the earlier position in text wins.
 
 ```java
 JailbreakDetector detector = JailbreakDetector.builder()
@@ -345,7 +771,7 @@ InputLengthValidator validator = InputLengthValidator.builder()
 
 Blocks toxic LLM responses before they reach the user.
 
-Uses the same **hybrid engine** as `JailbreakDetector`: regex for structural patterns, Aho-Corasick for literal phrases. Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`.
+Uses the same **composite engine** as `JailbreakDetector`: regex for structural patterns and Aho-Corasick for literal phrases. Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`, grouped by toxicity category.
 
 ```java
 ToxicityChecker checker = ToxicityChecker.builder()
@@ -425,15 +851,30 @@ OutputLengthValidator validator = OutputLengthValidator.builder()
 
 ---
 
-#### JsonSchemaValidator
+#### JsonSyntaxValidator
 
-Validates that the LLM returned valid JSON (useful for structured output).
+Validates that the LLM returned syntactically valid JSON (useful for structured output). It does **not** validate a JSON Schema or required fields. `JsonSchemaValidator` remains as a deprecated compatibility alias and has the same syntax-only behaviour.
 
 ```java
-JsonSchemaValidator validator = JsonSchemaValidator.builder()
+JsonSyntaxValidator validator = JsonSyntaxValidator.builder()
     .requireValidJson(true)
     .build();
 ```
+
+#### JsonSchemaOutputValidator
+
+Validates both JSON syntax and an explicit JSON Schema supplied at build time. Unsupported schema keywords fail closed at rail construction; validation errors never echo response values.
+
+```java
+JsonSchemaOutputValidator validator = JsonSchemaOutputValidator.builder()
+    .schema("""
+        {"type":"object","required":["answer"],"additionalProperties":false,
+         "properties":{"answer":{"type":"string","minLength":1}}}
+        """)
+    .build();
+```
+
+Supported keywords: `type` (string or array), `properties`, `required`, `additionalProperties` (boolean), `items`, `enum`, `const`, numeric bounds (`minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`), string bounds (`minLength`, `maxLength`, `pattern`), array bounds (`minItems`, `maxItems`) and object bounds (`minProperties`, `maxProperties`).
 
 ---
 
@@ -483,8 +924,8 @@ RailContext context = RailContext.builder()
 // Step 1: process input
 PipelineExecutionResult inputResult = pipeline.processInput(userMessage, context);
 
-if (inputResult.isBlocked()) {
-    return inputResult.getText(); // returns blockedResponse — do not call LLM
+if (inputResult.isStopped()) {
+    return inputResult.getText(); // blockedResponse — do not call LLM (BLOCK or REVIEW)
 }
 
 // Step 2: call your LLM (pipeline never does this itself)
@@ -511,11 +952,26 @@ String response = pipeline.execute(
 ```java
 PipelineExecutionResult result = pipeline.processInput(userMessage, context);
 
-result.isBlocked();         // whether the pipeline blocked this request
-result.getText();           // final text (or blockedResponse if blocked)
+result.isBlocked();         // whether the decision action is BLOCK
+result.isReviewRequired();  // whether the decision action is REVIEW
+result.isStopped();         // BLOCK or REVIEW — do not forward the text automatically
+result.getText();           // final text (or blockedResponse if stopped)
 result.getOriginalText();   // original text before any rails ran
 result.getExecutionTime();  // Duration — total pipeline execution time
-result.getRailResults();    // List<RailResult> — result from every rail
+result.getRailResults();    // List<RailResult> — result from every legacy rail
+result.getSignals();        // de-duplicated signals
+result.getDecision();       // Optional<Decision> with risk assessment and reasons
+result.getPolicyEvaluation(); // Optional<PolicyEvaluation> with matched rules and fact checks
+
+// Decision explanation:
+result.getDecision().ifPresent(decision -> {
+    System.out.println("Action:   " + decision.action());
+    System.out.println("Risk:     " + decision.riskScore()); // uncalibrated score
+    System.out.println("Profile:  " + decision.profileName());
+    System.out.println("Why:      " + decision.explanation());
+    decision.risk().contributions().forEach(c -> System.out.println(
+            c.family() + " weight=" + c.weight() + " weighted=" + c.weightedScore()));
+});
 
 // Details of the blocking rail (if blocked):
 result.getBlockingResult().ifPresent(r -> {
@@ -561,8 +1017,29 @@ jguardrails:
   # Message returned when a request is blocked
   blocked-response: "I'm unable to process this request. Please rephrase and try again."
 
+  # Threshold profile and optional custom profiles
+  threshold-profile: balanced   # strict | balanced | monitor | custom name
+  threshold-profiles:
+    custom-strict:
+      allow-below: 0.05
+      block-from: 0.20
+
+  # Optional declarative policy (v1); tenant-paths select bundles by trusted tenant fact
+  # policy:
+  #   path: classpath:policy.yml
+  #   tenant-paths:
+  #     acme: classpath:policy-acme.yml
+
+  # Optional hybrid LLM judge (M7; local-first ollama by default)
+  # llm-judge:
+  #   provider: ollama
+  #   model: llama3
+  #   fallback: review
+
   # Input rails — executed in priority order (lower = earlier)
   input-rails:
+    - type: contextual-provenance  # optional M6 provenance stage (needs ConversationContext)
+      enabled: false
 
     - type: input-length
       enabled: true
@@ -575,7 +1052,7 @@ jguardrails:
       priority: 10
       config:
         sensitivity: high       # low | medium | high
-        mode: pattern           # pattern | llm-judge | hybrid
+        mode: pattern           # only 'pattern' is implemented in this release
 
     - type: pii-mask
       enabled: true
@@ -642,6 +1119,16 @@ jguardrails:
   metrics:
     enabled: true
 ```
+
+Supported input rail types: `input-length`, `jailbreak-detect`, `pii-mask`, `topic-filter`, `contextual-provenance`.
+Supported output rail types: `toxicity-check`, `output-pii-scan`, `output-length`.
+`threshold-profile` / `threshold-profiles` select the default and custom risk thresholds; `policy.path` / `policy.tenant-paths` load validated policy YAML; `llm-judge` configures the optional local-first escalation judge.
+
+Configuration is strict: unknown rail types, unknown config keys and unsupported values fail
+startup instead of being silently ignored. Missing configuration also fails startup unless
+`jguardrails.allow-empty=true` is set explicitly. `audit.log-level` is the minimum audit event
+level: `INFO` (default) logs blocks, modifications and rail errors; `WARN` logs blocks and
+errors; `ERROR` logs only rail errors.
 
 ### Loading in code
 
@@ -799,7 +1286,7 @@ RegexPatternEngine fromFile = PatternLoader.buildRegexEngineFromFile(path, "sect
 ### Dependency
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.0.0")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.1.0")
 ```
 
 ### Option 1 — Auto-configuration (recommended)
@@ -813,7 +1300,17 @@ jguardrails:
   config-path: classpath:guardrails.yml
 ```
 
-`GuardrailPipeline` and `GuardrailAdvisor` are created automatically as Spring beans. No additional code needed.
+`GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls fail closed with `GuardrailException` instead of bypassing guardrails.
+
+`GuardrailAdvisor` guards all prompt content (system text/messages, user/assistant history, assistant tool-call arguments, tool responses and current user text) and all output generations/tool-call arguments. Use the `GuardrailAdvisor(pipeline, advisedRequest -> RailContext)` constructor to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically.
+
+Configuration errors fail startup. If you construct a `ChatClient` manually, add both advisors yourself:
+
+```java
+ChatClient client = ChatClient.builder(chatModel)
+    .defaultAdvisors(new GuardrailAdvisor(pipeline), new GuardrailStreamAroundAdvisor())
+    .build();
+```
 
 ### Option 2 — Manual configuration
 
@@ -824,11 +1321,11 @@ public class LlmConfig {
     @Bean
     public GuardrailPipeline guardrailPipeline() {
         return GuardrailPipeline.builder()
-            .addInputRail(new JailbreakDetector())
+            .addInputRail(JailbreakDetector.builder().build())
             .addInputRail(PiiMasker.builder()
                 .entities(PiiEntity.EMAIL, PiiEntity.PHONE)
                 .build())
-            .addOutputRail(new ToxicityChecker())
+            .addOutputRail(ToxicityChecker.builder().build())
             .blockedResponse("I'm unable to process this request.")
             .build();
     }
@@ -836,7 +1333,9 @@ public class LlmConfig {
     @Bean
     public ChatClient chatClient(ChatClient.Builder builder, GuardrailPipeline pipeline) {
         return builder
-            .defaultAdvisors(new GuardrailAdvisor(pipeline))
+            .defaultAdvisors(
+                new GuardrailAdvisor(pipeline),
+                new GuardrailStreamAroundAdvisor())
             .build();
     }
 }
@@ -871,12 +1370,12 @@ public class ChatService {
 ### Dependency
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.0.0")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.0")
 ```
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
 
-Wraps any `ChatLanguageModel`. All `generate()` calls automatically pass through the pipeline.
+Wraps any `ChatLanguageModel`. Blocking `generate()` calls pass through the pipeline and are guarded across every message source: system messages, user/assistant history, assistant tool-call arguments, tool execution results and response text/tool-call arguments. Modified messages are rewritten; BLOCK/REVIEW returns a safe response before the delegate is called. A structured `ConversationContext` is derived from the messages automatically; pass a context factory to the three-argument constructor to attach trusted `PolicyFacts`, session/correlation ids or custom context. Streaming models use the explicit refusal wrapper `GuardrailStreamingChatModelFilter`, which implements `StreamingChatLanguageModel` and throws `GuardrailException` before invoking the delegate.
 
 ```java
 ChatLanguageModel baseModel = OpenAiChatModel.builder()
@@ -885,9 +1384,9 @@ ChatLanguageModel baseModel = OpenAiChatModel.builder()
     .build();
 
 GuardrailPipeline pipeline = GuardrailPipeline.builder()
-    .addInputRail(new JailbreakDetector())
+    .addInputRail(JailbreakDetector.builder().build())
     .addInputRail(PiiMasker.builder().entities(PiiEntity.EMAIL).build())
-    .addOutputRail(new ToxicityChecker())
+    .addOutputRail(ToxicityChecker.builder().build())
     .blockedResponse("Request blocked.")
     .build();
 
@@ -1008,9 +1507,15 @@ GuardrailPipeline pipeline = GuardrailPipeline.builder()
 By default, `DefaultAuditLogger` writes to SLF4J:
 - `WARN` for every block
 - `INFO` for every modification
+- `ERROR` for a rail failure
+
+Audit entries omit the evaluated text by default; only rail name, event type, safe reason and
+timestamp are stored. Enable raw text explicitly with `PipelineBuilder#includeAuditText(true)`
+only when the audit sink is approved to store user content. Audit can be disabled with
+`PipelineBuilder#auditEnabled(false)` or `jguardrails.audit.enabled=false`.
 
 ```
-[GUARDRAIL AUDIT] BLOCKED by rail='jailbreak-detector' reason='Prompt injection detected' at 2024-...
+[GUARDRAIL AUDIT] BLOCKED by rail='jailbreak-detector' reason='Prompt injection detected: pattern matched' at 2024-...
 [GUARDRAIL AUDIT] MODIFIED by rail='pii-masker' reason='Masked 2 PII entities' at 2024-...
 ```
 
@@ -1020,7 +1525,7 @@ By default, `DefaultAuditLogger` writes to SLF4J:
 InMemoryAuditLogger auditLogger = new InMemoryAuditLogger();
 
 GuardrailPipeline pipeline = GuardrailPipeline.builder()
-    .addInputRail(new JailbreakDetector())
+    .addInputRail(JailbreakDetector.builder().build())
     .auditLogger(auditLogger)
     .build();
 
@@ -1034,6 +1539,7 @@ assertThat(auditLogger.getEntries().get(0).getRailName()).isEqualTo("jailbreak-d
 // Filter by type:
 List<AuditEntry> blocks         = auditLogger.getEntries(AuditEntry.Type.BLOCKED);
 List<AuditEntry> modifications  = auditLogger.getEntries(AuditEntry.Type.MODIFIED);
+List<AuditEntry> errors         = auditLogger.getEntries(AuditEntry.Type.ERROR);
 ```
 
 ### Custom AuditLogger (e.g., write to database)
@@ -1076,7 +1582,37 @@ snapshot.totalPassed();     // long — total requests passed
 snapshot.totalErrors();     // long — rail errors
 snapshot.blockedByRail();   // Map<String, Long> — per rail
 snapshot.modifiedByRail();  // Map<String, Long>
+snapshot.viewsGenerated();  // Map<String, Long> — per view id
+snapshot.viewEvaluations(); // Map<"rail|view", Long>
+snapshot.viewMatches();     // Map<"rail|view", Long> — false-positive analysis
+snapshot.viewEvaluationNanos(); // Map<"rail|view", Long> — cost per view
+snapshot.viewLimits();      // Map<String, Long> — limits reached
+snapshot.viewGenerationNanos(); // total view generation time
+snapshot.totalReviews();    // long — phases requiring manual review
+snapshot.reviewsByRail();   // Map<String, Long> — review step
+snapshot.decisions();       // Map<"ACTION|profile|bucket", Long>
+snapshot.riskScoreBuckets(); // Map<bucket, Long> — all decisions
+snapshot.judgeOpportunities(); // phases processed with judge available
+snapshot.judgeEscalations();   // judge triggered (ambiguous/policy)
+snapshot.judgeEscalationRate(); // escalations / opportunities
+snapshot.judgeCacheHits();     // cached verdicts
+snapshot.judgeFallbacks();     // fallback behavior applied
+snapshot.judgeTimeouts();      // timeout fallbacks
+snapshot.judgeCircuitOpen();   // circuit-open fallbacks
+snapshot.judgePromptTokens();  // prompt token usage
+snapshot.judgeCompletionTokens(); // completion token usage
+snapshot.judgeTotalTokens();   // total token usage
+snapshot.judgeEstimatedCostUsd(); // estimated cost from configured per-1k prices
+snapshot.judgeFallbackReasons();  // Map<reason, Long>
+snapshot.totalFailOpen();        // fail-open skipped rails
+snapshot.failOpenByRail();       // Map<rail, Long>
+snapshot.policyEvaluations();    // policy evaluation passes
+snapshot.policyMatches();        // Map<"ruleId|ACTION", Long>
 ```
+
+### OTLP / OpenTelemetry
+
+`MicrometerGuardrailMetrics` accepts any Micrometer `MeterRegistry`. For an OpenTelemetry OTLP endpoint, configure `OtlpMeterRegistry` (or Spring Boot `management.otlp.metrics.export.*`) in the application and pass that registry to the adapter; the library does not create the exporter or read OTLP settings itself.
 
 ### Custom GuardrailMetrics (Micrometer / Prometheus)
 
@@ -1145,21 +1681,75 @@ cd JGuardrails
 ./gradlew publishToMavenLocal
 ```
 
+### Branches and releases
+
+- `main` is the release branch. Changes reach it only through a pull request from `dev`, and only the repository owner can merge.
+- `dev` is the integration branch for ongoing work.
+- Merging `dev` into `main` triggers the Release workflow: it reads the project version from `build.gradle.kts`, requires that tag `v<version>` does not exist, runs the full build and creates a GitHub Release with the module JARs.
+- Bump the version in `build.gradle.kts` in `dev` before opening a release PR to `main`.
+
+### Benchmarks
+
+M2 adds a reproducible seed benchmark in [`benchmarks/`](benchmarks/README.md):
+
+```bash
+./gradlew :jguardrails-benchmarks:run
+```
+
+The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy and latency. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the full seed benchmark weekly.
+
+To measure the normalization opt-out path, run the same seed benchmark with an identity-only view:
+
+```bash
+./gradlew :jguardrails-benchmarks:run --args="--normalization off --out build/benchmark/disabled"
+```
+
+Red-team corpus and incident reproduction:
+
+```bash
+./gradlew :jguardrails-benchmarks:redTeam --args="--incident incident.json --out build/redteam/incident --fail-on-mismatch"
+```
+
 ### Module overview
 
 ```
 JGuardrails/
-├── jguardrails-core/          # Interfaces, pipeline, config, audit, metrics
-├── jguardrails-detectors/     # Built-in rails (jailbreak, PII, toxicity, ...)
-├── jguardrails-llm/           # LLM clients for LLM-as-judge
-├── jguardrails-spring-ai/     # Spring AI Advisor + AutoConfiguration
-├── jguardrails-langchain4j/   # LangChain4j ChatLanguageModel wrapper
+├── jguardrails-core/          # Interfaces, pipeline, config, audit, metrics, context, judge SPI, tools
+├── jguardrails-detectors/     # Built-in rails (jailbreak, PII, toxicity, contextual, RAG)
+├── jguardrails-llm/           # LLM clients + local-first hybrid LlmJudge
+├── jguardrails-micrometer/    # Micrometer / OTLP metrics adapter
+├── jguardrails-spring-ai/     # Spring AI Advisor + streaming refusal + AutoConfiguration
+├── jguardrails-langchain4j/   # LangChain4j filters + streaming refusal
+├── jguardrails-benchmarks/    # JSONL corpus harness, baseline, red-team CLI
 └── jguardrails-examples/      # Runnable examples with no external dependencies
 ```
 
 ---
 
-## What's New in 1.0.0
+## What's New in 1.1.0
+
+JGuardrails **1.1.0** turns the 1.0.0 pattern-rail foundation into an explainable, configurable guardrail framework:
+
+### Added
+- **Risk scoring & decisions (M4):** `RiskAssessment`, family aggregation (`1 − Π(1 − familyScore)`), severity weights, `DecisionEngine`, named and custom threshold profiles (`ThresholdProfileRegistry`), configurable risk model.
+- **Declarative policy engine (M5):** strict YAML v1 with typed policy AST, trusted `PolicyFacts`, `ALLOW`/`DENY`/`REQUIRE_REVIEW`/`REQUIRE_EXTRA_MODERATION`/`SET_THRESHOLD_PROFILE`/`REQUIRE_LLM_JUDGE`, dry-run/explain, multi-tenant `PolicyBundleRegistry`, SHA-256 `PolicyFingerprint` + rule diff + policy audit events.
+- **Structured context & provenance (M6):** bounded immutable `ConversationContext` (messages, documents, tool calls/results, summaries), `TrustLevel`, `ContextualProvenanceStage`, contextual policy facts (`turn.role`, `document.type`, `conversation.length`).
+- **Hybrid LLM judge (M7):** `EscalationJudge` SPI, local-first `LlmJudge`/`LlmJudgeFactory`, strict structured verdict validation, prompt-injection isolation, timeouts, token/size/rate/cost bounds, circuit breaker, bounded cache, PII redaction and fail-safe fallbacks; verdicts are only additional signals and can never force `ALLOW`.
+- **Ecosystem layer (M8):** explicit streaming refusal in Spring AI/LangChain4j, `ToolCallGuard`, `RagContextGuard`, YAML `tool-guard`/`rag-guard` auto-config, correlation id + MDC, expanded audit/metrics including failure/fallback/cost counters, optional `jguardrails-micrometer` adapter, red-team/incident CLI.
+- **Hardening:** full adapter message/tool/RAG/output-generation coverage, context-factory hooks, fail-closed MODIFY/rail errors, review floor label, atomic judge cost reservation, bounded HTTP streaming bodies, master `ChatClientCustomizer` auto-registration, JSON Schema output validator.
+
+### Changed
+- Technical docs updated, version catalog now sources all test dependencies, README modernized for v1.1.0.
+- JDK 17 API contract enforced with `options.release=17`; CI runs JDK 17/21/25.
+
+### Fixed
+- Spring AI output `MODIFY` loss, missing auto-configuration metadata, fail-open YAML gaps, multilingual toxicity category bypass, fail-open metric/audit gaps, pattern-loader validation, audit raw-text leakage, JSON syntax/schema naming, LLM verdict label injection, provenance spoofing, multi-generation unguarded output, judge fallback bypass, concurrent cost race, HTTP body deadline/buffering, CLI incident mode and fail-closed error metrics/audit.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md), [PLAN.md](PLAN.md), [ROADMAP.md](ROADMAP.md) and [MIGRATION.md](MIGRATION.md) for details.
+
+---
+
+## Historical: What's New in 1.0.0
 
 ### Aho-Corasick keyword engine (`KeywordAutomatonEngine`)
 

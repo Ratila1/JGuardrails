@@ -1,4 +1,6 @@
 dependencies {
+    implementation(platform(libs.jackson.bom))
     api(project(":jguardrails-core"))
-    implementation("org.yaml:snakeyaml:2.2")
+    implementation(libs.snakeyaml)
+    implementation(libs.jackson.databind)
 }

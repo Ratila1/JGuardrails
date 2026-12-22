@@ -1,6 +1,7 @@
 package io.jguardrails.normalize;
 
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -14,9 +15,10 @@ import java.util.Map;
  *       ({@code ﬁ}→{@code fi}), superscripts, circled letters, etc.</li>
  *   <li><strong>Lowercase</strong> — {@code Locale.ROOT} to avoid locale-specific case-folding
  *       surprises (e.g. Turkish dotted-I).</li>
- *   <li><strong>Invisible / zero-width character removal</strong> — strips zero-width spaces
- *       (U+200B), zero-width non-joiners (U+200C), zero-width joiners (U+200D), BOM (U+FEFF),
- *       soft hyphens (U+00AD), and Unicode variation selectors (U+FE00–U+FE0F).</li>
+ *   <li><strong>Invisible / zero-width / bidi character removal</strong> — strips zero-width
+ *       characters (U+200B–U+200D, U+FEFF, U+2060), soft hyphens (U+00AD), bidi controls
+ *       (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), variation selectors
+ *       (U+FE00–U+FE0F and U+E0100–U+E01EF), and Unicode tag characters.</li>
  *   <li><strong>Leet-speak folding</strong> — maps common digit/symbol substitutions back to
  *       their letter equivalents via a compact lookup table:
  *       {@code @→a, 0→o, 1→i, 3→e, 4→a, 5→s, 7→t, $→s}.</li>
@@ -28,8 +30,15 @@ import java.util.Map;
  * <p>The result is intentionally lossy: numbers and symbols may be altered.
  * <strong>Never use the normalized form for PII detection or masking</strong> —
  * always operate on the original input for those purposes.</p>
+ *
+ * <p>Additional de-obfuscation (diacritics, homoglyphs, punctuation, encodings) lives in
+ * {@link DefaultDetectionViewGenerator}; this class remains the canonical view so callers that
+ * supplied a custom normalizer keep the pre-M3 behavior.</p>
  */
 public final class DefaultTextNormalizer implements TextNormalizer {
+
+    private static final List<String> TRANSFORMATIONS = List.of(
+            "nfkc", "casefold", "invisible-strip", "leet-fold", "whitespace-collapse");
 
     /**
      * Leet-speak character substitution table.
@@ -58,14 +67,17 @@ public final class DefaultTextNormalizer implements TextNormalizer {
         // Step 2 — Lowercase (Locale.ROOT avoids locale-specific surprises)
         s = s.toLowerCase(Locale.ROOT);
 
-        // Step 3 — Remove zero-width / invisible chars and variation selectors
-        //   U+200B zero-width space
-        //   U+200C zero-width non-joiner
-        //   U+200D zero-width joiner
+        // Step 3 — Remove zero-width / invisible / bidi controls, variation selectors and tags
+        //   U+200B..U+200D zero-width characters, U+2060 word joiner
         //   U+FEFF BOM / zero-width no-break space
         //   U+00AD soft hyphen
-        //   U+FE00–U+FE0F variation selectors
-        s = s.replaceAll("[\\u200B\\u200C\\u200D\\uFEFF\\u00AD\\uFE00-\\uFE0F]", "");
+        //   U+061C, U+200E, U+200F, U+202A..U+202E, U+2066..U+2069 bidi controls
+        //   U+FE00..U+FE0F variation selectors, U+E0100..U+E01EF variation selectors supplement
+        //   U+E0000..U+E007F Unicode tag characters
+        s = s.replaceAll(
+                "[\\u200B-\\u200D\\u2060\\uFEFF\\u00AD"
+                        + "\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069"
+                        + "\\uFE00-\\uFE0F\\x{E0100}-\\x{E01EF}\\x{E0000}-\\x{E007F}]", "");
 
         // Step 4 — Leet-speak folding via lookup map
         StringBuilder sb = new StringBuilder(s.length());
@@ -80,5 +92,10 @@ public final class DefaultTextNormalizer implements TextNormalizer {
         s = s.replaceAll("[\\s\\p{Z}]+", " ").trim();
 
         return s;
+    }
+
+    @Override
+    public List<String> transformations() {
+        return TRANSFORMATIONS;
     }
 }

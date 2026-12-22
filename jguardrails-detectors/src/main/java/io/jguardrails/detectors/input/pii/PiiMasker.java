@@ -83,6 +83,9 @@ public class PiiMasker implements InputRail {
     public boolean isEnabled() { return enabled; }
 
     @Override
+    public String signalCategory() { return "pii"; }
+
+    @Override
     public RailResult process(String input, RailContext context) {
         Objects.requireNonNull(input, "input must not be null");
 
@@ -122,6 +125,8 @@ public class PiiMasker implements InputRail {
         Map<String, Object> metadata = new HashMap<>();
         metadata.put("maskedEntities", maskedEntities);
         metadata.put("maskedCount", maskedEntities.size());
+        // PII rails intentionally operate on the original text, not on detection views.
+        metadata.put("view", "original");
 
         return RailResult.modify(
                 currentText,

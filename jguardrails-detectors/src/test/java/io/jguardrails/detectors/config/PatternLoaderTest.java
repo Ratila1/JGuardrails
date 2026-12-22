@@ -244,6 +244,21 @@ class PatternLoaderTest {
                     PatternLoader.ML_JAILBREAK_RESOURCE, "xx_nonexistent");
             assertTrue(kw.isEmpty());
         }
+
+        @Test
+        void categorizedToxicityKeywords_areGroupedByCategory() {
+            Map<String, List<String>> grouped = PatternLoader.loadCategorizedKeywords(
+                    PatternLoader.ML_TOXICITY_RESOURCE, "zh", "ja", "ar", "hi", "tr", "ko");
+
+            assertNotNull(grouped.get("hate_speech"));
+            assertNotNull(grouped.get("threats"));
+            assertNotNull(grouped.get("profanity"));
+            assertEquals(18 + 17 + 16 + 15 + 19 + 15,
+                    grouped.values().stream().mapToInt(List::size).sum());
+            assertTrue(grouped.get("hate_speech").contains("我恨你"));
+            assertFalse(grouped.get("profanity").contains("我恨你"));
+            assertTrue(grouped.get("profanity").contains("闭嘴"));
+        }
     }
 
     @Nested
@@ -314,6 +329,57 @@ class PatternLoaderTest {
             assertEquals(2, frKw.size());
             assertTrue(frKw.contains("mot clé un"));
             assertFalse(frKw.contains("keyword one"));
+        }
+
+        @Test
+        void missingId_throwsIllegalStateException() throws IOException {
+            String yaml = "bad:\n"
+                    + "  - flags: CI\n"
+                    + "    pattern: \"hello\"\n";
+            Path file = writeTemp(tempDir, "missing-id.yml", yaml);
+
+            IllegalStateException error = assertThrows(IllegalStateException.class,
+                    () -> PatternLoader.loadPatternsFromFile(file, "bad"));
+            assertTrue(error.getMessage().contains("'id'"));
+        }
+
+        @Test
+        void missingPattern_throwsIllegalStateException() throws IOException {
+            String yaml = "bad:\n"
+                    + "  - id: BROKEN\n"
+                    + "    flags: CI\n";
+            Path file = writeTemp(tempDir, "missing-pattern.yml", yaml);
+
+            IllegalStateException error = assertThrows(IllegalStateException.class,
+                    () -> PatternLoader.loadPatternsFromFile(file, "bad"));
+            assertTrue(error.getMessage().contains("'pattern'"));
+        }
+
+        @Test
+        void unknownType_throwsIllegalStateException() throws IOException {
+            String yaml = "bad:\n"
+                    + "  - id: BROKEN\n"
+                    + "    type: SOMETHING_ELSE\n"
+                    + "    pattern: \"hello\"\n";
+            Path file = writeTemp(tempDir, "unknown-type.yml", yaml);
+
+            IllegalStateException error = assertThrows(IllegalStateException.class,
+                    () -> PatternLoader.loadPatternsFromFile(file, "bad"));
+            assertTrue(error.getMessage().contains("SOMETHING_ELSE"));
+        }
+
+        @Test
+        void duplicateId_throwsIllegalStateException() throws IOException {
+            String yaml = "bad:\n"
+                    + "  - id: DUPLICATE\n"
+                    + "    pattern: \"one\"\n"
+                    + "  - id: DUPLICATE\n"
+                    + "    pattern: \"two\"\n";
+            Path file = writeTemp(tempDir, "duplicate-id.yml", yaml);
+
+            IllegalStateException error = assertThrows(IllegalStateException.class,
+                    () -> PatternLoader.loadPatternsFromFile(file, "bad"));
+            assertTrue(error.getMessage().contains("Duplicate"));
         }
 
         @Test

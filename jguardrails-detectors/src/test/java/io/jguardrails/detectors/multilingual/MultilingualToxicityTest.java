@@ -244,4 +244,30 @@ class MultilingualToxicityTest {
                 .as("Multilingual detection is disabled — should pass")
                 .isTrue();
     }
+
+    @Test
+    @DisplayName("category filtering excludes multilingual hate speech when only PROFANITY is enabled")
+    void categoryFiltering_excludesMultilingualHateSpeech() {
+        ToxicityChecker profanityOnly = ToxicityChecker.builder()
+                .categories(ToxicityChecker.Category.PROFANITY)
+                .build();
+
+        RailResult result = profanityOnly.process("我恨你", "q", context);
+
+        assertThat(result.isPassed())
+                .as("Hate speech is not part of the PROFANITY category")
+                .isTrue();
+    }
+
+    @Test
+    @DisplayName("category filtering keeps multilingual profanity when PROFANITY is enabled")
+    void categoryFiltering_keepsMultilingualProfanity() {
+        ToxicityChecker profanityOnly = ToxicityChecker.builder()
+                .categories(ToxicityChecker.Category.PROFANITY)
+                .build();
+
+        RailResult result = profanityOnly.process("闭嘴", "q", context);
+
+        assertThat(result.isBlocked()).isTrue();
+    }
 }

@@ -1,0 +1,7 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+  llm-judge:
+    provider: openai
+    api-key: test-key
+    model: gpt-4o-mini

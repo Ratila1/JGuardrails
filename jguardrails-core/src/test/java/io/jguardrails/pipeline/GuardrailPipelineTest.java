@@ -1,5 +1,6 @@
 package io.jguardrails.pipeline;
 
+import io.jguardrails.audit.AuditEntry;
 import io.jguardrails.audit.InMemoryAuditLogger;
 import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
@@ -245,6 +246,92 @@ class GuardrailPipelineTest {
         assertThat(metrics.getSnapshot().blockedByRail()).containsKey("b1");
     }
 
+    @Test
+    @DisplayName("audit entries omit text by default")
+    void auditLogger_omitsTextByDefault() {
+        InMemoryAuditLogger audit = new InMemoryAuditLogger();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(blockingInputRail("blocker"))
+                .auditLogger(audit)
+                .build();
+
+        pipeline.processInput("sensitive user text", context);
+
+        assertThat(audit.getEntries()).singleElement().satisfies(entry -> {
+            assertThat(entry.getOriginalText()).isNull();
+            assertThat(entry.getResultText()).isNull();
+        });
+    }
+
+    @Test
+    @DisplayName("audit text can be enabled explicitly")
+    void auditLogger_includesTextWhenEnabled() {
+        InMemoryAuditLogger audit = new InMemoryAuditLogger();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(modifyingInputRail("modifier", "masked"))
+                .auditLogger(audit)
+                .includeAuditText(true)
+                .build();
+
+        pipeline.processInput("sensitive user text", context);
+
+        assertThat(audit.getEntries()).singleElement().satisfies(entry -> {
+            assertThat(entry.getOriginalText()).isEqualTo("sensitive user text");
+            assertThat(entry.getResultText()).isEqualTo("masked");
+        });
+    }
+
+    @Test
+    @DisplayName("audit collection can be disabled")
+    void auditLogger_canBeDisabled() {
+        InMemoryAuditLogger audit = new InMemoryAuditLogger();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(blockingInputRail("blocker"))
+                .auditLogger(audit)
+                .auditEnabled(false)
+                .build();
+
+        pipeline.processInput("bad", context);
+
+        assertThat(audit.getEntries()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("fail-open records error metric and audit event")
+    void failOpen_recordsErrorMetricAndAudit() {
+        DefaultMetrics metrics = new DefaultMetrics();
+        InMemoryAuditLogger audit = new InMemoryAuditLogger();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(crashingInputRail("crasher"))
+                .failOpen(true)
+                .metrics(metrics)
+                .auditLogger(audit)
+                .build();
+
+        PipelineExecutionResult result = pipeline.processInput("test", context);
+
+        assertThat(result.isBlocked()).isFalse();
+        assertThat(metrics.getSnapshot().totalErrors()).isEqualTo(1);
+        assertThat(metrics.getSnapshot().errorsByRail()).containsEntry("crasher", 1L);
+        assertThat(audit.getEntries(AuditEntry.Type.ERROR)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("fail-closed exposes a synthetic blocking result for rail errors")
+    void failClosed_exposesBlockingResultForRailError() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(crashingInputRail("crasher"))
+                .failOpen(false)
+                .blockedResponse("Error")
+                .build();
+
+        PipelineExecutionResult result = pipeline.processInput("test", context);
+
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.getBlockingResult()).isPresent();
+        assertThat(result.getBlockingResult().get().railName()).isEqualTo("crasher");
+    }
+
     // -------------------------------------------------------------------------
     // Rail factories
     // -------------------------------------------------------------------------
@@ -254,6 +341,15 @@ class GuardrailPipelineTest {
             public String name() { return name; }
             public RailResult process(String input, RailContext ctx) {
                 return RailResult.pass(input, name());
+            }
+        };
+    }
+
+    private InputRail crashingInputRail(String name) {
+        return new InputRail() {
+            public String name() { return name; }
+            public RailResult process(String input, RailContext ctx) {
+                throw new IllegalStateException("Simulated failure");
             }
         };
     }

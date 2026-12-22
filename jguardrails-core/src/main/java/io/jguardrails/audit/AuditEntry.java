@@ -4,26 +4,20 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * An immutable audit record produced when a rail blocks or modifies text.
+ * An immutable audit record produced when a rail blocks, modifies, reviews or fails.
  *
- * <p>Contains:</p>
- * <ul>
- *   <li>Timestamp of the event</li>
- *   <li>Original text (before rail processing)</li>
- *   <li>Result text (after modification; {@code null} if blocked)</li>
- *   <li>The rail that produced the event</li>
- *   <li>The reason for the action</li>
- *   <li>The type of event: BLOCKED or MODIFIED</li>
- * </ul>
+ * <p>Contains event metadata (correlation id, session id, rail, reason, optional risk score and
+ * decision action) and optionally original/result text only when explicitly enabled. Raw text is
+ * {@code null} by default.</p>
  */
 public final class AuditEntry {
 
     /** Type of guardrail event. */
     public enum Type {
-        /** The request or response was blocked. */
         BLOCKED,
-        /** The text was modified (e.g., PII masked). */
-        MODIFIED
+        MODIFIED,
+        REVIEW,
+        ERROR
     }
 
     private final Instant timestamp;
@@ -32,63 +26,99 @@ public final class AuditEntry {
     private final String railName;
     private final String reason;
     private final Type type;
+    private final String correlationId;
+    private final String sessionId;
+    private final Double riskScore;
+    private final String decisionAction;
 
     private AuditEntry(Instant timestamp, String originalText, String resultText,
-                       String railName, String reason, Type type) {
+                       String railName, String reason, Type type, String correlationId,
+                       String sessionId, Double riskScore, String decisionAction) {
         this.timestamp = Objects.requireNonNull(timestamp);
         this.originalText = originalText;
         this.resultText = resultText;
         this.railName = Objects.requireNonNull(railName);
         this.reason = reason;
         this.type = Objects.requireNonNull(type);
+        this.correlationId = correlationId;
+        this.sessionId = sessionId;
+        this.riskScore = riskScore;
+        this.decisionAction = decisionAction;
     }
 
-    /**
-     * Creates a BLOCKED audit entry.
-     *
-     * @param originalText original text that was blocked
-     * @param railName     name of the blocking rail
-     * @param reason       reason for blocking
-     * @return audit entry
-     */
     public static AuditEntry blocked(String originalText, String railName, String reason) {
-        return new AuditEntry(Instant.now(), originalText, null, railName, reason, Type.BLOCKED);
+        return blocked(originalText, railName, reason, null, null, null, null);
     }
 
-    /**
-     * Creates a MODIFIED audit entry.
-     *
-     * @param originalText original text before modification
-     * @param resultText   text after modification
-     * @param railName     name of the modifying rail
-     * @param reason       reason for modification
-     * @return audit entry
-     */
-    public static AuditEntry modified(String originalText, String resultText, String railName, String reason) {
-        return new AuditEntry(Instant.now(), originalText, resultText, railName, reason, Type.MODIFIED);
+    public static AuditEntry blocked(String originalText, String railName, String reason,
+                                     String correlationId, String sessionId,
+                                     Double riskScore, String decisionAction) {
+        return new AuditEntry(Instant.now(), originalText, null, railName, reason,
+                Type.BLOCKED, correlationId, sessionId, riskScore, decisionAction);
     }
 
-    /** @return when the event occurred */
+    public static AuditEntry modified(String originalText, String resultText, String railName,
+                                      String reason) {
+        return modified(originalText, resultText, railName, reason, null, null);
+    }
+
+    public static AuditEntry modified(String originalText, String resultText, String railName,
+                                      String reason, String correlationId, String sessionId) {
+        return modified(originalText, resultText, railName, reason, correlationId, sessionId,
+                null, null);
+    }
+
+    public static AuditEntry modified(String originalText, String resultText, String railName,
+                                      String reason, String correlationId, String sessionId,
+                                      Double riskScore, String decisionAction) {
+        return new AuditEntry(Instant.now(), originalText, resultText, railName, reason,
+                Type.MODIFIED, correlationId, sessionId, riskScore, decisionAction);
+    }
+
+    public static AuditEntry review(String originalText, String railName, String reason) {
+        return review(originalText, railName, reason, null, null, null, null);
+    }
+
+    public static AuditEntry review(String originalText, String railName, String reason,
+                                    String correlationId, String sessionId,
+                                    Double riskScore, String decisionAction) {
+        return new AuditEntry(Instant.now(), originalText, null, railName, reason,
+                Type.REVIEW, correlationId, sessionId, riskScore, decisionAction);
+    }
+
+    public static AuditEntry error(String originalText, String railName, String reason) {
+        return error(originalText, railName, reason, null, null);
+    }
+
+    public static AuditEntry error(String originalText, String railName, String reason,
+                                   String correlationId, String sessionId) {
+        return error(originalText, railName, reason, correlationId, sessionId, null, null);
+    }
+
+    public static AuditEntry error(String originalText, String railName, String reason,
+                                   String correlationId, String sessionId,
+                                   Double riskScore, String decisionAction) {
+        return new AuditEntry(Instant.now(), originalText, null, railName, reason,
+                Type.ERROR, correlationId, sessionId, riskScore, decisionAction);
+    }
+
     public Instant getTimestamp() { return timestamp; }
-
-    /** @return original text (may be null if privacy logging is disabled) */
     public String getOriginalText() { return originalText; }
-
-    /** @return result text (null for BLOCKED entries) */
     public String getResultText() { return resultText; }
-
-    /** @return the name of the rail that produced this entry */
     public String getRailName() { return railName; }
-
-    /** @return reason for the action */
     public String getReason() { return reason; }
-
-    /** @return the type of audit event */
     public Type getType() { return type; }
+    public String getCorrelationId() { return correlationId; }
+    public String getSessionId() { return sessionId; }
+    public Double getRiskScore() { return riskScore; }
+    public String getDecisionAction() { return decisionAction; }
 
     @Override
     public String toString() {
-        return String.format("AuditEntry{type=%s, rail='%s', reason='%s', timestamp=%s}",
-                type, railName, reason, timestamp);
+        return String.format(
+                "AuditEntry{type=%s, rail='%s', reason='%s', correlationId=%s, sessionId=%s, "
+                        + "riskScore=%s, action=%s, timestamp=%s}",
+                type, railName, reason, correlationId, sessionId, riskScore,
+                decisionAction, timestamp);
     }
 }

@@ -1,0 +1,6 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+  llm-judge:
+    provider: ollama
+    unknown-option: true

@@ -38,6 +38,9 @@ public class OutputLengthValidator implements OutputRail {
     public boolean isEnabled() { return enabled; }
 
     @Override
+    public String signalCategory() { return "length"; }
+
+    @Override
     public RailResult process(String output, String originalInput, RailContext context) {
         Objects.requireNonNull(output, "output must not be null");
 

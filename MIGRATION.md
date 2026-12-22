@@ -1,0 +1,123 @@
+# Миграция JGuardrails 1.0.0 → 1.1.0
+
+JGuardrails **1.1.0** обратно совместим с базовыми API 1.0.0, но добавляет новые возможности и меняет поведение конфигурации/адаптеров. Ниже — что нужно знать при обновлении с `v1.0.0`.
+
+## 1. Что нового в 1.1.0
+
+- **Новые модули/артефакты:** `jguardrails-micrometer` (опциональный адаптер метрик), `jguardrails-llm` теперь содержит local-first `LlmJudge`/`LlmJudgeFactory`, `jguardrails-benchmarks` содержит red-team CLI (`RedTeamMain`).
+- **YAML/Spring:** `fail-strategy`, `blocked-response`, `threshold-profile`, `threshold-profiles`, `policy`, `tool-guard`, `rag-guard`, `llm-judge`, `audit`, `metrics`, все документированные rail-типы (включая `contextual-provenance`). Неизвестные ключи/типы/профили/policy-ресурсы падают на старте.
+- **Адаптеры:** Spring AI/LangChain4j теперь проверяют все сообщения (system/history/tool-call/tool-result), все output generations и tool-call аргументы. `GuardrailAdvisor`/`GuardrailChatModelFilter` имеют context-factory overloads; по умолчанию строится `ConversationContext`. Streaming явно отклоняется `GuardrailStreamAroundAdvisor`/`GuardrailStreamingChatModelFilter` (нужно использовать blocking `.call()`/`generate()`).
+- **Tool/RAG guardrails:** `ToolCallGuard`, `RagContextGuard` и YAML/Spring beans (`tool-guard`, `rag-guard`). Без настройки `tool-guard` неизвестные инструменты запрещены; RAG-документы изначально `UNTRUSTED`.
+- **JSON Schema:** добавлен `JsonSchemaOutputValidator` (строгий JSON Schema subset, неподдерживаемые keywords отклоняются при сборке); `JsonSchemaValidator` остаётся deprecated syntax-only alias.
+- **Наблюдаемость:** `correlationId`/`sessionId` в SLF4J MDC на время фазы, расширенный audit, risk-score bucket без двойного счёта, Micrometer/OTLP метрики.
+- **Поведенческие изменения:** `MODIFY` без replacement text переводится в fail-closed `REVIEW`; зарезервированные метки LLM-вердикта не становятся control labels (`require-review` даёт floor `REVIEW`); неизвестные/multimodal сообщения при модификации адаптерами обрабатываются fail-closed.
+
+## 2. Требования
+
+- **Java 17+** (`options.release=17`), CI проверяет JDK 17/21/25.
+- Jackson 3 (`tools.jackson.*`, BOM 3.1.4); аннотации остаются `com.fasterxml.jackson.annotation`.
+- Spring Boot 3.2.5 / Spring AI `1.0.0-M6` / LangChain4j `0.32.0` — текущая закреплённая линия; миграция на современные upstream API (Spring AI 1.0+/LangChain4j 1.x) вынесена в отдельный этап.
+- Микрометр `1.14.3` для `jguardrails-micrometer`.
+
+## 3. Проверка после обновления
+
+```bash
+./gradlew build --no-daemon --console=plain
+./gradlew :jguardrails-spring-ai:test :jguardrails-langchain4j:test
+```
+
+## 4. Подробности
+
+- [RELEASE_NOTES.md](RELEASE_NOTES.md) — что добавлено/изменено/исправлено в 1.1.0.
+- [README.md](README.md) — обновлённые примеры и known limitations.
+- [PLAN.md](PLAN.md) — оставшиеся опциональные направления (миграция Spring AI/LangChain4j, direct OTel, CLI distribution, human-review queue).
+
+---
+
+# Миграция JGuardrails 1.0.0 → M1 (Jackson 3)
+
+Документ описывает изменения этапа **M1 «Jackson 3 и чистый build»** и то, что нужно знать потребителям библиотеки.
+
+## 1. Что изменилось
+
+- Jackson 3 **3.1.4 LTS** зафиксирован через `tools.jackson:jackson-bom` в version catalog (`gradle/libs.versions.toml`).
+- Jackson 2 databind/YAML удалён из всех модулей. Аннотации остаются в артефакте 2.x (`com.fasterxml.jackson.core:jackson-annotations:2.21`), как и требует Jackson 3.
+- `jackson-datatype-jdk8` удалён из version catalog и зависимостей: в Jackson 3 поддержка jdk8-типов встроена в databind.
+- Добавлен внутренний утилитарный класс `io.jguardrails.internal.json.JsonMappers`: один `JsonMapper` и один `YAMLMapper` с одинаковыми ограничениями чтения. Он **не является публичным API** и может меняться между версиями.
+- Задача `Gradle check` теперь включает `checkNoJackson2`, которая падает сборку, если в исходниках появился импорт `com.fasterxml.jackson.databind.*` или `com.fasterxml.jackson.core.*` (кроме `com.fasterxml.jackson.annotation.*`). CI выполняет `./gradlew build` на JDK 17, 21 и 25.
+- Минимальная версия Java для потребителей остаётся **17** (`options.release.set(17)`).
+
+## 2. Замена пакетов
+
+| Было (Jackson 2) | Стало (Jackson 3) |
+|---|---|
+| `com.fasterxml.jackson.databind.ObjectMapper` | `tools.jackson.databind.ObjectMapper` |
+| `com.fasterxml.jackson.databind.json.JsonMapper` | `tools.jackson.databind.json.JsonMapper` |
+| `com.fasterxml.jackson.dataformat.yaml.YAMLMapper` | `tools.jackson.dataformat.yaml.YAMLMapper` |
+| `com.fasterxml.jackson.databind.DeserializationFeature` | `tools.jackson.databind.DeserializationFeature` |
+| `com.fasterxml.jackson.databind.JsonNode` | `tools.jackson.databind.JsonNode` |
+| `com.fasterxml.jackson.core.StreamReadConstraints` | `tools.jackson.core.StreamReadConstraints` |
+| `com.fasterxml.jackson.core.JsonProcessingException` | `tools.jackson.core.JacksonException` (unchecked) |
+| `com.fasterxml.jackson.annotation.JsonProperty` | без изменений (артефакт `jackson-annotations:2.21`) |
+
+## 3. Те, кто использует JGuardrails как зависимость
+
+Публичный API JGuardrails не возвращает типы Jackson (кроме аннотаций на моделях конфигурации), поэтому для обычного приложения достаточно обновить саму зависимость JGuardrails. Если приложение ранее явно подключало `jackson-databind` 2.x «для JGuardrails», эту зависимость можно удалить.
+
+- `jguardrails-core` объявляет `api(jackson-annotations)` и `implementation(jackson-databind)`, `implementation(jackson-dataformat-yaml)`;
+- `jguardrails-llm` и `jguardrails-detectors` объявляют databind как `implementation`;
+- BOM подключён в каждом модуле через `implementation(platform(libs.jackson.bom))`.
+
+Если ваш код сам парсит JSON/YAML через Jackson 2 и передаёт результаты в JGuardrails, миграция на Jackson 3 не обязательна, но не смешивайте Jackson 2 и 3 в одном публичном API.
+
+## 4. Изменения в поведении
+
+### Строгая конфигурация
+
+`YamlConfigLoader` использует `YAMLMapper` с `FAIL_ON_UNKNOWN_PROPERTIES` и `FAIL_ON_TRAILING_TOKENS`. Опечатка в ключе (включая вложенные секции `audit`, `metrics`, `llm-judge`, `config` рельсов) теперь приводит к `GuardrailException` на старте. Пустой документ даёт контролируемую `GuardrailException`, документ без ключа `jguardrails` — дефолтную конфигурацию с предупреждением; ни один из случаев не приводит к `NullPointerException`.
+
+### Ограничения чтения
+
+`JsonMappers` задаёт единые `StreamReadConstraints`:
+
+- максимальный документ — 1 000 000 байт;
+- максимальная строка — 100 000 символов;
+- максимальная глубина вложенности — 64.
+
+`JsonSyntaxValidator` (и его deprecated-псевдоним `JsonSchemaValidator`) и LLM-клиенты (`OpenAiClient`, `OllamaClient`) используют один и тот же mapper. Превышение лимитов блокируется/превращается в `GuardrailException` без попадания фрагментов ответа в reason.
+
+### Исключения
+
+В Jackson 3 парсеры бросают `JacksonException` — unchecked-исключение. Граничные слои JGuardrails ловят его и превращают в `GuardrailException` с безопасным сообщением. `readValue`/`writeValueAsString` больше не бросают checked `IOException`; `IOException` остаётся только при работе с файлами и потоками.
+
+### Устаревшие методы
+
+`JsonNode.asText()` заменён на `asString()` в LLM-клиентах (в Jackson 3 `asText()` помечен deprecated). Annotation-импорты остаются прежними.
+
+## 5. Spring-интеграции
+
+В M1 сохранена заявленная линия Spring Boot 3.2.5 + `spring-ai-core` 1.0.0-M6: сборка и тесты Spring-адаптера проходят на этой связке. `spring-ai-core` 1.0.0-M6 — последняя версия этого артефакта; GA/2.x используют другие координаты (например, `spring-ai-client-chat`) и требуют отдельной миграции адаптеров на Spring Boot 4.x. Это осознанно вынесено за рамки M1, чтобы не смешивать миграцию Jackson с миграцией Spring-стека. Несовместимой compileOnly-зависимости относительно заявленной линии не осталось.
+
+### Актуальные upstream API (сверено по современной документации, 2026-12-22)
+
+- **Spring AI 1.0+:** `CallAroundAdvisor`/`StreamAroundAdvisor` переименованы в `CallAdvisor`/`StreamAdvisor`, `AdvisedRequest`/`AdvisedResponse` — в `ChatClientRequest`/`ChatClientResponse`; текущий адаптер использует API `1.0.0-M6` и требует отдельной миграции.
+- **LangChain4j 1.x:** используются `ChatModel`/`StreamingChatModel` и `chat(...)`; 0.x API `ChatLanguageModel`/`StreamingChatLanguageModel`/`generate(...)`, на которое опирается текущий адаптер, не компилируется с 1.x.
+- **Micrometer OTLP/OpenTelemetry:** `MicrometerGuardrailMetrics` принимает `MeterRegistry`; экспортёр OTLP (`OtlpMeterRegistry` / `management.otlp.metrics.export.*`) настраивает приложение.
+- **Jackson 3:** `tools.jackson.*` для databind/core/YAML, аннотации остаются в `com.fasterxml.jackson.annotation`; используется `tools.jackson:jackson-bom`.
+
+## 6. Проверка после обновления
+
+```bash
+./gradlew build
+./gradlew checkNoJackson2
+```
+
+Обе команды должны завершаться успешно; `build` включает `check`, а значит и проверку отсутствия Jackson 2.
+
+## 7. Связанные файлы
+
+- `ROADMAP.md`, разделы M1 и 5.7
+- `RELEASE_NOTES.md`
+- `gradle/libs.versions.toml`
+- `jguardrails-core/src/main/java/io/jguardrails/internal/json/JsonMappers.java`
+- `.github/workflows/ci.yml`

@@ -1,0 +1,7 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+  policy:
+    path: classpath:policy-m8.yml
+    tenant-paths:
+      acme: classpath:policy-m8-tenant.yml

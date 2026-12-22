@@ -47,6 +47,9 @@ public class OutputPiiScanner implements OutputRail {
     public boolean isEnabled() { return enabled; }
 
     @Override
+    public String signalCategory() { return "pii"; }
+
+    @Override
     public RailResult process(String output, String originalInput, RailContext context) {
         Objects.requireNonNull(output, "output must not be null");
         RailResult delegateResult = delegate.process(output, context);

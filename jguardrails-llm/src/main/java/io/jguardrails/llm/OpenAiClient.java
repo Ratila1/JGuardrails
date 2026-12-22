@@ -1,17 +1,16 @@
 package io.jguardrails.llm;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.jguardrails.core.GuardrailException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import io.jguardrails.internal.json.JsonMappers;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -21,30 +20,39 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>Compatible with: OpenAI, Azure OpenAI, vLLM, LiteLLM, and any OpenAI-compatible API.</p>
  *
- * <p>Usage:</p>
- * <pre>{@code
- * LlmClient client = OpenAiClient.builder()
- *     .apiKey(System.getenv("OPENAI_API_KEY"))
- *     .model("gpt-4o-mini")
- *     .build();
- * }</pre>
+ * <p>Responses are read with a configurable size bound, request and connect timeouts are
+ * configurable, and HTTP error messages never include the response body.</p>
  */
 public class OpenAiClient implements LlmClient {
 
-    private static final Logger log = LoggerFactory.getLogger(OpenAiClient.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.json();
+    private static final int DEFAULT_MAX_RESPONSE_BYTES = 1_000_000;
 
     private final String apiKey;
     private final String baseUrl;
     private final String defaultModel;
     private final HttpClient httpClient;
+    private final int requestTimeoutMs;
+    private final int maxResponseBytes;
 
     private OpenAiClient(Builder builder) {
+        if (builder.timeoutMs < 1) {
+            throw new IllegalArgumentException("timeoutMs must be >= 1");
+        }
+        if (builder.requestTimeoutMs < -1 || builder.requestTimeoutMs == 0) {
+            throw new IllegalArgumentException("requestTimeoutMs must be > 0 or -1");
+        }
+        if (builder.maxResponseBytes < 1) {
+            throw new IllegalArgumentException("maxResponseBytes must be >= 1");
+        }
         this.apiKey = Objects.requireNonNull(builder.apiKey, "apiKey must not be null");
         this.baseUrl = builder.baseUrl.endsWith("/")
                 ? builder.baseUrl.substring(0, builder.baseUrl.length() - 1)
                 : builder.baseUrl;
         this.defaultModel = builder.model;
+        this.requestTimeoutMs = builder.requestTimeoutMs > 0
+                ? builder.requestTimeoutMs : builder.timeoutMs;
+        this.maxResponseBytes = builder.maxResponseBytes;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(builder.timeoutMs))
                 .build();
@@ -52,29 +60,7 @@ public class OpenAiClient implements LlmClient {
 
     @Override
     public LlmResponse chat(LlmRequest request) {
-        try {
-            String body = buildRequestBody(request);
-            HttpRequest httpRequest = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/chat/completions"))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + apiKey)
-                    .timeout(Duration.ofSeconds(30))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(httpRequest,
-                    HttpResponse.BodyHandlers.ofString());
-
-            if (response.statusCode() != 200) {
-                throw new GuardrailException(
-                        "OpenAI API error: HTTP " + response.statusCode() + " — " + response.body());
-            }
-            return parseResponse(response.body());
-        } catch (GuardrailException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new GuardrailException("Failed to call OpenAI API", e);
-        }
+        return BoundedHttp.await(chatAsync(request), "OpenAI");
     }
 
     @Override
@@ -85,11 +71,12 @@ public class OpenAiClient implements LlmClient {
                     .uri(URI.create(baseUrl + "/chat/completions"))
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + apiKey)
-                    .timeout(Duration.ofSeconds(30))
+                    .timeout(Duration.ofMillis(requestTimeoutMs))
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
-            return httpClient.sendAsync(httpRequest, HttpResponse.BodyHandlers.ofString())
+            return BoundedHttp.send(httpClient, httpRequest, maxResponseBytes,
+                            requestTimeoutMs, "OpenAI")
                     .thenApply(response -> {
                         if (response.statusCode() != 200) {
                             throw new GuardrailException(
@@ -106,7 +93,7 @@ public class OpenAiClient implements LlmClient {
     private String buildRequestBody(LlmRequest request) {
         try {
             ObjectNode root = MAPPER.createObjectNode();
-            root.put("model", defaultModel);
+            root.put("model", resolveModel(request));
             root.put("temperature", request.getTemperature());
             root.put("max_tokens", request.getMaxTokens());
 
@@ -117,21 +104,26 @@ public class OpenAiClient implements LlmClient {
                 msgNode.put("content", msg.content());
             }
             return MAPPER.writeValueAsString(root);
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             throw new GuardrailException("Failed to serialize OpenAI request", e);
         }
+    }
+
+    private String resolveModel(LlmRequest request) {
+        String model = request.getModel();
+        return model == null || model.isBlank() ? defaultModel : model;
     }
 
     private LlmResponse parseResponse(String responseBody) {
         try {
             JsonNode root = MAPPER.readTree(responseBody);
             String content = root.path("choices").path(0)
-                    .path("message").path("content").asText();
-            String model = root.path("model").asText("unknown");
+                    .path("message").path("content").asString();
+            String model = root.path("model").asString("unknown");
             int promptTokens = root.path("usage").path("prompt_tokens").asInt(0);
             int completionTokens = root.path("usage").path("completion_tokens").asInt(0);
             return new LlmResponse(content, model, promptTokens, completionTokens);
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             throw new GuardrailException("Failed to parse OpenAI response", e);
         }
     }
@@ -147,6 +139,8 @@ public class OpenAiClient implements LlmClient {
         private String baseUrl = "https://api.openai.com/v1";
         private String model = "gpt-4o-mini";
         private int timeoutMs = 5000;
+        private int requestTimeoutMs = -1;
+        private int maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES;
 
         private Builder() {}
 
@@ -154,6 +148,14 @@ public class OpenAiClient implements LlmClient {
         public Builder baseUrl(String baseUrl) { this.baseUrl = baseUrl; return this; }
         public Builder model(String model) { this.model = model; return this; }
         public Builder timeoutMs(int timeoutMs) { this.timeoutMs = timeoutMs; return this; }
+        public Builder requestTimeoutMs(int requestTimeoutMs) {
+            this.requestTimeoutMs = requestTimeoutMs;
+            return this;
+        }
+        public Builder maxResponseBytes(int maxResponseBytes) {
+            this.maxResponseBytes = maxResponseBytes;
+            return this;
+        }
 
         public OpenAiClient build() { return new OpenAiClient(this); }
     }

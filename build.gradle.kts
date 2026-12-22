@@ -1,6 +1,8 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
+val versionCatalog = libs
+
 plugins {
     java
     `java-library`
@@ -9,7 +11,7 @@ plugins {
 
 allprojects {
     group = "io.jguardrails"
-    version = "1.0.0"
+    version = "1.1.0"
 
     repositories {
         mavenCentral()
@@ -41,27 +43,51 @@ subprojects {
     }
 
     java {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
         withJavadocJar()
         withSourcesJar()
     }
 
     dependencies {
-        testImplementation(platform("org.junit:junit-bom:5.10.2"))
-        testImplementation("org.junit.jupiter:junit-jupiter")
-        testImplementation("org.junit.jupiter:junit-jupiter-params")
-        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-        testImplementation("org.assertj:assertj-core:3.25.3")
-        testImplementation("org.mockito:mockito-core:5.11.0")
-        testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
-        testImplementation("ch.qos.logback:logback-classic:1.5.6")
+        testImplementation(platform(versionCatalog.junit.bom))
+        testImplementation(versionCatalog.junit.jupiter)
+        testImplementation(versionCatalog.junit.jupiter.params)
+        testRuntimeOnly(versionCatalog.junit.platform.launcher)
+        testImplementation(versionCatalog.assertj.core)
+        testImplementation(versionCatalog.mockito.core)
+        testImplementation(versionCatalog.mockito.junit.jupiter)
+        testImplementation(versionCatalog.logback.classic)
     }
 
     tasks.withType<JavaCompile> {
         options.encoding = "UTF-8"
+        // Compile against the Java 17 API surface, not only Java 17 bytecode.
+        options.release.set(17)
         options.compilerArgs.addAll(listOf("-Xlint:unchecked", "-Xlint:deprecation"))
     }
+
+    val checkNoJackson2 by tasks.registering {
+        group = "verification"
+        description = "Fails if any module still imports Jackson 2 databind/core packages"
+        doLast {
+            val forbidden = listOf("com.fasterxml.jackson.databind", "com.fasterxml.jackson.core")
+            val offenders = rootProject.fileTree(rootProject.rootDir) {
+                include("**/src/**/*.java")
+                exclude("**/build/**", "**/.gradle/**")
+            }.filter { file ->
+                file.readText().lines().any { line ->
+                    val trimmed = line.trim()
+                    trimmed.startsWith("import ") && forbidden.any { trimmed.contains(it + ".") }
+                }
+            }.map { it.relativeTo(rootProject.rootDir).path.replace('\\', '/') }
+            if (offenders.isNotEmpty()) {
+                throw org.gradle.api.GradleException(
+                    "Jackson 2 databind/core imports are forbidden after M1:\n" +
+                        offenders.joinToString("\n"))
+            }
+        }
+    }
+
+    tasks.named("check") { dependsOn(checkNoJackson2) }
 
     tasks.withType<Test> {
         useJUnitPlatform()
@@ -77,5 +103,11 @@ subprojects {
             addBooleanOption("html5", true)
             addStringOption("Xdoclint:none", "-quiet")
         }
+    }
+}
+
+tasks.register("printVersion") {
+    doLast {
+        println(project.version)
     }
 }

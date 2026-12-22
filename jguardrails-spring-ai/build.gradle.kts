@@ -1,7 +1,12 @@
 dependencies {
+    implementation(platform(libs.jackson.bom))
     api(project(":jguardrails-core"))
     api(project(":jguardrails-detectors"))
-    compileOnly("org.springframework.ai:spring-ai-core:1.0.0-M6")
-    compileOnly("org.springframework.boot:spring-boot-autoconfigure:3.2.5")
-    testImplementation("ch.qos.logback:logback-classic:1.5.6")
+    implementation(project(":jguardrails-llm"))
+    compileOnly(libs.spring.ai.core)
+    compileOnly(libs.spring.boot.autoconfigure)
+    testImplementation(libs.spring.ai.core)
+    testImplementation(libs.spring.boot.autoconfigure)
+    testImplementation(libs.spring.boot.test)
+    testImplementation(libs.logback.classic)
 }

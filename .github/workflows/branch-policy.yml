@@ -1,0 +1,35 @@
+name: Branch policy
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-policy:
+    name: branch-policy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce dev -> main and repository owner
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "Pull requests to main must come from a branch in this repository."
+            exit 1
+          fi
+          if [ "$HEAD_REF" != "dev" ]; then
+            echo "Only the dev branch may be merged into main."
+            exit 1
+          fi
+          if [ "$PR_AUTHOR" != "$REPO_OWNER" ]; then
+            echo "Only the repository owner may open a pull request to main."
+            exit 1
+          fi
+          echo "Branch policy satisfied: $PR_AUTHOR is merging dev into main."

@@ -1,0 +1,5 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+      config:
+        mode: hybrid

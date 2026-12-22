@@ -4,7 +4,9 @@ include(
     "jguardrails-core",
     "jguardrails-detectors",
     "jguardrails-llm",
+    "jguardrails-micrometer",
     "jguardrails-spring-ai",
     "jguardrails-langchain4j",
-    "jguardrails-examples"
+    "jguardrails-examples",
+    "jguardrails-benchmarks"
 )

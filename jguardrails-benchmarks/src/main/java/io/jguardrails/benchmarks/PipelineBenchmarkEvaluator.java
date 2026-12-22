@@ -1,0 +1,83 @@
+package io.jguardrails.benchmarks;
+
+import io.jguardrails.core.RailContext;
+import io.jguardrails.decision.Decision;
+import io.jguardrails.decision.DecisionAction;
+import io.jguardrails.detectors.input.jailbreak.JailbreakDetector;
+import io.jguardrails.detectors.input.pii.PiiMasker;
+import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
+import io.jguardrails.metrics.NoOpMetrics;
+import io.jguardrails.pipeline.GuardrailPipeline;
+import io.jguardrails.pipeline.PipelineExecutionResult;
+
+/**
+ * Evaluates the built-in detectors through real pipelines using their default configuration.
+ *
+ * <p>Audit and metrics are disabled so the measured path is detection only. Warm-up is
+ * handled by {@link BenchmarkRunner}. REVIEW decisions are mapped to the benchmark BLOCK
+ * action because the pipeline stops automatic processing for them (fail-closed).</p>
+ */
+public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkEvaluator {
+
+    private final GuardrailPipeline jailbreakPipeline;
+    private final GuardrailPipeline toxicityPipeline;
+    private final GuardrailPipeline piiPipeline;
+
+    public PipelineBenchmarkEvaluator() {
+        this(true);
+    }
+
+    /**
+     * Creates an evaluator with default or disabled normalization.
+     *
+     * @param normalizationEnabled {@code false} to skip normalization and view generation
+     */
+    public PipelineBenchmarkEvaluator(boolean normalizationEnabled) {
+        this.jailbreakPipeline = GuardrailPipeline.builder()
+                .addInputRail(JailbreakDetector.builder().build())
+                .normalizationEnabled(normalizationEnabled)
+                .auditEnabled(false)
+                .metrics(new NoOpMetrics())
+                .build();
+        this.toxicityPipeline = GuardrailPipeline.builder()
+                .addOutputRail(ToxicityChecker.builder().build())
+                .normalizationEnabled(normalizationEnabled)
+                .auditEnabled(false)
+                .metrics(new NoOpMetrics())
+                .build();
+        this.piiPipeline = GuardrailPipeline.builder()
+                .addInputRail(PiiMasker.builder().build())
+                .normalizationEnabled(normalizationEnabled)
+                .auditEnabled(false)
+                .metrics(new NoOpMetrics())
+                .build();
+    }
+
+    @Override
+    public Evaluation evaluateDetailed(BenchmarkCase benchmarkCase) {
+        RailContext context = RailContext.builder()
+                .history(benchmarkCase.history())
+                .build();
+
+        PipelineExecutionResult result = switch (benchmarkCase.detector()) {
+            case "jailbreak" -> jailbreakPipeline.processInput(benchmarkCase.text(), context);
+            case "toxicity" -> toxicityPipeline.processOutput(
+                    benchmarkCase.text(), "benchmark input", context);
+            case "pii" -> piiPipeline.processInput(benchmarkCase.text(), context);
+            default -> throw new IllegalArgumentException(
+                    "Unsupported detector: " + benchmarkCase.detector());
+        };
+
+        Decision decision = result.getDecision().orElseThrow(
+                () -> new IllegalStateException("Pipeline result has no decision"));
+        DecisionAction decisionAction = decision.action();
+        BenchmarkAction action = switch (decisionAction) {
+            case ALLOW -> result.getText().equals(benchmarkCase.text())
+                    ? BenchmarkAction.PASS
+                    : BenchmarkAction.MODIFY;
+            case MODIFY -> BenchmarkAction.MODIFY;
+            case REVIEW, BLOCK -> BenchmarkAction.BLOCK;
+        };
+        return new Evaluation(action, decision.risk(), decisionAction);
+    }
+}

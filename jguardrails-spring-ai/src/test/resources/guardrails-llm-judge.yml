@@ -1,0 +1,11 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+  llm-judge:
+    provider: ollama
+    model: llama3
+    fallback: review
+    ambiguous-min-risk: 0.30
+    ambiguous-max-risk: 0.70
+    max-tokens: 128
+    timeout-ms: 1500

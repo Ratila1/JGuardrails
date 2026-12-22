@@ -1,0 +1,6 @@
+jguardrails:
+  input-rails:
+    - type: pii-mask
+      config:
+        strategy: redact
+        unknown-option: true

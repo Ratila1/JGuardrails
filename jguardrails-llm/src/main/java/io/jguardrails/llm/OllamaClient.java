@@ -1,17 +1,16 @@
 package io.jguardrails.llm;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.jguardrails.core.GuardrailException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import io.jguardrails.internal.json.JsonMappers;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -21,56 +20,39 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>Connects to a locally running Ollama instance (default: {@code http://localhost:11434}).
  * Enables LLM-as-judge guardrails without any cloud API dependencies.</p>
- *
- * <p>Usage:</p>
- * <pre>{@code
- * LlmClient client = OllamaClient.builder()
- *     .model("llama3")
- *     .build();
- * }</pre>
  */
 public class OllamaClient implements LlmClient {
 
-    private static final Logger log = LoggerFactory.getLogger(OllamaClient.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.json();
+    private static final int DEFAULT_MAX_RESPONSE_BYTES = 1_000_000;
 
     private final String baseUrl;
     private final String model;
     private final HttpClient httpClient;
+    private final int requestTimeoutMs;
+    private final int maxResponseBytes;
 
     private OllamaClient(Builder builder) {
+        if (builder.connectTimeoutMs < 1 || builder.requestTimeoutMs < 1) {
+            throw new IllegalArgumentException("Ollama timeouts must be >= 1");
+        }
+        if (builder.maxResponseBytes < 1) {
+            throw new IllegalArgumentException("maxResponseBytes must be >= 1");
+        }
         this.baseUrl = builder.baseUrl.endsWith("/")
                 ? builder.baseUrl.substring(0, builder.baseUrl.length() - 1)
                 : builder.baseUrl;
         this.model = Objects.requireNonNull(builder.model, "model must not be null");
+        this.requestTimeoutMs = builder.requestTimeoutMs;
+        this.maxResponseBytes = builder.maxResponseBytes;
         this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
+                .connectTimeout(Duration.ofMillis(builder.connectTimeoutMs))
                 .build();
     }
 
     @Override
     public LlmResponse chat(LlmRequest request) {
-        try {
-            String body = buildRequestBody(request);
-            HttpRequest httpRequest = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/chat"))
-                    .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(60))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(httpRequest,
-                    HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
-                throw new GuardrailException(
-                        "Ollama API error: HTTP " + response.statusCode() + " — " + response.body());
-            }
-            return parseResponse(response.body());
-        } catch (GuardrailException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new GuardrailException("Failed to call Ollama API", e);
-        }
+        return BoundedHttp.await(chatAsync(request), "Ollama");
     }
 
     @Override
@@ -80,11 +62,12 @@ public class OllamaClient implements LlmClient {
             HttpRequest httpRequest = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + "/api/chat"))
                     .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(60))
+                    .timeout(Duration.ofMillis(requestTimeoutMs))
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
-            return httpClient.sendAsync(httpRequest, HttpResponse.BodyHandlers.ofString())
+            return BoundedHttp.send(httpClient, httpRequest, maxResponseBytes,
+                            requestTimeoutMs, "Ollama")
                     .thenApply(response -> {
                         if (response.statusCode() != 200) {
                             throw new GuardrailException(
@@ -101,7 +84,7 @@ public class OllamaClient implements LlmClient {
     private String buildRequestBody(LlmRequest request) {
         try {
             ObjectNode root = MAPPER.createObjectNode();
-            root.put("model", model);
+            root.put("model", resolveModel(request));
             root.put("stream", false);
 
             ArrayNode messages = root.putArray("messages");
@@ -110,18 +93,26 @@ public class OllamaClient implements LlmClient {
                 msgNode.put("role", msg.role());
                 msgNode.put("content", msg.content());
             }
+            ObjectNode options = root.putObject("options");
+            options.put("temperature", request.getTemperature());
+            options.put("num_predict", request.getMaxTokens());
             return MAPPER.writeValueAsString(root);
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             throw new GuardrailException("Failed to serialize Ollama request", e);
         }
+    }
+
+    private String resolveModel(LlmRequest request) {
+        String requestedModel = request.getModel();
+        return requestedModel == null || requestedModel.isBlank() ? model : requestedModel;
     }
 
     private LlmResponse parseResponse(String responseBody) {
         try {
             JsonNode root = MAPPER.readTree(responseBody);
-            String content = root.path("message").path("content").asText();
+            String content = root.path("message").path("content").asString();
             return new LlmResponse(content, model, 0, 0);
-        } catch (Exception e) {
+        } catch (JacksonException e) {
             throw new GuardrailException("Failed to parse Ollama response", e);
         }
     }
@@ -135,11 +126,31 @@ public class OllamaClient implements LlmClient {
     public static final class Builder {
         private String baseUrl = "http://localhost:11434";
         private String model = "llama3";
+        private int connectTimeoutMs = 10_000;
+        private int requestTimeoutMs = 60_000;
+        private int maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES;
 
         private Builder() {}
 
         public Builder baseUrl(String baseUrl) { this.baseUrl = baseUrl; return this; }
         public Builder model(String model) { this.model = model; return this; }
+        public Builder connectTimeoutMs(int connectTimeoutMs) {
+            this.connectTimeoutMs = connectTimeoutMs;
+            return this;
+        }
+        public Builder requestTimeoutMs(int requestTimeoutMs) {
+            this.requestTimeoutMs = requestTimeoutMs;
+            return this;
+        }
+        public Builder timeoutMs(int timeoutMs) {
+            this.connectTimeoutMs = timeoutMs;
+            this.requestTimeoutMs = timeoutMs;
+            return this;
+        }
+        public Builder maxResponseBytes(int maxResponseBytes) {
+            this.maxResponseBytes = maxResponseBytes;
+            return this;
+        }
 
         public OllamaClient build() { return new OllamaClient(this); }
     }
