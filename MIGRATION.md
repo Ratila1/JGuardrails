@@ -30,7 +30,6 @@ JGuardrails **1.1.0** обратно совместим с базовыми API 
 
 - [RELEASE_NOTES.md](RELEASE_NOTES.md) — что добавлено/изменено/исправлено в 1.1.0.
 - [README.md](README.md) — обновлённые примеры и known limitations.
-- [PLAN.md](PLAN.md) — оставшиеся опциональные направления (миграция Spring AI/LangChain4j, direct OTel, CLI distribution, human-review queue).
 
 ---
 
@@ -116,7 +115,6 @@ JGuardrails **1.1.0** обратно совместим с базовыми API 
 
 ## 7. Связанные файлы
 
-- `ROADMAP.md`, разделы M1 и 5.7
 - `RELEASE_NOTES.md`
 - `gradle/libs.versions.toml`
 - `jguardrails-core/src/main/java/io/jguardrails/internal/json/JsonMappers.java`

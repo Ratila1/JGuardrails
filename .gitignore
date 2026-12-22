@@ -49,3 +49,7 @@ logs/
 .codex/
 .roo/
 .cline/
+# Internal development docs (not part of the repository)
+/ROADMAP.md
+/review.md
+/PLAN.md
