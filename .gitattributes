@@ -1,0 +1,3 @@
+# Keep benchmark corpora byte-stable across platforms: baseline hashes raw bytes.
+benchmarks/corpus/*.jsonl text eol=lf
+*.sh text eol=lf

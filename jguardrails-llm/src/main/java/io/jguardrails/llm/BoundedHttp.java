@@ -60,6 +60,9 @@ final class BoundedHttp {
                             provider + " API request was cancelled"));
                 } else if (cause instanceof GuardrailException guardrailException) {
                     result.completeExceptionally(guardrailException);
+                } else if (cause instanceof java.net.http.HttpTimeoutException) {
+                    result.completeExceptionally(new GuardrailException(
+                            provider + " API request timed out"));
                 } else {
                     result.completeExceptionally(new GuardrailException(
                             "Failed to call " + provider + " API", cause));
