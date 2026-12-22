@@ -64,4 +64,5 @@ jobs:
             jguardrails-detectors/build/libs/*.jar \
             jguardrails-llm/build/libs/*.jar \
             jguardrails-spring-ai/build/libs/*.jar \
-            jguardrails-langchain4j/build/libs/*.jar
+            jguardrails-langchain4j/build/libs/*.jar \
+            jguardrails-micrometer/build/libs/*.jar

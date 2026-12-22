@@ -65,7 +65,7 @@
 ## Приоритет 3 — наблюдаемость и валидация форматов
 
 1. Прямой OpenTelemetry SDK-адаптер при необходимости; сейчас доступен Micrometer/OTLP путь (`OtlpMeterRegistry`).
-2. Schema-aware JSON validator с явной схемой, ограничениями размера/глубины и тестами; `JsonSyntaxValidator` оставить только для синтаксиса.
+2. ~~Schema-aware JSON validator с явной схемой, ограничениями размера/глубины и тестами~~ — выполнено: `JsonSchemaOutputValidator` поддерживает строгий subset (type/properties/required/additionalProperties/items/enum/const/bounds/pattern), неизвестные keywords падают при сборке, ошибки не эхоят ответ; `JsonSyntaxValidator` остаётся syntax-only.
 3. ~~Прокидывание `correlationId` в MDC~~ — выполнено: `GuardrailPipeline` выставляет/восстанавливает SLF4J MDC `correlationId`/`sessionId`; OTel baggage/trace attributes остаются на стороне интеграции.
 4. ~~Вызов `recordRiskScore` из pipeline~~ — выполнено без двойного счёта bucket.
 

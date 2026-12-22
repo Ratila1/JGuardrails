@@ -13,14 +13,26 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
+[![Release](https://img.shields.io/badge/release-v1.1.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v1.1.0)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
+[![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
 
 **The first Java guardrails library for LLM applications.**
 
 JGuardrails is a framework-agnostic toolkit that adds programmable safety rails to any Java LLM application. Works with Spring AI, LangChain4j, or any custom LLM client — no vendor lock-in.
 
 > A system prompt is a request. Guardrails are enforcement.
+
+### v1.1.0 at a glance
+
+- **Defense in depth:** deterministic pattern/PII/topic/toxicity rails → explainable risk scoring → declarative YAML policies → optional hybrid LLM judge.
+- **Context-aware:** bounded `ConversationContext` with roles, trust levels, documents, tool calls/results and provenance.
+- **Full adapter coverage:** Spring AI and LangChain4j adapters scan system/history/tool-call/tool-result messages and all output generations; streaming fails closed.
+- **Production controls:** fail-closed configuration, policy bundles per tenant, custom threshold profiles, audit + MDC correlation ids, Micrometer/OTLP metrics, configurable JSON Schema validation and red-team/incident CLI.
+- **No accidental cloud calls:** local-first Ollama judge; external providers require explicit opt-in and PII redaction.
+
+**Docs:** [Release notes](RELEASE_NOTES.md) · [Roadmap](ROADMAP.md) · [Migration guide](MIGRATION.md) · [Plan](PLAN.md) · [Review history](review.md) · [Benchmarks](benchmarks/README.md)
 
 ---
 
@@ -48,7 +60,8 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - [Running Examples](#running-examples)
 - [Building from Source](#building-from-source)
 - [Benchmarks](#benchmarks)
-- [What's New in 1.0.0](#whats-new-in-100)
+- [What's New in 1.1.0](#whats-new-in-110)
+- [Historical: What's New in 1.0.0](#whats-new-in-100)
 
 ---
 
@@ -80,7 +93,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - Spring AI and LangChain4j blocking adapters guard every message source: system text/messages, all user and assistant history, assistant tool-call arguments, tool responses/results, and all output generations and output tool-call arguments. Modified parts are written back; BLOCK/REVIEW stops before forwarding. Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids; multimodal/unknown messages that require modification fail closed.
 - Streaming with active guardrails is explicitly refused (`GuardrailStreamAroundAdvisor`, `GuardrailStreamingChatModelFilter`) so a stream cannot bypass input/output protection. Buffering streaming output for guardrails is left to the application.
 - OpenTelemetry export is provided through the Micrometer adapter (`jguardrails-micrometer` + Micrometer OTLP registry); there is no direct OpenTelemetry SDK/API adapter in this repository.
-- `JsonSyntaxValidator` checks JSON syntax only; a full JSON Schema validator is not bundled.
+- `JsonSyntaxValidator` checks JSON syntax only. `JsonSchemaOutputValidator` validates an explicit strict JSON Schema subset (types, properties, required, additionalProperties, items, enum, const, bounds, pattern) at output; unsupported schema keywords (`allOf`, `anyOf`, `oneOf`, `$ref`, etc.) fail closed at rail build time. `JsonSchemaValidator` remains a deprecated syntax-only alias.
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
 - Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
 - The risk model is hand-tuned and **uncalibrated**: `RiskAssessment#rawScore()` is a relative score, not a probability. Calibration diagnostics (Brier/ECE) are reported by the benchmark, but no calibrated score is exposed yet.
@@ -476,7 +489,7 @@ jguardrails:
 - Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry; tags use bounded values (rail, action, profile, bucket, view, rule id, stable failure reason) and never user text.
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.0.0")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.0")
 ```
 
 ```java
@@ -520,19 +533,19 @@ Step 2 — add dependencies to `build.gradle.kts`:
 ```kotlin
 dependencies {
     // Core + built-in detectors (required)
-    implementation("com.github.Ratila1:JGuardrails:v1.0.0")
+    implementation("com.github.Ratila1:JGuardrails:v1.1.0")
 
     // Spring AI adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.1.0")
 
     // LangChain4j adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.0")
 
     // LLM clients + hybrid LlmJudge (optional; local-first, external opt-in)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.1.0")
 
     // Micrometer/OpenTelemetry metrics adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.0")
 }
 ```
 
@@ -552,7 +565,7 @@ dependencyResolutionManagement {
 ```groovy
 // build.gradle
 dependencies {
-    implementation 'com.github.Ratila1:JGuardrails:v1.0.0'
+    implementation 'com.github.Ratila1:JGuardrails:v1.1.0'
 }
 ```
 
@@ -571,17 +584,17 @@ dependencies {
     <dependency>
         <groupId>com.github.Ratila1.JGuardrails</groupId>
         <artifactId>jguardrails-core</artifactId>
-        <version>v1.0.0</version>
+        <version>v1.1.0</version>
     </dependency>
     <dependency>
         <groupId>com.github.Ratila1.JGuardrails</groupId>
         <artifactId>jguardrails-detectors</artifactId>
-        <version>v1.0.0</version>
+        <version>v1.1.0</version>
     </dependency>
 </dependencies>
 ```
 
-> **Tip:** replace `v1.0.0` with `dev-SNAPSHOT` to always get the latest build from the `dev` branch.
+> **Tip:** replace `v1.1.0` with `dev-SNAPSHOT` to always get the latest build from the `dev` branch.
 
 ### Option 2 — Build from source
 
@@ -600,8 +613,8 @@ repositories {
 }
 
 dependencies {
-    implementation("io.jguardrails:jguardrails-core:1.0.0")
-    implementation("io.jguardrails:jguardrails-detectors:1.0.0")
+    implementation("io.jguardrails:jguardrails-core:1.1.0")
+    implementation("io.jguardrails:jguardrails-detectors:1.1.0")
 }
 ```
 
@@ -847,6 +860,21 @@ JsonSyntaxValidator validator = JsonSyntaxValidator.builder()
     .requireValidJson(true)
     .build();
 ```
+
+#### JsonSchemaOutputValidator
+
+Validates both JSON syntax and an explicit JSON Schema supplied at build time. Unsupported schema keywords fail closed at rail construction; validation errors never echo response values.
+
+```java
+JsonSchemaOutputValidator validator = JsonSchemaOutputValidator.builder()
+    .schema("""
+        {"type":"object","required":["answer"],"additionalProperties":false,
+         "properties":{"answer":{"type":"string","minLength":1}}}
+        """)
+    .build();
+```
+
+Supported keywords: `type` (string or array), `properties`, `required`, `additionalProperties` (boolean), `items`, `enum`, `const`, numeric bounds (`minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`), string bounds (`minLength`, `maxLength`, `pattern`), array bounds (`minItems`, `maxItems`) and object bounds (`minProperties`, `maxProperties`).
 
 ---
 
@@ -1258,7 +1286,7 @@ RegexPatternEngine fromFile = PatternLoader.buildRegexEngineFromFile(path, "sect
 ### Dependency
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.0.0")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.1.0")
 ```
 
 ### Option 1 — Auto-configuration (recommended)
@@ -1342,7 +1370,7 @@ public class ChatService {
 ### Dependency
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.0.0")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.0")
 ```
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
@@ -1698,7 +1726,30 @@ JGuardrails/
 
 ---
 
-## What's New in 1.0.0
+## What's New in 1.1.0
+
+JGuardrails **1.1.0** turns the 1.0.0 pattern-rail foundation into an explainable, configurable guardrail framework:
+
+### Added
+- **Risk scoring & decisions (M4):** `RiskAssessment`, family aggregation (`1 − Π(1 − familyScore)`), severity weights, `DecisionEngine`, named and custom threshold profiles (`ThresholdProfileRegistry`), configurable risk model.
+- **Declarative policy engine (M5):** strict YAML v1 with typed policy AST, trusted `PolicyFacts`, `ALLOW`/`DENY`/`REQUIRE_REVIEW`/`REQUIRE_EXTRA_MODERATION`/`SET_THRESHOLD_PROFILE`/`REQUIRE_LLM_JUDGE`, dry-run/explain, multi-tenant `PolicyBundleRegistry`, SHA-256 `PolicyFingerprint` + rule diff + policy audit events.
+- **Structured context & provenance (M6):** bounded immutable `ConversationContext` (messages, documents, tool calls/results, summaries), `TrustLevel`, `ContextualProvenanceStage`, contextual policy facts (`turn.role`, `document.type`, `conversation.length`).
+- **Hybrid LLM judge (M7):** `EscalationJudge` SPI, local-first `LlmJudge`/`LlmJudgeFactory`, strict structured verdict validation, prompt-injection isolation, timeouts, token/size/rate/cost bounds, circuit breaker, bounded cache, PII redaction and fail-safe fallbacks; verdicts are only additional signals and can never force `ALLOW`.
+- **Ecosystem layer (M8):** explicit streaming refusal in Spring AI/LangChain4j, `ToolCallGuard`, `RagContextGuard`, YAML `tool-guard`/`rag-guard` auto-config, correlation id + MDC, expanded audit/metrics including failure/fallback/cost counters, optional `jguardrails-micrometer` adapter, red-team/incident CLI.
+- **Hardening:** full adapter message/tool/RAG/output-generation coverage, context-factory hooks, fail-closed MODIFY/rail errors, review floor label, atomic judge cost reservation, bounded HTTP streaming bodies, master `ChatClientCustomizer` auto-registration, JSON Schema output validator.
+
+### Changed
+- Technical docs updated, version catalog now sources all test dependencies, README modernized for v1.1.0.
+- JDK 17 API contract enforced with `options.release=17`; CI runs JDK 17/21/25.
+
+### Fixed
+- Spring AI output `MODIFY` loss, missing auto-configuration metadata, fail-open YAML gaps, multilingual toxicity category bypass, fail-open metric/audit gaps, pattern-loader validation, audit raw-text leakage, JSON syntax/schema naming, LLM verdict label injection, provenance spoofing, multi-generation unguarded output, judge fallback bypass, concurrent cost race, HTTP body deadline/buffering, CLI incident mode and fail-closed error metrics/audit.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md), [PLAN.md](PLAN.md), [ROADMAP.md](ROADMAP.md) and [MIGRATION.md](MIGRATION.md) for details.
+
+---
+
+## Historical: What's New in 1.0.0
 
 ### Aho-Corasick keyword engine (`KeywordAutomatonEngine`)
 

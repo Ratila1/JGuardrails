@@ -1,3 +1,39 @@
+# Миграция JGuardrails 1.0.0 → 1.1.0
+
+JGuardrails **1.1.0** обратно совместим с базовыми API 1.0.0, но добавляет новые возможности и меняет поведение конфигурации/адаптеров. Ниже — что нужно знать при обновлении с `v1.0.0`.
+
+## 1. Что нового в 1.1.0
+
+- **Новые модули/артефакты:** `jguardrails-micrometer` (опциональный адаптер метрик), `jguardrails-llm` теперь содержит local-first `LlmJudge`/`LlmJudgeFactory`, `jguardrails-benchmarks` содержит red-team CLI (`RedTeamMain`).
+- **YAML/Spring:** `fail-strategy`, `blocked-response`, `threshold-profile`, `threshold-profiles`, `policy`, `tool-guard`, `rag-guard`, `llm-judge`, `audit`, `metrics`, все документированные rail-типы (включая `contextual-provenance`). Неизвестные ключи/типы/профили/policy-ресурсы падают на старте.
+- **Адаптеры:** Spring AI/LangChain4j теперь проверяют все сообщения (system/history/tool-call/tool-result), все output generations и tool-call аргументы. `GuardrailAdvisor`/`GuardrailChatModelFilter` имеют context-factory overloads; по умолчанию строится `ConversationContext`. Streaming явно отклоняется `GuardrailStreamAroundAdvisor`/`GuardrailStreamingChatModelFilter` (нужно использовать blocking `.call()`/`generate()`).
+- **Tool/RAG guardrails:** `ToolCallGuard`, `RagContextGuard` и YAML/Spring beans (`tool-guard`, `rag-guard`). Без настройки `tool-guard` неизвестные инструменты запрещены; RAG-документы изначально `UNTRUSTED`.
+- **JSON Schema:** добавлен `JsonSchemaOutputValidator` (строгий JSON Schema subset, неподдерживаемые keywords отклоняются при сборке); `JsonSchemaValidator` остаётся deprecated syntax-only alias.
+- **Наблюдаемость:** `correlationId`/`sessionId` в SLF4J MDC на время фазы, расширенный audit, risk-score bucket без двойного счёта, Micrometer/OTLP метрики.
+- **Поведенческие изменения:** `MODIFY` без replacement text переводится в fail-closed `REVIEW`; зарезервированные метки LLM-вердикта не становятся control labels (`require-review` даёт floor `REVIEW`); неизвестные/multimodal сообщения при модификации адаптерами обрабатываются fail-closed.
+
+## 2. Требования
+
+- **Java 17+** (`options.release=17`), CI проверяет JDK 17/21/25.
+- Jackson 3 (`tools.jackson.*`, BOM 3.1.4); аннотации остаются `com.fasterxml.jackson.annotation`.
+- Spring Boot 3.2.5 / Spring AI `1.0.0-M6` / LangChain4j `0.32.0` — текущая закреплённая линия; миграция на современные upstream API (Spring AI 1.0+/LangChain4j 1.x) вынесена в отдельный этап.
+- Микрометр `1.14.3` для `jguardrails-micrometer`.
+
+## 3. Проверка после обновления
+
+```bash
+./gradlew build --no-daemon --console=plain
+./gradlew :jguardrails-spring-ai:test :jguardrails-langchain4j:test
+```
+
+## 4. Подробности
+
+- [RELEASE_NOTES.md](RELEASE_NOTES.md) — что добавлено/изменено/исправлено в 1.1.0.
+- [README.md](README.md) — обновлённые примеры и known limitations.
+- [PLAN.md](PLAN.md) — оставшиеся опциональные направления (миграция Spring AI/LangChain4j, direct OTel, CLI distribution, human-review queue).
+
+---
+
 # Миграция JGuardrails 1.0.0 → M1 (Jackson 3)
 
 Документ описывает изменения этапа **M1 «Jackson 3 и чистый build»** и то, что нужно знать потребителям библиотеки.

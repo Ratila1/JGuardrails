@@ -1,3 +1,60 @@
+# JGuardrails 1.1.0 — Release notes
+
+Дата: 2026-12-22. Предыдущий релиз: `v1.0.0` (`2beb14d`). Ветка: `main`.
+
+## Кратко
+
+JGuardrails 1.1.0 — крупное обновление платформы: от набора pattern-rails к объяснимому guardrail-фреймворку с risk scoring, декларативными политиками, структурированным контекстом, опциональным LLM-судьей, полным покрытием Spring AI/LangChain4j адаптеров, tool/RAG guardrails, наблюдаемостью и red-team CLI.
+
+## Добавлено
+
+- **Risk scoring и Decision Engine (M4):** `RiskAssessment`, агрегация по семействам, severity factors, `DecisionEngine`, профили порогов `strict`/`balanced`/`monitor` и расширяемый `ThresholdProfileRegistry`.
+- **Policy engine (M5):** строгий YAML v1, типизированный AST условий, `PolicyFacts`, действия `DENY`/`ALLOW`/`REQUIRE_REVIEW`/`REQUIRE_EXTRA_MODERATION`/`SET_THRESHOLD_PROFILE`/`REQUIRE_LLM_JUDGE`, dry-run/explain, multi-tenant `PolicyBundleRegistry`, SHA-256 fingerprint/diff и аудит изменений policy.
+- **Контекст и provenance (M6):** bounded immutable `ConversationContext`, `TrustLevel`, сообщения/документы/tool calls/results, `ContextualProvenanceStage`, policy-факты `turn.role`, `document.type`, `conversation.length`.
+- **Hybrid LLM judge (M7):** `EscalationJudge` SPI, local-first `LlmJudge`/`LlmJudgeFactory`, строгий structured verdict, защита от prompt injection, timeout/token/size/rate/cost bounds, circuit breaker, TTL cache, PII redaction, fallback; вердикт только добавляет сигнал и не может самовольно дать `ALLOW`.
+- **Экосистема (M8/M9):**
+  - полное покрытие сообщений в Spring AI `GuardrailAdvisor` и LangChain4j `GuardrailChatModelFilter` (system/history/tool-call/tool-result/output generations/tool arguments), context-factory хуки;
+  - явный fail-closed отказ streaming (`GuardrailStreamAroundAdvisor`, `GuardrailStreamingChatModelFilter`);
+  - `ToolCallGuard`, `RagContextGuard`, YAML/Spring auto-config `tool-guard`/`rag-guard`;
+  - `JsonSchemaOutputValidator` (строгий JSON Schema subset, unsupported keywords fail closed);
+  - optional модуль `jguardrails-micrometer` (Micrometer/OTLP);
+  - `RedTeamMain` / Gradle task `redTeam` для корпусов и воспроизведения инцидентов;
+  - correlation/session ids в audit и SLF4J MDC; расширенные метрики fail-open/policy/risk/judge cost;
+  - нормализация v2 и bounded `DetectionViews` (M3), benchmark/baseline harness (M2).
+
+## Изменено
+
+- Минимальная версия Java — **17** (`options.release=17`); CI: JDK 17/21/25.
+- Jackson 3 (`tools.jackson.*`) как единственный JSON/YAML stack; `checkNoJackson2` в `check`.
+- Версия проекта обновлена до `1.1.0`; release workflow публикует также `jguardrails-micrometer`.
+- README и документация обновлены под 1.1.0.
+
+## Исправлено
+
+- Spring AI advisor терял output `MODIFY`; auto-configuration не регистрировалась в Boot; YAML применялся частично; неизвестные ключи/rails молча пропускались.
+- Мультиязычная токсичность обходила фильтр категорий; `PatternLoader` принимал некорректные правила; LLM-клиенты игнорировали часть `LlmRequest` и светили response body в ошибках.
+- Утечка raw text/stacktrace в audit/логи; raw text не пишется без явного opt-in.
+- LLM verdict labels могли инжектировать `sanitizer`/`hard-deny`/`require-review`; provenance подделывался совпадением текста с документом; `REVIEW` fallback мог fail-open; concurrent cost race; неограниченное чтение HTTP body; MODIFY без replacement text теперь fail-closed `REVIEW`.
+- Task-level fixes: multi-generation output не оставался unguarded, `RedTeamMain --incident` не читал pretty JSON, ошибки rail при fail-closed не попадали в block metric/audit, decision-source неверно приписывал решение `llm-judge`, `MODIFIED`/`ERROR` audit не содержали risk/action.
+
+## Проверка
+
+```bash
+./gradlew build --no-daemon --console=plain
+```
+
+CI на JDK 17/21/25, `checkNoJackson2`, все unit/integration/benchmark smoke тесты.
+
+## Совместимость и ограничения
+
+- Требуется Java 17+.
+- Spring AI `1.0.0-M6` и LangChain4j `0.32.0` — отдельная миграция на актуальные upstream API запланирована в [PLAN.md](PLAN.md).
+- Streaming явно отклоняется fail-closed (буферизация/token-by-token guard не входит в 1.1.0).
+- Direct OpenTelemetry SDK-адаптер не входит: используется Micrometer + `OtlpMeterRegistry`.
+- Red-team CLI запускается через `RedTeamMain`/Gradle task; human-review очередь остаётся на стороне приложения.
+
+---
+
 # Release notes — M9: adapter coverage and integration hardening
 
 Статус: реализовано поверх M0–M8 (ветка `dev`, после `eccff2f`).
@@ -32,7 +89,7 @@
 - Spring AI `1.0.0-M6` и LangChain4j `0.32.0` требуют отдельной миграции на актуальные upstream API.
 - Streaming явно отклоняется (осознанный fail-closed выбор); полноценный streaming guard требует буферизации/инкрементального дизайна.
 - Direct OpenTelemetry SDK-адаптер не добавлен: доступен Micrometer/OTLP путь через `OtlpMeterRegistry`.
-- JSON Schema-валидатор не входит в релиз: `JsonSyntaxValidator` проверяет только синтаксис.
+- Полноценный JSON Schema draft-2020-12 не входит: `JsonSchemaOutputValidator` поддерживает строгий subset и отклоняет неподдерживаемые keywords при сборке; `JsonSyntaxValidator` проверяет только синтаксис.
 - Red-team CLI запускается через `RedTeamMain`/Gradle task, не выделен в отдельный executable distribution; human-review очередь не входит в ядро.
 
 ---

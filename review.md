@@ -2,7 +2,7 @@
 
 > **Статус после M0 (2026-12-17):** High/Medium находки исправлены в коде и покрыты тестами; незавершённый streaming-путь явно задокументирован как ограничение. Отчёт сохранён как исходный baseline. План дальнейших работ — в [ROADMAP.md](ROADMAP.md).
 >
-> **Обновление после M0–M8 (2026-12-22):** исходный baseline ниже сохранён для истории. По результатам повторного ревью все High/Medium пункты закрыты; streaming теперь явно отклоняется адаптерами, JSON Schema заменён на честный `JsonSyntaxValidator`, Java 17 закреплён через `options.release`, тесты адаптеров/LLM-клиентов добавлены, а `jguardrails-spring-ai` регистрирует `ChatClientCustomizer`. Остаточные ограничения перечислены в конце документа и в `README.md` (Known limitations).
+> **Обновление 1.1.0 (2026-12-22):** исходный baseline ниже сохранён для истории. По результатам повторного ревью все High/Medium пункты закрыты; streaming явно отклоняется адаптерами, JSON Schema-валидация добавлена как строгий subset в `JsonSchemaOutputValidator` (а `JsonSyntaxValidator` остаётся syntax-only), Java 17 закреплён через `options.release`, тесты адаптеров/LLM-клиентов добавлены, а `jguardrails-spring-ai` регистрирует `ChatClientCustomizer`. Остаточные ограничения перечислены в конце документа и в `README.md` (Known limitations).
 
 ## Scope
 
@@ -353,7 +353,7 @@ Version catalog объявляет `spring-ai = "1.0.0"` и `spring-boot = "3.2.
 | Audit/privacy настройки не применялись | Закрыта: raw text omitted by default, `audit.enabled`/log-level работают; ошибки rail логируются только классом исключения, без stacktrace/текста; причины встроенных детекторов не содержат исходный текст. |
 | Мультиязычная токсичность обходила фильтр категорий | Закрыта тестами категорий. |
 | Fail-open ошибки не попадали в metrics/audit | Закрыта: `recordError`/`recordFailOpen` и audit фиксируют оба режима. |
-| JsonSchemaValidator проверял только синтаксис | Закрыта частично: разделены `JsonSyntaxValidator` и deprecated-алиас; полноценная JSON Schema-валидация не входит в библиотеку и задокументирована как ограничение. |
+| JsonSchemaValidator проверял только синтаксис | Закрыта: `JsonSyntaxValidator` проверяет только синтаксис, deprecated-алиас сохранён; в 1.1.0 добавлен `JsonSchemaOutputValidator` со строгим JSON Schema subset и fail-closed проверкой неподдерживаемых keywords при сборке. |
 | Нет тестов интеграций / streaming | Закрыта: тесты Spring AI, LangChain4j, LLM-клиентов, streaming refusal и Spring Boot конфигурации; `ChatClientCustomizer` автоматически подключает call/stream advisors. |
 | PatternLoader молча принимал некорректные правила | Закрыта strict-валидацией и тестами. |
 | Java 17 не проверялся как API-контракт | Закрыта: `options.release.set(17)`, CI на JDK 17/21/25. |
@@ -373,7 +373,7 @@ Version catalog объявляет `spring-ai = "1.0.0"` и `spring-boot = "3.2.
 
 - **Streaming не буферизуется:** выбран явный fail-closed отказ; приложение может реализовать собственный buffering.
 - **Нет прямой OpenTelemetry SDK-интеграции:** есть Micrometer-адаптер; OTLP настраивается через `OtlpMeterRegistry`/Spring Boot.
-- **Нет полноценной JSON Schema-валидации:** только синтаксис JSON.
+- **Полноценный JSON Schema draft-2020-12 не поддерживается:** `JsonSchemaOutputValidator` покрывает строгий subset (type/properties/required/additionalProperties/items/enum/const/bounds/pattern); неподдерживаемые keywords (`allOf`, `anyOf`, `oneOf`, `$ref` и т.п.) отклоняются при сборке rail, а `JsonSyntaxValidator` проверяет только синтаксис.
 - **Зависимости Spring AI 1.0.0-M6 / LangChain4j 0.32.0 устарели относительно современных upstream API:** см. матрицу совместимости в `README.md` и `MIGRATION.md`; обновление требует отдельной миграции адаптеров.
 - **Red-team CLI** запускается через `RedTeamMain`/Gradle task, не выделен в отдельный executable distribution; **human-review очередь** не входит в ядро.
 
