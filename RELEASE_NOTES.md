@@ -48,7 +48,7 @@ CI на JDK 17/21/25, `checkNoJackson2`, все unit/integration/benchmark smoke
 ## Совместимость и ограничения
 
 - Требуется Java 17+.
-- Spring AI `1.0.0-M6` и LangChain4j `0.32.0` — отдельная миграция на актуальные upstream API запланирована в [PLAN.md](PLAN.md).
+- Spring AI `1.0.0-M6` и LangChain4j `0.32.0` — отдельная миграция на актуальные upstream API планируется в будущих версиях.
 - Streaming явно отклоняется fail-closed (буферизация/token-by-token guard не входит в 1.1.0).
 - Direct OpenTelemetry SDK-адаптер не входит: используется Micrometer + `OtlpMeterRegistry`.
 - Red-team CLI запускается через `RedTeamMain`/Gradle task; human-review очередь остаётся на стороне приложения.
@@ -144,7 +144,7 @@ CI на JDK 17/21/25, `checkNoJackson2`, все unit/integration/benchmark smoke
 - **High:** `REVIEW` fallback защиты от judge остаётся `REVIEW` под `monitor`, мягкими custom-профилями и policy `ALLOW`.
 - **Medium:** `RedTeamMain --incident` использует `loadIncident`; LLM HTTP-клиенты (`OpenAiClient`, `OllamaClient`) получили общий deadline и bounded streaming body reader; cost budget резервируется атомарно; `ToolCallGuard` при подключённом pipeline пишет audit/metrics/judge; текущий risky input учитывается в накопленном риске; fail-closed ошибка rail пишет BLOCKED metric/audit; `GuardrailAdvisor` проверяет все `Generation` ответа.
 - **Low:** `MODIFIED`/`ERROR` audit содержат correlation/session/risk/action; источник `llm-judge` в audit используется только если вердикт реально изменил action.
-- Добавлены регрессионные тесты на все перечисленные сценарии (см. `PLAN.md`).
+- Добавлены регрессионные тесты на все перечисленные сценарии в модулях core, detectors, llm, spring-ai, langchain4j и benchmarks.
 
 ### Red-team / incident CLI
 - В `jguardrails-benchmarks` добавлены `RedTeamCase`, `RedTeamCaseLoader`, `RedTeamRunner`, `RedTeamReport`, `RedTeamMain` и Gradle task `redTeam`.

@@ -32,7 +32,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - **Production controls:** fail-closed configuration, policy bundles per tenant, custom threshold profiles, audit + MDC correlation ids, Micrometer/OTLP metrics, configurable JSON Schema validation and red-team/incident CLI.
 - **No accidental cloud calls:** local-first Ollama judge; external providers require explicit opt-in and PII redaction.
 
-**Docs:** [Release notes](RELEASE_NOTES.md) · [Roadmap](ROADMAP.md) · [Migration guide](MIGRATION.md) · [Plan](PLAN.md) · [Review history](review.md) · [Benchmarks](benchmarks/README.md)
+**Docs:** [Release notes](RELEASE_NOTES.md) · [Migration guide](MIGRATION.md) · [Benchmarks](benchmarks/README.md)
 
 ---
 
@@ -1745,7 +1745,7 @@ JGuardrails **1.1.0** turns the 1.0.0 pattern-rail foundation into an explainabl
 ### Fixed
 - Spring AI output `MODIFY` loss, missing auto-configuration metadata, fail-open YAML gaps, multilingual toxicity category bypass, fail-open metric/audit gaps, pattern-loader validation, audit raw-text leakage, JSON syntax/schema naming, LLM verdict label injection, provenance spoofing, multi-generation unguarded output, judge fallback bypass, concurrent cost race, HTTP body deadline/buffering, CLI incident mode and fail-closed error metrics/audit.
 
-See [RELEASE_NOTES.md](RELEASE_NOTES.md), [PLAN.md](PLAN.md), [ROADMAP.md](ROADMAP.md) and [MIGRATION.md](MIGRATION.md) for details.
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) and [MIGRATION.md](MIGRATION.md) for details.
 
 ---
 
