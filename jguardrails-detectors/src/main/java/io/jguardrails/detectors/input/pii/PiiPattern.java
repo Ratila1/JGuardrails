@@ -55,18 +55,12 @@ public final class PiiPattern {
     public static final Pattern EMAIL         = YAML.get("EMAIL");
 
     /**
-     * Credit card number pattern (Visa, MasterCard, Amex, Mir — with optional spaces/dashes).
-     *
-     * <p>Two sub-patterns combined with {@code |}:</p>
-     * <ol>
-     *   <li><strong>Full card number</strong> — BIN-prefix validated; lookbehind prevents UUID
-     *       false positives; last group {@code {3,4}} covers 15-digit Amex.</li>
-     *   <li><strong>Contextual partial card</strong> — {@code "card ending NNNN"}.</li>
-     * </ol>
+     * Credit card number pattern (Visa, MasterCard, Amex, Discover, JCB, Mir — with optional
+     * spaces/dashes). Structural Luhn validation is applied by {@link PiiValidator}.
      */
     public static final Pattern CREDIT_CARD   = YAML.get("CREDIT_CARD");
 
-    /** IBAN — compact and space-formatted. */
+    /** IBAN — compact and space-formatted; mod-97 validated by {@link PiiValidator}. */
     public static final Pattern IBAN          = YAML.get("IBAN");
 
     /**
@@ -75,15 +69,12 @@ public final class PiiPattern {
      */
     public static final Pattern SSN           = YAML.get("SSN");
 
-    /**
-     * IPv4 (strict per-octet 0–255) and IPv6 (full 8-group colon-hex).
-     * Compressed IPv6 forms (e.g. {@code ::1}) are not matched.
-     */
+    /** IPv4 (strict per-octet 0–255) and IPv6 (full and compressed forms). */
     public static final Pattern IP_ADDRESS    = YAML.get("IP_ADDRESS");
 
     /**
-     * Phone numbers — international and local formats, 7–15 digits.
-     * Guards against dates, IPv4 fragments, version numbers, and credit-card sequences.
+     * Phone numbers — international, separated and labeled formats, 7–15 digits.
+     * Bare 8–10 digit identifiers are not treated as phones.
      */
     public static final Pattern PHONE         = YAML.get("PHONE");
 
@@ -94,18 +85,30 @@ public final class PiiPattern {
     /** Date of birth in common formats: DD.MM.YYYY, MM/DD/YYYY, YYYY-MM-DD. */
     public static final Pattern DATE_OF_BIRTH = YAML.get("DATE_OF_BIRTH");
 
+    /** API keys and cloud/provider tokens. */
+    public static final Pattern API_KEY       = YAML.get("API_KEY");
+
+    /** JSON Web Tokens. */
+    public static final Pattern JWT           = YAML.get("JWT");
+
+    /** PEM private key blocks. */
+    public static final Pattern PRIVATE_KEY   = YAML.get("PRIVATE_KEY");
+
     // ── Lookup map ────────────────────────────────────────────────────────────
 
     /** Lookup map from entity type to compiled pattern. */
-    public static final Map<PiiEntity, Pattern> PATTERNS = Map.of(
-        PiiEntity.EMAIL,         EMAIL,
-        PiiEntity.PHONE,         PHONE,
-        PiiEntity.CREDIT_CARD,   CREDIT_CARD,
-        PiiEntity.SSN,           SSN,
-        PiiEntity.PASSPORT,      PASSPORT,
-        PiiEntity.IP_ADDRESS,    IP_ADDRESS,
-        PiiEntity.IBAN,          IBAN,
-        PiiEntity.DATE_OF_BIRTH, DATE_OF_BIRTH
+    public static final Map<PiiEntity, Pattern> PATTERNS = Map.ofEntries(
+        Map.entry(PiiEntity.EMAIL,         EMAIL),
+        Map.entry(PiiEntity.PHONE,         PHONE),
+        Map.entry(PiiEntity.CREDIT_CARD,   CREDIT_CARD),
+        Map.entry(PiiEntity.SSN,           SSN),
+        Map.entry(PiiEntity.PASSPORT,      PASSPORT),
+        Map.entry(PiiEntity.IP_ADDRESS,    IP_ADDRESS),
+        Map.entry(PiiEntity.IBAN,          IBAN),
+        Map.entry(PiiEntity.DATE_OF_BIRTH, DATE_OF_BIRTH),
+        Map.entry(PiiEntity.API_KEY,       API_KEY),
+        Map.entry(PiiEntity.JWT,           JWT),
+        Map.entry(PiiEntity.PRIVATE_KEY,   PRIVATE_KEY)
     );
 
     /**

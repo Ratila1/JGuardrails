@@ -40,6 +40,18 @@ public interface GuardrailMetrics {
     void recordError(String railName);
 
     /**
+     * Records a finding observed while a rail/stage was configured in monitor mode.
+     * Monitor events are tracked separately from enforced blocks, reviews and modifications.
+     *
+     * @param phase           {@code input} or {@code output}
+     * @param railName        rail or stage name
+     * @param proposedAction  action enforcement would have proposed
+     */
+    default void recordMonitor(String phase, String railName, String proposedAction) {
+        // no-op by default
+    }
+
+    /**
      * Records that a detection view was generated for a request.
      *
      * @param viewId view identifier, e.g. {@code canonical} or {@code base64-decoded}

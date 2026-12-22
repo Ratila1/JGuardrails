@@ -26,6 +26,8 @@ public class DefaultMetrics implements GuardrailMetrics {
     private final LongAdder totalErrors = new LongAdder();
     private final LongAdder viewGenerationNanos = new LongAdder();
     private final LongAdder totalReviews = new LongAdder();
+    private final LongAdder totalMonitorEvents = new LongAdder();
+    private final ConcurrentHashMap<String, LongAdder> monitorEventsByRail = new ConcurrentHashMap<>();
 
     private final ConcurrentHashMap<String, LongAdder> blockedByRail = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> modifiedByRail = new ConcurrentHashMap<>();
@@ -77,6 +79,25 @@ public class DefaultMetrics implements GuardrailMetrics {
     public void recordError(String railName) {
         totalErrors.increment();
         errorsByRail.computeIfAbsent(railName, k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordMonitor(String phase, String railName, String proposedAction) {
+        totalMonitorEvents.increment();
+        String key = (phase == null ? "unknown" : phase) + "|"
+                + (railName == null ? "unknown" : railName) + "|"
+                + (proposedAction == null ? "unknown" : proposedAction);
+        monitorEventsByRail.computeIfAbsent(key, k -> new LongAdder()).increment();
+    }
+
+    /** @return total number of monitor-mode observations */
+    public long getTotalMonitorEvents() {
+        return totalMonitorEvents.sum();
+    }
+
+    /** @return monitor observations keyed by {@code phase|rail|proposedAction} */
+    public Map<String, Long> getMonitorEventsByRail() {
+        return toMap(monitorEventsByRail);
     }
 
     @Override
@@ -244,6 +265,8 @@ public class DefaultMetrics implements GuardrailMetrics {
         totalErrors.reset();
         viewGenerationNanos.reset();
         totalReviews.reset();
+        totalMonitorEvents.reset();
+        monitorEventsByRail.clear();
         blockedByRail.clear();
         modifiedByRail.clear();
         errorsByRail.clear();

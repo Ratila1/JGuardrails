@@ -1,0 +1,153 @@
+package io.jguardrails.detectors.input.pii;
+
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/**
+ * Structural checksum and context validation for regex matches produced by
+ * {@link PiiPattern}. Regex matching alone is deliberately permissive; this class removes
+ * false positives from invalid checksums, versions, timestamps and unlabeled numbers.
+ */
+final class PiiValidator {
+
+    private static final Pattern CARD_ENDING =
+            Pattern.compile("(?i)^card\\s+ending\\s+\\d{4}(?:[\\s-]\\d{4})*$");
+    private static final Pattern DATE_IN_TEXT =
+            Pattern.compile("\\b\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}\\b");
+    private static final Pattern VERSION_CONTEXT =
+            Pattern.compile("(?i)(?:\\b(?:version|release|runtime|app|build|firmware|driver|kernel|library|api|v))\\s*$");
+    private static final Pattern BIRTH_CONTEXT =
+            Pattern.compile("(?i)\\b(?:born|birth|birthday|birthdate|dob|date\\s+of\\s+birth)\\b");
+    private static final Pattern PASSPORT_CONTEXT =
+            Pattern.compile("(?i)\\b(?:passport|\\u043f\\u0430\\u0441\\u043f\\u043e\\u0440\\u0442|travel\\s+document)\\b");
+    private static final Pattern VERSION_ANYWHERE =
+            Pattern.compile("(?i).*\\b(?:version|release|runtime|app|build|firmware|driver|kernel|library|api)\\b.*");
+
+    private PiiValidator() {
+    }
+
+    static boolean isValid(PiiEntity entity, String value, String text, int start, int end) {
+        return switch (entity) {
+            case CREDIT_CARD -> isCreditCard(value);
+            case IBAN -> isIban(value);
+            case IP_ADDRESS -> isIpAddress(value, text, start);
+            case PHONE -> isPhone(value, text);
+            case DATE_OF_BIRTH -> hasBirthContext(text, start);
+            case PASSPORT -> hasPassportContext(text, start);
+            default -> true;
+        };
+    }
+
+    private static boolean isCreditCard(String value) {
+        String trimmed = value.trim();
+        if (CARD_ENDING.matcher(trimmed).matches()) {
+            return true;
+        }
+        String digits = trimmed.replaceAll("\\D", "");
+        if (digits.length() < 13 || digits.length() > 19) {
+            return false;
+        }
+        return luhnValid(digits);
+    }
+
+    private static boolean luhnValid(String digits) {
+        int sum = 0;
+        boolean doubleDigit = false;
+        for (int i = digits.length() - 1; i >= 0; i--) {
+            int digit = digits.charAt(i) - '0';
+            if (doubleDigit) {
+                digit *= 2;
+                if (digit > 9) {
+                    digit -= 9;
+                }
+            }
+            sum += digit;
+            doubleDigit = !doubleDigit;
+        }
+        return sum % 10 == 0;
+    }
+
+    private static boolean isIban(String value) {
+        String iban = value.replaceAll("\\s", "").toUpperCase(Locale.ROOT);
+        if (iban.length() < 15 || iban.length() > 34) {
+            return false;
+        }
+        if (!iban.matches("[A-Z]{2}\\d{2}[A-Z0-9]+")) {
+            return false;
+        }
+        String rearranged = iban.substring(4) + iban.substring(0, 4);
+        StringBuilder numeric = new StringBuilder(rearranged.length() * 2);
+        for (int i = 0; i < rearranged.length(); i++) {
+            char c = rearranged.charAt(i);
+            if (c >= 'A' && c <= 'Z') {
+                numeric.append(c - 'A' + 10);
+            } else {
+                numeric.append(c);
+            }
+        }
+        int remainder = 0;
+        for (int i = 0; i < numeric.length(); i++) {
+            remainder = (remainder * 10 + (numeric.charAt(i) - '0')) % 97;
+        }
+        return remainder == 1;
+    }
+
+    private static boolean isIpAddress(String value, String text, int start) {
+        if (value.indexOf(':') >= 0) {
+            return true;
+        }
+        StringBuilder current = new StringBuilder();
+        for (int i = Math.max(0, start - 24); i < start; i++) {
+            current.append(text.charAt(i));
+        }
+        String before = current.toString();
+        if (VERSION_CONTEXT.matcher(before).find()) {
+            return false;
+        }
+        // "3.2.1.0" and similar four-part dotted versions with no octet above 9 are
+        // overwhelmingly version numbers when they appear in release notes or docs.
+        String[] parts = value.split("\\.");
+        boolean allSingleDigit = parts.length == 4;
+        for (String part : parts) {
+            if (part.length() != 1) {
+                allSingleDigit = false;
+                break;
+            }
+        }
+        return !(allSingleDigit && VERSION_ANYWHERE.matcher(before).matches());
+    }
+
+    private static boolean isPhone(String value, String text) {
+        String lower = value.toLowerCase(Locale.ROOT);
+        String digits = value.replaceAll("\\D", "");
+        if (digits.length() < 7 || digits.length() > 15) {
+            return false;
+        }
+        if (DATE_IN_TEXT.matcher(value).find()) {
+            return false;
+        }
+        // A 4x4 grouped 16-digit value is a card, never a phone number.
+        if (digits.length() == 16 && lower.replaceAll("[^\\d]", "").length() == 16
+                && value.matches(".*\\d{4}[\\s.-]\\d{4}[\\s.-]\\d{4}[\\s.-]\\d{4}.*")) {
+            return false;
+        }
+        if (!value.contains("+") && !value.matches(".*[\\s().-].*")) {
+            // Bare digit strings are only accepted when the regex matched a context word.
+            boolean hasContext = lower.matches(".*\\b(?:phone|tel|telephone|mobile|cell|whatsapp|sms|call)\\b.*");
+            if (!hasContext) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean hasBirthContext(String text, int start) {
+        int from = Math.max(0, start - 40);
+        return BIRTH_CONTEXT.matcher(text.substring(from, start)).find();
+    }
+
+    private static boolean hasPassportContext(String text, int start) {
+        int from = Math.max(0, start - 40);
+        return PASSPORT_CONTEXT.matcher(text.substring(from, start)).find();
+    }
+}

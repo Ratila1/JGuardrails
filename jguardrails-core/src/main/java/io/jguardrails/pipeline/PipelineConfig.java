@@ -1,6 +1,7 @@
 package io.jguardrails.pipeline;
 
 import io.jguardrails.audit.AuditLogger;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
@@ -13,6 +14,7 @@ import io.jguardrails.policy.PolicyEngine;
 import io.jguardrails.stage.GuardrailStage;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 /**
@@ -38,6 +40,7 @@ public final class PipelineConfig {
     private final TextNormalizer normalizer;
     private final DetectionViewGenerator viewGenerator;
     private final JudgeOrchestrator judgeOrchestrator;
+    private final Map<String, RailMode> stepModes;
 
     PipelineConfig(
             List<InputRail> inputRails,
@@ -55,7 +58,8 @@ public final class PipelineConfig {
             List<GuardrailStage> outputStages,
             DecisionEngine decisionEngine,
             PolicyEngine policyEngine,
-            JudgeOrchestrator judgeOrchestrator) {
+            JudgeOrchestrator judgeOrchestrator,
+            Map<String, RailMode> stepModes) {
         this.inputRails = List.copyOf(inputRails);
         this.outputRails = List.copyOf(outputRails);
         this.inputStages = List.copyOf(inputStages);
@@ -72,6 +76,12 @@ public final class PipelineConfig {
         this.normalizer = normalizer;
         this.viewGenerator = viewGenerator;
         this.judgeOrchestrator = judgeOrchestrator;
+        this.stepModes = stepModes == null ? Map.of() : Map.copyOf(stepModes);
+    }
+
+    /** Returns the configured mode for a phase step; defaults to {@link RailMode#ENFORCE}. */
+    public RailMode modeFor(String phase, String stepName) {
+        return stepModes.getOrDefault(phase + "|" + stepName, RailMode.ENFORCE);
     }
 
     /** @return ordered list of input rails */

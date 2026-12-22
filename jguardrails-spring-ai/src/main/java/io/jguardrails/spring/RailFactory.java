@@ -2,6 +2,7 @@ package io.jguardrails.spring;
 
 import io.jguardrails.config.RailDefinition;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.detectors.context.ContextualProvenanceStage;
 import io.jguardrails.detectors.input.jailbreak.JailbreakDetector;
 import io.jguardrails.detectors.input.length.InputLengthValidator;
@@ -77,7 +78,7 @@ final class RailFactory {
                 }
                 pipeline.addInputStage(ContextualProvenanceStage.builder()
                         .priority(definition.getPriority())
-                        .build());
+                        .build(), modeOf(definition));
                 return 1;
             }
             default -> throw new GuardrailException(
@@ -261,7 +262,7 @@ final class RailFactory {
         if (!definition.isEnabled()) {
             return 0;
         }
-        pipeline.addInputRail(rail);
+        pipeline.addInputRail(rail, modeOf(definition));
         return 1;
     }
 
@@ -270,8 +271,17 @@ final class RailFactory {
         if (!definition.isEnabled()) {
             return 0;
         }
-        pipeline.addOutputRail(rail);
+        pipeline.addOutputRail(rail, modeOf(definition));
         return 1;
+    }
+
+    private static RailMode modeOf(RailDefinition definition) {
+        try {
+            return RailMode.from(definition.getMode());
+        } catch (IllegalArgumentException e) {
+            throw new GuardrailException(
+                    "Invalid mode for rail '" + definition.getType() + "': " + e.getMessage(), e);
+        }
     }
 
     private static String requireType(RailDefinition definition, String phase) {

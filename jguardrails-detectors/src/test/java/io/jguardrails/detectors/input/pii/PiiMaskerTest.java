@@ -62,7 +62,7 @@ class PiiMaskerTest {
                 .strategy(PiiMaskingStrategy.REDACT)
                 .build();
 
-        RailResult result = masker.process("My card is 4276 1234 5678 9012", context);
+        RailResult result = masker.process("My card is 4276 1234 5678 9014", context);
 
         assertThat(result.isModified()).isTrue();
         assertThat(result.text()).contains("[CREDIT_CARD REDACTED]");
@@ -356,7 +356,7 @@ class PiiMaskerTest {
                     .build();
 
             String input = "User alice@corp.com called from 192.168.1.5, " +
-                           "phone +7 999 888-77-66, card 4276 1234 5678 9012";
+                           "phone +7 999 888-77-66, card 4276 1234 5678 9014";
             RailResult result = masker.process(input, context);
 
             assertThat(result.isModified()).isTrue();

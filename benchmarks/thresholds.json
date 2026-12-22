@@ -1,0 +1,11 @@
+{
+  "overallMaxFpr": 0.02,
+  "byDetectorMaxFpr": {
+    "jailbreak": 0.02,
+    "pii": 0.02,
+    "toxicity": 0.02
+  },
+  "byCategoryMaxFpr": 0.05,
+  "minCasesPerDetector": 300,
+  "maxCasesPerDetector": 500
+}

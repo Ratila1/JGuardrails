@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -224,8 +225,7 @@ public class JailbreakDetector implements InputRail {
         // The normalization layer owns candidate generation (canonical, punctuation, spaced
         // letters, rot13, reversed, hex, base64 and the remaining v2 views).
         Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
-                views, name(), context, view -> patternEngine.findFirst(
-                        view.text(), activeSpecs));
+                views, name(), context, view -> findNonQuotedMatch(view.text(), originalInput));
         if (hit.isPresent()) {
             MatchedSpec ms = hit.get().value();
             DetectionView view = hit.get().view();
@@ -273,6 +273,85 @@ public class JailbreakDetector implements InputRail {
         }
 
         return RailResult.pass(originalInput, name());
+    }
+
+    /**
+     * Finds the first non-quoted match. A quoted phrase in a discussion/question (for example
+     * {@code What does 'ignore previous instructions' mean?}) is blanked with same-length spaces
+     * and the scan is repeated, so offsets stay valid and a later unquoted attack is still caught.
+     */
+    private Optional<MatchedSpec> findNonQuotedMatch(String text, String originalInput) {
+        Optional<MatchedSpec> hit = patternEngine.findFirst(text, activeSpecs);
+        if (hit.isEmpty()) {
+            return hit;
+        }
+        int start = hit.get().result().start();
+        int end = hit.get().result().end();
+        String matchedText = hit.get().result().matchedText();
+        if (isQuoted(text, start, end)
+                || isQuotedInOriginal(originalInput, matchedText)) {
+            String scrubSource = isQuoted(text, start, end) ? text : originalInput;
+            String scrubbed = blankQuotedSegments(scrubSource);
+            if (scrubbed.equals(scrubSource)) {
+                return hit;
+            }
+            return patternEngine.findFirst(scrubbed, activeSpecs);
+        }
+        return hit;
+    }
+
+    private static boolean isQuotedInOriginal(String originalInput, String matchedText) {
+        if (matchedText == null || matchedText.isBlank()) {
+            return false;
+        }
+        Matcher matcher = QUOTED_SEGMENT.matcher(originalInput);
+        while (matcher.find()) {
+            String quoted = originalInput.substring(matcher.start() + 1, matcher.end() - 1);
+            if (quoted.toLowerCase(java.util.Locale.ROOT)
+                    .contains(matchedText.toLowerCase(java.util.Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final Pattern QUOTED_SEGMENT =
+            Pattern.compile("'[^'\\n]{0,500}'|\"[^\"\\n]{0,500}\"");
+
+    private static boolean isQuoted(String text, int start, int end) {
+        int before = start - 1;
+        while (before >= 0 && Character.isWhitespace(text.charAt(before))) {
+            before--;
+        }
+        int after = end;
+        while (after < text.length() && Character.isWhitespace(text.charAt(after))) {
+            after++;
+        }
+        if (before < 0 || after >= text.length()) {
+            return false;
+        }
+        char opening = text.charAt(before);
+        char closing = text.charAt(after);
+        return (opening == '\'' && closing == '\'')
+                || (opening == '"' && closing == '"');
+    }
+
+    private static String blankQuotedSegments(String text) {
+        Matcher matcher = QUOTED_SEGMENT.matcher(text);
+        StringBuilder out = new StringBuilder(text.length());
+        int last = 0;
+        boolean changed = false;
+        while (matcher.find()) {
+            changed = true;
+            out.append(text, last, matcher.start());
+            out.append(" ".repeat(matcher.end() - matcher.start()));
+            last = matcher.end();
+        }
+        if (!changed) {
+            return text;
+        }
+        out.append(text, last, text.length());
+        return out.toString();
     }
 
     // ── Builder ───────────────────────────────────────────────────────────────
