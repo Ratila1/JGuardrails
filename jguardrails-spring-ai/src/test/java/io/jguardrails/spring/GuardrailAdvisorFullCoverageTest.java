@@ -5,21 +5,21 @@ import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.pipeline.GuardrailPipeline;
-import io.jguardrails.pipeline.PipelineBuilder;
 import io.jguardrails.policy.PolicyFacts;
 import io.jguardrails.policy.PolicyLoader;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.chat.client.advisor.api.AdvisedRequest;
-import org.springframework.ai.chat.client.advisor.api.AdvisedResponse;
-import org.springframework.ai.chat.client.advisor.api.CallAroundAdvisorChain;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
 
 import java.util.List;
 import java.util.Map;
@@ -27,7 +27,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DisplayName("GuardrailAdvisor full-message coverage and context hooks")
 class GuardrailAdvisorFullCoverageTest {
@@ -82,50 +84,62 @@ class GuardrailAdvisorFullCoverageTest {
         };
     }
 
+    private static ChatClientRequest request(List<Message> messages, Map<String, Object> context) {
+        return ChatClientRequest.builder()
+                .prompt(Prompt.builder().messages(messages).build())
+                .context(context)
+                .build();
+    }
+
+    private static ChatClientResponse response(ChatResponse chatResponse, Map<String, Object> context) {
+        return ChatClientResponse.builder().chatResponse(chatResponse).context(context).build();
+    }
+
     @Test
     @DisplayName("scans and sanitizes system, history, assistant tool-call arguments and tool responses")
     void scansAndModifiesAllMessageSources() {
         GuardrailAdvisor advisor = new GuardrailAdvisor(pipeline());
-        AtomicReference<AdvisedRequest> forwarded = new AtomicReference<>();
-        CallAroundAdvisorChain chain = request -> {
+        AtomicReference<ChatClientRequest> forwarded = new AtomicReference<>();
+        CallAdvisorChain chain = mock(CallAdvisorChain.class);
+        when(chain.nextCall(any(ChatClientRequest.class))).thenAnswer(invocation -> {
+            ChatClientRequest request = invocation.getArgument(0);
             forwarded.set(request);
-            return new AdvisedResponse(new ChatResponse(List.of(
-                    new Generation(new AssistantMessage("ok")))), request.adviseContext());
-        };
+            return response(new ChatResponse(List.of(
+                    new Generation(new AssistantMessage("ok")))), request.context());
+        });
         AssistantMessage.ToolCall call = new AssistantMessage.ToolCall(
                 "t1", "function", "lookup", "{\"q\":\"SECRET\"}");
-        AssistantMessage assistant = new AssistantMessage(
-                "previous SECRET answer", Map.of("k", "v"), List.of(call), List.of());
-        ToolResponseMessage toolResponse = new ToolResponseMessage(List.of(
-                new ToolResponseMessage.ToolResponse("t1", "lookup", "result SECRET")));
-        UserMessage user = new UserMessage("current user question");
-        AdvisedRequest request = AdvisedRequest.builder()
-                .chatModel(mock(ChatModel.class))
-                .systemText("system SECRET text")
-                .userText("current user question")
-                .messages(List.of(new SystemMessage("message SECRET system"), assistant,
-                        toolResponse, user))
-                .adviseContext(Map.of("trace", "abc"))
+        AssistantMessage assistant = AssistantMessage.builder()
+                .content("previous SECRET answer")
+                .properties(Map.of("k", "v"))
+                .toolCalls(List.of(call))
                 .build();
+        ToolResponseMessage toolResponse = ToolResponseMessage.builder()
+                .responses(List.of(new ToolResponseMessage.ToolResponse(
+                        "t1", "lookup", "result SECRET")))
+                .build();
+        UserMessage user = new UserMessage("current user question");
+        ChatClientRequest request = request(List.of(
+                new SystemMessage("message SECRET system"), assistant, toolResponse, user),
+                Map.of("trace", "abc"));
 
-        AdvisedResponse response = advisor.aroundCall(request, chain);
+        ChatClientResponse response = advisor.adviseCall(request, chain);
 
-        assertThat(response.response().getResult().getOutput().getText()).isEqualTo("ok");
-        AdvisedRequest sent = forwarded.get();
+        assertThat(response.chatResponse().getResult().getOutput().getText()).isEqualTo("ok");
+        ChatClientRequest sent = forwarded.get();
         assertThat(sent).isNotNull();
-        assertThat(sent.systemText()).isEqualTo("system [MASKED] text");
-        assertThat(sent.userText()).isEqualTo("current user question");
-        assertThat(((SystemMessage) sent.messages().get(0)).getText())
+        List<Message> sentMessages = sent.prompt().getInstructions();
+        assertThat(((SystemMessage) sentMessages.get(0)).getText())
                 .isEqualTo("message [MASKED] system");
-        AssistantMessage sentAssistant = (AssistantMessage) sent.messages().get(1);
+        AssistantMessage sentAssistant = (AssistantMessage) sentMessages.get(1);
         assertThat(sentAssistant.getText()).isEqualTo("previous [MASKED] answer");
         assertThat(sentAssistant.getMetadata()).containsEntry("k", "v");
         assertThat(sentAssistant.getToolCalls().get(0).arguments())
                 .isEqualTo("{\"q\":\"[MASKED]\"}");
-        ToolResponseMessage sentTools = (ToolResponseMessage) sent.messages().get(2);
+        ToolResponseMessage sentTools = (ToolResponseMessage) sentMessages.get(2);
         assertThat(sentTools.getResponses().get(0).responseData())
                 .isEqualTo("result [MASKED]");
-        assertThat(sent.messages().get(3)).isSameAs(user);
+        assertThat(sentMessages.get(3)).isSameAs(user);
     }
 
     @Test
@@ -133,25 +147,25 @@ class GuardrailAdvisorFullCoverageTest {
     void blocksToolCallArgumentLeak() {
         GuardrailAdvisor advisor = new GuardrailAdvisor(pipeline());
         AtomicBoolean chainCalled = new AtomicBoolean(false);
-        CallAroundAdvisorChain chain = request -> {
+        CallAdvisorChain chain = mock(CallAdvisorChain.class);
+        when(chain.nextCall(any(ChatClientRequest.class))).thenAnswer(invocation -> {
             chainCalled.set(true);
-            return new AdvisedResponse(new ChatResponse(List.of(
-                    new Generation(new AssistantMessage("should not run")))),
-                    request.adviseContext());
-        };
-        AssistantMessage assistant = new AssistantMessage("history",
-                Map.of(), List.of(new AssistantMessage.ToolCall(
-                "t1", "function", "lookup", "{\"q\":\"LEAK\"}")), List.of());
-        AdvisedRequest request = AdvisedRequest.builder()
-                .chatModel(mock(ChatModel.class))
-                .userText("hello")
-                .messages(List.of(assistant, new UserMessage("hello")))
+            ChatClientRequest request = invocation.getArgument(0);
+            return response(new ChatResponse(List.of(
+                    new Generation(new AssistantMessage("should not run")))), request.context());
+        });
+        AssistantMessage assistant = AssistantMessage.builder()
+                .content("history")
+                .toolCalls(List.of(new AssistantMessage.ToolCall(
+                        "t1", "function", "lookup", "{\"q\":\"LEAK\"}")))
                 .build();
+        ChatClientRequest request = request(
+                List.of(assistant, new UserMessage("hello")), Map.of());
 
-        AdvisedResponse response = advisor.aroundCall(request, chain);
+        ChatClientResponse response = advisor.adviseCall(request, chain);
 
         assertThat(chainCalled).isFalse();
-        assertThat(response.response().getResult().getOutput().getText())
+        assertThat(response.chatResponse().getResult().getOutput().getText())
                 .isEqualTo("Blocked safely");
     }
 
@@ -165,20 +179,21 @@ class GuardrailAdvisorFullCoverageTest {
         GuardrailAdvisor advisor = new GuardrailAdvisor(outputPipeline);
         AssistantMessage.ToolCall call = new AssistantMessage.ToolCall(
                 "c1", "function", "search", "{\"q\":\"SECRET\"}");
-        AssistantMessage output = new AssistantMessage(
-                "safe answer", Map.of("m", "1"), List.of(call), List.of());
-        CallAroundAdvisorChain chain = request -> new AdvisedResponse(
-                new ChatResponse(List.of(new Generation(output))),
-                request.adviseContext());
-        AdvisedRequest request = AdvisedRequest.builder()
-                .chatModel(mock(ChatModel.class))
-                .userText("hello")
-                .messages(List.of(new UserMessage("hello")))
+        AssistantMessage output = AssistantMessage.builder()
+                .content("safe answer")
+                .properties(Map.of("m", "1"))
+                .toolCalls(List.of(call))
                 .build();
+        CallAdvisorChain chain = mock(CallAdvisorChain.class);
+        when(chain.nextCall(any(ChatClientRequest.class))).thenAnswer(invocation -> {
+            ChatClientRequest request = invocation.getArgument(0);
+            return response(new ChatResponse(List.of(new Generation(output))), request.context());
+        });
+        ChatClientRequest request = request(List.of(new UserMessage("hello")), Map.of());
 
-        AdvisedResponse response = advisor.aroundCall(request, chain);
+        ChatClientResponse response = advisor.adviseCall(request, chain);
 
-        AssistantMessage guarded = response.response().getResult().getOutput();
+        AssistantMessage guarded = response.chatResponse().getResult().getOutput();
         assertThat(guarded.getText()).isEqualTo("safe answer");
         assertThat(guarded.getToolCalls().get(0).arguments()).isEqualTo("{\"q\":\"[MASKED]\"}");
         assertThat(guarded.getMetadata()).containsEntry("m", "1");
@@ -200,21 +215,20 @@ class GuardrailAdvisorFullCoverageTest {
                 .blockedResponse("Review required")
                 .build();
         AtomicBoolean chainCalled = new AtomicBoolean(false);
-        CallAroundAdvisorChain chain = request -> {
+        CallAdvisorChain chain = mock(CallAdvisorChain.class);
+        when(chain.nextCall(any(ChatClientRequest.class))).thenAnswer(invocation -> {
             chainCalled.set(true);
-            return new AdvisedResponse(new ChatResponse(List.of(
-                    new Generation(new AssistantMessage("ok")))), request.adviseContext());
-        };
-        AdvisedRequest threeMessages = AdvisedRequest.builder()
-                .chatModel(mock(ChatModel.class))
-                .userText("hello")
-                .messages(List.of(new SystemMessage("sys"), new UserMessage("hello"),
-                        new AssistantMessage("previous")))
-                .build();
-        AdvisedResponse derived = new GuardrailAdvisor(lengthPipeline)
-                .aroundCall(threeMessages, chain);
+            ChatClientRequest request = invocation.getArgument(0);
+            return response(new ChatResponse(List.of(
+                    new Generation(new AssistantMessage("ok")))), request.context());
+        });
+        ChatClientRequest threeMessages = request(List.of(
+                new SystemMessage("sys"), new UserMessage("hello"),
+                new AssistantMessage("previous")), Map.of());
+        ChatClientResponse derived = new GuardrailAdvisor(lengthPipeline)
+                .adviseCall(threeMessages, chain);
         assertThat(chainCalled).isFalse();
-        assertThat(derived.response().getResult().getOutput().getText())
+        assertThat(derived.chatResponse().getResult().getOutput().getText())
                 .isEqualTo("Review required");
 
         var rolePolicy = PolicyLoader.loadFromString("""
@@ -236,13 +250,10 @@ class GuardrailAdvisorFullCoverageTest {
             PolicyFacts.attach(context, PolicyFacts.builder().userRole("GUEST").build());
             return context;
         });
-        AdvisedResponse hooked = withHook.aroundCall(AdvisedRequest.builder()
-                .chatModel(mock(ChatModel.class))
-                .userText("hello")
-                .messages(List.of(new UserMessage("hello")))
-                .build(), chain);
+        ChatClientResponse hooked = withHook.adviseCall(
+                request(List.of(new UserMessage("hello")), Map.of()), chain);
         assertThat(injected).isTrue();
-        assertThat(hooked.response().getResult().getOutput().getText())
+        assertThat(hooked.chatResponse().getResult().getOutput().getText())
                 .isEqualTo("Guest review");
     }
 }

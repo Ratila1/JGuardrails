@@ -56,8 +56,8 @@ import java.util.List;
 @AutoConfiguration
 @ConditionalOnClass(name = {
         "org.springframework.ai.chat.client.ChatClient$Builder",
-        "org.springframework.ai.chat.client.advisor.api.CallAroundAdvisor",
-        "org.springframework.ai.chat.client.advisor.api.StreamAroundAdvisor"
+        "org.springframework.ai.chat.client.advisor.api.CallAdvisor",
+        "org.springframework.ai.chat.client.advisor.api.StreamAdvisor"
 })
 @ConditionalOnProperty(prefix = "jguardrails", name = "enabled", havingValue = "true", matchIfMissing = true)
 @EnableConfigurationProperties(GuardrailProperties.class)

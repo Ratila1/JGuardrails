@@ -6,8 +6,9 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.model.chat.ChatLanguageModel;
-import dev.langchain4j.model.output.Response;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import io.jguardrails.context.ConversationContext;
 import io.jguardrails.context.ConversationMessage;
 import io.jguardrails.context.MessageRole;
@@ -24,8 +25,8 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * A LangChain4j {@link ChatLanguageModel} wrapper that applies guardrail rails to all
- * {@code generate()} calls.
+ * A LangChain4j 1.x {@link ChatModel} wrapper that applies guardrail rails to all
+ * {@code chat(...)} calls.
  *
  * <p>Every message type is guarded before delegation: system messages, user messages,
  * assistant text, assistant tool-call arguments and tool execution results. Any BLOCK/REVIEW
@@ -37,21 +38,21 @@ import java.util.function.Function;
  * context factory can attach trusted {@code PolicyFacts}, tenant/channel data and correlation
  * ids.</p>
  */
-public class GuardrailChatModelFilter implements ChatLanguageModel {
+public class GuardrailChatModelFilter implements ChatModel {
 
     private static final Logger log = LoggerFactory.getLogger(GuardrailChatModelFilter.class);
 
-    private final ChatLanguageModel delegate;
+    private final ChatModel delegate;
     private final GuardrailPipeline pipeline;
     private final Function<List<ChatMessage>, RailContext> contextFactory;
 
     /**
-     * Wraps a base {@link ChatLanguageModel} with guardrail protection.
+     * Wraps a base {@link ChatModel} with guardrail protection.
      *
      * @param delegate the underlying LLM to delegate to
      * @param pipeline the guardrail pipeline to apply
      */
-    public GuardrailChatModelFilter(ChatLanguageModel delegate, GuardrailPipeline pipeline) {
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline) {
         this(delegate, pipeline, null);
     }
 
@@ -62,7 +63,7 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
      * @param pipeline       guardrail pipeline
      * @param contextFactory factory receiving the original message list
      */
-    public GuardrailChatModelFilter(ChatLanguageModel delegate, GuardrailPipeline pipeline,
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
                                     Function<List<ChatMessage>, RailContext> contextFactory) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
@@ -70,7 +71,9 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
     }
 
     @Override
-    public Response<AiMessage> generate(List<ChatMessage> messages) {
+    public ChatResponse chat(ChatRequest chatRequest) {
+        Objects.requireNonNull(chatRequest, "chatRequest must not be null");
+        List<ChatMessage> messages = chatRequest.messages();
         String originalUserInput = extractUserInput(messages);
         RailContext context = buildContext(messages);
 
@@ -80,7 +83,7 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
             GuardedMessage guarded = guardMessage(messages.get(i), context, i);
             if (guarded.stoppedText() != null) {
                 log.info("GuardrailChatModelFilter: input message stopped — returning safe response");
-                return Response.from(AiMessage.from(guarded.stoppedText()));
+                return safeResponse(guarded.stoppedText());
             }
             if (guarded.modified()) {
                 messagesModified = true;
@@ -88,11 +91,12 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
             processedMessages.add(guarded.message());
         }
 
-        List<ChatMessage> effectiveMessages = messagesModified
-                ? List.copyOf(processedMessages) : messages;
-        Response<AiMessage> llmResponse = delegate.generate(effectiveMessages);
+        ChatRequest effectiveRequest = messagesModified
+                ? chatRequest.toBuilder().messages(List.copyOf(processedMessages)).build()
+                : chatRequest;
+        ChatResponse llmResponse = delegate.chat(effectiveRequest);
 
-        AiMessage originalOutput = llmResponse.content();
+        AiMessage originalOutput = llmResponse.aiMessage();
         String llmOutput = originalOutput == null || originalOutput.text() == null
                 ? "" : originalOutput.text();
         PipelineExecutionResult outputResult =
@@ -100,8 +104,7 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
 
         if (outputResult.isStopped()) {
             log.info("GuardrailChatModelFilter: output stopped — returning safe response");
-            return Response.from(AiMessage.from(outputResult.getText()),
-                    llmResponse.tokenUsage(), llmResponse.finishReason());
+            return llmResponse.toBuilder().aiMessage(AiMessage.from(outputResult.getText())).build();
         }
 
         List<ToolExecutionRequest> originalCalls =
@@ -118,8 +121,7 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
                     pipeline.processOutput(call.arguments(), originalUserInput, context);
             if (argsResult.isStopped()) {
                 log.info("GuardrailChatModelFilter: output tool arguments stopped");
-                return Response.from(AiMessage.from(argsResult.getText()),
-                        llmResponse.tokenUsage(), llmResponse.finishReason());
+                return llmResponse.toBuilder().aiMessage(AiMessage.from(argsResult.getText())).build();
             }
             if (!call.arguments().equals(argsResult.getText())) {
                 updatedCalls.add(ToolExecutionRequest.builder()
@@ -134,13 +136,17 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
         }
 
         if (!llmOutput.equals(outputResult.getText()) || callsModified) {
-            return Response.from(
-                    aiMessage(outputResult.getText(),
-                            callsModified ? updatedCalls : originalCalls),
-                    llmResponse.tokenUsage(), llmResponse.finishReason());
+            return llmResponse.toBuilder()
+                    .aiMessage(aiMessage(outputResult.getText(),
+                            callsModified ? updatedCalls : originalCalls))
+                    .build();
         }
 
         return llmResponse;
+    }
+
+    private static ChatResponse safeResponse(String text) {
+        return ChatResponse.builder().aiMessage(AiMessage.from(text)).build();
     }
 
     private static AiMessage aiMessage(String text, List<ToolExecutionRequest> calls) {
@@ -232,8 +238,9 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
             return new GuardedMessage(new ToolExecutionResultMessage(toolResult.id(),
                     toolResult.toolName(), outcome.text()), true, null);
         }
-        String text = message.text() == null ? "" : message.text();
-        InputGuard outcome = guardInput(text, context, "langchain4j-message-" + index);
+        String text = message.toString();
+        InputGuard outcome = guardInput(text == null ? "" : text, context,
+                "langchain4j-message-" + index);
         if (outcome.stopped()) {
             return new GuardedMessage(message, true, outcome.text());
         }
@@ -292,7 +299,7 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
                 trust = TrustLevel.UNTRUSTED;
             } else {
                 role = MessageRole.TOOL;
-                content = message.text() == null ? "" : message.text();
+                content = message.toString();
                 trust = TrustLevel.UNTRUSTED;
             }
             conversation.message(new ConversationMessage("langchain4j-msg-" + i, role, content,
@@ -315,8 +322,7 @@ public class GuardrailChatModelFilter implements ChatLanguageModel {
         if (userMessage.hasSingleText()) {
             return userMessage.singleText();
         }
-        String text = userMessage.text();
-        return text == null ? "" : text;
+        return userMessage.contents() == null ? "" : userMessage.contents().toString();
     }
 
     private record InputGuard(String text, boolean stopped, boolean modified) {

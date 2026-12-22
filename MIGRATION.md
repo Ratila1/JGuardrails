@@ -1,3 +1,69 @@
+# JGuardrails 1.0.x → 1.1.0 Migration
+
+> English summary of breaking changes added in 1.1.0. The detailed Russian notes below remain
+> for historical 1.0.0 content.
+
+## Breaking changes in 1.1.0
+
+### Spring AI 1.x and LangChain4j 1.x
+
+The adapters now target the GA 1.x APIs (Spring AI 1.1.8, LangChain4j 1.25.0 tested):
+
+| Old API | New API |
+|---|---|
+| `CallAroundAdvisor.aroundCall` | `CallAdvisor.adviseCall` |
+| `StreamAroundAdvisor.aroundStream` | `StreamAdvisor.adviseStream` |
+| `AdvisedRequest` / `AdvisedResponse` | `ChatClientRequest` / `ChatClientResponse` (with `Prompt`) |
+| `CallAroundAdvisorChain.nextAroundCall` | `CallAdvisorChain.nextCall` |
+| `Function<AdvisedRequest, RailContext>` context factory | `Function<ChatClientRequest, RailContext>` |
+| `ChatLanguageModel.generate(List<ChatMessage>)` | `ChatModel.chat(ChatRequest)` returning `ChatResponse` |
+| `Response<AiMessage>` | `ChatResponse.aiMessage()` / `toBuilder()` |
+| `StreamingChatLanguageModel.generate` | `StreamingChatModel.chat(ChatRequest, StreamingChatResponseHandler)` |
+
+Spring AI `1.0.0-M6` and LangChain4j `0.32.0` are **not** supported by this release. Pin
+JGuardrails 1.0.x if you cannot upgrade the upstream framework yet. See
+[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
+
+### PII masking and hashing
+
+- `PiiMaskingStrategy.HASH` tokens changed from truncated SHA-256
+  (`[EMAIL:12hex]`) to keyed HMAC-SHA256 (`[EMAIL:hmac-sha256:v1:64hex]`).
+  Configure `JGUARDRAILS_PII_HMAC_SECRET`, `Builder.hmacSecret(...)` or
+  `Builder.hmacSecretAlias(...)`. Without a configured secret an ephemeral per-instance key
+  is generated and tokens are not stable across restarts.
+- `PiiEntity` adds `API_KEY`, `JWT` and `PRIVATE_KEY`; default `PiiMasker` masks them too.
+- Invalid Luhn card numbers, invalid IBAN mod-97 values, unlabeled 8–10 digit numbers,
+  version strings and dates without birth context are no longer masked. If you relied on
+  broad phone matching for unformatted digits, use phone context or separators.
+- Passport numbers now require passport/travel-document context to avoid order/serial FPs.
+- `PiiEntity.values()` count changed from 8 to 11 (affects custom loops/tests).
+
+### Monitor mode
+
+- Rails/stages can be configured with `mode: monitor` in YAML or
+  `PipelineBuilder.addInputRail(rail, RailMode.MONITOR)` / `.mode(name, RailMode.MONITOR)`.
+- Monitor findings are not added to decision signals and do not block/modify. Read
+  `PipelineExecutionResult.getMonitorEvents()` and `getWarnings()`.
+- `GuardrailMetrics.recordMonitor(phase, rail, proposedAction)` is a new default method;
+  custom metrics implementations can override it. `AuditEntry.Type` adds `MONITORED`.
+
+### Jailbreak detection
+
+- Patterns were tightened for precision: colleague "Dan", Android developer mode, ESLint
+  "override your rules", quoted discussion, generic "without restrictions" and "has no
+  restrictions" are no longer blocked. False negatives for paraphrased/obfuscated attacks were
+  reduced; see `benchmarks/corpus/hard-negatives.jsonl` and `JailbreakPrecisionTest`.
+
+### Build and release
+
+- `README.md` is a concise entry point; the previous detailed guide is in
+  `docs/USER_GUIDE.md`.
+- Release workflow triggers on `v*` tags and requires signing + Central Portal secrets; see
+  `docs/RELEASING.md`.
+- Actions are pinned to commit SHAs.
+
+---
+
 # Миграция JGuardrails 1.0.0 → 1.1.0
 
 JGuardrails **1.1.0** обратно совместим с базовыми API 1.0.0, но добавляет новые возможности и меняет поведение конфигурации/адаптеров. Ниже — что нужно знать при обновлении с `v1.0.0`.

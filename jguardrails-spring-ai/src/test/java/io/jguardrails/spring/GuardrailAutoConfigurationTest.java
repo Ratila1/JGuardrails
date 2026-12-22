@@ -16,9 +16,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientCustomizer;
-import org.springframework.ai.chat.client.advisor.api.AdvisedRequest;
-import org.springframework.ai.chat.client.advisor.api.StreamAroundAdvisorChain;
-import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -209,12 +210,11 @@ class GuardrailAutoConfigurationTest {
 
                     GuardrailStreamAroundAdvisor advisor =
                             context.getBean(GuardrailStreamAroundAdvisor.class);
-                    AdvisedRequest request = AdvisedRequest.builder()
-                            .chatModel(mock(ChatModel.class))
-                            .userText("hello")
+                    ChatClientRequest request = ChatClientRequest.builder()
+                            .prompt(Prompt.builder().messages(new UserMessage("hello")).build())
                             .build();
-                    StreamAroundAdvisorChain chain = req -> null;
-                    assertThatThrownBy(() -> advisor.aroundStream(request, chain))
+                    StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+                    assertThatThrownBy(() -> advisor.adviseStream(request, chain))
                             .isInstanceOf(GuardrailException.class)
                             .hasMessageContaining("Streaming is not supported");
                 });

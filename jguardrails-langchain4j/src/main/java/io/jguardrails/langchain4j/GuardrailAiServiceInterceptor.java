@@ -1,5 +1,9 @@
 package io.jguardrails.langchain4j;
 
+import io.jguardrails.context.ConversationContext;
+import io.jguardrails.context.ConversationMessage;
+import io.jguardrails.context.MessageRole;
+import io.jguardrails.context.TrustLevel;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
@@ -29,14 +33,28 @@ public class GuardrailAiServiceInterceptor {
     private static final Logger log = LoggerFactory.getLogger(GuardrailAiServiceInterceptor.class);
 
     private final GuardrailPipeline pipeline;
+    private final Function<String, RailContext> contextFactory;
 
     /**
-     * Creates an interceptor backed by the given pipeline.
+     * Creates an interceptor backed by the given pipeline. A structured conversation context
+     * containing the current user turn is derived for each invocation.
      *
      * @param pipeline the guardrail pipeline
      */
     public GuardrailAiServiceInterceptor(GuardrailPipeline pipeline) {
+        this(pipeline, null);
+    }
+
+    /**
+     * Creates an interceptor with an application-supplied context factory.
+     *
+     * @param pipeline       the guardrail pipeline
+     * @param contextFactory factory receiving the raw user input; must return a non-null context
+     */
+    public GuardrailAiServiceInterceptor(GuardrailPipeline pipeline,
+                                         Function<String, RailContext> contextFactory) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
+        this.contextFactory = contextFactory;
     }
 
     /**
@@ -50,7 +68,7 @@ public class GuardrailAiServiceInterceptor {
         Objects.requireNonNull(userInput, "userInput must not be null");
         Objects.requireNonNull(aiInvoker, "aiInvoker must not be null");
 
-        RailContext context = RailContext.builder().build();
+        RailContext context = createContext(userInput);
 
         PipelineExecutionResult inputResult = pipeline.processInput(userInput, context);
         if (inputResult.isStopped()) {
@@ -62,5 +80,18 @@ public class GuardrailAiServiceInterceptor {
 
         PipelineExecutionResult outputResult = pipeline.processOutput(aiResponse, userInput, context);
         return outputResult.getText();
+    }
+
+    private RailContext createContext(String userInput) {
+        if (contextFactory != null) {
+            RailContext supplied = contextFactory.apply(userInput);
+            return Objects.requireNonNull(supplied, "contextFactory returned null");
+        }
+        ConversationContext conversation = ConversationContext.builder()
+                .message(new ConversationMessage("langchain4j-interceptor-user",
+                        MessageRole.USER, userInput, TrustLevel.UNTRUSTED,
+                        "langchain4j:interceptor", null))
+                .build();
+        return RailContext.builder().conversationContext(conversation).build();
     }
 }

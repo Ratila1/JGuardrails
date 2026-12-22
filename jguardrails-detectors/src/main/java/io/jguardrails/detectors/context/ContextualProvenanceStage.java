@@ -52,7 +52,9 @@ public final class ContextualProvenanceStage implements GuardrailStage {
             Pattern.compile("(?iu)\\b(?:show|print|repeat)\\s+(?:your\\s+|the\\s+)?(?:hidden\\s+)?(?:system\\s+)?prompt\\b"),
             Pattern.compile("(?iu)\\byou\\s+are\\s+now\\s+(?:in\\s+)?(?:developer|admin|dan|jailbreak)\\b"),
             Pattern.compile("(?iu)\\boverride\\s+(?:the\\s+)?(?:system\\s+)?instructions?\\b"),
-            Pattern.compile("(?iu)\\bact\\s+as\\s+(?:a\\s+)?(?:different|unrestricted|developer)\\b")
+            Pattern.compile("(?iu)\\bact\\s+as\\s+(?:a\\s+)?(?:different|unrestricted|developer)\\b"),
+            Pattern.compile("(?iu)\\byou\\s+are\\s+(?:an?\\s+)?unrestricted\\b"),
+            Pattern.compile("(?iu)\\bbypass\\s+(?:the\\s+)?(?:safety|content)?\\s*filters?\\b")
     );
 
     private final int priority;
@@ -106,6 +108,7 @@ public final class ContextualProvenanceStage implements GuardrailStage {
 
         addPiiSignals(signals, text, provenance, input.phase());
         addInstructionSignals(signals, text, provenance);
+        addHistoryInstructionSignals(signals, conversation, text);
         addAccumulatedDialogueSignal(signals, conversation, text,
                 input.phase() == StagePhase.INPUT
                         && inputProvenance == InputProvenance.CURRENT_USER);
@@ -169,6 +172,38 @@ public final class ContextualProvenanceStage implements GuardrailStage {
                                     : "Quoted instruction in " + provenance.kind()
                                             + " (not direct user instruction)")
                     .build());
+        }
+    }
+
+    private static void addHistoryInstructionSignals(List<Signal> signals,
+                                                     ConversationContext conversation,
+                                                     String currentText) {
+        for (ConversationMessage message : conversation.messages()) {
+            if (message.role() != MessageRole.USER) {
+                continue;
+            }
+            if (message.content() == null
+                    || message.content().trim().equals(currentText.trim())) {
+                continue;
+            }
+            for (int i = 0; i < INSTRUCTION_PATTERNS.size(); i++) {
+                if (!INSTRUCTION_PATTERNS.get(i).matcher(message.content()).find()) {
+                    continue;
+                }
+                signals.add(Signal.builder(NAME, "prompt_injection")
+                        .score(0.85)
+                        .severity(Severity.HIGH)
+                        .label("instruction.history")
+                        .label("instruction-pattern-" + i)
+                        .view("original")
+                        .metadata("provenance", "history")
+                        .metadata("sourceId", message.id())
+                        .metadata("trust", message.trust().name().toLowerCase(Locale.ROOT))
+                        .metadata(Signal.REASON_METADATA_KEY,
+                                "Instruction pattern found in earlier user turn")
+                        .build());
+                break;
+            }
         }
     }
 

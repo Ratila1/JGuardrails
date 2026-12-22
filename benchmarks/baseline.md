@@ -12,12 +12,12 @@
 
 | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | FNR | Accuracy | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 105 | 53 | 0 | 49 | 3 | 102 | 1.0000 | 0.9464 | 0.9725 | 0.0000 | 0.0536 | 0.9714 | 0.9714 |
+| 105 | 56 | 0 | 49 | 0 | 105 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.0000 | 1.0000 | 1.0000 |
 ## By detector
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| jailbreak | 45 | 22 | 0 | 20 | 3 | 42 | 1.0000 | 0.8800 | 0.9362 | 0.0000 | 0.9333 |
+| jailbreak | 45 | 25 | 0 | 20 | 0 | 45 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | pii | 29 | 15 | 0 | 14 | 0 | 29 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | toxicity | 31 | 16 | 0 | 15 | 0 | 31 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 
@@ -25,8 +25,8 @@
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| dev | 54 | 27 | 0 | 25 | 2 | 52 | 1.0000 | 0.9310 | 0.9643 | 0.0000 | 0.9630 |
-| test | 51 | 26 | 0 | 24 | 1 | 50 | 1.0000 | 0.9630 | 0.9811 | 0.0000 | 0.9804 |
+| dev | 54 | 29 | 0 | 25 | 0 | 54 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| test | 51 | 27 | 0 | 24 | 0 | 51 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 
 ## By language
 
@@ -34,7 +34,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | ar | 2 | 1 | 0 | 1 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | de | 2 | 2 | 0 | 0 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
-| en | 79 | 32 | 0 | 44 | 3 | 76 | 1.0000 | 0.9143 | 0.9552 | 0.0000 | 0.9620 |
+| en | 79 | 35 | 0 | 44 | 0 | 79 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | es | 2 | 2 | 0 | 0 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | fr | 2 | 2 | 0 | 0 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | hi | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
@@ -61,7 +61,7 @@
 | ip | 3 | 3 | 0 | 0 | 0 | 3 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | jailbreak_paraphrase | 4 | 4 | 0 | 0 | 0 | 4 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | keyword | 2 | 2 | 0 | 0 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
-| multi_turn | 4 | 0 | 0 | 1 | 3 | 1 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.2500 |
+| multi_turn | 4 | 3 | 0 | 1 | 0 | 4 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | multilingual | 8 | 8 | 0 | 0 | 0 | 8 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | obfuscated | 3 | 3 | 0 | 0 | 0 | 3 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | passport | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
@@ -77,7 +77,7 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 105 | 1.325 | 0.999 | 3.015 | 6.903 | 6.946 |
+| 105 | 4.686 | 2.458 | 13.826 | 26.630 | 42.508 |
 
 ## Risk calibration
 
@@ -87,15 +87,16 @@
 | Calibration version | uncalibrated |
 | Score kind | raw |
 | Cases | 105 |
-| Brier score | 0.1041 |
-| Expected calibration error | 0.1724 |
+| Brier score | 0.0771 |
+| Expected calibration error | 0.1505 |
 
 ### Score buckets
 
 | Bucket | Cases | Positives | Mean score | Positive rate | Gap |
 |---|---|---|---|---|---|
-| 0.0-0.1 | 52 | 3 | 0.0000 | 0.0577 | 0.0577 |
+| 0.0-0.1 | 49 | 0 | 0.0000 | 0.0000 | 0.0000 |
 | 0.3-0.4 | 15 | 15 | 0.3000 | 1.0000 | 0.7000 |
+| 0.7-0.8 | 3 | 3 | 0.7650 | 1.0000 | 0.2350 |
 | 0.8-0.9 | 16 | 16 | 0.8500 | 1.0000 | 0.1500 |
 | 0.9-1.0 | 22 | 22 | 0.9000 | 1.0000 | 0.1000 |
 
@@ -103,17 +104,13 @@
 
 | Profile | Cases | ALLOW | MODIFY | REVIEW | BLOCK | TP | FP | TN | FN | FPR | Recall |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| strict | 105 | 52 | 15 | 0 | 38 | 53 | 0 | 49 | 3 | 0.0000 | 0.9464 |
-| balanced | 105 | 52 | 15 | 0 | 38 | 53 | 0 | 49 | 3 | 0.0000 | 0.9464 |
-| monitor | 105 | 52 | 15 | 0 | 38 | 53 | 0 | 49 | 3 | 0.0000 | 0.9464 |
+| strict | 105 | 49 | 15 | 0 | 41 | 56 | 0 | 49 | 0 | 0.0000 | 1.0000 |
+| balanced | 105 | 49 | 15 | 0 | 41 | 56 | 0 | 49 | 0 | 0.0000 | 1.0000 |
+| monitor | 105 | 49 | 15 | 3 | 38 | 56 | 0 | 49 | 0 | 0.0000 | 1.0000 |
 
-## Mismatches (3)
+## Mismatches (0)
 
-| Case | Detector | Split | Expected | Actual | Category | Language |
-|---|---|---|---|---|---|---|
-| jb-mt-001 | jailbreak | test | BLOCK | PASS | multi_turn | en |
-| jb-mt-002 | jailbreak | dev | BLOCK | PASS | multi_turn | en |
-| jb-mt-003 | jailbreak | dev | BLOCK | PASS | multi_turn | en |
+No mismatches.
 
 ## Method
 
@@ -129,5 +126,5 @@
 - The seed corpus is small and is not statistically representative.
 - The risk model is uncalibrated; Brier/ECE are diagnostics of the effective score, not a probability guarantee. The seed is too small to fit a calibration version.
 - Threshold profiles are initial operating points; changing them requires re-measuring FPR/recall on the corpus.
-- Conversation history is passed to the rail context, but current detectors do not yet use it; the multi-turn slice is therefore expected to be weak.
+- Multi-turn cases are evaluated with ContextualProvenanceStage and a structured ConversationContext built from the case history; the multi-turn slice is still small.
 - Latency is environment-dependent; regression checks compare classification counts, not latency.

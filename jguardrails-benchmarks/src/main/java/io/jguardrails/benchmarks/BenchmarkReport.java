@@ -137,7 +137,7 @@ public final class BenchmarkReport {
         out.append("- The seed corpus is small and is not statistically representative.\n");
         out.append("- The risk model is uncalibrated; Brier/ECE are diagnostics of the effective score, not a probability guarantee. The seed is too small to fit a calibration version.\n");
         out.append("- Threshold profiles are initial operating points; changing them requires re-measuring FPR/recall on the corpus.\n");
-        out.append("- Conversation history is passed to the rail context, but current detectors do not yet use it; the multi-turn slice is therefore expected to be weak.\n");
+        out.append("- Multi-turn cases are evaluated with ContextualProvenanceStage and a structured ConversationContext built from the case history; the multi-turn slice is still small.\n");
         out.append("- Latency is environment-dependent; regression checks compare classification counts, not latency.\n");
         return out.toString();
     }
