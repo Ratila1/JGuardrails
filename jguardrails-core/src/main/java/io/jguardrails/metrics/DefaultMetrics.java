@@ -114,7 +114,6 @@ public class DefaultMetrics implements GuardrailMetrics {
     public void recordDecision(DecisionAction action, String profile, String scoreBucket) {
         decisions.computeIfAbsent(action + "|" + profile + "|" + scoreBucket,
                 k -> new LongAdder()).increment();
-        riskScoreBuckets.computeIfAbsent(scoreBucket, k -> new LongAdder()).increment();
     }
 
     @Override

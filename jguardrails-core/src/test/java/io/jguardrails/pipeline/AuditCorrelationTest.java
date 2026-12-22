@@ -7,6 +7,9 @@ import io.jguardrails.core.RailResult;
 import io.jguardrails.core.InputRail;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,5 +50,40 @@ class AuditCorrelationTest {
         assertThat(entry.getRiskScore()).isNotNull();
         assertThat(entry.getOriginalText()).isNull();
         assertThat(entry.toString()).doesNotContain("secret raw user text");
+    }
+
+    @Test
+    @DisplayName("correlation and session ids are visible in MDC during execution and restored after")
+    void mdcScopeCarriesCorrelationAndRestoresPreviousValues() {
+        AtomicReference<String> observedCorrelation = new AtomicReference<>();
+        AtomicReference<String> observedSession = new AtomicReference<>();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(new InputRail() {
+                    @Override
+                    public RailResult process(String input, RailContext context) {
+                        observedCorrelation.set(MDC.get("correlationId"));
+                        observedSession.set(MDC.get("sessionId"));
+                        return RailResult.pass(input, name());
+                    }
+
+                    @Override
+                    public String name() {
+                        return "mdc-probe";
+                    }
+                })
+                .build();
+        RailContext context = RailContext.builder()
+                .sessionId("session-mdc").correlationId("corr-mdc").build();
+        MDC.put("correlationId", "outer-corr");
+        try {
+            PipelineExecutionResult result = pipeline.processInput("hello", context);
+            assertThat(result.getDecision()).isPresent();
+            assertThat(observedCorrelation).hasValue("corr-mdc");
+            assertThat(observedSession).hasValue("session-mdc");
+            assertThat(MDC.get("correlationId")).isEqualTo("outer-corr");
+            assertThat(MDC.get("sessionId")).isNull();
+        } finally {
+            MDC.clear();
+        }
     }
 }

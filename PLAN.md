@@ -22,7 +22,19 @@
 | Low: `MODIFIED`/`ERROR` audit не содержали risk/action | добавлены overloads `AuditEntry.modified/error` с decision metadata; pipeline передаёт decision | `ReviewHardeningTest` |
 | Low: решения приписывались `llm-judge` даже без изменения action | `decisionSource` использует `llm-judge` только если вердикт изменил action (`judgeChanged`) | `HybridPipelineJudgeTest` |
 
-## Приоритет 0 — расширить покрытие адаптеров (безопасность)
+## Закрыто после M8: оставшиеся явные проблемы (2026-12-22)
+
+| Проблема | Исправление | Проверка |
+|---|---|---|
+| Адаптеры проверяли только `userText`/последнее `UserMessage` и финальный ответ | `GuardrailAdvisor` и `GuardrailChatModelFilter` проверяют system-сообщения, всю историю user/assistant, аргументы assistant tool-call, tool responses/results, все output generations и output tool-call arguments; MODIFY возвращается в сообщения, BLOCK/REVIEW останавливает до делегата; неизвестные/multimodal случаи при модификации fail-closed | `GuardrailAdvisorFullCoverageTest`, `GuardrailChatModelFilterFullCoverageTest`, существующие adapter-тесты |
+| `ConversationContext`/`PolicyFacts` не заполнялись адаптерами | По умолчанию адаптеры строят `ConversationContext` из ролей/источников/trust; добавлены context-factory хуки для доверенных `PolicyFacts`, tenant/role, correlation/session ids | тесты policy `conversation.length` и `user.role` в обоих adapter full-coverage тестах |
+| `ToolCallGuard`/`RagContextGuard` не были подключены к YAML/Spring | `GuardrailConfig` (`tool-guard`, `rag-guard`), fail-closed валидация и auto-config beans `ToolCallGuard`/`RagContextGuard`; по умолчанию неизвестные инструменты запрещены, RAG-документы untrusted | `GuardrailAutoConfigurationTest` (`guardrails-m9-tools-rag.yml`, invalid config, safe defaults) |
+| `correlationId` не попадал в MDC | `GuardrailPipeline` выставляет `correlationId`/`sessionId` в SLF4J MDC на время фазы и восстанавливает предыдущие значения | `AuditCorrelationTest` |
+| Точное распределение risk score не писалось pipeline | `recordDecision` вызывает `recordRiskScore`; `DefaultMetrics` больше не дублирует bucket в `recordDecision` | `MetricsM8Test` |
+
+## Приоритет 0 — расширить покрытие адаптеров (безопасность) — ВЫПОЛНЕНО
+
+Закрыто в разделе «Закрыто после M8»: полное покрытие сообщений/инструментов/RAG-контекста в обоих адаптерах, запись MODIFY обратно, fail-closed для неизвестных/multimodal модификаций, автоматический `ConversationContext` и context-factory хуки.
 
 **Проблема:** Spring AI и LangChain4j адаптеры проверяют `userText`/последнее `UserMessage` и финальный ответ ассистента (включая все generations в Spring AI), но не системные сообщения, историю, RAG-документы и tool-call/tool-result сообщения, если приложение не вызывает `GuardrailPipeline`/`RagContextGuard`/`ToolCallGuard` вручную.
 
@@ -45,8 +57,8 @@
 
 ## Приоритет 2 — расширение интеграций
 
-1. Явные хуки передачи `ConversationContext`, `PolicyFacts` (tenant/role/channel/topic) и `correlationId` в адаптерах; автозаполнение только из доверенных источников приложения.
-2. YAML/Spring auto-config для `ToolCallGuard` и `RagContextGuard` (allow/deny tools, permissions, лимиты аргументов, RAG-политика, fail-closed валидация).
+1. ~~Явные хуки передачи `ConversationContext`, `PolicyFacts` и `correlationId` в адаптерах~~ — выполнено в 2026-12-22 (context-factory overloads в обоих адаптерах, автопостроение `ConversationContext`).
+2. ~~YAML/Spring auto-config для `ToolCallGuard` и `RagContextGuard`~~ — выполнено в 2026-12-22 (`tool-guard`/`rag-guard`, beans, fail-closed validation).
 3. Red-team CLI как отдельный исполняемый distribution/артефакт с конфигурацией пайплайна.
 4. Human-in-the-loop: модель результата `REVIEW` с идентификатором очереди/контекстом для приложения.
 
@@ -54,8 +66,8 @@
 
 1. Прямой OpenTelemetry SDK-адаптер при необходимости; сейчас доступен Micrometer/OTLP путь (`OtlpMeterRegistry`).
 2. Schema-aware JSON validator с явной схемой, ограничениями размера/глубины и тестами; `JsonSyntaxValidator` оставить только для синтаксиса.
-3. Прокидывание `correlationId` в MDC/OTel Baggage/trace attributes (сейчас в `RailContext`, `AuditEntry` и structured audit logger).
-4. При необходимости точного распределения risk-score добавить в pipeline вызов `recordRiskScore` (сейчас есть `recordDecision`/risk buckets и метод в `GuardrailMetrics`/`MicrometerGuardrailMetrics`).
+3. ~~Прокидывание `correlationId` в MDC~~ — выполнено: `GuardrailPipeline` выставляет/восстанавливает SLF4J MDC `correlationId`/`sessionId`; OTel baggage/trace attributes остаются на стороне интеграции.
+4. ~~Вызов `recordRiskScore` из pipeline~~ — выполнено без двойного счёта bucket.
 
 ## Осознанные ограничения (не баги)
 

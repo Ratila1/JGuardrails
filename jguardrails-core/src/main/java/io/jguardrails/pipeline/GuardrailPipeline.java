@@ -28,6 +28,7 @@ import io.jguardrails.stage.StagePhase;
 import io.jguardrails.stage.StageResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -151,7 +152,12 @@ public final class GuardrailPipeline {
     public PipelineExecutionResult processInput(String input, RailContext context) {
         Objects.requireNonNull(input, "input must not be null");
         Objects.requireNonNull(context, "context must not be null");
+        try (MdcScope ignored = MdcScope.open(context)) {
+            return processInputInternal(input, context);
+        }
+    }
 
+    private PipelineExecutionResult processInputInternal(String input, RailContext context) {
         Instant start = Instant.now();
         List<RailResult> railResults = new ArrayList<>();
         SignalCollector signals = new SignalCollector();
@@ -350,7 +356,13 @@ public final class GuardrailPipeline {
         Objects.requireNonNull(output, "output must not be null");
         Objects.requireNonNull(originalInput, "originalInput must not be null");
         Objects.requireNonNull(context, "context must not be null");
+        try (MdcScope ignored = MdcScope.open(context)) {
+            return processOutputInternal(output, originalInput, context);
+        }
+    }
 
+    private PipelineExecutionResult processOutputInternal(String output, String originalInput,
+                                                          RailContext context) {
         Instant start = Instant.now();
         List<RailResult> railResults = new ArrayList<>();
         SignalCollector signals = new SignalCollector();
@@ -788,10 +800,60 @@ public final class GuardrailPipeline {
     }
 
     private void recordDecision(Decision decision) {
-        config.getMetrics().recordDecision(
+        var metrics = config.getMetrics();
+        metrics.recordDecision(
                 decision.action(),
                 decision.profileName(),
                 RiskBuckets.bucket(decision.riskScore()));
+        metrics.recordRiskScore(decision.riskScore(), decision.profileName(), decision.action());
+    }
+
+    private static final class MdcScope implements AutoCloseable {
+        private final String previousCorrelationId;
+        private final String previousSessionId;
+        private final boolean correlationPresent;
+        private final boolean sessionPresent;
+
+        private MdcScope(String previousCorrelationId, String previousSessionId,
+                         boolean correlationPresent, boolean sessionPresent) {
+            this.previousCorrelationId = previousCorrelationId;
+            this.previousSessionId = previousSessionId;
+            this.correlationPresent = correlationPresent;
+            this.sessionPresent = sessionPresent;
+        }
+
+        static MdcScope open(RailContext context) {
+            String previousCorrelation = MDC.get("correlationId");
+            String previousSession = MDC.get("sessionId");
+            boolean correlationPresent = context.getCorrelationId().isPresent();
+            boolean sessionPresent = context.getSessionId().isPresent();
+            if (correlationPresent) {
+                MDC.put("correlationId", context.getCorrelationId().get());
+            }
+            if (sessionPresent) {
+                MDC.put("sessionId", context.getSessionId().get());
+            }
+            return new MdcScope(previousCorrelation, previousSession,
+                    correlationPresent, sessionPresent);
+        }
+
+        @Override
+        public void close() {
+            if (correlationPresent) {
+                restore("correlationId", previousCorrelationId);
+            }
+            if (sessionPresent) {
+                restore("sessionId", previousSessionId);
+            }
+        }
+
+        private static void restore(String key, String previous) {
+            if (previous == null) {
+                MDC.remove(key);
+            } else {
+                MDC.put(key, previous);
+            }
+        }
     }
 
     private static String stopReason(StageResult stageResult, Decision decision) {

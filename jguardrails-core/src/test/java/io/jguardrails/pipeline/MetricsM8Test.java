@@ -53,4 +53,39 @@ class MetricsM8Test {
         assertThat(snapshot.policyEvaluations()).isGreaterThanOrEqualTo(1);
         assertThat(snapshot.policyMatches()).containsEntry("always-allow|ALLOW", 1L);
     }
+
+    @Test
+    @DisplayName("records risk score observation once per decision without double-counting")
+    void recordsRiskScoreOncePerDecision() {
+        DefaultMetrics metrics = new DefaultMetrics();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputStage(new io.jguardrails.stage.GuardrailStage() {
+                    @Override
+                    public String name() {
+                        return "topic-stage";
+                    }
+
+                    @Override
+                    public io.jguardrails.stage.StageResult evaluate(
+                            io.jguardrails.stage.StageInput input, RailContext context) {
+                        return io.jguardrails.stage.StageResult.of(java.util.List.of(
+                                io.jguardrails.signal.Signal.builder(name(), "topic")
+                                        .score(0.8)
+                                        .severity(io.jguardrails.signal.Severity.HIGH)
+                                        .label("topic-related")
+                                        .view("original")
+                                        .build()));
+                    }
+                })
+                .metrics(metrics)
+                .build();
+
+        PipelineExecutionResult result = pipeline.processInput("hello", RailContext.empty());
+        MetricsSnapshot snapshot = metrics.getSnapshot();
+        String bucket = io.jguardrails.risk.RiskBuckets.bucket(
+                result.getDecision().orElseThrow().riskScore());
+
+        assertThat(snapshot.riskScoreBuckets()).containsEntry(bucket, 1L);
+        assertThat(snapshot.decisions()).isNotEmpty();
+    }
 }

@@ -29,6 +29,12 @@ public class GuardrailConfig {
     @JsonProperty("policy")
     private PolicyConfig policy;
 
+    @JsonProperty("tool-guard")
+    private ToolGuardConfig toolGuard;
+
+    @JsonProperty("rag-guard")
+    private RagGuardConfig ragGuard;
+
     @JsonProperty("llm-judge")
     private LlmJudgeConfig llmJudge;
 
@@ -64,6 +70,12 @@ public class GuardrailConfig {
 
     public PolicyConfig getPolicy() { return policy; }
     public void setPolicy(PolicyConfig policy) { this.policy = policy; }
+
+    public ToolGuardConfig getToolGuard() { return toolGuard; }
+    public void setToolGuard(ToolGuardConfig toolGuard) { this.toolGuard = toolGuard; }
+
+    public RagGuardConfig getRagGuard() { return ragGuard; }
+    public void setRagGuard(RagGuardConfig ragGuard) { this.ragGuard = ragGuard; }
 
     public LlmJudgeConfig getLlmJudge() { return llmJudge; }
     public void setLlmJudge(LlmJudgeConfig llmJudge) { this.llmJudge = llmJudge; }
@@ -113,6 +125,48 @@ public class GuardrailConfig {
         public Map<String, String> getTenantPaths() { return tenantPaths; }
         public void setTenantPaths(Map<String, String> tenantPaths) {
             this.tenantPaths = tenantPaths;
+        }
+    }
+
+    /** Tool-call guard configuration. */
+    public static class ToolGuardConfig {
+        @JsonProperty("allowed-tools")
+        private List<String> allowedTools = new ArrayList<>();
+        @JsonProperty("denied-tools")
+        private List<String> deniedTools = new ArrayList<>();
+        @JsonProperty("required-permissions")
+        private Map<String, List<String>> requiredPermissions = new LinkedHashMap<>();
+        @JsonProperty("deny-unknown-tools")
+        private boolean denyUnknownTools = true;
+        @JsonProperty("max-argument-chars")
+        private int maxArgumentChars = 8192;
+
+        public List<String> getAllowedTools() { return allowedTools; }
+        public void setAllowedTools(List<String> allowedTools) { this.allowedTools = allowedTools; }
+        public List<String> getDeniedTools() { return deniedTools; }
+        public void setDeniedTools(List<String> deniedTools) { this.deniedTools = deniedTools; }
+        public Map<String, List<String>> getRequiredPermissions() { return requiredPermissions; }
+        public void setRequiredPermissions(Map<String, List<String>> requiredPermissions) {
+            this.requiredPermissions = requiredPermissions;
+        }
+        public boolean isDenyUnknownTools() { return denyUnknownTools; }
+        public void setDenyUnknownTools(boolean denyUnknownTools) {
+            this.denyUnknownTools = denyUnknownTools;
+        }
+        public int getMaxArgumentChars() { return maxArgumentChars; }
+        public void setMaxArgumentChars(int maxArgumentChars) {
+            this.maxArgumentChars = maxArgumentChars;
+        }
+    }
+
+    /** RAG retrieved-document guard configuration. */
+    public static class RagGuardConfig {
+        @JsonProperty("force-untrusted")
+        private boolean forceUntrusted = true;
+
+        public boolean isForceUntrusted() { return forceUntrusted; }
+        public void setForceUntrusted(boolean forceUntrusted) {
+            this.forceUntrusted = forceUntrusted;
         }
     }
 

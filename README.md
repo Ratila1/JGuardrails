@@ -77,7 +77,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 
 - Detection is pattern-based (regex + Aho-Corasick), without semantic understanding — JGuardrails is a guardrail layer, not a complete security solution.
 - `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). The judge only adds a signal and never overrides the decision engine to `ALLOW`.
-- Spring AI and LangChain4j blocking adapters guard `userText` / the last `UserMessage` and the final assistant text. Other messages (system prompts, history, RAG documents, tool calls/results) must be checked explicitly with `GuardrailPipeline`, `RagContextGuard` or `ToolCallGuard`; adapters do not auto-populate `ConversationContext` or `PolicyFacts`.
+- Spring AI and LangChain4j blocking adapters guard every message source: system text/messages, all user and assistant history, assistant tool-call arguments, tool responses/results, and all output generations and output tool-call arguments. Modified parts are written back; BLOCK/REVIEW stops before forwarding. Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids; multimodal/unknown messages that require modification fail closed.
 - Streaming with active guardrails is explicitly refused (`GuardrailStreamAroundAdvisor`, `GuardrailStreamingChatModelFilter`) so a stream cannot bypass input/output protection. Buffering streaming output for guardrails is left to the application.
 - OpenTelemetry export is provided through the Micrometer adapter (`jguardrails-micrometer` + Micrometer OTLP registry); there is no direct OpenTelemetry SDK/API adapter in this repository.
 - `JsonSyntaxValidator` checks JSON syntax only; a full JSON Schema validator is not bundled.
@@ -419,6 +419,24 @@ PipelineExecutionResult result = tools.processResult(
 
 When the guard is attached to a `GuardrailPipeline`, tool blocks/modifications also flow through the pipeline's audit logger, metrics and judge escalation (step name `tool-guard`); without a pipeline it evaluates tool policy with the default balanced decision engine only.
 
+Spring Boot auto-configuration registers a `ToolCallGuard` bean from YAML `tool-guard` (defaults are fail-closed: unknown tools denied). The guard is attached to the auto-configured pipeline for argument/result scanning:
+
+```yaml
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+    - type: pii-mask
+  tool-guard:
+    allowed-tools: [search]
+    denied-tools: [delete]
+    required-permissions:
+      search: [kb:read]
+    deny-unknown-tools: true
+    max-argument-chars: 4096
+  rag-guard:
+    force-untrusted: true
+```
+
 ### RAG retrieved-context guard
 
 `RagContextGuard` scans each retrieved `ContextDocument` through input rails before insertion: prompt-injection documents are rejected, PII is sanitized, and accepted documents are forced to `TrustLevel.UNTRUSTED` by default. The scanner uses an isolated context without the conversation's documents so a document cannot whitelist itself by provenance.
@@ -428,6 +446,8 @@ RagContextGuard ragGuard = new RagContextGuard(pipeline);
 RagGuardResult guarded = ragGuard.guard(retrievedDocuments, context);
 ConversationContext updated = RagContextGuard.withAcceptedDocuments(guarded, existing);
 ```
+
+Spring Boot auto-configuration also registers a `RagContextGuard` bean from YAML `rag-guard` (accepted documents are forced untrusted by default; set `force-untrusted: false` only when the application owns trust).
 
 ### Extensible profiles, multi-tenant bundles and policy audit
 
@@ -450,9 +470,9 @@ jguardrails:
 
 ### Correlation IDs, audit and Micrometer/OpenTelemetry metrics
 
-- `RailContext.builder().correlationId("...")` propagates a correlation id into `AuditEntry` along with session id, decision action and risk score for BLOCKED, REVIEW, MODIFIED and ERROR events; raw text remains omitted unless `include-original-text` is explicitly enabled.
+- `RailContext.builder().correlationId("...")` propagates a correlation id into `AuditEntry` along with session id, decision action and risk score for BLOCKED, REVIEW, MODIFIED and ERROR events; raw text remains omitted unless `include-original-text` is explicitly enabled. During `processInput`/`processOutput` the same ids are placed in SLF4J MDC (`correlationId`, `sessionId`) and previous values are restored afterwards.
 - `GuardrailPipeline` also records a BLOCKED metric/audit when a rail fails under fail-closed and converts a `MODIFY` decision without replacement text into fail-closed `REVIEW`; `decision-source` audit attribution uses `llm-judge` only when the judge verdict actually changed the action.
-- `GuardrailMetrics`/`DefaultMetrics` now also count fail-open events, policy evaluations and policy matches; `MetricsSnapshot` exposes `totalFailOpen()`, `failOpenByRail()`, `policyEvaluations()` and `policyMatches()`.
+- `GuardrailMetrics`/`DefaultMetrics` now also count fail-open events, policy evaluations, policy matches and risk-score observations (`recordRiskScore`, no double count with `recordDecision`); `MetricsSnapshot` exposes `totalFailOpen()`, `failOpenByRail()`, `policyEvaluations()`, `policyMatches()` and `riskScoreBuckets()`.
 - Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry; tags use bounded values (rail, action, profile, bucket, view, rule id, stable failure reason) and never user text.
 
 ```kotlin
@@ -1252,7 +1272,9 @@ jguardrails:
   config-path: classpath:guardrails.yml
 ```
 
-`GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls fail closed with `GuardrailException` instead of bypassing guardrails.
+`GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls fail closed with `GuardrailException` instead of bypassing guardrails.
+
+`GuardrailAdvisor` guards all prompt content (system text/messages, user/assistant history, assistant tool-call arguments, tool responses and current user text) and all output generations/tool-call arguments. Use the `GuardrailAdvisor(pipeline, advisedRequest -> RailContext)` constructor to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically.
 
 Configuration errors fail startup. If you construct a `ChatClient` manually, add both advisors yourself:
 
@@ -1325,9 +1347,7 @@ implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.0.0")
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
 
-Wraps any `ChatLanguageModel`. Blocking `generate()` calls pass through the pipeline. Streaming
-models use the explicit refusal wrapper `GuardrailStreamingChatModelFilter`, which implements
-`StreamingChatLanguageModel` and throws `GuardrailException` before invoking the delegate.
+Wraps any `ChatLanguageModel`. Blocking `generate()` calls pass through the pipeline and are guarded across every message source: system messages, user/assistant history, assistant tool-call arguments, tool execution results and response text/tool-call arguments. Modified messages are rewritten; BLOCK/REVIEW returns a safe response before the delegate is called. A structured `ConversationContext` is derived from the messages automatically; pass a context factory to the three-argument constructor to attach trusted `PolicyFacts`, session/correlation ids or custom context. Streaming models use the explicit refusal wrapper `GuardrailStreamingChatModelFilter`, which implements `StreamingChatLanguageModel` and throws `GuardrailException` before invoking the delegate.
 
 ```java
 ChatLanguageModel baseModel = OpenAiChatModel.builder()

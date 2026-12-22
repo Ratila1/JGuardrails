@@ -360,15 +360,22 @@ Version catalog объявляет `spring-ai = "1.0.0"` и `spring-boot = "3.2.
 | LLM-клиенты игнорировали часть `LlmRequest` и светили body в ошибках | Закрыта: request model/options учитываются, body ограничен и не попадает в сообщение ошибки. |
 | Версии расходятся между каталогом и модулями | Закрыта для production/test зависимостей: корневой build использует `libs.versions.toml` (включая test BOM/libs). |
 
-### Остаточные ограничения после M8
+### Остаточные ограничения после M8 и добивки (2026-12-22)
 
-- **Адаптеры не покрывают все сообщения промпта:** Spring AI/LangChain4j проверяют `userText`/последнее пользовательское сообщение и финальный текст, но не системные сообщения, историю, RAG-документы и tool-call сообщения; приложение должно явно пропускать их через `GuardrailPipeline`, `RagContextGuard` или `ToolCallGuard`.
-- **`ConversationContext`/`PolicyFacts` не заполняются адаптерами автоматически:** их нужно собирать и прикреплять в приложении (адаптеры создают пустой `RailContext`).
+Закрыто дополнительно:
+
+- **Полное покрытие адаптеров:** Spring AI `GuardrailAdvisor` и LangChain4j `GuardrailChatModelFilter` проверяют system-сообщения, всю историю, assistant tool-call аргументы, tool-response/result сообщения, все output generations и output tool-call аргументы; модификации записываются обратно, BLOCK/REVIEW останавливает до делегата. Неизвестные/multimodal модификации fail-closed.
+- **Контекст адаптеров:** по умолчанию строится `ConversationContext` из сообщений; context-factory overloads передают доверенные `PolicyFacts`, tenant/role и correlation/session ids.
+- **Tool/RAG auto-config:** `tool-guard`/`rag-guard` в YAML, fail-closed validation, auto-configured `ToolCallGuard`/`RagContextGuard` beans; безопасные defaults.
+- **MDC и риск-метрика:** `correlationId`/`sessionId` в SLF4J MDC на время фазы; pipeline пишет `recordRiskScore` без двойного счёта bucket.
+
+Остающиеся ограничения/технический долг:
+
 - **Streaming не буферизуется:** выбран явный fail-closed отказ; приложение может реализовать собственный buffering.
-- **Tool-call/RAG guardrails — библиотечные API:** они не подключены к YAML/Spring auto-config автоматически.
 - **Нет прямой OpenTelemetry SDK-интеграции:** есть Micrometer-адаптер; OTLP настраивается через `OtlpMeterRegistry`/Spring Boot.
 - **Нет полноценной JSON Schema-валидации:** только синтаксис JSON.
 - **Зависимости Spring AI 1.0.0-M6 / LangChain4j 0.32.0 устарели относительно современных upstream API:** см. матрицу совместимости в `README.md` и `MIGRATION.md`; обновление требует отдельной миграции адаптеров.
+- **Red-team CLI** запускается через `RedTeamMain`/Gradle task, не выделен в отдельный executable distribution; **human-review очередь** не входит в ядро.
 
 ### Дополнительные исправления по итогам повторного ревью (2026-12-22)
 

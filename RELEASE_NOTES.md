@@ -1,3 +1,42 @@
+# Release notes — M9: adapter coverage and integration hardening
+
+Статус: реализовано поверх M0–M8 (ветка `dev`, после `eccff2f`).
+
+## Изменения
+
+### Полное покрытие адаптеров
+- Spring AI `GuardrailAdvisor`: проверяет `systemText`, все `Message` (system/user/assistant/tool responses), аргументы assistant tool-call и `userText`; модификации записываются обратно в `AdvisedRequest`; BLOCK/REVIEW останавливает вызов до цепочки. Output-фаза проверяет все generations и аргументы output tool-call, сохраняя metadata/media/tool-calls/adviseContext.
+- LangChain4j `GuardrailChatModelFilter`: проверяет `SystemMessage`, `UserMessage`, `AiMessage` текст и `ToolExecutionRequest.arguments()`, `ToolExecutionResultMessage`; MODIFY переписывает сообщения/аргументы, BLOCK/REVIEW возвращает безопасный `AiMessage` до делегата. Output-фаза проверяет текст и output tool-call arguments.
+- Неизвестные типы сообщений и multimodal-сообщения, требующие модификации, обрабатываются fail-closed.
+- Контекст: по умолчанию адаптеры строят структурированный `ConversationContext` из всех сообщений (роль/trust/source/tool calls). Добавлены context-factory overloads (`GuardrailAdvisor(pipeline, factory)`, `GuardrailChatModelFilter(delegate, pipeline, factory)`) для доверенных `PolicyFacts`, tenant/role и correlation/session ids.
+
+### YAML/Spring auto-config для Tool/RAG guardrails
+- `GuardrailConfig`: добавлены `tool-guard` (`allowed-tools`, `denied-tools`, `required-permissions`, `deny-unknown-tools`, `max-argument-chars`) и `rag-guard` (`force-untrusted`), строгая валидация при старте.
+- `GuardrailAutoConfiguration` создаёт beans `ToolCallGuard` (attached к pipeline) и `RagContextGuard`; без явной конфигурации действуют безопасные defaults (неизвестные инструменты запрещены, RAG-документы untrusted).
+
+### Наблюдаемость
+- `GuardrailPipeline` выставляет `correlationId` и `sessionId` в SLF4J MDC на время `processInput`/`processOutput` и восстанавливает предыдущие значения.
+- Pipeline вызывает `recordRiskScore` вместе с `recordDecision`; `DefaultMetrics` обновлён без двойного подсчёта risk bucket.
+- Micrometer-адаптер уже принимает `recordRiskScore` и не менял API.
+
+## Проверка
+
+```bash
+./gradlew build --no-daemon --console=plain
+```
+
+Добавлены/обновлены тесты: `GuardrailAdvisorFullCoverageTest`, `GuardrailChatModelFilterFullCoverageTest`, `GuardrailAutoConfigurationTest` (tool/rag YAML, defaults, invalid config), `AuditCorrelationTest` (MDC), `MetricsM8Test` (risk score bucket без двойного счёта).
+
+## Оставшиеся необязательные/осознанные ограничения
+
+- Spring AI `1.0.0-M6` и LangChain4j `0.32.0` требуют отдельной миграции на актуальные upstream API.
+- Streaming явно отклоняется (осознанный fail-closed выбор); полноценный streaming guard требует буферизации/инкрементального дизайна.
+- Direct OpenTelemetry SDK-адаптер не добавлен: доступен Micrometer/OTLP путь через `OtlpMeterRegistry`.
+- JSON Schema-валидатор не входит в релиз: `JsonSyntaxValidator` проверяет только синтаксис.
+- Red-team CLI запускается через `RedTeamMain`/Gradle task, не выделен в отдельный executable distribution; human-review очередь не входит в ядро.
+
+---
+
 # Release notes — M8: экосистема и интеграции
 
 Статус: реализовано поверх M0–M7 (ветка `dev`).

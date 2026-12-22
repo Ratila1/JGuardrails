@@ -1,0 +1,16 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+    - type: pii-mask
+  tool-guard:
+    allowed-tools:
+      - search
+    denied-tools:
+      - delete
+    required-permissions:
+      search:
+        - kb:read
+    deny-unknown-tools: true
+    max-argument-chars: 20
+  rag-guard:
+    force-untrusted: true

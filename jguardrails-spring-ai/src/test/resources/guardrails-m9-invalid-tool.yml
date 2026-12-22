@@ -1,0 +1,7 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+  tool-guard:
+    allowed-tools:
+      - search
+    max-argument-chars: 0

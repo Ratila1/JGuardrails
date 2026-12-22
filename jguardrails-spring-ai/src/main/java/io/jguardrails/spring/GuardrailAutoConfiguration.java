@@ -8,6 +8,7 @@ import io.jguardrails.config.YamlConfigLoader;
 import io.jguardrails.core.GuardrailException;
 import io.jguardrails.decision.ThresholdProfile;
 import io.jguardrails.decision.ThresholdProfileRegistry;
+import io.jguardrails.detectors.rag.RagContextGuard;
 import io.jguardrails.llm.LlmJudgeFactory;
 import io.jguardrails.metrics.DefaultMetrics;
 import io.jguardrails.metrics.GuardrailMetrics;
@@ -18,6 +19,7 @@ import io.jguardrails.policy.PolicyBundleRegistry;
 import io.jguardrails.policy.PolicyLoader;
 import io.jguardrails.policy.PolicySet;
 import io.jguardrails.policy.Slf4jPolicyAuditLogger;
+import io.jguardrails.tool.ToolCallGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClientCustomizer;
@@ -85,6 +87,7 @@ public class GuardrailAutoConfiguration {
 
         GuardrailConfig config = loadConfig(properties);
         validateConfig(config);
+        buildToolGuardConfig(config);
         ThresholdProfileRegistry thresholdProfiles = buildThresholdProfiles(config);
         ThresholdProfile defaultProfile = resolveDefaultProfile(config, thresholdProfiles);
         PolicyEngineSetup policySetup = loadPolicySetup(config, thresholdProfiles);
@@ -147,6 +150,79 @@ public class GuardrailAutoConfiguration {
         }
 
         return builder.build();
+    }
+
+    /**
+     * Creates the tool-call guard bean from YAML configured under {@code jguardrails.tool-guard}.
+     * Without explicit configuration the safe default denies unknown tools.
+     *
+     * @param pipeline   guardrail pipeline used for argument/result scanning
+     * @param properties JGuardrails properties locating the YAML configuration
+     * @return tool-call guard
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public ToolCallGuard toolCallGuard(GuardrailPipeline pipeline,
+                                       GuardrailProperties properties) {
+        GuardrailConfig config = loadConfig(properties);
+        return new ToolCallGuard(buildToolGuardConfig(config), pipeline);
+    }
+
+    /**
+     * Creates the RAG retrieved-document guard bean from YAML configured under
+     * {@code jguardrails.rag-guard}. Accepted documents are forced untrusted by default.
+     *
+     * @param pipeline   guardrail pipeline used to scan documents
+     * @param properties JGuardrails properties locating the YAML configuration
+     * @return RAG context guard
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public RagContextGuard ragContextGuard(GuardrailPipeline pipeline,
+                                           GuardrailProperties properties) {
+        GuardrailConfig config = loadConfig(properties);
+        GuardrailConfig.RagGuardConfig rag = config.getRagGuard();
+        boolean forceUntrusted = rag == null || rag.isForceUntrusted();
+        return new RagContextGuard(pipeline, forceUntrusted);
+    }
+
+    private io.jguardrails.tool.ToolGuardConfig buildToolGuardConfig(GuardrailConfig config) {
+        GuardrailConfig.ToolGuardConfig settings = config.getToolGuard();
+        io.jguardrails.tool.ToolGuardConfig.Builder builder =
+                io.jguardrails.tool.ToolGuardConfig.builder();
+        if (settings == null) {
+            return builder.build();
+        }
+        try {
+            if (settings.getAllowedTools() != null) {
+                for (String tool : settings.getAllowedTools()) {
+                    builder.allowTool(tool);
+                }
+            }
+            if (settings.getDeniedTools() != null) {
+                for (String tool : settings.getDeniedTools()) {
+                    builder.denyTool(tool);
+                }
+            }
+            if (settings.getRequiredPermissions() != null) {
+                for (var entry : settings.getRequiredPermissions().entrySet()) {
+                    if (entry.getKey() == null || entry.getKey().isBlank()
+                            || entry.getValue() == null || entry.getValue().isEmpty()) {
+                        throw new GuardrailException(
+                                "tool-guard.required-permissions requires non-blank tool and "
+                                        + "at least one permission");
+                    }
+                    for (String permission : entry.getValue()) {
+                        builder.requirePermission(entry.getKey(), permission);
+                    }
+                }
+            }
+            builder.denyUnknownTools(settings.isDenyUnknownTools());
+            builder.maxArgumentChars(settings.getMaxArgumentChars());
+            return builder.build();
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new GuardrailException("Invalid tool-guard configuration: " + e.getMessage());
+        }
     }
 
     /**
