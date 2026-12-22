@@ -43,4 +43,10 @@ public record PolicyEvaluation(
     public List<PolicyRuleMatch> matchedRules() {
         return ruleMatches.stream().filter(PolicyRuleMatch::matched).toList();
     }
+
+    /** @return {@code true} when any matched rule requests hybrid LLM judge escalation */
+    public boolean llmJudgeRequested() {
+        return matchedRules().stream()
+                .anyMatch(match -> match.rule().action() == PolicyAction.REQUIRE_LLM_JUDGE);
+    }
 }

@@ -20,14 +20,18 @@ import java.util.Objects;
 /**
  * Spring AI {@link CallAroundAdvisor} that applies guardrail rails to blocking ChatClient calls.
  *
- * <p>Streaming calls require a separate streaming advisor and are not covered by this class.</p>
+ * <p>Streaming calls are explicitly refused by
+ * {@link GuardrailStreamAroundAdvisor}, which is registered next to this advisor by
+ * {@link GuardrailAutoConfiguration} for auto-configured {@code ChatClient.Builder}s.</p>
  *
  * <p>Integrate via ChatClient builder:</p>
  * <pre>{@code
  * @Bean
  * public ChatClient chatClient(ChatClient.Builder builder, GuardrailPipeline pipeline) {
  *     return builder
- *         .defaultAdvisors(new GuardrailAdvisor(pipeline))
+ *         .defaultAdvisors(
+ *             new GuardrailAdvisor(pipeline),
+ *             new GuardrailStreamAroundAdvisor())
  *         .build();
  * }
  * }</pre>

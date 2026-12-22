@@ -1,0 +1,5 @@
+jguardrails:
+  input-rails:
+    - type: jailbreak-detect
+  policy:
+    path: classpath:no-such-policy.yml

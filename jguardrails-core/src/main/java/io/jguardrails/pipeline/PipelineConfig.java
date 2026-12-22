@@ -5,6 +5,7 @@ import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.decision.DecisionEngine;
+import io.jguardrails.judge.JudgeOrchestrator;
 import io.jguardrails.metrics.GuardrailMetrics;
 import io.jguardrails.normalize.DetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
@@ -36,6 +37,7 @@ public final class PipelineConfig {
     private final String defaultBlockedResponse;
     private final TextNormalizer normalizer;
     private final DetectionViewGenerator viewGenerator;
+    private final JudgeOrchestrator judgeOrchestrator;
 
     PipelineConfig(
             List<InputRail> inputRails,
@@ -52,7 +54,8 @@ public final class PipelineConfig {
             List<GuardrailStage> inputStages,
             List<GuardrailStage> outputStages,
             DecisionEngine decisionEngine,
-            PolicyEngine policyEngine) {
+            PolicyEngine policyEngine,
+            JudgeOrchestrator judgeOrchestrator) {
         this.inputRails = List.copyOf(inputRails);
         this.outputRails = List.copyOf(outputRails);
         this.inputStages = List.copyOf(inputStages);
@@ -68,6 +71,7 @@ public final class PipelineConfig {
         this.defaultBlockedResponse = defaultBlockedResponse;
         this.normalizer = normalizer;
         this.viewGenerator = viewGenerator;
+        this.judgeOrchestrator = judgeOrchestrator;
     }
 
     /** @return ordered list of input rails */
@@ -155,5 +159,15 @@ public final class PipelineConfig {
      */
     public DetectionViewGenerator getViewGenerator() {
         return viewGenerator;
+    }
+
+    /**
+     * Returns the hybrid judge orchestrator, or {@code null} when no escalation judge is
+     * configured.
+     *
+     * @return judge orchestrator or {@code null}
+     */
+    public JudgeOrchestrator getJudgeOrchestrator() {
+        return judgeOrchestrator;
     }
 }

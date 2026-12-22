@@ -1,5 +1,6 @@
 package io.jguardrails.policy;
 
+import io.jguardrails.context.ConversationContext;
 import io.jguardrails.core.RailContext;
 
 import java.util.Objects;
@@ -27,6 +28,7 @@ public final class PolicyFacts {
     private final String documentType;
     private final String channel;
     private final Integer conversationLength;
+    private final String turnRole;
 
     private PolicyFacts(Builder builder) {
         this.userRole = builder.userRole;
@@ -35,6 +37,7 @@ public final class PolicyFacts {
         this.documentType = builder.documentType;
         this.channel = builder.channel;
         this.conversationLength = builder.conversationLength;
+        this.turnRole = builder.turnRole;
     }
 
     /** @return empty facts */
@@ -104,6 +107,47 @@ public final class PolicyFacts {
                 : OptionalInt.of(conversationLength);
     }
 
+    /** @return explicit role of the current turn, if supplied by the application */
+    public Optional<String> turnRole() {
+        return Optional.ofNullable(turnRole);
+    }
+
+    /**
+     * Fills missing structured-context facts from the immutable conversation context.
+     *
+     * <p>Explicitly supplied trusted facts always win. When absent, {@code conversation.length}
+     * is the number of retained messages, {@code turn.role} is the role of the latest message,
+     * and {@code document.type} is the type of the latest document.</p>
+     *
+     * @param context optional conversation context
+     * @return facts with context defaults applied
+     */
+    public PolicyFacts withContextDefaults(ConversationContext context) {
+        if (context == null) {
+            return this;
+        }
+        String resolvedDocumentType = documentType != null
+                ? documentType : context.latestDocumentType().orElse(null);
+        String resolvedTurnRole = turnRole != null
+                ? turnRole : context.latestTurnRole().orElse(null);
+        Integer resolvedConversationLength = conversationLength != null
+                ? conversationLength : context.messageCount();
+        if (Objects.equals(resolvedDocumentType, documentType)
+                && Objects.equals(resolvedTurnRole, turnRole)
+                && Objects.equals(resolvedConversationLength, conversationLength)) {
+            return this;
+        }
+        return builder()
+                .userRole(userRole)
+                .tenant(tenant)
+                .topic(topic)
+                .documentType(resolvedDocumentType)
+                .channel(channel)
+                .conversationLength(resolvedConversationLength == null ? null : resolvedConversationLength)
+                .turnRole(resolvedTurnRole)
+                .build();
+    }
+
     /** Builder for {@link PolicyFacts}. */
     public static final class Builder {
         private String userRole;
@@ -112,6 +156,7 @@ public final class PolicyFacts {
         private String documentType;
         private String channel;
         private Integer conversationLength;
+        private String turnRole;
 
         private Builder() {
         }
@@ -146,6 +191,17 @@ public final class PolicyFacts {
                 throw new IllegalArgumentException("conversationLength must be >= 0");
             }
             this.conversationLength = conversationLength;
+            return this;
+        }
+
+        /** Sets the role of the current turn, e.g. {@code user} or {@code assistant}. */
+        public Builder turnRole(String turnRole) {
+            this.turnRole = turnRole;
+            return this;
+        }
+
+        private Builder conversationLength(Integer nullableLength) {
+            this.conversationLength = nullableLength;
             return this;
         }
 

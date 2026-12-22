@@ -1,6 +1,8 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
+val versionCatalog = libs
+
 plugins {
     java
     `java-library`
@@ -46,14 +48,14 @@ subprojects {
     }
 
     dependencies {
-        testImplementation(platform("org.junit:junit-bom:5.10.2"))
-        testImplementation("org.junit.jupiter:junit-jupiter")
-        testImplementation("org.junit.jupiter:junit-jupiter-params")
-        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-        testImplementation("org.assertj:assertj-core:3.25.3")
-        testImplementation("org.mockito:mockito-core:5.11.0")
-        testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
-        testImplementation("ch.qos.logback:logback-classic:1.5.6")
+        testImplementation(platform(versionCatalog.junit.bom))
+        testImplementation(versionCatalog.junit.jupiter)
+        testImplementation(versionCatalog.junit.jupiter.params)
+        testRuntimeOnly(versionCatalog.junit.platform.launcher)
+        testImplementation(versionCatalog.assertj.core)
+        testImplementation(versionCatalog.mockito.core)
+        testImplementation(versionCatalog.mockito.junit.jupiter)
+        testImplementation(versionCatalog.logback.classic)
     }
 
     tasks.withType<JavaCompile> {

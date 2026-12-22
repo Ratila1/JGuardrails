@@ -64,17 +64,21 @@ public class DefaultAuditLogger implements AuditLogger {
         if (eventLevel.ordinal() < minimumLevel.ordinal()) {
             return;
         }
+        String context = "correlationId=" + entry.getCorrelationId()
+                + " sessionId=" + entry.getSessionId()
+                + " action=" + entry.getDecisionAction()
+                + " riskScore=" + entry.getRiskScore();
         switch (eventLevel) {
-            case TRACE -> log.trace("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
-                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
-            case DEBUG -> log.debug("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
-                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
-            case INFO -> log.info("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
-                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
-            case WARN -> log.warn("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
-                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
-            case ERROR -> log.error("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' at {}",
-                    label, entry.getRailName(), entry.getReason(), entry.getTimestamp());
+            case TRACE -> log.trace("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' {} at {}",
+                    label, entry.getRailName(), entry.getReason(), context, entry.getTimestamp());
+            case DEBUG -> log.debug("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' {} at {}",
+                    label, entry.getRailName(), entry.getReason(), context, entry.getTimestamp());
+            case INFO -> log.info("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' {} at {}",
+                    label, entry.getRailName(), entry.getReason(), context, entry.getTimestamp());
+            case WARN -> log.warn("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' {} at {}",
+                    label, entry.getRailName(), entry.getReason(), context, entry.getTimestamp());
+            case ERROR -> log.error("[GUARDRAIL AUDIT] {} by rail='{}' reason='{}' {} at {}",
+                    label, entry.getRailName(), entry.getReason(), context, entry.getTimestamp());
         }
     }
 }

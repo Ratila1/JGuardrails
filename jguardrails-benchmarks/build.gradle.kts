@@ -28,6 +28,14 @@ tasks.register<JavaExec>("updateBaseline") {
     args("--corpus", "benchmarks/corpus/seed.jsonl", "--out", "benchmarks/baseline")
 }
 
+tasks.register<JavaExec>("redTeam") {
+    group = "verification"
+    description = "Runs the red-team/incident CLI (pass args with --args=\"...\")"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("io.jguardrails.benchmarks.RedTeamMain")
+    workingDir = rootProject.projectDir
+}
+
 tasks.withType<Test> {
     systemProperty("jguardrails.projectRoot", rootProject.projectDir.absolutePath)
     systemProperty("jguardrails.version", project.version.toString())

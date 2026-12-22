@@ -1,0 +1,7 @@
+jguardrails:
+  threshold-profiles:
+    broken:
+      allow-below: 0.80
+      block-from: 0.20
+  input-rails:
+    - type: jailbreak-detect

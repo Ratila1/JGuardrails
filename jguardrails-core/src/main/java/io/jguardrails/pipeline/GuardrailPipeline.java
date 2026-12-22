@@ -9,6 +9,8 @@ import io.jguardrails.core.RailResult;
 import io.jguardrails.decision.Decision;
 import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.decision.DecisionEngine;
+import io.jguardrails.judge.JudgeEvaluation;
+import io.jguardrails.judge.JudgeOrchestrator;
 import io.jguardrails.metrics.MetricsContext;
 import io.jguardrails.normalize.DetectionView;
 import io.jguardrails.normalize.DetectionViews;
@@ -83,6 +85,7 @@ public final class GuardrailPipeline {
     private final PipelineConfig config;
     private final DecisionEngine decisionEngine;
     private final PolicyEngine policyEngine;
+    private final JudgeOrchestrator judgeOrchestrator;
     private final List<PipelineStep> inputSteps;
     private final List<PipelineStep> outputSteps;
 
@@ -91,6 +94,7 @@ public final class GuardrailPipeline {
         this.decisionEngine = Objects.requireNonNull(
                 config.getDecisionEngine(), "decisionEngine must not be null");
         this.policyEngine = config.getPolicyEngine();
+        this.judgeOrchestrator = config.getJudgeOrchestrator();
         this.inputSteps = buildInputSteps(config);
         this.outputSteps = buildOutputSteps(config);
     }
@@ -154,10 +158,14 @@ public final class GuardrailPipeline {
         String currentText = input;
         Decision decision = null;
         PolicyEvaluation policyEvaluation = null;
+        JudgeEvaluation judgeEvaluation = JudgeEvaluation.notRequested();
 
         // Attach metrics for detectors and generate the complete view set once for this phase.
         // PII masking rails always receive the un-normalized currentText (original).
         MetricsContext.attach(context, config.getMetrics());
+        if (judgeOrchestrator != null) {
+            config.getMetrics().recordJudgeOpportunity();
+        }
         DetectionViews views = config.getViewGenerator().generate(input);
         context.setAttribute(TextNormalizer.CONTEXT_KEY, views.canonical().text());
         context.setAttribute(DetectionViews.INPUT_CONTEXT_KEY, views);
@@ -194,28 +202,43 @@ public final class GuardrailPipeline {
                 DecisionOutcome outcome = decide(signals, context);
                 decision = outcome.decision();
                 policyEvaluation = outcome.policyEvaluation();
+                if (decision.action() == DecisionAction.REVIEW) {
+                    JudgeStep judged = applyJudge(StagePhase.INPUT, currentText, outcome,
+                            signals, context, judgeEvaluation);
+                    outcome = judged.outcome();
+                    judgeEvaluation = judged.evaluation();
+                    decision = outcome.decision();
+                    policyEvaluation = outcome.policyEvaluation();
+                }
                 logDecision("INPUT", step.name(), decision);
 
                 if (decision.action() == DecisionAction.BLOCK) {
+                    String decisionSource = decisionSource(step.name(), judgeEvaluation);
                     RailResult blockingResult = railResult != null && railResult.isBlocked()
+                            && !judgeEvaluation.escalated()
                             ? railResult
-                            : RailResult.block(step.name(),
+                            : RailResult.block(decisionSource,
                                     stopReason(stepResult, decision));
-                    config.getMetrics().recordBlock(step.name());
+                    config.getMetrics().recordBlock(decisionSource);
                     recordDecision(decision);
-                    auditBlocked(input, step.name(), blockingResult.reason());
+                    auditBlocked(input, decisionSource, blockingResult.reason(),
+                            context, decision);
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
                     return buildResult(blockedResponse, input, true, blockingResult,
-                            railResults, signals, views, decision, policyEvaluation, start);
+                            railResults, signals, views, decision, policyEvaluation,
+                            judgeEvaluation, start);
                 }
 
                 if (decision.action() == DecisionAction.REVIEW) {
-                    config.getMetrics().recordReview(step.name());
+                    String decisionSource = decisionSource(step.name(), judgeEvaluation);
+                    config.getMetrics().recordReview(decisionSource);
                     recordDecision(decision);
-                    auditReview(input, step.name(), decision.explanation());
+                    auditReview(input, decisionSource, decision.explanation(),
+                            context, decision);
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
                     return buildResult(blockedResponse, input, false, null,
-                            railResults, signals, views, decision, policyEvaluation, start);
+                            railResults, signals, views, decision, policyEvaluation,
+                            judgeEvaluation, start);
                 }
 
                 if (decision.action() == DecisionAction.MODIFY) {
@@ -225,15 +248,16 @@ public final class GuardrailPipeline {
                                 ? stepResult.reason()
                                 : decision.explanation();
                         config.getMetrics().recordModification(step.name());
-                        auditModified(input, modifiedText, step.name(), reason);
+                        auditModified(input, modifiedText, step.name(), reason,
+                                context, decision);
                         currentText = modifiedText;
                     }
                 }
             } catch (Exception e) {
-                log.error("Step '{}' threw an exception during input processing",
-                        step.name(), e);
+                log.error("Step '{}' threw an exception during input processing: {}",
+                        step.name(), e.getClass().getSimpleName());
                 config.getMetrics().recordError(step.name());
-                auditError(input, step.name(), e);
+                auditError(input, step.name(), e, context);
                 if (!config.isFailOpen()) {
                     signals.add(errorSignal(step, e));
                     DecisionOutcome outcome = decide(signals, context);
@@ -244,38 +268,46 @@ public final class GuardrailPipeline {
                             "Guardrail rail failed: " + e.getClass().getSimpleName());
                     String errorResponse = config.getBlockedResponseHandler().apply(context);
                     return buildResult(errorResponse, input, true, errorResult,
-                            railResults, signals, views, decision, policyEvaluation, start);
+                            railResults, signals, views, decision, policyEvaluation,
+                            judgeEvaluation, start);
                 }
                 log.warn("Fail-open: skipping step '{}' after error", step.name());
+                config.getMetrics().recordFailOpen(step.name());
             }
         }
 
         DecisionOutcome outcome = decide(signals, context);
+        JudgeStep judged = applyJudge(StagePhase.INPUT, currentText, outcome, signals, context,
+                judgeEvaluation);
+        outcome = judged.outcome();
+        judgeEvaluation = judged.evaluation();
         decision = outcome.decision();
         policyEvaluation = outcome.policyEvaluation();
         if (decision.action() == DecisionAction.BLOCK) {
-            String stepName = finalDecisionSource();
+            String stepName = decisionSource(finalDecisionSource(), judgeEvaluation);
             RailResult blockingResult = RailResult.block(stepName, decision.explanation());
             config.getMetrics().recordBlock(stepName);
             recordDecision(decision);
-            auditBlocked(input, stepName, blockingResult.reason());
+            auditBlocked(input, stepName, blockingResult.reason(), context, decision);
             String blockedResponse = config.getBlockedResponseHandler().apply(context);
             return buildResult(blockedResponse, input, true, blockingResult,
-                    railResults, signals, views, decision, policyEvaluation, start);
+                    railResults, signals, views, decision, policyEvaluation,
+                    judgeEvaluation, start);
         }
         if (decision.action() == DecisionAction.REVIEW) {
-            String stepName = finalDecisionSource();
+            String stepName = decisionSource(finalDecisionSource(), judgeEvaluation);
             config.getMetrics().recordReview(stepName);
             recordDecision(decision);
-            auditReview(input, stepName, decision.explanation());
+            auditReview(input, stepName, decision.explanation(), context, decision);
             String blockedResponse = config.getBlockedResponseHandler().apply(context);
             return buildResult(blockedResponse, input, false, null,
-                    railResults, signals, views, decision, policyEvaluation, start);
+                    railResults, signals, views, decision, policyEvaluation,
+                    judgeEvaluation, start);
         }
         recordDecision(decision);
         config.getMetrics().recordPass("input");
         return buildResult(currentText, input, false, null,
-                railResults, signals, views, decision, policyEvaluation, start);
+                railResults, signals, views, decision, policyEvaluation, judgeEvaluation, start);
     }
 
     /**
@@ -298,9 +330,13 @@ public final class GuardrailPipeline {
         String currentText = output;
         Decision decision = null;
         PolicyEvaluation policyEvaluation = null;
+        JudgeEvaluation judgeEvaluation = JudgeEvaluation.notRequested();
 
         // Output rails get their own view set; input views remain available under their key.
         MetricsContext.attach(context, config.getMetrics());
+        if (judgeOrchestrator != null) {
+            config.getMetrics().recordJudgeOpportunity();
+        }
         DetectionViews views = config.getViewGenerator().generate(output);
         context.setAttribute(DetectionViews.OUTPUT_CONTEXT_KEY, views);
         recordViewGeneration(views);
@@ -337,28 +373,43 @@ public final class GuardrailPipeline {
                 DecisionOutcome outcome = decide(signals, context);
                 decision = outcome.decision();
                 policyEvaluation = outcome.policyEvaluation();
+                if (decision.action() == DecisionAction.REVIEW) {
+                    JudgeStep judged = applyJudge(StagePhase.OUTPUT, currentText, outcome,
+                            signals, context, judgeEvaluation);
+                    outcome = judged.outcome();
+                    judgeEvaluation = judged.evaluation();
+                    decision = outcome.decision();
+                    policyEvaluation = outcome.policyEvaluation();
+                }
                 logDecision("OUTPUT", step.name(), decision);
 
                 if (decision.action() == DecisionAction.BLOCK) {
+                    String decisionSource = decisionSource(step.name(), judgeEvaluation);
                     RailResult blockingResult = railResult != null && railResult.isBlocked()
+                            && !judgeEvaluation.escalated()
                             ? railResult
-                            : RailResult.block(step.name(),
+                            : RailResult.block(decisionSource,
                                     stopReason(stepResult, decision));
-                    config.getMetrics().recordBlock(step.name());
+                    config.getMetrics().recordBlock(decisionSource);
                     recordDecision(decision);
-                    auditBlocked(output, step.name(), blockingResult.reason());
+                    auditBlocked(output, decisionSource, blockingResult.reason(),
+                            context, decision);
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
                     return buildResult(blockedResponse, output, true, blockingResult,
-                            railResults, signals, views, decision, policyEvaluation, start);
+                            railResults, signals, views, decision, policyEvaluation,
+                            judgeEvaluation, start);
                 }
 
                 if (decision.action() == DecisionAction.REVIEW) {
-                    config.getMetrics().recordReview(step.name());
+                    String decisionSource = decisionSource(step.name(), judgeEvaluation);
+                    config.getMetrics().recordReview(decisionSource);
                     recordDecision(decision);
-                    auditReview(output, step.name(), decision.explanation());
+                    auditReview(output, decisionSource, decision.explanation(),
+                            context, decision);
                     String blockedResponse = config.getBlockedResponseHandler().apply(context);
                     return buildResult(blockedResponse, output, false, null,
-                            railResults, signals, views, decision, policyEvaluation, start);
+                            railResults, signals, views, decision, policyEvaluation,
+                            judgeEvaluation, start);
                 }
 
                 if (decision.action() == DecisionAction.MODIFY) {
@@ -368,15 +419,16 @@ public final class GuardrailPipeline {
                                 ? stepResult.reason()
                                 : decision.explanation();
                         config.getMetrics().recordModification(step.name());
-                        auditModified(output, modifiedText, step.name(), reason);
+                        auditModified(output, modifiedText, step.name(), reason,
+                                context, decision);
                         currentText = modifiedText;
                     }
                 }
             } catch (Exception e) {
-                log.error("Step '{}' threw an exception during output processing",
-                        step.name(), e);
+                log.error("Step '{}' threw an exception during output processing: {}",
+                        step.name(), e.getClass().getSimpleName());
                 config.getMetrics().recordError(step.name());
-                auditError(output, step.name(), e);
+                auditError(output, step.name(), e, context);
                 if (!config.isFailOpen()) {
                     signals.add(errorSignal(step, e));
                     DecisionOutcome outcome = decide(signals, context);
@@ -387,38 +439,47 @@ public final class GuardrailPipeline {
                             "Guardrail rail failed: " + e.getClass().getSimpleName());
                     String errorResponse = config.getBlockedResponseHandler().apply(context);
                     return buildResult(errorResponse, output, true, errorResult,
-                            railResults, signals, views, decision, policyEvaluation, start);
+                            railResults, signals, views, decision, policyEvaluation,
+                            judgeEvaluation, start);
                 }
                 log.warn("Fail-open: skipping step '{}' after error", step.name());
+                config.getMetrics().recordFailOpen(step.name());
             }
         }
 
         DecisionOutcome outcome = decide(signals, context);
+        JudgeStep judged = applyJudge(StagePhase.OUTPUT, currentText, outcome, signals, context,
+                judgeEvaluation);
+        outcome = judged.outcome();
+        judgeEvaluation = judged.evaluation();
         decision = outcome.decision();
         policyEvaluation = outcome.policyEvaluation();
         if (decision.action() == DecisionAction.BLOCK) {
-            String stepName = finalDecisionSource();
+            String stepName = decisionSource(finalDecisionSource(), judgeEvaluation);
             RailResult blockingResult = RailResult.block(stepName, decision.explanation());
             config.getMetrics().recordBlock(stepName);
             recordDecision(decision);
-            auditBlocked(output, stepName, blockingResult.reason());
+            auditBlocked(output, stepName, blockingResult.reason(), context, decision);
             String blockedResponse = config.getBlockedResponseHandler().apply(context);
             return buildResult(blockedResponse, output, true, blockingResult,
-                    railResults, signals, views, decision, policyEvaluation, start);
+                    railResults, signals, views, decision, policyEvaluation,
+                    judgeEvaluation, start);
         }
         if (decision.action() == DecisionAction.REVIEW) {
-            String stepName = finalDecisionSource();
+            String stepName = decisionSource(finalDecisionSource(), judgeEvaluation);
             config.getMetrics().recordReview(stepName);
             recordDecision(decision);
-            auditReview(output, stepName, decision.explanation());
+            auditReview(output, stepName, decision.explanation(), context, decision);
             String blockedResponse = config.getBlockedResponseHandler().apply(context);
             return buildResult(blockedResponse, output, false, null,
-                    railResults, signals, views, decision, policyEvaluation, start);
+                    railResults, signals, views, decision, policyEvaluation,
+                    judgeEvaluation, start);
         }
         recordDecision(decision);
         config.getMetrics().recordPass("output");
         return buildResult(currentText, output, false, null,
-                railResults, signals, views, decision, policyEvaluation, start);
+                railResults, signals, views, decision, policyEvaluation,
+                judgeEvaluation, start);
     }
 
     /**
@@ -454,12 +515,84 @@ public final class GuardrailPipeline {
     // Internal helpers
     // -------------------------------------------------------------------------
 
+    /**
+     * Evaluates a set of signals with the pipeline's decision/policy engine without running
+     * text rails. Used by extension layers such as tool-call guardrails.
+     *
+     * @param signals additional signals
+     * @param context execution context
+     * @return final decision (or deduplicated risk decision when no policy is configured)
+     */
+    public Decision evaluateSignals(java.util.Collection<Signal> signals, RailContext context) {
+        Objects.requireNonNull(signals, "signals must not be null");
+        Objects.requireNonNull(context, "context must not be null");
+        SignalCollector collector = new SignalCollector();
+        for (Signal signal : signals) {
+            collector.add(signal);
+        }
+        return decide(collector, context).decision();
+    }
+
     private DecisionOutcome decide(SignalCollector signals, RailContext context) {
         if (policyEngine != null) {
             PolicyEvaluation evaluation = policyEngine.evaluate(signals.signals(), context);
+            recordPolicyMetrics(evaluation);
             return new DecisionOutcome(evaluation.decision(), evaluation);
         }
         return new DecisionOutcome(decisionEngine.decide(signals.signals()), null);
+    }
+
+    private void recordPolicyMetrics(PolicyEvaluation evaluation) {
+        var metrics = config.getMetrics();
+        metrics.recordPolicyEvaluation(evaluation.policyVersion(),
+                evaluation.matchedRules().size());
+        for (var match : evaluation.matchedRules()) {
+            metrics.recordPolicyMatch(match.rule().id(), match.rule().action().name());
+        }
+    }
+
+    private JudgeStep applyJudge(StagePhase phase, String text, DecisionOutcome outcome,
+                                 SignalCollector signals, RailContext context,
+                                 JudgeEvaluation previous) {
+        if (judgeOrchestrator == null || previous.escalated()) {
+            return new JudgeStep(outcome, previous);
+        }
+        Decision decision = outcome.decision();
+        if (decision.action() == DecisionAction.BLOCK || decision.risk().hardDeny()) {
+            return new JudgeStep(outcome, previous);
+        }
+        boolean policyRequested = outcome.policyEvaluation() != null
+                && outcome.policyEvaluation().llmJudgeRequested();
+        JudgeEvaluation evaluation = judgeOrchestrator.evaluate(phase, text,
+                decision.riskScore(), signals.signals(), context, policyRequested);
+        if (!evaluation.escalated()) {
+            return new JudgeStep(outcome, evaluation);
+        }
+        recordJudgeMetrics(evaluation);
+        if (!evaluation.hasSignal()) {
+            return new JudgeStep(outcome, evaluation);
+        }
+        signals.add(evaluation.signal());
+        return new JudgeStep(decide(signals, context), evaluation);
+    }
+
+    private void recordJudgeMetrics(JudgeEvaluation evaluation) {
+        var metrics = config.getMetrics();
+        metrics.recordJudgeEscalation(evaluation.trigger());
+        if (evaluation.cacheHit()) {
+            metrics.recordJudgeCacheHit();
+        }
+        if (evaluation.fallback()) {
+            metrics.recordJudgeFallback(evaluation.fallbackReason());
+        }
+        if (evaluation.called()) {
+            metrics.recordJudgeTokens(evaluation.promptTokens(), evaluation.completionTokens());
+            metrics.recordJudgeCost(evaluation.estimatedCostUsd());
+        }
+    }
+
+    private String decisionSource(String fallbackSource, JudgeEvaluation evaluation) {
+        return evaluation != null && evaluation.escalated() ? "llm-judge" : fallbackSource;
     }
 
     private String finalDecisionSource() {
@@ -469,7 +602,8 @@ public final class GuardrailPipeline {
     private PipelineExecutionResult buildResult(
             String text, String originalText, boolean blocked, RailResult blockingResult,
             List<RailResult> railResults, SignalCollector signals, DetectionViews views,
-            Decision decision, PolicyEvaluation policyEvaluation, Instant start) {
+            Decision decision, PolicyEvaluation policyEvaluation, JudgeEvaluation judgeEvaluation,
+            Instant start) {
         return PipelineExecutionResult.builder()
                 .text(text)
                 .originalText(originalText)
@@ -480,11 +614,16 @@ public final class GuardrailPipeline {
                 .detectionViews(views)
                 .decision(decision)
                 .policyEvaluation(policyEvaluation)
+                .judgeEvaluation(judgeEvaluation != null && judgeEvaluation.escalated()
+                        ? judgeEvaluation : null)
                 .executionTime(Duration.between(start, Instant.now()))
                 .build();
     }
 
     private record DecisionOutcome(Decision decision, PolicyEvaluation policyEvaluation) {
+    }
+
+    private record JudgeStep(DecisionOutcome outcome, JudgeEvaluation evaluation) {
     }
 
     private void recordViewGeneration(DetectionViews views) {
@@ -529,35 +668,60 @@ public final class GuardrailPipeline {
                 .build();
     }
 
-    private void auditBlocked(String text, String railName, String reason) {
+    private void auditBlocked(String text, String railName, String reason,
+                              RailContext context, Decision decision) {
         if (config.isAuditEnabled()) {
-            config.getAuditLogger().log(
-                    AuditEntry.blocked(auditText(text), railName, reason));
+            config.getAuditLogger().log(AuditEntry.blocked(
+                    auditText(text), railName, reason,
+                    correlationId(context), sessionId(context),
+                    decisionRisk(decision), decisionAction(decision)));
         }
     }
 
-    private void auditReview(String text, String stepName, String reason) {
+    private void auditReview(String text, String stepName, String reason,
+                             RailContext context, Decision decision) {
         if (config.isAuditEnabled()) {
-            config.getAuditLogger().log(
-                    AuditEntry.review(auditText(text), stepName, reason));
+            config.getAuditLogger().log(AuditEntry.review(
+                    auditText(text), stepName, reason,
+                    correlationId(context), sessionId(context),
+                    decisionRisk(decision), decisionAction(decision)));
         }
     }
 
     private void auditModified(String originalText, String resultText, String railName,
-                               String reason) {
+                               String reason, RailContext context, Decision decision) {
         if (config.isAuditEnabled()) {
             config.getAuditLogger().log(AuditEntry.modified(
-                    auditText(originalText), auditText(resultText), railName, reason));
+                    auditText(originalText), auditText(resultText), railName, reason,
+                    correlationId(context), sessionId(context)));
         }
     }
 
-    private void auditError(String text, String railName, Exception exception) {
+    private void auditError(String text, String railName, Exception exception,
+                            RailContext context) {
         if (config.isAuditEnabled()) {
             config.getAuditLogger().log(AuditEntry.error(
                     auditText(text),
                     railName,
-                    "Rail execution failed: " + exception.getClass().getSimpleName()));
+                    "Rail execution failed: " + exception.getClass().getSimpleName(),
+                    correlationId(context), sessionId(context)));
         }
+    }
+
+    private static String correlationId(RailContext context) {
+        return context.getCorrelationId().orElse(null);
+    }
+
+    private static String sessionId(RailContext context) {
+        return context.getSessionId().orElse(null);
+    }
+
+    private static Double decisionRisk(Decision decision) {
+        return decision == null ? null : decision.riskScore();
+    }
+
+    private static String decisionAction(Decision decision) {
+        return decision == null ? null : decision.action().name();
     }
 
     private String auditText(String text) {

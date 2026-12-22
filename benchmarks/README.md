@@ -87,3 +87,14 @@ Do not regenerate the baseline merely to make a regression green.
 - There is no LLM cost measurement because no LLM judge is called yet.
 - Multi-turn history is passed through `RailContext`, but current detectors ignore it; that slice is intentionally expected to be weak until the context milestone.
 - Latency depends on the JVM, CPU and OS; only classification counts are regression-gated.
+
+## Red-team and incident reproduction CLI (M8)
+
+`RedTeamMain` (Gradle task `redTeam`) runs unlabelled or expected-action-red-team corpora and single incident files through a real pipeline (`jailbreak-detect`, `pii-mask`, `toxicity-check`, `output-pii-scan`), with optional policy YAML and threshold profile:
+
+```bash
+./gradlew :jguardrails-benchmarks:redTeam --args="--corpus redteam.jsonl --out build/redteam/report"
+./gradlew :jguardrails-benchmarks:redTeam --args="--incident incident.json --policy policy.yml --threshold-profile strict --out build/redteam/incident --fail-on-mismatch"
+```
+
+Case fields are strict: required `id`, `text`; optional `expectedAction` (`ALLOW`, `MODIFY`, `REVIEW`, `BLOCK`, comma/`|`-separated alternatives, or `ANY`), `category`, `language`, `history`, `incidentId`, `source`. Reports include actual action, risk score, signals, applied policies and explanation; raw text is omitted unless `--include-text` is set. `--incident` accepts a single pretty-printed JSON object or JSONL.

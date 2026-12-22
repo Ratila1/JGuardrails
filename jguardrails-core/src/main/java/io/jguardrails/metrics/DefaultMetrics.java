@@ -4,6 +4,7 @@ import io.jguardrails.decision.DecisionAction;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.DoubleAdder;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -37,6 +38,23 @@ public class DefaultMetrics implements GuardrailMetrics {
     private final ConcurrentHashMap<String, LongAdder> reviewsByRail = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> decisions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, LongAdder> riskScoreBuckets = new ConcurrentHashMap<>();
+    private final LongAdder totalFailOpen = new LongAdder();
+    private final ConcurrentHashMap<String, LongAdder> failOpenByRail = new ConcurrentHashMap<>();
+    private final LongAdder policyEvaluations = new LongAdder();
+    private final ConcurrentHashMap<String, LongAdder> policyMatches = new ConcurrentHashMap<>();
+    private final LongAdder judgeOpportunities = new LongAdder();
+    private final LongAdder judgeEscalations = new LongAdder();
+    private final LongAdder judgeCacheHits = new LongAdder();
+    private final LongAdder judgeFallbacks = new LongAdder();
+    private final LongAdder judgeTimeouts = new LongAdder();
+    private final LongAdder judgeCircuitOpen = new LongAdder();
+    private final LongAdder judgePromptTokens = new LongAdder();
+    private final LongAdder judgeCompletionTokens = new LongAdder();
+    private final DoubleAdder judgeEstimatedCostUsd = new DoubleAdder();
+    private final ConcurrentHashMap<String, LongAdder> judgeEscalationsByTrigger =
+            new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, LongAdder> judgeFallbackReasons =
+            new ConcurrentHashMap<>();
 
     @Override
     public void recordBlock(String railName) {
@@ -100,9 +118,79 @@ public class DefaultMetrics implements GuardrailMetrics {
     }
 
     @Override
+    public void recordFailOpen(String railName) {
+        totalFailOpen.increment();
+        failOpenByRail.computeIfAbsent(railName == null ? "unknown" : railName,
+                k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordPolicyEvaluation(int policyVersion, int matchedRules) {
+        policyEvaluations.increment();
+    }
+
+    @Override
+    public void recordPolicyMatch(String ruleId, String action) {
+        policyMatches.computeIfAbsent((ruleId == null ? "unknown" : ruleId)
+                + "|" + (action == null ? "unknown" : action), k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordRiskScore(double score, String profile, DecisionAction action) {
+        String bucket = io.jguardrails.risk.RiskBuckets.bucket(score);
+        riskScoreBuckets.computeIfAbsent(bucket, k -> new LongAdder()).increment();
+    }
+
+    @Override
     public void recordReview(String railName) {
         totalReviews.increment();
         reviewsByRail.computeIfAbsent(railName, k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordJudgeOpportunity() {
+        judgeOpportunities.increment();
+    }
+
+    @Override
+    public void recordJudgeEscalation(String trigger) {
+        judgeEscalations.increment();
+        judgeEscalationsByTrigger.computeIfAbsent(
+                trigger == null ? "unknown" : trigger, k -> new LongAdder()).increment();
+    }
+
+    @Override
+    public void recordJudgeCacheHit() {
+        judgeCacheHits.increment();
+    }
+
+    @Override
+    public void recordJudgeFallback(String reason) {
+        judgeFallbacks.increment();
+        judgeFallbackReasons.computeIfAbsent(
+                reason == null ? "unknown" : reason, k -> new LongAdder()).increment();
+        if ("timeout".equals(reason)) {
+            judgeTimeouts.increment();
+        } else if ("circuit-open".equals(reason)) {
+            judgeCircuitOpen.increment();
+        }
+    }
+
+    @Override
+    public void recordJudgeTokens(int promptTokens, int completionTokens) {
+        if (promptTokens > 0) {
+            judgePromptTokens.add(promptTokens);
+        }
+        if (completionTokens > 0) {
+            judgeCompletionTokens.add(completionTokens);
+        }
+    }
+
+    @Override
+    public void recordJudgeCost(double estimatedCostUsd) {
+        if (Double.isFinite(estimatedCostUsd) && estimatedCostUsd > 0.0) {
+            judgeEstimatedCostUsd.add(estimatedCostUsd);
+        }
     }
 
     /**
@@ -128,7 +216,22 @@ public class DefaultMetrics implements GuardrailMetrics {
                 totalReviews.sum(),
                 toMap(reviewsByRail),
                 toMap(decisions),
-                toMap(riskScoreBuckets)
+                toMap(riskScoreBuckets),
+                totalFailOpen.sum(),
+                toMap(failOpenByRail),
+                policyEvaluations.sum(),
+                toMap(policyMatches),
+                judgeOpportunities.sum(),
+                judgeEscalations.sum(),
+                judgeCacheHits.sum(),
+                judgeFallbacks.sum(),
+                judgeTimeouts.sum(),
+                judgeCircuitOpen.sum(),
+                judgePromptTokens.sum(),
+                judgeCompletionTokens.sum(),
+                judgeEstimatedCostUsd.sum(),
+                toMap(judgeEscalationsByTrigger),
+                toMap(judgeFallbackReasons)
         );
     }
 
@@ -153,6 +256,21 @@ public class DefaultMetrics implements GuardrailMetrics {
         reviewsByRail.clear();
         decisions.clear();
         riskScoreBuckets.clear();
+        totalFailOpen.reset();
+        failOpenByRail.clear();
+        policyEvaluations.reset();
+        policyMatches.clear();
+        judgeOpportunities.reset();
+        judgeEscalations.reset();
+        judgeCacheHits.reset();
+        judgeFallbacks.reset();
+        judgeTimeouts.reset();
+        judgeCircuitOpen.reset();
+        judgePromptTokens.reset();
+        judgeCompletionTokens.reset();
+        judgeEstimatedCostUsd.reset();
+        judgeEscalationsByTrigger.clear();
+        judgeFallbackReasons.clear();
     }
 
     private Map<String, Long> toMap(ConcurrentHashMap<String, LongAdder> source) {

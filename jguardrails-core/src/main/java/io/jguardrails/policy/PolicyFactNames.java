@@ -21,6 +21,7 @@ public final class PolicyFactNames {
     public static final String CONVERSATION_LENGTH = "conversation.length";
     public static final String DOCUMENT_TYPE = "document.type";
     public static final String CHANNEL = "channel";
+    public static final String TURN_ROLE = "turn.role";
 
     public static final String RISK_SCORE = "risk.score";
     public static final String RISK_RAW_SCORE = "risk.rawScore";
@@ -56,6 +57,7 @@ public final class PolicyFactNames {
         types.put(CONVERSATION_LENGTH, FactType.NUMBER);
         types.put(DOCUMENT_TYPE, FactType.STRING);
         types.put(CHANNEL, FactType.STRING);
+        types.put(TURN_ROLE, FactType.STRING);
 
         types.put(RISK_SCORE, FactType.NUMBER);
         types.put(RISK_RAW_SCORE, FactType.NUMBER);

@@ -1,10 +1,6 @@
 package io.jguardrails.policy;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import io.jguardrails.decision.ThresholdProfiles;
-import io.jguardrails.internal.json.JsonMappers;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
+import io.jguardrails.decision.ThresholdProfileRegistry;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,24 +17,14 @@ import java.util.Objects;
  * <p>Unknown fields, facts, operators, actions, profiles, duplicate ids and duplicate priorities
  * fail at load time. The YAML is never evaluated as code.</p>
  *
- * <p>Format v1:</p>
- * <pre>{@code
- * version: 1
- * rules:
- *   - id: finance-admin
- *     priority: 100
- *     when:
- *       all:
- *         - { fact: user.role, op: eq, value: ADMIN }
- *         - { fact: topic, op: eq, value: FINANCE }
- *     then:
- *       action: ALLOW
- *       reason: finance-admin-policy
- * }</pre>
+ * <p>Load methods without an explicit {@link ThresholdProfileRegistry} use the built-in
+ * strict/balanced/monitor profiles. Overloads accepting a registry allow custom threshold
+ * profiles to be referenced by {@code SET_THRESHOLD_PROFILE}.</p>
  */
 public final class PolicyLoader {
 
-    private static final ObjectMapper YAML = JsonMappers.yaml();
+    private static final tools.jackson.databind.ObjectMapper YAML =
+            io.jguardrails.internal.json.JsonMappers.yaml();
     private static final int MAX_CONDITION_DEPTH = 32;
 
     private PolicyLoader() {
@@ -51,9 +37,20 @@ public final class PolicyLoader {
      * @return validated policy set
      */
     public static PolicySet load(Path path) {
+        return load(path, ThresholdProfileRegistry.defaults());
+    }
+
+    /**
+     * Loads policy rules from a filesystem path using custom threshold profiles.
+     *
+     * @param path      YAML path
+     * @param profiles  threshold profile registry
+     * @return validated policy set
+     */
+    public static PolicySet load(Path path, ThresholdProfileRegistry profiles) {
         Objects.requireNonNull(path, "path must not be null");
         try (InputStream stream = Files.newInputStream(path)) {
-            return loadFromStream(stream);
+            return loadFromStream(stream, profiles);
         } catch (IOException e) {
             throw new PolicyException("Failed to read policy file: " + path, e);
         }
@@ -66,6 +63,18 @@ public final class PolicyLoader {
      * @return validated policy set
      */
     public static PolicySet loadFromClasspath(String resourcePath) {
+        return loadFromClasspath(resourcePath, ThresholdProfileRegistry.defaults());
+    }
+
+    /**
+     * Loads policy rules from the classpath using custom threshold profiles.
+     *
+     * @param resourcePath classpath resource path
+     * @param profiles     threshold profile registry
+     * @return validated policy set
+     */
+    public static PolicySet loadFromClasspath(String resourcePath,
+                                              ThresholdProfileRegistry profiles) {
         Objects.requireNonNull(resourcePath, "resourcePath must not be null");
         String normalized = resourcePath.startsWith("/") ? resourcePath : "/" + resourcePath;
         InputStream stream = PolicyLoader.class.getResourceAsStream(normalized);
@@ -73,7 +82,7 @@ public final class PolicyLoader {
             throw new PolicyException("Policy classpath resource not found: " + resourcePath);
         }
         try (stream) {
-            return loadFromStream(stream);
+            return loadFromStream(stream, profiles);
         } catch (IOException e) {
             throw new PolicyException(
                     "Failed to read policy resource: " + resourcePath, e);
@@ -87,10 +96,23 @@ public final class PolicyLoader {
      * @return validated policy set
      */
     public static PolicySet loadFromStream(InputStream inputStream) {
+        return loadFromStream(inputStream, ThresholdProfileRegistry.defaults());
+    }
+
+    /**
+     * Loads policy rules from an input stream using custom threshold profiles.
+     *
+     * @param inputStream YAML stream
+     * @param profiles    threshold profile registry
+     * @return validated policy set
+     */
+    public static PolicySet loadFromStream(InputStream inputStream,
+                                           ThresholdProfileRegistry profiles) {
         Objects.requireNonNull(inputStream, "inputStream must not be null");
         try {
-            return compile(YAML.readValue(inputStream, PolicyDocument.class));
-        } catch (JacksonException e) {
+            return compile(YAML.readValue(inputStream, PolicyDocument.class),
+                    requireProfiles(profiles));
+        } catch (tools.jackson.core.JacksonException e) {
             throw new PolicyException("Failed to parse policy YAML", e);
         }
     }
@@ -102,15 +124,31 @@ public final class PolicyLoader {
      * @return validated policy set
      */
     public static PolicySet loadFromString(String yaml) {
+        return loadFromString(yaml, ThresholdProfileRegistry.defaults());
+    }
+
+    /**
+     * Loads policy rules from a YAML string using custom threshold profiles.
+     *
+     * @param yaml     YAML text
+     * @param profiles threshold profile registry
+     * @return validated policy set
+     */
+    public static PolicySet loadFromString(String yaml, ThresholdProfileRegistry profiles) {
         Objects.requireNonNull(yaml, "yaml must not be null");
         try {
-            return compile(YAML.readValue(yaml, PolicyDocument.class));
-        } catch (JacksonException e) {
+            return compile(YAML.readValue(yaml, PolicyDocument.class),
+                    requireProfiles(profiles));
+        } catch (tools.jackson.core.JacksonException e) {
             throw new PolicyException("Failed to parse policy YAML", e);
         }
     }
 
-    private static PolicySet compile(PolicyDocument document) {
+    private static ThresholdProfileRegistry requireProfiles(ThresholdProfileRegistry profiles) {
+        return profiles == null ? ThresholdProfileRegistry.defaults() : profiles;
+    }
+
+    private static PolicySet compile(PolicyDocument document, ThresholdProfileRegistry profiles) {
         if (document == null) {
             throw new PolicyException("Policy document must not be empty");
         }
@@ -128,12 +166,13 @@ public final class PolicyLoader {
             if (rule == null) {
                 throw new PolicyException("Policy rule at index " + i + " must not be null");
             }
-            rules.add(compileRule(rule, i));
+            rules.add(compileRule(rule, i, profiles));
         }
         return new PolicySet(document.version, rules);
     }
 
-    private static PolicyRule compileRule(RuleDocument rule, int index) {
+    private static PolicyRule compileRule(RuleDocument rule, int index,
+                                          ThresholdProfileRegistry profiles) {
         String location = "rule[" + index + "]";
         if (rule.id == null || rule.id.isBlank()) {
             throw new PolicyException(location + ": id must not be blank");
@@ -158,9 +197,9 @@ public final class PolicyLoader {
                 throw new PolicyException(
                         location + ": SET_THRESHOLD_PROFILE requires then.profile");
             }
-            if (ThresholdProfiles.byName(profile).isEmpty()) {
+            if (profiles.byName(profile).isEmpty()) {
                 throw new PolicyException(location + ": unknown threshold profile '"
-                        + profile + "' (supported: strict, balanced, monitor)");
+                        + profile + "' (supported: " + String.join(", ", profiles.names()) + ")");
             }
         } else if (profile != null && !profile.isBlank()) {
             throw new PolicyException(
@@ -218,25 +257,43 @@ public final class PolicyLoader {
         if (document.fact == null || document.fact.isBlank()) {
             throw new PolicyException(location + ": fact is required");
         }
+        if (document.op == null || document.op.isBlank()) {
+            throw new PolicyException(location + ": op is required");
+        }
         String fact = document.fact.trim();
+        if (!PolicyFactNames.isKnown(fact)) {
+            throw new PolicyException(location + ": unknown fact '" + fact + "'");
+        }
+        PolicyOperator operator;
+        try {
+            operator = PolicyOperator.valueOf(document.op.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new PolicyException(location + ": unknown operator '" + document.op + "'");
+        }
+        Object value = document.value;
+        boolean exists = operator == PolicyOperator.EXISTS;
+        if (!exists && value == null) {
+            throw new PolicyException(location + ": op '" + operator + "' requires a value");
+        }
+        if (exists && value != null) {
+            throw new PolicyException(location + ": op 'exists' must not have a value");
+        }
         PolicyFactNames.FactType type = PolicyFactNames.typeOf(fact)
                 .orElseThrow(() -> new PolicyException(location + ": unknown fact '" + fact + "'"));
-        PolicyOperator operator = PolicyOperator.fromYaml(document.op);
-        validateComparison(type, operator, document.value, fact, location);
-        return new PolicyCondition.Fact(fact, operator, document.value);
+        validateValue(type, operator, value, location);
+        return new PolicyCondition.Fact(fact, operator, value);
     }
 
-    private static void validateComparison(PolicyFactNames.FactType type, PolicyOperator operator,
-                                           Object value, String fact, String location) {
-        String label = location + ": fact '" + fact + "' with op '" + operator.id() + "'";
+    private static void validateValue(PolicyFactNames.FactType type, PolicyOperator operator,
+                                      Object value, String label) {
         if (operator == PolicyOperator.EXISTS) {
-            if (value != null) {
-                throw new PolicyException(label + " must not declare a value");
-            }
             return;
         }
-        if (value == null) {
-            throw new PolicyException(label + " requires a value");
+        if (operator == PolicyOperator.CONTAINS && type == PolicyFactNames.FactType.STRING_SET) {
+            if (!(value instanceof String)) {
+                throw new PolicyException(label + " requires a string value");
+            }
+            return;
         }
         switch (type) {
             case STRING -> {
@@ -301,8 +358,6 @@ public final class PolicyLoader {
         }
     }
 
-    // ── Strict YAML document model ───────────────────────────────────────────
-
     private static final class PolicyDocument {
         public int version;
         public List<RuleDocument> rules;
@@ -311,9 +366,9 @@ public final class PolicyLoader {
     private static final class RuleDocument {
         public String id;
         public Integer priority;
-        @JsonProperty("when")
+        @com.fasterxml.jackson.annotation.JsonProperty("when")
         public ConditionDocument condition;
-        @JsonProperty("then")
+        @com.fasterxml.jackson.annotation.JsonProperty("then")
         public ThenDocument then;
     }
 

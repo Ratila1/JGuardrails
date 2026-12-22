@@ -38,3 +38,14 @@ logs/
 /META-INF/
 /antlr4/
 /embedding/
+
+# Local agent/tool state (generated, not project sources)
+.opencode/
+.swarm/
+.claude/
+.aider*
+.qwen/
+.gemini/
+.codex/
+.roo/
+.cline/

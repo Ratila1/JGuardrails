@@ -106,4 +106,91 @@ public interface GuardrailMetrics {
     default void recordReview(String railName) {
         // no-op by default
     }
+
+    /**
+     * Records that a rail failed and was skipped under fail-open behavior.
+     *
+     * @param railName failing rail name
+     */
+    default void recordFailOpen(String railName) {
+        // no-op by default
+    }
+
+    /**
+     * Records one policy evaluation pass.
+     *
+     * @param policyVersion policy version used
+     * @param matchedRules  number of matched rules
+     */
+    default void recordPolicyEvaluation(int policyVersion, int matchedRules) {
+        // no-op by default
+    }
+
+    /**
+     * Records one matched policy rule.
+     *
+     * @param ruleId rule id
+     * @param action policy action name
+     */
+    default void recordPolicyMatch(String ruleId, String action) {
+        // no-op by default
+    }
+
+    /**
+     * Records a risk score observation together with profile and action.
+     *
+     * @param score   effective risk score
+     * @param profile threshold profile name
+     * @param action  decision action
+     */
+    default void recordRiskScore(double score, String profile, DecisionAction action) {
+        // no-op by default
+    }
+
+    /** Records that a pipeline phase was processed with judge escalation available. */
+    default void recordJudgeOpportunity() {
+        // no-op by default
+    }
+
+    /**
+     * Records that the escalation judge was triggered for a phase.
+     *
+     * @param trigger trigger name, e.g. {@code ambiguous} or {@code policy}
+     */
+    default void recordJudgeEscalation(String trigger) {
+        // no-op by default
+    }
+
+    /** Records that a judge verdict was served from cache. */
+    default void recordJudgeCacheHit() {
+        // no-op by default
+    }
+
+    /**
+     * Records that judge failure fallback behavior was applied.
+     *
+     * @param reason stable fallback reason code, e.g. {@code timeout}
+     */
+    default void recordJudgeFallback(String reason) {
+        // no-op by default
+    }
+
+    /**
+     * Records judge token usage.
+     *
+     * @param promptTokens     prompt tokens reported by the provider
+     * @param completionTokens completion tokens reported by the provider
+     */
+    default void recordJudgeTokens(int promptTokens, int completionTokens) {
+        // no-op by default
+    }
+
+    /**
+     * Records estimated judge cost in USD.
+     *
+     * @param estimatedCostUsd estimated cost
+     */
+    default void recordJudgeCost(double estimatedCostUsd) {
+        // no-op by default
+    }
 }

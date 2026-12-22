@@ -1,6 +1,6 @@
 # JGuardrails — дорожная карта развития
 
-> **Статус на 2026-12-18:** M0–M5 выполнены. Закрыты High/Medium находки ревью, выполнен переход на Jackson 3, добавлен benchmark-модуль с seed-корпусом, baseline-отчётом и CI-smoke проверкой, реализованы stage-модель и bounded-слой `DetectionViews`, добавлены `RiskAssessment`/`DecisionEngine` с агрегацией по семействам, профилями порогов и калибровочной диагностикой, а также декларативный policy engine (типизированный AST, YAML, факты из доверенного контекста, dry-run/explain). Полный `./gradlew build` проходит. Streaming-путь явно помечен как неподдерживаемый. Следующий этап — M6.
+> **Статус на 2026-12-22:** M0–M8 выполнены. Закрыты High/Medium находки ревью, выполнен переход на Jackson 3, добавлен benchmark-модуль с seed-корпусом, baseline-отчётом и CI-smoke проверкой, реализованы stage-модель и bounded-слой `DetectionViews`, добавлены `RiskAssessment`/`DecisionEngine` с агрегацией по семействам, профилями порогов и калибровочной диагностикой, декларативный policy engine (типизированный AST, YAML, факты из доверенного контекста, dry-run/explain), структурированный bounded `ConversationContext` с provenance и контекстными детекторами, opt-in hybrid LLM judge (`EscalationJudge`/`LlmJudge`) с local-first политикой, строгим структурированным ответом, защитой от prompt injection, timeout/circuit breaker/cache/rate/cost bounds, fallback и метриками escalation rate/cost, а также экосистемный слой M8: явный отказ streaming в Spring AI/LangChain4j, полная YAML-конфигурация policy/профилей, tool-call guardrails, RAG provenance guard, correlation id и расширенный audit, Micrometer/OTLP-адаптер, кастомные threshold-профили, multi-tenant policy bundles с fingerprint/audit изменений и red-team/incident CLI. Полный `./gradlew build` проходит. Streaming-путь защищён явным отказом. Следующий этап — дальнейшее развитие и поддержка.
 >
 > **Статус:** предложение для обсуждения.  
 > **База:** JGuardrails 1.0.0, ветка `master`, коммит `2beb14d`.  
@@ -175,6 +175,8 @@
 
 ### M6. Контекст и provenance — P2, L
 
+**Статус:** выполнено (2026-12-22): `io.jguardrails.context`, `ContextualProvenanceStage`, policy-факты `turn.role`/`document.type`/`conversation.length` из контекста, тесты card-number provenance.
+
 **Зависимости:** M3, M5.
 
 - Заменить `List<String>` истории на структурированный `ConversationContext`: сообщения с `role`, `content`, `trust`, `source`, `timestamp`, `id`.
@@ -187,6 +189,8 @@
 **Критерий выхода:** одинаковый текст в разных trust-контекстах даёт разные сигналы и разное объяснение; контекст не является глобальным mutable state; поведение воспроизводимо и ограничено по размеру.
 
 ### M7. Hybrid LLM judge — P2, L
+
+**Статус:** выполнено (2026-12-22): SPI `EscalationJudge`/`LlmJudge`, `JudgeOrchestrator` с bounds/cache/circuit breaker/rate/cost/PII redaction/fallback, policy action `REQUIRE_LLM_JUDGE`, метрики escalation rate/cost, YAML/Spring auto-config, тесты timeout/malformed/injection/refusal/no-unilateral-ALLOW.
 
 **Зависимости:** M2, M4, M6.
 
@@ -201,6 +205,8 @@
 **Критерий выхода:** pattern-only путь не требует LLM; measured escalation rate и cost; тесты на timeout, malformed JSON, prompt injection в проверяемом тексте и отказ провайдера; LLM-ответ не может самовольно выставить `ALLOW`.
 
 ### M8. Экосистема и интеграции — P2, M/L
+
+**Статус:** выполнено (2026-12-22): streaming явно отклоняется адаптерами, YAML/Spring поддерживают policy и custom threshold profiles, добавлены `ToolCallGuard`, `RagContextGuard`, correlation id/audit, Micrometer-адаптер, multi-tenant policy bundles с fingerprint/audit, red-team/incident CLI (`RedTeamMain`) и тесты. Дополнительно после ревью: `ChatClientCustomizer` автоматически подключает call/stream advisors, устранён stacktrace-лог с текстом исключения, тестовые версии переведены на version catalog, документация синхронизирована с современными upstream API (Spring AI 1.0+, LangChain4j 1.x, Micrometer OTLP, Jackson 3).
 
 **Зависимости:** M0, M3–M7.
 

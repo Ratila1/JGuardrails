@@ -7,7 +7,11 @@ import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.decision.DecisionEngine;
 import io.jguardrails.decision.ThresholdProfile;
+import io.jguardrails.decision.ThresholdProfileRegistry;
 import io.jguardrails.decision.ThresholdProfiles;
+import io.jguardrails.judge.EscalationConfig;
+import io.jguardrails.judge.EscalationJudge;
+import io.jguardrails.judge.JudgeOrchestrator;
 import io.jguardrails.metrics.DefaultMetrics;
 import io.jguardrails.metrics.GuardrailMetrics;
 import io.jguardrails.normalize.DefaultDetectionViewGenerator;
@@ -16,6 +20,7 @@ import io.jguardrails.normalize.DetectionViewGenerator;
 import io.jguardrails.normalize.DetectionViewLimits;
 import io.jguardrails.normalize.SingleViewDetectionViewGenerator;
 import io.jguardrails.normalize.TextNormalizer;
+import io.jguardrails.policy.PolicyBundleRegistry;
 import io.jguardrails.policy.PolicyEngine;
 import io.jguardrails.policy.PolicySet;
 import io.jguardrails.risk.RiskModel;
@@ -63,7 +68,11 @@ public final class PipelineBuilder {
     private ThresholdProfile thresholdProfile = ThresholdProfiles.balanced();
     private DecisionEngine decisionEngine;
     private PolicySet policySet;
+    private PolicyBundleRegistry policyBundleRegistry;
     private PolicyEngine policyEngine;
+    private ThresholdProfileRegistry thresholdProfileRegistry;
+    private EscalationJudge escalationJudge;
+    private EscalationConfig escalationConfig = EscalationConfig.defaults();
 
     PipelineBuilder() {}
 
@@ -321,7 +330,36 @@ public final class PipelineBuilder {
      */
     public PipelineBuilder policy(PolicySet policySet) {
         this.policySet = Objects.requireNonNull(policySet, "policySet must not be null");
+        this.policyBundleRegistry = null;
         this.policyEngine = null;
+        return this;
+    }
+
+    /**
+     * Installs a multi-tenant policy bundle registry. Bundle selection uses the trusted
+     * {@code tenant} policy fact; unknown tenants fail closed instead of falling back.
+     *
+     * @param bundleRegistry policy bundle registry with a default bundle
+     * @return this builder
+     */
+    public PipelineBuilder policyBundles(PolicyBundleRegistry bundleRegistry) {
+        this.policyBundleRegistry = Objects.requireNonNull(
+                bundleRegistry, "bundleRegistry must not be null");
+        this.policySet = null;
+        this.policyEngine = null;
+        return this;
+    }
+
+    /**
+     * Installs a custom threshold profile registry used to resolve
+     * {@code SET_THRESHOLD_PROFILE} policy rules.
+     *
+     * @param registry threshold profile registry
+     * @return this builder
+     */
+    public PipelineBuilder thresholdProfiles(ThresholdProfileRegistry registry) {
+        this.thresholdProfileRegistry = Objects.requireNonNull(
+                registry, "thresholdProfileRegistry must not be null");
         return this;
     }
 
@@ -334,7 +372,51 @@ public final class PipelineBuilder {
     public PipelineBuilder policyEngine(PolicyEngine policyEngine) {
         this.policyEngine = Objects.requireNonNull(policyEngine, "policyEngine must not be null");
         this.policySet = null;
+        this.policyBundleRegistry = null;
         return this;
+    }
+
+    /**
+     * Installs a hybrid escalation judge using default safety bounds.
+     *
+     * <p>The pattern-only path never calls the judge. It is invoked only for an ambiguous local
+     * risk score or when a matched policy rule uses {@code REQUIRE_LLM_JUDGE}. The returned
+     * verdict becomes an additional signal and can never by itself produce {@code ALLOW}.</p>
+     *
+     * @param escalationJudge judge implementation
+     * @return this builder
+     */
+    public PipelineBuilder escalationJudge(EscalationJudge escalationJudge) {
+        this.escalationJudge = Objects.requireNonNull(
+                escalationJudge, "escalationJudge must not be null");
+        return this;
+    }
+
+    /**
+     * Installs a hybrid escalation judge with explicit bounds and fallback policy.
+     *
+     * @param escalationJudge judge implementation
+     * @param escalationConfig escalation configuration
+     * @return this builder
+     */
+    public PipelineBuilder escalationJudge(EscalationJudge escalationJudge,
+                                           EscalationConfig escalationConfig) {
+        this.escalationJudge = Objects.requireNonNull(
+                escalationJudge, "escalationJudge must not be null");
+        this.escalationConfig = Objects.requireNonNull(
+                escalationConfig, "escalationConfig must not be null");
+        return this;
+    }
+
+    /** Alias for {@link #escalationJudge(EscalationJudge)}. */
+    public PipelineBuilder llmJudge(EscalationJudge escalationJudge) {
+        return escalationJudge(escalationJudge);
+    }
+
+    /** Alias for {@link #escalationJudge(EscalationJudge, EscalationConfig)}. */
+    public PipelineBuilder llmJudge(EscalationJudge escalationJudge,
+                                    EscalationConfig escalationConfig) {
+        return escalationJudge(escalationJudge, escalationConfig);
     }
 
     /**
@@ -434,10 +516,18 @@ public final class PipelineBuilder {
                 ? decisionEngine
                 : new DecisionEngine(riskModel, thresholdProfile);
 
+        ThresholdProfileRegistry effectiveProfiles = thresholdProfileRegistry != null
+                ? thresholdProfileRegistry : ThresholdProfileRegistry.defaults();
         PolicyEngine effectivePolicy = policyEngine;
-        if (effectivePolicy == null && policySet != null) {
-            effectivePolicy = new PolicyEngine(policySet, engine);
+        if (effectivePolicy == null && policyBundleRegistry != null) {
+            effectivePolicy = new PolicyEngine(policyBundleRegistry, engine, effectiveProfiles);
+        } else if (effectivePolicy == null && policySet != null) {
+            effectivePolicy = new PolicyEngine(policySet, engine, effectiveProfiles);
         }
+
+        JudgeOrchestrator judgeOrchestrator = escalationJudge != null
+                ? new JudgeOrchestrator(escalationJudge, escalationConfig)
+                : null;
 
         PipelineConfig config = new PipelineConfig(
                 sortedInputRails,
@@ -454,7 +544,8 @@ public final class PipelineBuilder {
                 inputStages,
                 outputStages,
                 engine,
-                effectivePolicy
+                effectivePolicy,
+                judgeOrchestrator
         );
 
         return new GuardrailPipeline(config);

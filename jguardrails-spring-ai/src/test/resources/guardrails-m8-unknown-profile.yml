@@ -1,0 +1,4 @@
+jguardrails:
+  threshold-profile: does-not-exist
+  input-rails:
+    - type: jailbreak-detect

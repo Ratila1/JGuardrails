@@ -1,5 +1,8 @@
 package io.jguardrails.core;
 
+import io.jguardrails.context.ConversationContext;
+import io.jguardrails.context.ConversationMessage;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -30,14 +33,27 @@ public final class RailContext {
 
     private final Map<String, Object> attributes;
     private final List<String> conversationHistory;
+    private final ConversationContext conversationContext;
     private final String sessionId;
     private final String userId;
+    private final String correlationId;
 
     private RailContext(Builder builder) {
         this.attributes = new ConcurrentHashMap<>(builder.attributes);
-        this.conversationHistory = Collections.unmodifiableList(new ArrayList<>(builder.conversationHistory));
+        this.conversationContext = builder.conversationContext;
+        if (builder.conversationHistory.isEmpty() && conversationContext != null) {
+            List<String> derived = new ArrayList<>();
+            for (ConversationMessage message : conversationContext.messages()) {
+                derived.add(message.content());
+            }
+            this.conversationHistory = Collections.unmodifiableList(derived);
+        } else {
+            this.conversationHistory = Collections.unmodifiableList(
+                    new ArrayList<>(builder.conversationHistory));
+        }
         this.sessionId = builder.sessionId;
         this.userId = builder.userId;
+        this.correlationId = builder.correlationId;
     }
 
     // -------------------------------------------------------------------------
@@ -119,6 +135,19 @@ public final class RailContext {
         return conversationHistory;
     }
 
+    /**
+     * Returns the structured conversation context, when supplied by the application.
+     *
+     * <p>Legacy callers continue to use {@link #getConversationHistory()}; when a structured
+     * context is present and no legacy history was supplied, the history list is derived from its
+     * messages for backward compatibility.</p>
+     *
+     * @return optional structured conversation context
+     */
+    public Optional<ConversationContext> getConversationContext() {
+        return Optional.ofNullable(conversationContext);
+    }
+
     // -------------------------------------------------------------------------
     // Identifiers
     // -------------------------------------------------------------------------
@@ -141,6 +170,15 @@ public final class RailContext {
         return Optional.ofNullable(userId);
     }
 
+    /**
+     * Returns the application-supplied correlation id for tracing one request.
+     *
+     * @return optional correlation id
+     */
+    public Optional<String> getCorrelationId() {
+        return Optional.ofNullable(correlationId);
+    }
+
     // -------------------------------------------------------------------------
     // Builder
     // -------------------------------------------------------------------------
@@ -150,8 +188,10 @@ public final class RailContext {
 
         private final Map<String, Object> attributes = new ConcurrentHashMap<>();
         private final List<String> conversationHistory = new ArrayList<>();
+        private ConversationContext conversationContext;
         private String sessionId;
         private String userId;
+        private String correlationId;
 
         private Builder() {}
 
@@ -178,6 +218,17 @@ public final class RailContext {
         }
 
         /**
+         * Sets the correlation id propagated to audit entries and logs.
+         *
+         * @param correlationId correlation id
+         * @return this builder
+         */
+        public Builder correlationId(String correlationId) {
+            this.correlationId = correlationId;
+            return this;
+        }
+
+        /**
          * Adds a message to the conversation history.
          *
          * @param message previous message text
@@ -197,6 +248,17 @@ public final class RailContext {
         public Builder history(List<String> history) {
             this.conversationHistory.clear();
             this.conversationHistory.addAll(history);
+            return this;
+        }
+
+        /**
+         * Sets the structured conversation context.
+         *
+         * @param conversationContext immutable bounded context
+         * @return this builder
+         */
+        public Builder conversationContext(ConversationContext conversationContext) {
+            this.conversationContext = conversationContext;
             return this;
         }
 

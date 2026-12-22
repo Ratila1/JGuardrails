@@ -8,7 +8,7 @@
 - Jackson 2 databind/YAML удалён из всех модулей. Аннотации остаются в артефакте 2.x (`com.fasterxml.jackson.core:jackson-annotations:2.21`), как и требует Jackson 3.
 - `jackson-datatype-jdk8` удалён из version catalog и зависимостей: в Jackson 3 поддержка jdk8-типов встроена в databind.
 - Добавлен внутренний утилитарный класс `io.jguardrails.internal.json.JsonMappers`: один `JsonMapper` и один `YAMLMapper` с одинаковыми ограничениями чтения. Он **не является публичным API** и может меняться между версиями.
-- Задача `Gradle check` теперь включает `checkNoJackson2`, которая падает сборку, если в исходниках появился импорт `com.fasterxml.jackson.databind.*` или `com.fasterxml.jackson.core.*` (кроме `com.fasterxml.jackson.annotation.*`). CI выполняет `./gradlew build` на JDK 17 и 21.
+- Задача `Gradle check` теперь включает `checkNoJackson2`, которая падает сборку, если в исходниках появился импорт `com.fasterxml.jackson.databind.*` или `com.fasterxml.jackson.core.*` (кроме `com.fasterxml.jackson.annotation.*`). CI выполняет `./gradlew build` на JDK 17, 21 и 25.
 - Минимальная версия Java для потребителей остаётся **17** (`options.release.set(17)`).
 
 ## 2. Замена пакетов
@@ -61,6 +61,13 @@
 ## 5. Spring-интеграции
 
 В M1 сохранена заявленная линия Spring Boot 3.2.5 + `spring-ai-core` 1.0.0-M6: сборка и тесты Spring-адаптера проходят на этой связке. `spring-ai-core` 1.0.0-M6 — последняя версия этого артефакта; GA/2.x используют другие координаты (например, `spring-ai-client-chat`) и требуют отдельной миграции адаптеров на Spring Boot 4.x. Это осознанно вынесено за рамки M1, чтобы не смешивать миграцию Jackson с миграцией Spring-стека. Несовместимой compileOnly-зависимости относительно заявленной линии не осталось.
+
+### Актуальные upstream API (сверено по современной документации, 2026-12-22)
+
+- **Spring AI 1.0+:** `CallAroundAdvisor`/`StreamAroundAdvisor` переименованы в `CallAdvisor`/`StreamAdvisor`, `AdvisedRequest`/`AdvisedResponse` — в `ChatClientRequest`/`ChatClientResponse`; текущий адаптер использует API `1.0.0-M6` и требует отдельной миграции.
+- **LangChain4j 1.x:** используются `ChatModel`/`StreamingChatModel` и `chat(...)`; 0.x API `ChatLanguageModel`/`StreamingChatLanguageModel`/`generate(...)`, на которое опирается текущий адаптер, не компилируется с 1.x.
+- **Micrometer OTLP/OpenTelemetry:** `MicrometerGuardrailMetrics` принимает `MeterRegistry`; экспортёр OTLP (`OtlpMeterRegistry` / `management.otlp.metrics.export.*`) настраивает приложение.
+- **Jackson 3:** `tools.jackson.*` для databind/core/YAML, аннотации остаются в `com.fasterxml.jackson.annotation`; используется `tools.jackson:jackson-bom`.
 
 ## 6. Проверка после обновления
 

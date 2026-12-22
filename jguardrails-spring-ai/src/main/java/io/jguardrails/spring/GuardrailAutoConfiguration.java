@@ -6,13 +6,21 @@ import io.jguardrails.config.GuardrailConfig;
 import io.jguardrails.config.RailDefinition;
 import io.jguardrails.config.YamlConfigLoader;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.decision.ThresholdProfile;
+import io.jguardrails.decision.ThresholdProfileRegistry;
+import io.jguardrails.llm.LlmJudgeFactory;
 import io.jguardrails.metrics.DefaultMetrics;
 import io.jguardrails.metrics.GuardrailMetrics;
 import io.jguardrails.metrics.NoOpMetrics;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineBuilder;
+import io.jguardrails.policy.PolicyBundleRegistry;
+import io.jguardrails.policy.PolicyLoader;
+import io.jguardrails.policy.PolicySet;
+import io.jguardrails.policy.Slf4jPolicyAuditLogger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.chat.client.ChatClientCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -71,6 +79,12 @@ public class GuardrailAutoConfiguration {
 
         GuardrailConfig config = loadConfig(properties);
         validateConfig(config);
+        ThresholdProfileRegistry thresholdProfiles = buildThresholdProfiles(config);
+        ThresholdProfile defaultProfile = resolveDefaultProfile(config, thresholdProfiles);
+        PolicyEngineSetup policySetup = loadPolicySetup(config, thresholdProfiles);
+        LlmJudgeFactory.Result llmJudge = config.getLlmJudge() != null
+                ? LlmJudgeFactory.create(config.getLlmJudge())
+                : null;
 
         GuardrailConfig.AuditConfig audit = config.getAudit() != null
                 ? config.getAudit() : new GuardrailConfig.AuditConfig();
@@ -91,7 +105,17 @@ public class GuardrailAutoConfiguration {
                 .auditLogger(auditLogger)
                 .auditEnabled(audit.isEnabled())
                 .includeAuditText(audit.isIncludeOriginalText())
+                .thresholdProfile(defaultProfile)
+                .thresholdProfiles(thresholdProfiles)
                 .metrics(metrics);
+
+        if (policySetup != null) {
+            if (policySetup.bundles() != null) {
+                builder.policyBundles(policySetup.bundles());
+            } else if (policySetup.policySet() != null) {
+                builder.policy(policySetup.policySet());
+            }
+        }
 
         int activeRails = 0;
         List<RailDefinition> inputRails = config.getInputRails() != null
@@ -112,6 +136,10 @@ public class GuardrailAutoConfiguration {
                     + "Add rails or set jguardrails.allow-empty=true explicitly.");
         }
 
+        if (llmJudge != null) {
+            builder.escalationJudge(llmJudge.judge(), llmJudge.config());
+        }
+
         return builder.build();
     }
 
@@ -127,10 +155,38 @@ public class GuardrailAutoConfiguration {
         return new GuardrailAdvisor(pipeline);
     }
 
+    /**
+     * Creates the streaming refusal advisor so Spring AI streams cannot bypass guardrails when
+     * registered on the ChatClient advisor chain.
+     *
+     * @return streaming refusal advisor
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public GuardrailStreamAroundAdvisor guardrailStreamAroundAdvisor() {
+        return new GuardrailStreamAroundAdvisor();
+    }
+
+    /**
+     * Registers both blocking and streaming-refusal advisors on Spring AI's auto-configured
+     * {@code ChatClient.Builder}. Without this customizer, merely declaring the advisor beans
+     * would not attach them to a {@code ChatClient}.
+     *
+     * @param guardrailAdvisor blocking advisor
+     * @param streamAdvisor    streaming refusal advisor
+     * @return ChatClient customizer
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public ChatClientCustomizer guardrailChatClientCustomizer(
+            GuardrailAdvisor guardrailAdvisor,
+            GuardrailStreamAroundAdvisor streamAdvisor) {
+        return builder -> builder.defaultAdvisors(guardrailAdvisor, streamAdvisor);
+    }
+
     private void validateConfig(GuardrailConfig config) {
-        if (config.getLlmJudge() != null) {
-            throw new GuardrailException(
-                    "jguardrails.llm-judge is not implemented in this release; remove it from the configuration");
+        if (config.getFailStrategy() == null) {
+            throw new GuardrailException("fail-strategy must not be null");
         }
         String failStrategy = config.getFailStrategy();
         if (!"closed".equalsIgnoreCase(failStrategy) && !"open".equalsIgnoreCase(failStrategy)) {
@@ -140,6 +196,95 @@ public class GuardrailAutoConfiguration {
         if (config.getBlockedResponse() == null || config.getBlockedResponse().isBlank()) {
             throw new GuardrailException("jguardrails.blocked-response must not be blank");
         }
+    }
+
+    private ThresholdProfileRegistry buildThresholdProfiles(GuardrailConfig config) {
+        ThresholdProfileRegistry.Builder builder = ThresholdProfileRegistry.builder();
+        if (config.getThresholdProfiles() != null) {
+            for (var entry : config.getThresholdProfiles().entrySet()) {
+                String name = entry.getKey();
+                GuardrailConfig.ThresholdProfileConfig profile = entry.getValue();
+                if (name == null || name.isBlank() || profile == null
+                        || profile.getAllowBelow() == null || profile.getBlockFrom() == null) {
+                    throw new GuardrailException(
+                            "threshold-profiles entries require a name, allow-below and block-from");
+                }
+                try {
+                    builder.register(new ThresholdProfile(name, profile.getAllowBelow(),
+                            profile.getBlockFrom()));
+                } catch (IllegalArgumentException e) {
+                    throw new GuardrailException(
+                            "Invalid threshold profile '" + name + "': " + e.getMessage());
+                }
+            }
+        }
+        return builder.build();
+    }
+
+    private ThresholdProfile resolveDefaultProfile(GuardrailConfig config,
+                                                   ThresholdProfileRegistry registry) {
+        String name = config.getThresholdProfile() == null
+                ? "balanced" : config.getThresholdProfile().trim();
+        return registry.byName(name).orElseThrow(() -> new GuardrailException(
+                "Unknown threshold profile '" + name + "'. Supported profiles: "
+                        + registry.names()));
+    }
+
+    private PolicyEngineSetup loadPolicySetup(GuardrailConfig config,
+                                              ThresholdProfileRegistry profiles) {
+        GuardrailConfig.PolicyConfig policyConfig = config.getPolicy();
+        if (policyConfig == null) {
+            return null;
+        }
+        String defaultPath = policyConfig.getPath();
+        if (defaultPath == null || defaultPath.isBlank()) {
+            throw new GuardrailException(
+                    "jguardrails.policy.path is required when policy is configured");
+        }
+        PolicyBundleRegistry.Builder registryBuilder = PolicyBundleRegistry.builder()
+                .auditLogger(new Slf4jPolicyAuditLogger());
+        registryBuilder.defaultBundle("default", loadPolicy(defaultPath, profiles));
+        boolean hasTenants = policyConfig.getTenantPaths() != null
+                && !policyConfig.getTenantPaths().isEmpty();
+        if (hasTenants) {
+            for (var entry : policyConfig.getTenantPaths().entrySet()) {
+                if (entry.getKey() == null || entry.getKey().isBlank()
+                        || entry.getValue() == null || entry.getValue().isBlank()) {
+                    throw new GuardrailException(
+                            "jguardrails.policy.tenant-paths requires non-blank tenant and path");
+                }
+                registryBuilder.tenantBundle(entry.getKey().trim(), entry.getKey().trim(),
+                        loadPolicy(entry.getValue().trim(), profiles));
+            }
+            return new PolicyEngineSetup(null, registryBuilder.build());
+        }
+        PolicySet policySet = loadPolicy(defaultPath, profiles);
+        return new PolicyEngineSetup(policySet, null);
+    }
+
+    private PolicySet loadPolicy(String location, ThresholdProfileRegistry profiles) {
+        Resource resource = resolveResource(location);
+        if (!resource.exists()) {
+            throw new GuardrailException("Policy resource not found at '" + location + "'");
+        }
+        try (InputStream stream = resource.getInputStream()) {
+            return PolicyLoader.loadFromStream(stream, profiles);
+        } catch (IOException e) {
+            throw new GuardrailException("Failed to read policy resource '" + location + "'", e);
+        }
+    }
+
+    private Resource resolveResource(String location) {
+        if (location.startsWith("classpath:")) {
+            return new ClassPathResource(location.substring("classpath:".length()));
+        }
+        if (location.startsWith("file:")) {
+            return new FileSystemResource(location.substring("file:".length()));
+        }
+        return new ClassPathResource(location);
+    }
+
+    private record PolicyEngineSetup(PolicySet policySet, PolicyBundleRegistry bundles) {
     }
 
     private GuardrailConfig loadConfig(GuardrailProperties properties) {

@@ -5,7 +5,7 @@ import io.jguardrails.decision.Decision;
 import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.decision.DecisionEngine;
 import io.jguardrails.decision.ThresholdProfile;
-import io.jguardrails.decision.ThresholdProfiles;
+import io.jguardrails.decision.ThresholdProfileRegistry;
 import io.jguardrails.risk.RiskAssessment;
 import io.jguardrails.risk.RiskBuckets;
 import io.jguardrails.signal.Signal;
@@ -46,6 +46,8 @@ public final class PolicyEngine {
 
     private final PolicySet policySet;
     private final DecisionEngine decisionEngine;
+    private final PolicyBundleRegistry bundleRegistry;
+    private final ThresholdProfileRegistry profileRegistry;
 
     /**
      * Creates a policy engine.
@@ -54,13 +56,67 @@ public final class PolicyEngine {
      * @param decisionEngine base decision engine
      */
     public PolicyEngine(PolicySet policySet, DecisionEngine decisionEngine) {
-        this.policySet = Objects.requireNonNull(policySet, "policySet must not be null");
-        this.decisionEngine = Objects.requireNonNull(decisionEngine, "decisionEngine must not be null");
+        this(policySet, decisionEngine, ThresholdProfileRegistry.defaults());
     }
 
-    /** @return policy set */
+    /**
+     * Creates a policy engine with custom threshold profiles.
+     *
+     * @param policySet       validated policy rules
+     * @param decisionEngine  base decision engine
+     * @param profileRegistry threshold profile registry
+     */
+    public PolicyEngine(PolicySet policySet, DecisionEngine decisionEngine,
+                        ThresholdProfileRegistry profileRegistry) {
+        this.policySet = Objects.requireNonNull(policySet, "policySet must not be null");
+        this.decisionEngine = Objects.requireNonNull(decisionEngine, "decisionEngine must not be null");
+        this.bundleRegistry = null;
+        this.profileRegistry = profileRegistry == null
+                ? ThresholdProfileRegistry.defaults() : profileRegistry;
+    }
+
+    /**
+     * Creates a multi-tenant policy engine backed by policy bundles selected by the trusted
+     * {@code tenant} fact.
+     *
+     * @param bundleRegistry  registry containing at least a default bundle
+     * @param decisionEngine  base decision engine
+     */
+    public PolicyEngine(PolicyBundleRegistry bundleRegistry, DecisionEngine decisionEngine) {
+        this(bundleRegistry, decisionEngine, ThresholdProfileRegistry.defaults());
+    }
+
+    /**
+     * Creates a multi-tenant policy engine with custom threshold profiles.
+     *
+     * @param bundleRegistry  registry containing at least a default bundle
+     * @param decisionEngine  base decision engine
+     * @param profileRegistry threshold profile registry
+     */
+    public PolicyEngine(PolicyBundleRegistry bundleRegistry, DecisionEngine decisionEngine,
+                        ThresholdProfileRegistry profileRegistry) {
+        this.bundleRegistry = Objects.requireNonNull(bundleRegistry,
+                "bundleRegistry must not be null");
+        this.decisionEngine = Objects.requireNonNull(decisionEngine,
+                "decisionEngine must not be null");
+        this.policySet = bundleRegistry.require(PolicyBundleRegistry.DEFAULT_KEY).policySet();
+        this.profileRegistry = profileRegistry == null
+                ? ThresholdProfileRegistry.defaults() : profileRegistry;
+    }
+
+    /** @return default policy set */
     public PolicySet policySet() {
         return policySet;
+    }
+
+    /** @return policy bundle registry, or {@code null} for a single-bundle engine */
+    public PolicyBundleRegistry bundleRegistry() {
+        return bundleRegistry;
+    }
+
+    /** @return threshold profile registry */
+    public ThresholdProfileRegistry profileRegistry() {
+        return profileRegistry;
     }
 
     /** @return base decision engine */
@@ -77,7 +133,8 @@ public final class PolicyEngine {
      */
     public PolicyEvaluation evaluate(Collection<Signal> signals, RailContext context) {
         Objects.requireNonNull(context, "context must not be null");
-        PolicyFacts facts = PolicyFacts.fromContext(context);
+        PolicyFacts facts = PolicyFacts.fromContext(context)
+                .withContextDefaults(context.getConversationContext().orElse(null));
         int conversationLength = facts.conversationLength()
                 .orElse(context.getConversationHistory().size());
         return evaluate(signals, facts, conversationLength, false);
@@ -118,7 +175,8 @@ public final class PolicyEngine {
      */
     public PolicyEvaluation dryRun(Collection<Signal> signals, RailContext context) {
         Objects.requireNonNull(context, "context must not be null");
-        PolicyFacts facts = PolicyFacts.fromContext(context);
+        PolicyFacts facts = PolicyFacts.fromContext(context)
+                .withContextDefaults(context.getConversationContext().orElse(null));
         int conversationLength = facts.conversationLength()
                 .orElse(context.getConversationHistory().size());
         return evaluate(signals, facts, conversationLength, true);
@@ -157,12 +215,13 @@ public final class PolicyEngine {
             throw new PolicyException("conversationLength must be >= 0");
         }
 
+        PolicySet activePolicy = selectPolicy(facts);
         RiskAssessment risk = decisionEngine.assess(signals);
         Map<String, Object> factValues = buildFacts(facts, risk, conversationLength);
 
         List<PolicyRule> matchedRules = new ArrayList<>();
         List<PolicyRuleMatch> matches = new ArrayList<>();
-        for (PolicyRule rule : policySet.rules()) {
+        for (PolicyRule rule : activePolicy.rules()) {
             PolicyConditionEvaluator.Result result =
                     PolicyConditionEvaluator.evaluate(rule.condition(), factValues);
             matches.add(new PolicyRuleMatch(rule, result.matched(), result.factMatches()));
@@ -172,9 +231,9 @@ public final class PolicyEngine {
         }
 
         Decision baseDecision = decisionEngine.decide(risk);
-        Decision finalDecision = applyPolicy(baseDecision, risk, matchedRules);
+        Decision finalDecision = applyPolicy(baseDecision, risk, matchedRules, activePolicy);
         return new PolicyEvaluation(
-                policySet.version(),
+                activePolicy.version(),
                 dryRun,
                 baseDecision,
                 finalDecision,
@@ -182,9 +241,17 @@ public final class PolicyEngine {
                 factValues);
     }
 
+    private PolicySet selectPolicy(PolicyFacts facts) {
+        if (bundleRegistry == null) {
+            return policySet;
+        }
+        String tenant = facts.tenant().orElse(null);
+        return bundleRegistry.requireForTenant(tenant).policySet();
+    }
+
     private Decision applyPolicy(Decision baseDecision, RiskAssessment risk,
-                                 List<PolicyRule> matchedRules) {
-        int version = policySet.version();
+                                 List<PolicyRule> matchedRules, PolicySet activePolicy) {
+        int version = activePolicy.version();
         List<PolicyRule> denyRules = matchedRules.stream()
                 .filter(rule -> rule.action() == PolicyAction.DENY)
                 .toList();
@@ -209,6 +276,9 @@ public final class PolicyEngine {
                     reasons, applied);
         }
 
+        List<PolicyRule> judgeRules = matchedRules.stream()
+                .filter(rule -> rule.action() == PolicyAction.REQUIRE_LLM_JUDGE)
+                .toList();
         if (risk.sanitizer()) {
             Optional<PolicyRule> restrictive = highestPriority(matchedRules,
                     PolicyAction.REQUIRE_REVIEW, PolicyAction.REQUIRE_EXTRA_MODERATION);
@@ -216,10 +286,21 @@ public final class PolicyEngine {
                 PolicyRule rule = restrictive.get();
                 List<String> reasons = new ArrayList<>(baseDecision.reasons());
                 reasons.add(policyReason(rule, version, rule.action().name()));
+                List<String> applied = new ArrayList<>();
+                applied.add(rule.reference(version));
+                for (PolicyRule judgeRule : judgeRules) {
+                    reasons.add(policyReason(judgeRule, version, "REQUIRE_LLM_JUDGE"));
+                    applied.add(judgeRule.reference(version));
+                }
                 return new Decision(DecisionAction.REVIEW, risk, baseDecision.profileName(),
-                        reasons, List.of(rule.reference(version)));
+                        reasons, applied);
             }
             List<String> reasons = new ArrayList<>(baseDecision.reasons());
+            List<String> applied = new ArrayList<>();
+            for (PolicyRule judgeRule : judgeRules) {
+                reasons.add(policyReason(judgeRule, version, "REQUIRE_LLM_JUDGE"));
+                applied.add(judgeRule.reference(version));
+            }
             List<PolicyRule> ignored = matchedRules.stream()
                     .filter(rule -> rule.action() == PolicyAction.ALLOW
                             || rule.action() == PolicyAction.SET_THRESHOLD_PROFILE)
@@ -229,14 +310,14 @@ public final class PolicyEngine {
                         + references(ignored, version));
             }
             return new Decision(DecisionAction.MODIFY, risk, baseDecision.profileName(),
-                    reasons, List.of());
+                    reasons, applied);
         }
 
         ThresholdProfile effectiveProfile = decisionEngine.profile();
         PolicyRule profileRule = highestPriority(matchedRules,
                 PolicyAction.SET_THRESHOLD_PROFILE).orElse(null);
         if (profileRule != null) {
-            effectiveProfile = ThresholdProfiles.byName(profileRule.profile())
+            effectiveProfile = profileRegistry.byName(profileRule.profile())
                     .orElseThrow(() -> new PolicyException(
                             "Unknown threshold profile '" + profileRule.profile()
                                     + "' in policy rule '" + profileRule.id() + "'"));
@@ -249,6 +330,10 @@ public final class PolicyEngine {
             reasons.add(policyReason(profileRule, version,
                     "SET_THRESHOLD_PROFILE " + effectiveProfile.name()));
             applied.add(profileRule.reference(version));
+        }
+        for (PolicyRule judgeRule : judgeRules) {
+            reasons.add(policyReason(judgeRule, version, "REQUIRE_LLM_JUDGE"));
+            applied.add(judgeRule.reference(version));
         }
 
         PolicyRule actionRule = highestPriority(matchedRules,
@@ -305,6 +390,7 @@ public final class PolicyEngine {
         facts.topic().ifPresent(value -> values.put(PolicyFactNames.TOPIC, value));
         facts.documentType().ifPresent(value -> values.put(PolicyFactNames.DOCUMENT_TYPE, value));
         facts.channel().ifPresent(value -> values.put(PolicyFactNames.CHANNEL, value));
+        facts.turnRole().ifPresent(value -> values.put(PolicyFactNames.TURN_ROLE, value));
         values.put(PolicyFactNames.CONVERSATION_LENGTH, conversationLength);
 
         values.put(PolicyFactNames.RISK_SCORE, risk.effectiveScore());

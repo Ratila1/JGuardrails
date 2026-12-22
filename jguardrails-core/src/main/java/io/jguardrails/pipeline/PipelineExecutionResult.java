@@ -3,6 +3,7 @@ package io.jguardrails.pipeline;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.decision.Decision;
 import io.jguardrails.decision.DecisionAction;
+import io.jguardrails.judge.JudgeEvaluation;
 import io.jguardrails.normalize.DetectionViews;
 import io.jguardrails.policy.PolicyEvaluation;
 import io.jguardrails.signal.Signal;
@@ -36,6 +37,7 @@ public final class PipelineExecutionResult {
     private final DetectionViews detectionViews;
     private final Decision decision;
     private final PolicyEvaluation policyEvaluation;
+    private final JudgeEvaluation judgeEvaluation;
 
     private PipelineExecutionResult(Builder builder) {
         this.text = builder.text;
@@ -48,6 +50,7 @@ public final class PipelineExecutionResult {
         this.detectionViews = builder.detectionViews;
         this.decision = builder.decision;
         this.policyEvaluation = builder.policyEvaluation;
+        this.judgeEvaluation = builder.judgeEvaluation;
     }
 
     // -------------------------------------------------------------------------
@@ -174,6 +177,15 @@ public final class PipelineExecutionResult {
     }
 
     /**
+     * Returns the hybrid judge evaluation when escalation was triggered for this phase.
+     *
+     * @return optional judge evaluation; empty when escalation was not requested
+     */
+    public Optional<JudgeEvaluation> getJudgeEvaluation() {
+        return Optional.ofNullable(judgeEvaluation);
+    }
+
+    /**
      * Returns the blocked-response message if the pipeline was blocked.
      *
      * @return optional blocked-response text
@@ -207,6 +219,7 @@ public final class PipelineExecutionResult {
         private DetectionViews detectionViews;
         private Decision decision;
         private PolicyEvaluation policyEvaluation;
+        private JudgeEvaluation judgeEvaluation;
 
         private Builder() {}
 
@@ -257,6 +270,11 @@ public final class PipelineExecutionResult {
 
         public Builder policyEvaluation(PolicyEvaluation policyEvaluation) {
             this.policyEvaluation = policyEvaluation;
+            return this;
+        }
+
+        public Builder judgeEvaluation(JudgeEvaluation judgeEvaluation) {
+            this.judgeEvaluation = judgeEvaluation;
             return this;
         }
 

@@ -2,6 +2,7 @@ package io.jguardrails.spring;
 
 import io.jguardrails.config.RailDefinition;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.detectors.context.ContextualProvenanceStage;
 import io.jguardrails.detectors.input.jailbreak.JailbreakDetector;
 import io.jguardrails.detectors.input.length.InputLengthValidator;
 import io.jguardrails.detectors.input.pii.PiiEntity;
@@ -36,6 +37,7 @@ final class RailFactory {
     private static final Set<String> TOPIC_KEYS = Set.of("mode", "topics", "custom-topics");
     private static final Set<String> TOXICITY_KEYS =
             Set.of("categories", "multilingual-enabled");
+    private static final Set<String> CONTEXT_KEYS = Set.of();
 
     private RailFactory() {}
 
@@ -68,9 +70,20 @@ final class RailFactory {
                 TopicFilter filter = buildTopicFilter(definition, config);
                 return addInputIfEnabled(pipeline, definition, filter);
             }
+            case "contextual-provenance" -> {
+                rejectUnknownKeys(config, CONTEXT_KEYS, type);
+                if (!definition.isEnabled()) {
+                    return 0;
+                }
+                pipeline.addInputStage(ContextualProvenanceStage.builder()
+                        .priority(definition.getPriority())
+                        .build());
+                return 1;
+            }
             default -> throw new GuardrailException(
                     "Unknown input rail type '" + type + "'. Supported types: "
-                    + "input-length, jailbreak-detect, pii-mask, topic-filter");
+                    + "input-length, jailbreak-detect, pii-mask, topic-filter, "
+                    + "contextual-provenance");
         }
     }
 

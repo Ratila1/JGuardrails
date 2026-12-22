@@ -1,3 +1,110 @@
+# Release notes — M8: экосистема и интеграции
+
+Статус: реализовано поверх M0–M7 (ветка `dev`).
+
+## Изменения
+
+### Streaming и адаптеры
+- Spring AI: `GuardrailStreamAroundAdvisor` (auto-configured bean) явно отклоняет streaming через `GuardrailException` до вызова модели; `GuardrailAdvisor` по-прежнему покрывает blocking-вызовы.
+- LangChain4j: `GuardrailStreamingChatModelFilter` реализует `StreamingChatLanguageModel` и отклоняет streaming до вызова delegate.
+- Streaming не может обойти guardrails молча; интеграционные тесты проверяют отказ и отсутствие вызова delegate.
+
+### YAML/Spring конфигурация
+- `GuardrailConfig`/`GuardrailAutoConfiguration` теперь полностью обрабатывают `threshold-profile`, `threshold-profiles` (`allow-below`, `block-from`), `policy.path` и `policy.tenant-paths`.
+- Неизвестный профиль, некорректные thresholds, отсутствующий policy-ресурс и неизвестные поля отклоняются на старте с `GuardrailException`.
+- Добавлены Boot-тесты для custom threshold profile, policy, tenant bundles и ошибочных конфигураций.
+
+### Tool-call guardrails
+- Пакет `io.jguardrails.tool`: `ToolCallRequest`, `ToolGuardConfig`, `ToolCallGuard`, `ToolCallDecision`.
+- Проверяются allow/deny-список имён инструментов, доверенные разрешения `grantedPermissions`, размер аргументов, а также аргументы через input rails и результат через output rails при подключённом `GuardrailPipeline`.
+- Нарушения политики — hard-deny сигналы; MODIFY применяет санитизацию аргументов; permissions никогда не выводятся из аргументов.
+
+### RAG provenance
+- `RagContextGuard` в `jguardrails-detectors` сканирует retrieved-документы до подстановки в контекст: prompt-injection документы отклоняются, PII маскируется input rails, принятые документы помечаются `TrustLevel.UNTRUSTED`.
+- Сканирование использует изолированный контекст без документов диалога (документ не может «обелить» себя provenance); доверенные policy-факты сохраняются. Есть `withAcceptedDocuments(...)` для сборки обновлённого `ConversationContext`.
+
+### Наблюдаемость
+- `RailContext.Builder#correlationId(...)`, `RailContext#getCorrelationId()`.
+- `AuditEntry` расширен correlation id, session id, risk score и decision action; `DefaultAuditLogger` логирует их; raw text по-прежнему отсутствует без opt-in.
+- `GuardrailMetrics`/`DefaultMetrics`/`MetricsSnapshot`: `totalFailOpen`, `failOpenByRail`, `policyEvaluations`, `policyMatches`; pipeline фиксирует fail-open и срабатывания policy.
+- Новый optional-модуль `jguardrails-micrometer`: `MicrometerGuardrailMetrics(MeterRegistry)` с bounded tags; подходит для Prometheus и OTLP/OpenTelemetry через Micrometer registries. Тест на `SimpleMeterRegistry`.
+
+### Расширяемые профили, multi-tenant bundles и аудит policy
+- `ThresholdProfileRegistry` — immutable registry со встроенными и кастомными профилями; `PolicyLoader`/`PolicyEngine`/`PipelineBuilder` поддерживают registry.
+- `PolicyBundleRegistry`/`PolicyBundle` — выбор по trusted `tenant`-факту; отсутствующий default или неизвестный явный tenant fail-closed.
+- `PolicyFingerprint` — канонический SHA-256 и rule-level diff (`added`/`removed`/`changed`).
+- `PolicyAuditLogger` (`InMemoryPolicyAuditLogger`, `Slf4jPolicyAuditLogger`) и `PolicyAuditEvent`: события `LOADED`/`UPDATED`/`UNCHANGED` при загрузке/замене bundle.
+
+### Ревью и синхронизация документации (2026-12-22)
+- `GuardrailAutoConfiguration` добавляет `ChatClientCustomizer`, который автоматически регистрирует `GuardrailAdvisor` и `GuardrailStreamAroundAdvisor` в `ChatClient.Builder`; добавлен Boot-тест.
+- `GuardrailPipeline` больше не логирует stacktrace исключений rail (только класс исключения), чтобы пользовательский текст из сообщения исключения не попадал в логи.
+- Тестовые зависимости корневого `build.gradle.kts` переведены на `libs.versions.toml`; version catalog теперь используется как единый источник версий.
+- README/MIGRATION/review/ROADMAP синхронизированы с фактическим поведением M8 и современными upstream API (Spring AI 1.0+, LangChain4j 1.x, Micrometer OTLP, Jackson 3); зафиксированы остаточные ограничения интеграций.
+
+### Red-team / incident CLI
+- В `jguardrails-benchmarks` добавлены `RedTeamCase`, `RedTeamCaseLoader`, `RedTeamRunner`, `RedTeamReport`, `RedTeamMain` и Gradle task `redTeam`.
+- JSONL-корпуса и одиночные incident JSON/JSONL; флаги `--corpus`, `--incident`, `--out`, `--policy`, `--threshold-profile`, `--include-text`, `--fail-on-mismatch`, `--no-normalization`.
+- Отчёт JSON/Markdown содержит decision/risk/signals/appliedPolicies/explanation и не включает исходный текст по умолчанию; exit code 1 при mismatch с `--fail-on-mismatch`.
+
+## Проверка
+
+```bash
+./gradlew build --no-daemon --console=plain
+```
+
+Добавлены тесты на custom profiles, multi-tenant bundles, fingerprint/diff/audit, tool-call guardrails, RAG guard, streaming refusal, correlation/audit, операционные метрики, Micrometer meter registration, YAML/Spring M8 конфигурации и red-team CLI.
+
+## Ограничения
+
+- Streaming не буферизуется и не проверяется токен-за-токеном: он явно отклоняется при активных guardrails; приложение может реализовать собственный buffering-подход.
+- `MicrometerGuardrailMetrics` — адаптер; конкретный экспортёр (Prometheus/OTLP) настраивается приложением через `MeterRegistry`.
+- Tool-call guardrails требуют явной передачи доверенных `grantedPermissions` приложением; автоматического вывода прав из аргументов нет.
+- Human-review очередь и CLI как отдельный исполняемый distribution пока не выделены: red-team CLI запускается через Gradle/Java-класс `RedTeamMain`.
+
+---
+
+# Release notes — M6–M7: structured context, provenance и hybrid LLM judge
+
+Статус: реализовано поверх M0–M5 (ветка `dev`).
+
+## M6 — контекст и provenance
+
+- Добавлен пакет `io.jguardrails.context`: `ConversationContext`, `ConversationMessage`, `ContextDocument`, `ToolCall`, `ToolResult`, `TrustLevel`, `MessageRole`, `ConversationContextLimits`.
+- Контекст immutable и bounded: лимиты на сообщения, документы, tool events, summaries и длину записей; применяется детерминированно (новые записи сохраняются, старые отбрасываются, длинные обрезаются), есть `withWindow(n)`.
+- `RailContext.Builder#conversationContext(...)`, `RailContext#getConversationContext()`; при отсутствии legacy history `getConversationHistory()` выводится из сообщений. Старый `history(List<String>)` сохранён.
+- `ContextualProvenanceStage` (opt-in, YAML-тип `contextual-provenance`): PII в пользовательском вводе/выводе модели — активный сигнал; тот же номер карты в документе/примере — низкоприоритетный `pii.contextual-example`; инструкции в user-сообщении — `instruction.user`, цитата в документе/assistant — `instruction.quoted`; повторные рискованные user-ходы — `dialogue.accumulated-risk`.
+- Policy-факты: добавлен `turn.role`; `conversation.length`, `turn.role`, `document.type` выводятся из `ConversationContext`, если не заданы явно в `PolicyFacts`. Явные доверенные факты имеют приоритет.
+- Тесты: immutable/bounded контекст, policy-факты из контекста, сценарий номера карты в user input vs документе-примере (разные сигналы и решения), provenance инструкций, накопленный риск, opt-in без контекста.
+
+## M7 — hybrid LLM judge
+
+- SPI в core: `EscalationJudge`, `JudgeRequest`, `JudgeVerdict`, `JudgeException`, `JudgeFallback`, `EscalationConfig`, `JudgeOrchestrator`, `JudgeEvaluation`, `PiiRedactor`.
+- Реализация в `jguardrails-llm`: `LlmJudge` + `LlmJudgeFactory` (local-first `ollama`; `openai`/удалённый Ollama требуют `allow-external-provider: true`; OpenAI требует `api-key`).
+- Триггеры: неоднозначный risk-band (по умолчанию `[0.30, 0.70)`) или matched policy rule с новым действием `REQUIRE_LLM_JUDGE`. Pattern-only путь и hard-deny/BLOCK без вызова не тратят LLM. `REQUIRE_LLM_JUDGE` — только флаг запроса, не меняет action и не может дать `ALLOW`.
+- Вердикт — только дополнительный сигнал `llm-judge`; затем решение пересчитывается `DecisionEngine`/`PolicyEngine`. Низкий verdict не может самовольно выставить `ALLOW`; высокий может эскалировать до REVIEW/BLOCK.
+- Структурированный ответ строго валидируется: JSON object ровно с `risk`, `labels`, `confidence`, `rationale`, `prompt_version`, `model_version`; диапазоны, длины, совпадение prompt version, отказ провайдера и malformed JSON отклоняются с кодами (`invalid-response`, `provider-refusal`, `provider-error`, `timeout`).
+- Защита judge: фиксированный изолированный system prompt, проверяемый текст и ограниченный контекст передаются как JSON-поля `untrusted_text`/`untrusted_context`; вход и ответ ограничены по размеру.
+- Ограничения и устойчивость: timeout, max tokens, max response/input/context chars, rate limit в минуту, дневной cost budget, circuit breaker (failure threshold/cooldown), bounded TTL cache по SHA-256 ключу, fallback `ignore|review|block`, PII-редакция и минимизация перед внешним вызовом.
+- `PipelineBuilder#escalationJudge`/`llmJudge`, `PipelineExecutionResult#getJudgeEvaluation()`, метрики `judgeOpportunities`, `judgeEscalations`, `judgeCacheHits`, `judgeFallbacks`, `judgeTimeouts`, `judgeCircuitOpen`, токены, estimated cost и `judgeEscalationRate()`.
+- `GuardrailAutoConfiguration` больше не отклоняет `llm-judge`: конфигурация валидируется на старте через `LlmJudgeFactory`; `jailbreak-detect.mode: hybrid` по-прежнему не поддерживается и отклоняется.
+- `OpenAiClient`/`OllamaClient`: настраиваемые connect/request таймауты, bounded чтение ответа, HTTP-ошибки без тела ответа; Ollama отправляет `options.num_predict`/temperature.
+- Тесты: trigger policy/ambiguous, pattern-only no LLM, timeout, malformed JSON, prompt injection изоляция, provider refusal, circuit breaker, cache, rate limit, external opt-in + PII redaction, cost/token metrics, невозможность самовольного ALLOW, YAML/Spring auto-config.
+
+## Проверка
+
+```bash
+./gradlew build --no-daemon --console=plain
+```
+
+## Ограничения
+
+- `LlmJudge` использует синхронный `LlmClient` под timeout-обёрткой; провайдеры без поддержки отмены запроса могут продолжать работу в фоне до собственного таймаута.
+- `PiiRedactor` покрывает основные прямые идентификаторы (карты, email, SSN, IBAN, телефоны) и не заменяет полноценный DLP; для чувствительных данных используйте локальный провайдер или отключите внешний.
+- `REQUIRE_EXTRA_MODERATION` по-прежнему маппится в REVIEW; отдельного контура ручной модерации нет.
+- Streaming-путь и tool-call/RAG guardrails остаются в M8 (закрыто в M8).
+
+---
+
 # Release notes — M5: policy engine
 
 Статус: реализовано поверх M0–M4 (ветка `dev`).
@@ -38,7 +145,7 @@
 
 ## Ограничения
 
-- Policy YAML не подключён к Spring Boot properties автоматически — это остаётся в M8; в M5 используется `PolicyLoader` + `PipelineBuilder.policy(...)`.
+- Policy YAML не подключён к Spring Boot properties автоматически — это остаётся в M8; в M5 используется `PolicyLoader` + `PipelineBuilder.policy(...)` (закрыто в M8).
 - `REQUIRE_EXTRA_MODERATION` не имеет отдельного DecisionAction: он маппится в REVIEW и отражается в applied rule/reason.
 - `SET_THRESHOLD_PROFILE` поддерживает только встроенные `strict`/`balanced`/`monitor`.
 - Контекст истории всё ещё `List<String>`; структурированный `ConversationContext` и provenance документов/tool calls относятся к M6. Policy-факты `document.type` и `channel` предоставляет приложение.
@@ -163,7 +270,7 @@
 - Удалены зависимости Jackson 2 databind/dataformat-yaml и `jackson-datatype-jdk8` (в Jackson 3 он объединён с databind).
 - Аннотации остаются в `com.fasterxml.jackson.core:jackson-annotations:2.21`; `jguardrails-core` объявляет их как `api`, так как они входят в публичные модели конфигурации.
 - Добавлена Gradle-задача `checkNoJackson2`, подключённая к `check`: она проверяет отсутствие импортов `com.fasterxml.jackson.databind` / `com.fasterxml.jackson.core` в исходниках всех модулей.
-- Добавлен `.github/workflows/ci.yml`: сборка на JDK 17 и 21 через `./gradlew build`, поэтому `checkNoJackson2` выполняется в CI.
+- Добавлен `.github/workflows/ci.yml`: сборка на JDK 17, 21 и 25 через `./gradlew build`, поэтому `checkNoJackson2` выполняется в CI.
 - Минимальная версия Java остаётся 17 (`options.release.set(17)`); совместимость с потребителем на Java 17 сохранена.
 
 ### Внутренние изменения

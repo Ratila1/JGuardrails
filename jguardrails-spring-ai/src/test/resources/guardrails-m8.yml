@@ -1,0 +1,13 @@
+jguardrails:
+  threshold-profile: custom-strict
+  threshold-profiles:
+    custom-strict:
+      allow-below: 0.05
+      block-from: 0.20
+  input-rails:
+    - type: input-length
+      config:
+        max-characters: 200
+    - type: contextual-provenance
+  policy:
+    path: classpath:policy-m8.yml
