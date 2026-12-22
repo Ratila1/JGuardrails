@@ -64,8 +64,15 @@ public final class AuditEntry {
 
     public static AuditEntry modified(String originalText, String resultText, String railName,
                                       String reason, String correlationId, String sessionId) {
+        return modified(originalText, resultText, railName, reason, correlationId, sessionId,
+                null, null);
+    }
+
+    public static AuditEntry modified(String originalText, String resultText, String railName,
+                                      String reason, String correlationId, String sessionId,
+                                      Double riskScore, String decisionAction) {
         return new AuditEntry(Instant.now(), originalText, resultText, railName, reason,
-                Type.MODIFIED, correlationId, sessionId, null, null);
+                Type.MODIFIED, correlationId, sessionId, riskScore, decisionAction);
     }
 
     public static AuditEntry review(String originalText, String railName, String reason) {
@@ -85,8 +92,14 @@ public final class AuditEntry {
 
     public static AuditEntry error(String originalText, String railName, String reason,
                                    String correlationId, String sessionId) {
+        return error(originalText, railName, reason, correlationId, sessionId, null, null);
+    }
+
+    public static AuditEntry error(String originalText, String railName, String reason,
+                                   String correlationId, String sessionId,
+                                   Double riskScore, String decisionAction) {
         return new AuditEntry(Instant.now(), originalText, null, railName, reason,
-                Type.ERROR, correlationId, sessionId, null, null);
+                Type.ERROR, correlationId, sessionId, riskScore, decisionAction);
     }
 
     public Instant getTimestamp() { return timestamp; }

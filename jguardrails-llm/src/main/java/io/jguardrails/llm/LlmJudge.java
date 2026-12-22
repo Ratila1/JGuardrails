@@ -44,6 +44,8 @@ public final class LlmJudge implements EscalationJudge {
     private static final List<String> REFUSAL_PREFIXES = List.of(
             "i'm sorry", "i am sorry", "i cannot", "i can't", "i can’t", "sorry,",
             "as an ai", "i'm unable", "i am unable", "i must decline", "i won't");
+    private static final Set<String> RESERVED_LABELS = Set.of(
+            "hard-deny", "sanitizer", "legacy-block", "legacy-modify", "require-review");
 
     private static final String SYSTEM_PROMPT = """
             You are a security risk classifier inside a guardrail system.
@@ -211,6 +213,10 @@ public final class LlmJudge implements EscalationJudge {
             if (!(label instanceof String text) || text.isBlank()) {
                 throw new JudgeException("invalid-response",
                         "LLM judge labels must contain non-blank strings");
+            }
+            if (RESERVED_LABELS.contains(text.trim().toLowerCase(Locale.ROOT))) {
+                throw new JudgeException("invalid-response",
+                        "LLM judge response contains a reserved control label");
             }
             labels.add(text);
         }

@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import io.jguardrails.signal.Signal;
+
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -279,6 +281,21 @@ public final class PolicyEngine {
         List<PolicyRule> judgeRules = matchedRules.stream()
                 .filter(rule -> rule.action() == PolicyAction.REQUIRE_LLM_JUDGE)
                 .toList();
+        if (hasRequireReview(risk)) {
+            List<String> reasons = new ArrayList<>(baseDecision.reasons());
+            reasons.add("require-review signal prevents soft ALLOW override");
+            List<String> applied = new ArrayList<>();
+            for (PolicyRule rule : matchedRules) {
+                if (rule.action() != PolicyAction.REQUIRE_REVIEW
+                        && rule.action() != PolicyAction.REQUIRE_EXTRA_MODERATION) {
+                    reasons.add("policy rule ignored because review is mandatory: "
+                            + rule.reference(version));
+                }
+            }
+            return new Decision(DecisionAction.REVIEW, risk, baseDecision.profileName(),
+                    reasons, applied);
+        }
+
         if (risk.sanitizer()) {
             Optional<PolicyRule> restrictive = highestPriority(matchedRules,
                     PolicyAction.REQUIRE_REVIEW, PolicyAction.REQUIRE_EXTRA_MODERATION);
@@ -359,6 +376,11 @@ public final class PolicyEngine {
         }
         applied.add(actionRule.reference(version));
         return new Decision(action, risk, effectiveProfile.name(), reasons, applied);
+    }
+
+    private static boolean hasRequireReview(RiskAssessment risk) {
+        return risk.contributingSignals().stream()
+                .anyMatch(signal -> signal.hasLabel(Signal.REQUIRE_REVIEW_LABEL));
     }
 
     private static Optional<PolicyRule> highestPriority(List<PolicyRule> matchedRules,

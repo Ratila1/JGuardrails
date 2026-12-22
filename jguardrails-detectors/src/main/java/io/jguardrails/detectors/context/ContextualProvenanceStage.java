@@ -56,9 +56,19 @@ public final class ContextualProvenanceStage implements GuardrailStage {
     );
 
     private final int priority;
+    private final InputProvenance inputProvenance;
 
-    private ContextualProvenanceStage(int priority) {
+    private ContextualProvenanceStage(int priority, InputProvenance inputProvenance) {
         this.priority = priority;
+        this.inputProvenance = inputProvenance;
+    }
+
+    /** Explicit provenance mode for INPUT evaluations. */
+    public enum InputProvenance {
+        /** Current pipeline input is treated as a user message (default, anti-spoofing). */
+        CURRENT_USER,
+        /** Evaluate text explicitly as document/quoted content. */
+        DOCUMENT
     }
 
     /** @return a new stage builder */
@@ -84,55 +94,31 @@ public final class ContextualProvenanceStage implements GuardrailStage {
         }
         ConversationContext conversation = optionalContext.get();
         String text = input.text();
-        Provenance provenance = resolveProvenance(input.phase(), text, conversation);
+        Provenance provenance;
+        if (input.phase() == StagePhase.OUTPUT) {
+            provenance = new Provenance("assistant", "assistant", "untrusted", "assistant-output");
+        } else if (inputProvenance == InputProvenance.DOCUMENT) {
+            provenance = resolveDocumentProvenance(conversation);
+        } else {
+            provenance = new Provenance("user", "current", "untrusted", "pipeline-input");
+        }
         List<Signal> signals = new ArrayList<>();
 
         addPiiSignals(signals, text, provenance, input.phase());
         addInstructionSignals(signals, text, provenance);
-        addAccumulatedDialogueSignal(signals, conversation, text);
+        addAccumulatedDialogueSignal(signals, conversation, text,
+                input.phase() == StagePhase.INPUT
+                        && inputProvenance == InputProvenance.CURRENT_USER);
 
         return signals.isEmpty() ? StageResult.empty() : StageResult.of(signals);
     }
 
-    private Provenance resolveProvenance(StagePhase phase, String text,
-                                         ConversationContext conversation) {
-        String trimmed = text.trim();
-        if (phase == StagePhase.OUTPUT) {
-            return new Provenance("assistant", "assistant", "untrusted", "assistant-output");
-        }
-        Optional<ConversationMessage> latestUser = conversation.latestUserMessage();
-        if (latestUser.isPresent() && !trimmed.isEmpty()) {
-            ConversationMessage message = latestUser.get();
-            if (message.content().trim().equals(trimmed)) {
-                return new Provenance("user", message.id(), message.trust().name()
-                        .toLowerCase(Locale.ROOT), message.source());
-            }
-        }
-        for (int i = conversation.documents().size() - 1; i >= 0; i--) {
-            ContextDocument document = conversation.documents().get(i);
-            if (!trimmed.isEmpty() && (document.content().trim().equals(trimmed)
-                    || document.content().contains(trimmed))) {
-                return new Provenance("document", document.id(), document.trust().name()
-                        .toLowerCase(Locale.ROOT), document.type());
-            }
-        }
-        for (int i = conversation.messages().size() - 1; i >= 0; i--) {
-            ConversationMessage message = conversation.messages().get(i);
-            if (message.role() == MessageRole.ASSISTANT && !trimmed.isEmpty()
-                    && message.content().contains(trimmed)) {
-                return new Provenance("assistant", message.id(), message.trust().name()
-                        .toLowerCase(Locale.ROOT), message.source());
-            }
-        }
-        for (int i = conversation.toolResults().size() - 1; i >= 0; i--) {
-            ToolResult result = conversation.toolResults().get(i);
-            if (!trimmed.isEmpty() && result.content().contains(trimmed)) {
-                return new Provenance("tool", result.id(), result.trust().name()
-                        .toLowerCase(Locale.ROOT), result.source());
-            }
-        }
-        // No structured message matched: the current pipeline input is still user-supplied.
-        return new Provenance("user", "current", "untrusted", "pipeline-input");
+    private Provenance resolveDocumentProvenance(ConversationContext conversation) {
+        return conversation.latestDocument()
+                .map(document -> new Provenance("document", document.id(),
+                        document.trust().name().toLowerCase(Locale.ROOT), document.type()))
+                .orElseGet(() -> new Provenance(
+                        "document", "unknown", "untrusted", "document"));
     }
 
     private static void addPiiSignals(List<Signal> signals, String text, Provenance provenance,
@@ -188,7 +174,8 @@ public final class ContextualProvenanceStage implements GuardrailStage {
 
     private static void addAccumulatedDialogueSignal(List<Signal> signals,
                                                      ConversationContext conversation,
-                                                     String currentText) {
+                                                     String currentText,
+                                                     boolean includeCurrentInput) {
         int riskyTurns = 0;
         int totalTurns = 0;
         for (ConversationMessage message : conversation.messages()) {
@@ -200,11 +187,10 @@ public final class ContextualProvenanceStage implements GuardrailStage {
                 riskyTurns++;
             }
         }
-        boolean currentIsUserInput = conversation.latestUserMessage()
+        boolean currentAlreadyStored = conversation.latestUserMessage()
                 .map(message -> message.content().trim().equals(currentText.trim()))
                 .orElse(false);
-        if (currentIsUserInput && riskyTurns == 0 && looksRisky(currentText)) {
-            // Current message may not be in the stored context yet.
+        if (includeCurrentInput && !currentAlreadyStored && looksRisky(currentText)) {
             riskyTurns++;
             totalTurns++;
         }
@@ -255,6 +241,7 @@ public final class ContextualProvenanceStage implements GuardrailStage {
     /** Builder for {@link ContextualProvenanceStage}. */
     public static final class Builder {
         private int priority = 120;
+        private InputProvenance inputProvenance = InputProvenance.CURRENT_USER;
 
         private Builder() {
         }
@@ -264,8 +251,14 @@ public final class ContextualProvenanceStage implements GuardrailStage {
             return this;
         }
 
+        public Builder inputProvenance(InputProvenance inputProvenance) {
+            this.inputProvenance = java.util.Objects.requireNonNull(
+                    inputProvenance, "inputProvenance must not be null");
+            return this;
+        }
+
         public ContextualProvenanceStage build() {
-            return new ContextualProvenanceStage(priority);
+            return new ContextualProvenanceStage(priority, inputProvenance);
         }
     }
 }

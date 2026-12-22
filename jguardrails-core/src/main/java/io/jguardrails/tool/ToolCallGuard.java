@@ -84,9 +84,21 @@ public final class ToolCallGuard {
             }
         }
 
-        Decision decision = pipeline != null
-                ? pipeline.evaluateSignals(signals.signals(), context)
-                : fallbackEngine.decide(signals.signals());
+        String candidateArguments = inputResult != null && !inputResult.isStopped()
+                ? inputResult.getText()
+                : request.arguments();
+        Decision decision;
+        if (pipeline != null) {
+            PipelineExecutionResult combined = pipeline.evaluateAdditionalSignals(
+                    signals.signals(), request.arguments(), candidateArguments, context,
+                    "tool-guard");
+            decision = combined.getDecision().orElseThrow();
+            if (combined.isStopped()) {
+                effectiveArguments = null;
+            }
+        } else {
+            decision = fallbackEngine.decide(signals.signals());
+        }
         if (decision.action() == io.jguardrails.decision.DecisionAction.BLOCK
                 || decision.action() == io.jguardrails.decision.DecisionAction.REVIEW) {
             effectiveArguments = null;

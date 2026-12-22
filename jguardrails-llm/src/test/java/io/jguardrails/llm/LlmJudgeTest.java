@@ -95,6 +95,17 @@ class LlmJudgeTest {
     }
 
     @Test
+    @DisplayName("reserved control labels from a provider response are rejected")
+    void rejectsReservedControlLabels() {
+        for (String label : List.of("sanitizer", "hard-deny", "legacy-block",
+                "legacy-modify", "require-review", " SANITIZER ")) {
+            String content = VALID_JSON.replace("[\"prompt_injection\",\"jailbreak\"]",
+                    "[\"" + label + "\"]");
+            assertInvalid(content, "invalid-response");
+        }
+    }
+
+    @Test
     @DisplayName("provider refusal prose is reported as provider-refusal")
     void providerRefusal() {
         LlmClient client = client(request -> new LlmResponse(

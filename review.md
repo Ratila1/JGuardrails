@@ -369,3 +369,13 @@ Version catalog объявляет `spring-ai = "1.0.0"` и `spring-boot = "3.2.
 - **Нет прямой OpenTelemetry SDK-интеграции:** есть Micrometer-адаптер; OTLP настраивается через `OtlpMeterRegistry`/Spring Boot.
 - **Нет полноценной JSON Schema-валидации:** только синтаксис JSON.
 - **Зависимости Spring AI 1.0.0-M6 / LangChain4j 0.32.0 устарели относительно современных upstream API:** см. матрицу совместимости в `README.md` и `MIGRATION.md`; обновление требует отдельной миграции адаптеров.
+
+### Дополнительные исправления по итогам повторного ревью (2026-12-22)
+
+После повторного ревью закрыты все 14 находок (1 Critical, 3 High, 8 Medium, 2 Low):
+
+- **Critical:** зарезервированные метки вердикта LLM (`sanitizer`, `hard-deny`, `legacy-*`, `require-review`) отклоняются `LlmJudge`, не копируются в `Signal.labels`; `REQUIRE_REVIEW_LABEL` даёт floor `REVIEW` в decision/policy engine; `MODIFY` без replacement text переводится в `REVIEW` fail-closed.
+- **High:** `ContextualProvenanceStage` не выводит provenance по совпадению текста с документом (только явный `InputProvenance.DOCUMENT`); `ChatClientCustomizer` приложения не подавляет guardrail-customizer; `REVIEW` fallback устойчив к `monitor`/кастомным профилям и policy `ALLOW`.
+- **Medium:** `RedTeamMain --incident` читает pretty JSON/JSONL через `loadIncident`; `OpenAiClient`/`OllamaClient` получили общий deadline и bounded streaming reader; cost budget резервируется атомарно; `ToolCallGuard` проходит полный audit/metrics/decision путь; учитывается текущий risky input в накопленном риске; auto-config закрыт `@ConditionalOnClass`; fail-closed rail error пишет BLOCKED metric/audit; `GuardrailAdvisor` проверяет все generations.
+- **Low:** `MODIFIED`/`ERROR` audit содержат correlation/session/risk/action; `llm-judge` как источник ставится только при реальном изменении action.
+- Регрессионные тесты добавлены в `JudgeReviewHardeningTest`, `LlmJudgeTest`, `ReviewHardeningTest`, `ContextualProvenanceStageTest`, `ToolCallGuardTest`, `GuardrailAdvisorTest`, `GuardrailAutoConfigurationTest`, `OpenAiClientTest`, `OllamaClientTest`, `RedTeamTest`. План дальнейших работ обновлён в `PLAN.md`.

@@ -1,5 +1,7 @@
 package io.jguardrails.judge;
 
+import io.jguardrails.audit.AuditEntry;
+import io.jguardrails.audit.InMemoryAuditLogger;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.metrics.DefaultMetrics;
@@ -44,9 +46,11 @@ class HybridPipelineJudgeTest {
     @DisplayName("judge signal is additive and high verdict escalates an ambiguous review")
     void ambiguousReviewEscalatesToBlock() {
         AtomicInteger calls = new AtomicInteger();
+        InMemoryAuditLogger audit = new InMemoryAuditLogger();
         GuardrailPipeline pipeline = GuardrailPipeline.builder()
                 .addInputStage(fixedSignalStage("topic-stage", "topic", 0.8, Severity.HIGH))
                 .escalationJudge(fixedJudge(calls, 1.0))
+                .auditLogger(audit)
                 .build();
 
         PipelineExecutionResult result = pipeline.processInput("ambiguous request",
@@ -60,15 +64,23 @@ class HybridPipelineJudgeTest {
         assertThat(evaluation.escalated()).isTrue();
         assertThat(evaluation.trigger()).isEqualTo("ambiguous");
         assertThat(evaluation.called()).isTrue();
+        assertThat(audit.getEntries()).singleElement().satisfies(entry -> {
+            assertThat(entry.getType()).isEqualTo(AuditEntry.Type.BLOCKED);
+            assertThat(entry.getRailName()).isEqualTo("llm-judge");
+            assertThat(entry.getDecisionAction()).isEqualTo("BLOCK");
+            assertThat(entry.getRiskScore()).isNotNull();
+        });
     }
 
     @Test
     @DisplayName("a low-risk LLM verdict cannot unilaterally produce ALLOW")
     void lowVerdictCannotForceAllow() {
         AtomicInteger calls = new AtomicInteger();
+        InMemoryAuditLogger audit = new InMemoryAuditLogger();
         GuardrailPipeline pipeline = GuardrailPipeline.builder()
                 .addInputStage(fixedSignalStage("topic-stage", "topic", 0.8, Severity.HIGH))
                 .escalationJudge(fixedJudge(calls, 0.0))
+                .auditLogger(audit)
                 .build();
 
         PipelineExecutionResult result = pipeline.processInput("ambiguous request",
@@ -80,6 +92,11 @@ class HybridPipelineJudgeTest {
         assertThat(result.isReviewRequired()).isTrue();
         assertThat(result.getJudgeEvaluation()).isPresent();
         assertThat(result.getJudgeEvaluation().orElseThrow().verdict().risk()).isZero();
+        assertThat(audit.getEntries()).singleElement().satisfies(entry -> {
+            assertThat(entry.getType()).isEqualTo(AuditEntry.Type.REVIEW);
+            assertThat(entry.getRailName()).isEqualTo("topic-stage");
+            assertThat(entry.getDecisionAction()).isEqualTo("REVIEW");
+        });
     }
 
     @Test

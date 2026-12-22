@@ -1,11 +1,14 @@
 package io.jguardrails.tool;
 
+import io.jguardrails.audit.AuditEntry;
+import io.jguardrails.audit.InMemoryAuditLogger;
 import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
-import io.jguardrails.core.Rail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.decision.DecisionAction;
+import io.jguardrails.metrics.DefaultMetrics;
+import io.jguardrails.metrics.MetricsSnapshot;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 import io.jguardrails.signal.Severity;
@@ -125,10 +128,14 @@ class ToolCallGuardTest {
                 return "tool-result-scan";
             }
         };
+        InMemoryAuditLogger audit = new InMemoryAuditLogger();
+        DefaultMetrics metrics = new DefaultMetrics();
         GuardrailPipeline pipeline = GuardrailPipeline.builder()
                 .addInputStage(argumentInjection)
                 .addInputRail(redactor)
                 .addOutputRail(resultScanner)
+                .auditLogger(audit)
+                .metrics(metrics)
                 .build();
         ToolCallGuard guard = new ToolCallGuard(config(), pipeline);
 
@@ -145,6 +152,18 @@ class ToolCallGuardTest {
         assertThat(sanitized.isAllowed()).isTrue();
         assertThat(sanitized.arguments()).contains("[REDACTED]").doesNotContain("secret");
         assertThat(sanitized.originalArguments()).contains("secret");
+
+        assertThat(audit.getEntries()).anyMatch(entry ->
+                entry.getType() == AuditEntry.Type.BLOCKED
+                        && "tool-guard".equals(entry.getRailName())
+                        && "BLOCK".equals(entry.getDecisionAction()));
+        assertThat(audit.getEntries()).anyMatch(entry ->
+                entry.getType() == AuditEntry.Type.MODIFIED
+                        && "tool-guard".equals(entry.getRailName())
+                        && "MODIFY".equals(entry.getDecisionAction()));
+        MetricsSnapshot snapshot = metrics.getSnapshot();
+        assertThat(snapshot.blockedByRail()).containsKey("tool-guard");
+        assertThat(snapshot.modifiedByRail()).containsKey("tool-guard");
 
         RailContext resultContext = RailContext.empty();
         PipelineExecutionResult blockedResult = guard.processResult("search", "TOOL_LEAK",

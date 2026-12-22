@@ -100,24 +100,49 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
 
         AdvisedResponse response = chain.nextAroundCall(modifiedRequest);
 
-        // Process output through guardrails
-        String llmOutput = extractResponseText(response);
-        PipelineExecutionResult outputResult = pipeline.processOutput(llmOutput, userText, context);
-
-        if (outputResult.isStopped()) {
-            log.info("GuardrailAdvisor: output stopped by pipeline (blocked={}, review={})",
-                    outputResult.isBlocked(), outputResult.isReviewRequired());
-            return AdvisedResponse.builder()
-                    .response(buildBlockedChatResponse(outputResult.getText()))
-                    .adviseContext(response.adviseContext())
-                    .build();
+        // Process every generation through guardrails so non-first candidates are not unguarded.
+        ChatResponse chatResponse = response.response();
+        if (chatResponse == null || chatResponse.getResults().isEmpty()) {
+            return response;
         }
-
-        if (!llmOutput.equals(outputResult.getText())) {
-            return withResponseText(response, outputResult.getText());
+        List<Generation> updatedResults = new java.util.ArrayList<>(
+                chatResponse.getResults().size());
+        boolean modified = false;
+        for (Generation generation : chatResponse.getResults()) {
+            AssistantMessage originalMessage = generation.getOutput();
+            String llmOutput = originalMessage == null || originalMessage.getText() == null
+                    ? "" : originalMessage.getText();
+            PipelineExecutionResult outputResult =
+                    pipeline.processOutput(llmOutput, userText, context);
+            if (outputResult.isStopped()) {
+                log.info("GuardrailAdvisor: output stopped by pipeline (blocked={}, review={})",
+                        outputResult.isBlocked(), outputResult.isReviewRequired());
+                return AdvisedResponse.builder()
+                        .response(buildBlockedChatResponse(outputResult.getText()))
+                        .adviseContext(response.adviseContext())
+                        .build();
+            }
+            if (!llmOutput.equals(outputResult.getText())) {
+                AssistantMessage modifiedMessage = new AssistantMessage(
+                        outputResult.getText(),
+                        originalMessage.getMetadata(),
+                        originalMessage.getToolCalls(),
+                        originalMessage.getMedia());
+                updatedResults.add(new Generation(modifiedMessage, generation.getMetadata()));
+                modified = true;
+            } else {
+                updatedResults.add(generation);
+            }
         }
-
-        return response;
+        if (!modified) {
+            return response;
+        }
+        ChatResponse updatedResponse = new ChatResponse(updatedResults,
+                chatResponse.getMetadata());
+        return AdvisedResponse.builder()
+                .response(updatedResponse)
+                .adviseContext(response.adviseContext())
+                .build();
     }
 
     private RailContext buildContext(AdvisedRequest request) {
@@ -126,37 +151,6 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
             builder.attribute("spring.ai.model", request.chatModel().getClass().getSimpleName());
         }
         return builder.build();
-    }
-
-    private String extractResponseText(AdvisedResponse response) {
-        try {
-            return response.response().getResult().getOutput().getText();
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
-    private AdvisedResponse withResponseText(AdvisedResponse response, String newText) {
-        ChatResponse chatResponse = response.response();
-        if (chatResponse == null || chatResponse.getResults().isEmpty()) {
-            return response;
-        }
-
-        List<Generation> results = new java.util.ArrayList<>(chatResponse.getResults());
-        Generation original = results.get(0);
-        AssistantMessage originalMessage = original.getOutput();
-        AssistantMessage modifiedMessage = new AssistantMessage(
-                newText,
-                originalMessage.getMetadata(),
-                originalMessage.getToolCalls(),
-                originalMessage.getMedia());
-        results.set(0, new Generation(modifiedMessage, original.getMetadata()));
-
-        ChatResponse updated = new ChatResponse(results, chatResponse.getMetadata());
-        return AdvisedResponse.builder()
-                .response(updated)
-                .adviseContext(response.adviseContext())
-                .build();
     }
 
     private ChatResponse buildBlockedChatResponse(String message) {

@@ -306,11 +306,12 @@ RailContext context = RailContext.builder().conversationContext(history).build()
 
 `ConversationContextLimits` bounds messages, documents, tool events, summaries and per-entry characters; the builder keeps the newest entries deterministically. `withWindow(n)` narrows the message window. Legacy `RailContext.builder().history(...)` remains supported.
 
-`ContextualProvenanceStage` (opt-in; YAML type `contextual-provenance`) compares the evaluated text against structured context:
+`ContextualProvenanceStage` (opt-in; YAML type `contextual-provenance`) evaluates provenance explicitly:
 
-- PII in a user message or model output is an active signal; the same PII in a document/example is a low-severity `pii.contextual-example` signal.
-- Instructions in a user message are active `instruction.user` prompt-injection findings; the same text quoted in a document or assistant message is low-severity `instruction.quoted`.
-- Repeated risky user turns add a bounded `dialogue.accumulated-risk` signal.
+- The current input always has `user` provenance by default, so matching text or a document in context cannot downgrade active PII/instructions to quoted examples.
+- Document/assistant quoting is opt-in via `ContextualProvenanceStage.builder().inputProvenance(InputProvenance.DOCUMENT)` (and `assistant` for model output): PII becomes a low-severity `pii.contextual-example` signal and instructions become `instruction.quoted`.
+- PII in user input or model output remains an active signal (`pii.active`), and instructions in user input remain active `instruction.user` findings.
+- Repeated risky user turns, including the current uncached risky input, add a bounded `dialogue.accumulated-risk` signal.
 
 Policy facts `conversation.length`, `turn.role` and `document.type` are derived from the structured context when not explicitly set in trusted `PolicyFacts`. The card-number scenario is covered by tests: user-supplied card → REVIEW risk, document example → ALLOW with a different signal/explanation.
 
@@ -323,10 +324,11 @@ M7 moves semantic escalation behind the `EscalationJudge` SPI; `jguardrails-llm`
 Safety and control:
 
 - **Local-first:** provider defaults to `ollama` on `http://localhost:11434`. External providers (OpenAI or remote Ollama) require explicit `allow-external-provider: true`; OpenAI also requires `api-key`.
-- **Strict structured response:** JSON must contain exactly `risk` (0..1), `labels`, `confidence` (0..1), `rationale`, `prompt_version` (must match configured prompt version) and `model_version`; malformed JSON, wrong fields, out-of-range values, oversized output and provider refusals fail safely.
+- **Strict structured response:** JSON must contain exactly `risk` (0..1), `labels`, `confidence` (0..1), `rationale`, `prompt_version` (must match configured prompt version) and `model_version`; malformed JSON, wrong fields, out-of-range values, oversized output and provider refusals fail safely. Reserved control labels (`hard-deny`, `sanitizer`, `legacy-block`, `legacy-modify`, `require-review`) are rejected; judge labels are kept only as signal metadata and never become decision control labels.
 - **Prompt-injection isolation:** fixed system message, checked text and bounded context sent as escaped JSON fields explicitly marked untrusted data.
 - **Bounds:** timeout, `max-tokens`, `max-response-chars`, `max-input-chars`, `max-context-chars`, per-minute call rate, daily cost budget, circuit breaker (`failure-threshold`, `cooldown-ms`) and bounded TTL verdict cache.
-- **Fallback:** `fallback: ignore | review | block` (default `review` adds a review-weight signal; `block` adds a hard-deny; `ignore` adds nothing).
+- **Fallback:** `fallback: ignore | review | block` (default `review` adds a signal carrying a review floor that stays `REVIEW` under `monitor`, permissive custom profiles and policy `ALLOW`; `block` adds a hard-deny; `ignore` adds nothing).
+- **Model limits:** HTTP clients enforce a total request+body deadline and read response bodies through a bounded streaming subscriber for both sync and async calls.
 - **PII minimization:** external calls redact common direct identifiers by default (`redact-pii: true`), and context is truncated/minimized.
 - **Measured:** `MetricsSnapshot` exposes `judgeOpportunities`, `judgeEscalations`, `judgeEscalationRate()`, cache hits, fallbacks/timeouts/circuit-open counts, tokens and estimated USD cost.
 
@@ -415,6 +417,8 @@ PipelineExecutionResult result = tools.processResult(
     "search", rawToolResult, safeArguments, context);
 ```
 
+When the guard is attached to a `GuardrailPipeline`, tool blocks/modifications also flow through the pipeline's audit logger, metrics and judge escalation (step name `tool-guard`); without a pipeline it evaluates tool policy with the default balanced decision engine only.
+
 ### RAG retrieved-context guard
 
 `RagContextGuard` scans each retrieved `ContextDocument` through input rails before insertion: prompt-injection documents are rejected, PII is sanitized, and accepted documents are forced to `TrustLevel.UNTRUSTED` by default. The scanner uses an isolated context without the conversation's documents so a document cannot whitelist itself by provenance.
@@ -446,7 +450,8 @@ jguardrails:
 
 ### Correlation IDs, audit and Micrometer/OpenTelemetry metrics
 
-- `RailContext.builder().correlationId("...")` propagates a correlation id into `AuditEntry` along with session id, decision action and risk score; raw text remains omitted unless `include-original-text` is explicitly enabled.
+- `RailContext.builder().correlationId("...")` propagates a correlation id into `AuditEntry` along with session id, decision action and risk score for BLOCKED, REVIEW, MODIFIED and ERROR events; raw text remains omitted unless `include-original-text` is explicitly enabled.
+- `GuardrailPipeline` also records a BLOCKED metric/audit when a rail fails under fail-closed and converts a `MODIFY` decision without replacement text into fail-closed `REVIEW`; `decision-source` audit attribution uses `llm-judge` only when the judge verdict actually changed the action.
 - `GuardrailMetrics`/`DefaultMetrics` now also count fail-open events, policy evaluations and policy matches; `MetricsSnapshot` exposes `totalFailOpen()`, `failOpenByRail()`, `policyEvaluations()` and `policyMatches()`.
 - Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry; tags use bounded values (rail, action, profile, bucket, view, rule id, stable failure reason) and never user text.
 

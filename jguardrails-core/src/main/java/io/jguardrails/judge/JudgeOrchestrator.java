@@ -145,7 +145,8 @@ public final class JudgeOrchestrator {
             return fallback("rate-limited", trigger, false);
         }
         double worstCase = estimatedWorstCaseCost();
-        if (!costBudget.canSpend(worstCase)) {
+        CostBudget.Reservation reservation = costBudget.reserve(worstCase);
+        if (reservation == null) {
             return fallback("cost-budget", trigger, false);
         }
 
@@ -153,16 +154,18 @@ public final class JudgeOrchestrator {
         try {
             future = executor.submit(() -> judge.judge(request));
         } catch (RejectedExecutionException e) {
+            reservation.release();
             return fallback("busy", trigger, false);
         }
         try {
             JudgeVerdict verdict = future.get(config.timeoutMs(), TimeUnit.MILLISECONDS);
             if (verdict == null) {
+                reservation.release();
                 circuitBreaker.recordFailure();
                 return fallback("invalid-response", trigger, true);
             }
             double cost = estimateCost(verdict.promptTokens(), verdict.completionTokens());
-            costBudget.add(cost);
+            reservation.reconcile(cost);
             circuitBreaker.recordSuccess();
             cache.put(key, verdict);
             return new JudgeEvaluation(true, true, false, false, trigger, verdict,
@@ -170,13 +173,16 @@ public final class JudgeOrchestrator {
                     verdict.completionTokens(), cost, null);
         } catch (TimeoutException e) {
             future.cancel(true);
+            reservation.release();
             circuitBreaker.recordFailure();
             return fallback("timeout", trigger, true);
         } catch (InterruptedException e) {
             future.cancel(true);
+            reservation.release();
             Thread.currentThread().interrupt();
             return fallback("interrupted", trigger, true);
         } catch (ExecutionException e) {
+            reservation.release();
             circuitBreaker.recordFailure();
             Throwable cause = e.getCause();
             String code = cause instanceof JudgeException judgeException
@@ -203,6 +209,7 @@ public final class JudgeOrchestrator {
                     .score(0.70)
                     .severity(Severity.HIGH)
                     .label("judge.fallback")
+                    .label(Signal.REQUIRE_REVIEW_LABEL)
                     .view("original")
                     .metadata(FALLBACK_REASON_KEY, reason)
                     .metadata(Signal.REASON_METADATA_KEY,
@@ -245,6 +252,7 @@ public final class JudgeOrchestrator {
                 .metadata("judge.rationale", verdict.rationale())
                 .metadata("judge.promptTokens", verdict.promptTokens())
                 .metadata("judge.completionTokens", verdict.completionTokens())
+                .metadata("judge.labels", verdict.labels().stream().sorted().toList())
                 .metadata(Signal.REASON_METADATA_KEY,
                         "LLM judge verdict: risk="
                                 + String.format(java.util.Locale.ROOT, "%.3f", verdict.risk())
@@ -252,9 +260,7 @@ public final class JudgeOrchestrator {
                                 + String.format(java.util.Locale.ROOT, "%.3f",
                                         verdict.confidence())
                                 + " rationale=" + verdict.rationale());
-        for (String label : verdict.labels()) {
-            builder.label(label);
-        }
+        // Judge labels are untrusted data: keep them in metadata, never as control labels.
         return builder.build();
     }
 
@@ -262,7 +268,8 @@ public final class JudgeOrchestrator {
         if (config.inputCostPer1kTokens() == 0.0 && config.outputCostPer1kTokens() == 0.0) {
             return 0.0;
         }
-        double inputTokensEstimate = (config.maxInputChars() + config.maxContextChars()) / 4.0;
+        double inputTokensEstimate =
+                (config.maxInputChars() + config.maxContextChars() + 2000) / 4.0;
         return (inputTokensEstimate / 1000.0) * config.inputCostPer1kTokens()
                 + (config.maxTokens() / 1000.0) * config.outputCostPer1kTokens();
     }
@@ -427,14 +434,22 @@ public final class JudgeOrchestrator {
             this.limit = limit;
         }
 
-        synchronized boolean canSpend(double amount) {
+        synchronized Reservation reserve(double amount) {
             resetIfNewDay();
-            return limit <= 0.0 ? amount <= 0.0 : spent + amount <= limit;
+            if (limit <= 0.0) {
+                if (amount > 0.0) {
+                    return null;
+                }
+            } else if (spent + amount > limit) {
+                return null;
+            }
+            spent += amount;
+            return new Reservation(amount);
         }
 
-        synchronized void add(double amount) {
+        private synchronized void settle(double reserved, double actual) {
             resetIfNewDay();
-            spent += amount;
+            spent = Math.max(0.0, spent - reserved + actual);
         }
 
         private void resetIfNewDay() {
@@ -442,6 +457,29 @@ public final class JudgeOrchestrator {
             if (!today.equals(day)) {
                 day = today;
                 spent = 0.0;
+            }
+        }
+
+        private final class Reservation {
+            private final double reserved;
+            private boolean settled;
+
+            private Reservation(double reserved) {
+                this.reserved = reserved;
+            }
+
+            void reconcile(double actual) {
+                if (!settled) {
+                    settled = true;
+                    settle(reserved, actual);
+                }
+            }
+
+            void release() {
+                if (!settled) {
+                    settled = true;
+                    settle(reserved, 0.0);
+                }
             }
         }
     }

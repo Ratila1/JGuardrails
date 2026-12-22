@@ -41,6 +41,15 @@
 - Тестовые зависимости корневого `build.gradle.kts` переведены на `libs.versions.toml`; version catalog теперь используется как единый источник версий.
 - README/MIGRATION/review/ROADMAP синхронизированы с фактическим поведением M8 и современными upstream API (Spring AI 1.0+, LangChain4j 1.x, Micrometer OTLP, Jackson 3); зафиксированы остаточные ограничения интеграций.
 
+### Повторное ревью: закрытые находки (2026-12-22)
+- **Critical:** метки LLM-вердикта больше не становятся управляющими labels; `LlmJudge` отклоняет зарезервированные метки, `JudgeOrchestrator` пишет их только в metadata, введён `Signal.REQUIRE_REVIEW_LABEL` как floor `REVIEW` в `DecisionEngine`/`PolicyEngine`; `MODIFY` без replacement text переводится в fail-closed `REVIEW`.
+- **High:** `ContextualProvenanceStage` больше не угадывает provenance по совпадению текста: input по умолчанию `user`, документный/assistant-контекст — только явным `InputProvenance`.
+- **High:** `ChatClientCustomizer` приложения больше не подавляет guardrail-customizer (убран `@ConditionalOnMissingBean`); auto-configuration условна по `@ConditionalOnClass` для Spring AI.
+- **High:** `REVIEW` fallback защиты от judge остаётся `REVIEW` под `monitor`, мягкими custom-профилями и policy `ALLOW`.
+- **Medium:** `RedTeamMain --incident` использует `loadIncident`; LLM HTTP-клиенты (`OpenAiClient`, `OllamaClient`) получили общий deadline и bounded streaming body reader; cost budget резервируется атомарно; `ToolCallGuard` при подключённом pipeline пишет audit/metrics/judge; текущий risky input учитывается в накопленном риске; fail-closed ошибка rail пишет BLOCKED metric/audit; `GuardrailAdvisor` проверяет все `Generation` ответа.
+- **Low:** `MODIFIED`/`ERROR` audit содержат correlation/session/risk/action; источник `llm-judge` в audit используется только если вердикт реально изменил action.
+- Добавлены регрессионные тесты на все перечисленные сценарии (см. `PLAN.md`).
+
 ### Red-team / incident CLI
 - В `jguardrails-benchmarks` добавлены `RedTeamCase`, `RedTeamCaseLoader`, `RedTeamRunner`, `RedTeamReport`, `RedTeamMain` и Gradle task `redTeam`.
 - JSONL-корпуса и одиночные incident JSON/JSONL; флаги `--corpus`, `--incident`, `--out`, `--policy`, `--threshold-profile`, `--include-text`, `--fail-on-mismatch`, `--no-normalization`.

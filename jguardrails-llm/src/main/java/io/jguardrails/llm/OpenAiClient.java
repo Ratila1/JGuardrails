@@ -8,13 +8,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -64,30 +60,7 @@ public class OpenAiClient implements LlmClient {
 
     @Override
     public LlmResponse chat(LlmRequest request) {
-        try {
-            String body = buildRequestBody(request);
-            HttpRequest httpRequest = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/chat/completions"))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + apiKey)
-                    .timeout(Duration.ofMillis(requestTimeoutMs))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
-            HttpResponse<InputStream> response = httpClient.send(httpRequest,
-                    HttpResponse.BodyHandlers.ofInputStream());
-            String responseBody = readBounded(response);
-
-            if (response.statusCode() != 200) {
-                throw new GuardrailException(
-                        "OpenAI API error: HTTP " + response.statusCode());
-            }
-            return parseResponse(responseBody);
-        } catch (GuardrailException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new GuardrailException("Failed to call OpenAI API", e);
-        }
+        return BoundedHttp.await(chatAsync(request), "OpenAI");
     }
 
     @Override
@@ -102,31 +75,18 @@ public class OpenAiClient implements LlmClient {
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
 
-            return httpClient.sendAsync(httpRequest, HttpResponse.BodyHandlers.ofByteArray())
+            return BoundedHttp.send(httpClient, httpRequest, maxResponseBytes,
+                            requestTimeoutMs, "OpenAI")
                     .thenApply(response -> {
                         if (response.statusCode() != 200) {
                             throw new GuardrailException(
                                     "OpenAI API error: HTTP " + response.statusCode());
                         }
-                        if (response.body().length > maxResponseBytes) {
-                            throw new GuardrailException(
-                                    "OpenAI API response exceeded size limit");
-                        }
-                        return parseResponse(new String(response.body(), StandardCharsets.UTF_8));
+                        return parseResponse(response.body());
                     });
         } catch (Exception e) {
             return CompletableFuture.failedFuture(
                     new GuardrailException("Failed to build OpenAI request", e));
-        }
-    }
-
-    private String readBounded(HttpResponse<InputStream> response) throws IOException {
-        try (InputStream stream = response.body()) {
-            byte[] bytes = stream.readNBytes(maxResponseBytes + 1);
-            if (bytes.length > maxResponseBytes) {
-                throw new GuardrailException("OpenAI API response exceeded size limit");
-            }
-            return new String(bytes, StandardCharsets.UTF_8);
         }
     }
 

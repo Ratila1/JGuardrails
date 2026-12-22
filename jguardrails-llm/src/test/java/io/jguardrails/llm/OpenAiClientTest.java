@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +60,73 @@ class OpenAiClientTest {
                     .contains("\"model\":\"request-model\"")
                     .contains("\"temperature\":0.2")
                     .contains("\"max_tokens\":123");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("slow body is bounded by total request deadline")
+    void slowBodyTimesOut() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            byte[] response = "{\"choices\":[{\"message\":{\"content\":\"slow\"}}]}"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, 0);
+            exchange.getResponseBody().write(response);
+            exchange.getResponseBody().flush();
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            OpenAiClient client = OpenAiClient.builder()
+                    .apiKey("test-key")
+                    .baseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1")
+                    .timeoutMs(100)
+                    .requestTimeoutMs(100)
+                    .build();
+            long start = System.nanoTime();
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                            client.chat(LlmRequest.builder("model").userMessage("hi").build()))
+                    .isInstanceOf(GuardrailException.class)
+                    .hasMessageContaining("timed out");
+            long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            org.assertj.core.api.Assertions.assertThat(elapsedMs).isLessThan(900L);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("oversized async response is rejected while streaming")
+    void oversizedAsyncResponseRejected() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            byte[] response = ("x".repeat(200)).getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(response);
+            }
+        });
+        server.start();
+        try {
+            OpenAiClient client = OpenAiClient.builder()
+                    .apiKey("test-key")
+                    .baseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1")
+                    .maxResponseBytes(50)
+                    .build();
+            LlmRequest request = LlmRequest.builder("model").userMessage("hi").build();
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.chatAsync(request).join())
+                    .hasRootCauseInstanceOf(GuardrailException.class)
+                    .hasRootCauseMessage("OpenAI API response exceeded size limit");
         } finally {
             server.stop(0);
         }

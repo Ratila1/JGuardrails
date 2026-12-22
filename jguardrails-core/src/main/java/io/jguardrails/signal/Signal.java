@@ -43,6 +43,8 @@ public record Signal(
 
     /** Label marking a finding that must not be overridden by an ordinary allow policy. */
     public static final String HARD_DENY_LABEL = "hard-deny";
+    /** Label marking a finding that must trigger REVIEW regardless of threshold profile. */
+    public static final String REQUIRE_REVIEW_LABEL = "require-review";
     /** Label for a legacy {@code InputRail}/{@code OutputRail} BLOCK result. */
     public static final String LEGACY_BLOCK_LABEL = "legacy-block";
     /** Label for a sanitizer stage that proposes modified text. */

@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClientCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -51,6 +52,11 @@ import java.util.List;
  * }</pre>
  */
 @AutoConfiguration
+@ConditionalOnClass(name = {
+        "org.springframework.ai.chat.client.ChatClient$Builder",
+        "org.springframework.ai.chat.client.advisor.api.CallAroundAdvisor",
+        "org.springframework.ai.chat.client.advisor.api.StreamAroundAdvisor"
+})
 @ConditionalOnProperty(prefix = "jguardrails", name = "enabled", havingValue = "true", matchIfMissing = true)
 @EnableConfigurationProperties(GuardrailProperties.class)
 public class GuardrailAutoConfiguration {
@@ -177,7 +183,6 @@ public class GuardrailAutoConfiguration {
      * @return ChatClient customizer
      */
     @Bean
-    @ConditionalOnMissingBean
     public ChatClientCustomizer guardrailChatClientCustomizer(
             GuardrailAdvisor guardrailAdvisor,
             GuardrailStreamAroundAdvisor streamAdvisor) {

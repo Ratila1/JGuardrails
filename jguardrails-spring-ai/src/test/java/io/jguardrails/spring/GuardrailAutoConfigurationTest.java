@@ -13,6 +13,7 @@ import org.springframework.ai.chat.client.advisor.api.AdvisedRequest;
 import org.springframework.ai.chat.client.advisor.api.StreamAroundAdvisorChain;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import java.io.InputStream;
@@ -78,6 +79,37 @@ class GuardrailAutoConfigurationTest {
                             "a".repeat(201), "question", RailContext.empty());
                     assertThat(truncated.isBlocked()).isFalse();
                     assertThat(truncated.getText()).endsWith("...");
+                });
+    }
+
+    @Test
+    @DisplayName("existing application ChatClientCustomizer does not suppress guardrail customizer")
+    void existingCustomizer_doesNotSuppressGuardrailCustomizer() {
+        runner.withBean("appCustomizer", ChatClientCustomizer.class,
+                        () -> builder -> { })
+                .withPropertyValues("jguardrails.config-path=classpath:guardrails-test.yml")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBeansOfType(ChatClientCustomizer.class)).hasSize(2);
+                    ChatClient.Builder builder = mock(ChatClient.Builder.class);
+                    context.getBean("guardrailChatClientCustomizer", ChatClientCustomizer.class)
+                            .customize(builder);
+                    verify(builder).defaultAdvisors(
+                            context.getBean(GuardrailAdvisor.class),
+                            context.getBean(GuardrailStreamAroundAdvisor.class));
+                });
+    }
+
+    @Test
+    @DisplayName("auto-configuration backs off when Spring AI classes are absent")
+    void autoConfiguration_backsOffWithoutSpringAi() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(GuardrailAutoConfiguration.class))
+                .withClassLoader(new FilteredClassLoader("org.springframework.ai"))
+                .withPropertyValues("jguardrails.allow-empty=true")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(GuardrailPipeline.class);
                 });
     }
 

@@ -27,6 +27,7 @@ public final class RedTeamMain {
 
     public static void main(String[] args) throws Exception {
         Path corpus = null;
+        boolean incidentMode = false;
         Path outPrefix = null;
         Path policyPath = null;
         String thresholdProfile = "balanced";
@@ -35,8 +36,22 @@ public final class RedTeamMain {
         boolean noNormalization = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--corpus" -> corpus = Path.of(requireValue(args, ++i, "--corpus"));
-                case "--incident" -> corpus = Path.of(requireValue(args, ++i, "--incident"));
+                case "--corpus" -> {
+                    if (corpus != null) {
+                        throw new IllegalArgumentException(
+                                "Specify exactly one of --corpus or --incident");
+                    }
+                    corpus = Path.of(requireValue(args, ++i, "--corpus"));
+                    incidentMode = false;
+                }
+                case "--incident" -> {
+                    if (corpus != null) {
+                        throw new IllegalArgumentException(
+                                "Specify exactly one of --corpus or --incident");
+                    }
+                    corpus = Path.of(requireValue(args, ++i, "--incident"));
+                    incidentMode = true;
+                }
                 case "--out" -> outPrefix = Path.of(requireValue(args, ++i, "--out"));
                 case "--policy" -> policyPath = Path.of(requireValue(args, ++i, "--policy"));
                 case "--threshold-profile" ->
@@ -54,7 +69,9 @@ public final class RedTeamMain {
         if (corpus == null) {
             throw new IllegalArgumentException("Provide --corpus PATH or --incident PATH");
         }
-        List<RedTeamCase> cases = RedTeamCaseLoader.load(corpus);
+        List<RedTeamCase> cases = incidentMode
+                ? RedTeamCaseLoader.loadIncident(corpus)
+                : RedTeamCaseLoader.load(corpus);
         ThresholdProfileRegistry profiles = ThresholdProfileRegistry.builder().build();
         ProfileResolver resolver = new ProfileResolver(profiles, thresholdProfile);
         PolicySet policySet = policyPath == null ? null : PolicyLoader.load(policyPath, profiles);

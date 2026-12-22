@@ -120,6 +120,16 @@ public final class DecisionEngine {
             return new Decision(DecisionAction.BLOCK, risk, profile.name(), reasons, List.of());
         }
 
+        if (hasRequireReview(risk)) {
+            reasons.add("signal requires review regardless of threshold profile");
+            for (RiskContribution contribution : risk.contributions()) {
+                if (contribution.signal().hasLabel(Signal.REQUIRE_REVIEW_LABEL)) {
+                    reasons.add(describeContribution(contribution));
+                }
+            }
+            return new Decision(DecisionAction.REVIEW, risk, profile.name(), reasons, List.of());
+        }
+
         if (risk.sanitizer()) {
             reasons.add("sanitizer stage proposed a modification");
             for (RiskContribution contribution : risk.contributions()) {
@@ -144,6 +154,11 @@ public final class DecisionEngine {
             reasons.add(describeGroup(group));
         }
         return new Decision(action, risk, profile.name(), reasons, List.of());
+    }
+
+    private static boolean hasRequireReview(RiskAssessment risk) {
+        return risk.contributingSignals().stream()
+                .anyMatch(signal -> signal.hasLabel(Signal.REQUIRE_REVIEW_LABEL));
     }
 
     private static String describeContribution(RiskContribution contribution) {
