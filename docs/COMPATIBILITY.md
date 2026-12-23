@@ -40,6 +40,6 @@ Context factory signature is now `Function<ChatClientRequest, RailContext>`.
 
 ### Old versions
 
-The 1.0.x release line remains the place for the milestone/0.x integrations; this 1.1.x tree
-does not claim or test support for Spring AI `1.0.0-M6` or LangChain4j `0.32.0`. If your
-application cannot upgrade, pin JGuardrails 1.0.x until migration is complete.
+The 1.1.0 release is the place for the milestone/0.x integrations; this 1.1.1 tree does not
+claim or test support for Spring AI `1.0.0-M6` or LangChain4j `0.32.0`. If your application
+cannot upgrade, pin JGuardrails 1.1.0 until migration is complete.

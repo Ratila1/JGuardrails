@@ -2,7 +2,7 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
-## [1.1.0] - 2026-12-22
+## [1.1.1] - 2026-12-23
 
 ### Added
 
@@ -53,6 +53,6 @@ All notable changes are documented here. The project follows semantic versioning
 ### Notes
 
 - Multi-turn benchmark cases now run through `ContextualProvenanceStage` with structured
-  conversation history; the 1.1.0 seed baseline has zero mismatches. The multi-turn slice is
+  conversation history; the 1.1.1 seed baseline has zero mismatches. The multi-turn slice is
   still small.
 - Risk scores are raw/uncalibrated (`calibrationVersion` remains null in the baseline).

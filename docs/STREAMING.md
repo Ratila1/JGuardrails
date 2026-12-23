@@ -1,6 +1,6 @@
 # Streaming Positioning
 
-JGuardrails 1.1.0 is **blocking-only** when guardrails are active.
+JGuardrails 1.1.1 is **blocking-only** when guardrails are active.
 
 ## Behavior
 

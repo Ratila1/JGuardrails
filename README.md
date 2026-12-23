@@ -4,7 +4,7 @@ JGuardrails is a Java guardrail library for LLM applications. It runs determinis
 pattern, checksum and context checks on input and output text before messages reach a model
 or a user, then combines findings through an explainable risk and policy decision engine.
 
-**Current version:** 1.1.0 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Current version:** 1.1.1 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 ## What it provides
 
@@ -43,12 +43,12 @@ Published artifacts use Maven Central coordinates under `io.jguardrails`:
 
 ```kotlin
 dependencies {
-    implementation("io.jguardrails:jguardrails-core:1.1.0")
-    implementation("io.jguardrails:jguardrails-detectors:1.1.0")
+    implementation("io.jguardrails:jguardrails-core:1.1.1")
+    implementation("io.jguardrails:jguardrails-detectors:1.1.1")
     // optional integrations:
-    implementation("io.jguardrails:jguardrails-spring-ai:1.1.0")
-    implementation("io.jguardrails:jguardrails-langchain4j:1.1.0")
-    implementation("io.jguardrails:jguardrails-micrometer:1.1.0")
+    implementation("io.jguardrails:jguardrails-spring-ai:1.1.1")
+    implementation("io.jguardrails:jguardrails-langchain4j:1.1.1")
+    implementation("io.jguardrails:jguardrails-micrometer:1.1.1")
 }
 ```
 

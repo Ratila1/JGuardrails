@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Corpus SHA-256 | `7be176bf905f757b5a6d91524a44aef5b7f379d57c44b85a3c89ff84c8ed811b` |
-| Library version | 1.1.0 |
+| Library version | 1.1.1 |
 | Java | 25.0.5 |
 | OS | Windows 11 amd64 |
 | LLM calls | 0 |
@@ -77,7 +77,7 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 105 | 4.686 | 2.458 | 13.826 | 26.630 | 42.508 |
+| 105 | 5.051 | 2.720 | 14.376 | 17.775 | 19.274 |
 
 ## Risk calibration
 

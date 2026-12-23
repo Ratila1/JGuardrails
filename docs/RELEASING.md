@@ -1,6 +1,6 @@
 # Releasing
 
-Releases are published from CI on tags matching `v<version>` (for example `v1.1.0`). The tag
+Releases are published from CI on tags matching `v<version>` (for example `v1.1.1`). The tag
 must equal the project version printed by `./gradlew -q printVersion`.
 
 ## Required GitHub secrets

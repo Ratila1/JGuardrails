@@ -1,9 +1,9 @@
-# JGuardrails 1.0.x → 1.1.0 Migration
+# JGuardrails 1.1.0 / 1.1.1 Migration
 
-> English summary of breaking changes added in 1.1.0. The detailed Russian notes below remain
-> for historical 1.0.0 content.
+> English summary of breaking changes in 1.1.1 relative to 1.1.0. The detailed Russian notes
+> below cover the 1.0.0 → 1.1.0 upgrade and remain for historical context.
 
-## Breaking changes in 1.1.0
+## Breaking changes in 1.1.1 (from 1.1.0)
 
 ### Spring AI 1.x and LangChain4j 1.x
 
@@ -20,8 +20,8 @@ The adapters now target the GA 1.x APIs (Spring AI 1.1.8, LangChain4j 1.25.0 tes
 | `Response<AiMessage>` | `ChatResponse.aiMessage()` / `toBuilder()` |
 | `StreamingChatLanguageModel.generate` | `StreamingChatModel.chat(ChatRequest, StreamingChatResponseHandler)` |
 
-Spring AI `1.0.0-M6` and LangChain4j `0.32.0` are **not** supported by this release. Pin
-JGuardrails 1.0.x if you cannot upgrade the upstream framework yet. See
+Spring AI `1.0.0-M6` and LangChain4j `0.32.0` are **not** supported by 1.1.1. Pin
+JGuardrails 1.1.0 if you cannot upgrade the upstream framework yet. See
 [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
 
 ### PII masking and hashing

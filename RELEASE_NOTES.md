@@ -1,8 +1,8 @@
-# JGuardrails 1.1.0 — Release Notes
+# JGuardrails 1.1.1 — Release Notes
 
-Date: 2026-12-22 · Previous release: `v1.0.0` · License: Apache-2.0
+Date: 2026-12-23 · Previous release: `v1.1.0` · License: Apache-2.0
 
-JGuardrails 1.1.0 hardens deterministic guardrails for production use: fewer false positives,
+JGuardrails 1.1.1 hardens deterministic guardrails for production use: fewer false positives,
 stronger PII validation, keyed hashing, monitor/enforce rollout modes, current Spring AI and
 LangChain4j 1.x integrations, Maven Central publication tooling and an automated FPR gate.
 
@@ -10,7 +10,7 @@ LangChain4j 1.x integrations, Maven Central publication tooling and an automated
 
 - **Hard-negative FPR gate:** 450 benign cases per risk domain (1,350 total) with CI
   thresholds of <= 2% overall/per-detector and <= 5% per category. The seed baseline is
-  updated for 1.1.0.
+  updated for 1.1.1.
 - **Jailbreak precision and recall:** confirmed false positives fixed (DAN, developer mode,
   ESLint override, quoted discussion, legal/academic "without restrictions" wording), and
   paraphrased/multilingual attacks added.

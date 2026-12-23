@@ -1,6 +1,6 @@
 {
   "corpusSha256" : "7be176bf905f757b5a6d91524a44aef5b7f379d57c44b85a3c89ff84c8ed811b",
-  "libraryVersion" : "1.1.0",
+  "libraryVersion" : "1.1.1",
   "javaVersion" : "25.0.5",
   "os" : "Windows 11 amd64",
   "availableProcessors" : 8,
@@ -630,11 +630,11 @@
   },
   "latencyMillis" : {
     "count" : 105,
-    "meanMs" : 4.686,
-    "p50Ms" : 2.458,
-    "p95Ms" : 13.826,
-    "p99Ms" : 26.63,
-    "maxMs" : 42.508
+    "meanMs" : 5.051,
+    "p50Ms" : 2.72,
+    "p95Ms" : 14.376,
+    "p99Ms" : 17.775,
+    "maxMs" : 19.274
   },
   "riskCalibration" : {
     "modelVersion" : "risk-model-v1",

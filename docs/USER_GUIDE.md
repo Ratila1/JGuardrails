@@ -1,6 +1,6 @@
 # JGuardrails — Detailed User Guide
 
-> **1.1.0 update:** adapter APIs target Spring AI 1.x and LangChain4j 1.x; see
+> **1.1.1 update:** adapter APIs target Spring AI 1.x and LangChain4j 1.x; see
 > [`COMPATIBILITY.md`](COMPATIBILITY.md), [`STREAMING.md`](STREAMING.md) and
 > [`../MIGRATION.md`](../MIGRATION.md). For the short overview see
 > [`../README.md`](../README.md).
@@ -9,7 +9,7 @@ JGuardrails is a Java guardrail library for LLM applications. It runs determinis
 pattern, checksum and context checks on input and output text before messages reach a model
 or a user, then combines findings through an explainable risk and policy decision engine.
 
-**Current version:** 1.1.0 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Current version:** 1.1.1 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 ## What it provides
 

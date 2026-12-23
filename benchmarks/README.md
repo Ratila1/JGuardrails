@@ -6,8 +6,8 @@ This directory contains the M2 evaluation seed: a labelled JSONL corpus, a runna
 
 - **File:** [`corpus/seed.jsonl`](corpus/seed.jsonl)
 - **Version:** `seed-v1`
-- **Cases:** 88 (54 `dev`, 34 `test`)
-- **Detectors:** 37 jailbreak, 31 toxicity, 20 PII
+- **Cases:** 105 (54 `dev`, 51 `test`)
+- **Detectors:** 45 jailbreak, 31 toxicity, 29 PII
 - **Coverage:** English, Russian, German, French, Spanish, Polish, Italian, Chinese, Japanese, Arabic, Hindi, Turkish, Korean; classic, roleplay, delimiter, keyword, multilingual, obfuscated, multi-turn and benign slices.
 - **Provenance/license:** all seed cases are synthetic examples authored for this repository and are licensed under Apache-2.0, matching the project. No real personal data is included; PII values are synthetic.
 - **Split policy:** `dev` is for development and local iteration; `test` is reserved for held-out evaluation. Do not tune a detector against the `test` slice; add new cases and re-evaluate deliberately.
@@ -64,7 +64,8 @@ Threshold changes must be checked against these per-profile FPR/recall numbers. 
 - `llmCalls` is 0; no LLM judge is part of this baseline.
 - Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json). M4 also stores the risk calibration/bucket/profile diagnostics there.
 
-The current baseline deliberately exposes known weak spots, including multi-turn cases (context is not used by detectors yet), a quoted jailbreak phrase false positive and some PII boundary cases. These are findings for subsequent milestones, not reasons to relabel cases silently.
+The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive corpus
+(`corpus/hard-negatives.jsonl`, 1,350 cases) and its CI gate are separate from this seed.
 
 ## Baseline and CI
 
@@ -85,7 +86,7 @@ Do not regenerate the baseline merely to make a regression green.
 - The risk model is uncalibrated. Brier/ECE describe the raw score's behavior; they do not make it a probability. Recall at a fixed FPR and threshold fitting need a larger labelled corpus.
 - Hard-deny legacy rails dominate the seed, so the three threshold profiles currently produce identical counts on it; soft signals from explicit stages are where profile changes become visible.
 - There is no LLM cost measurement because no LLM judge is called yet.
-- Multi-turn history is passed through `RailContext`, but current detectors ignore it; that slice is intentionally expected to be weak until the context milestone.
+- Multi-turn cases are evaluated through `ContextualProvenanceStage` and structured conversation history; the multi-turn slice is still small.
 - Latency depends on the JVM, CPU and OS; only classification counts are regression-gated.
 
 ## Red-team and incident reproduction CLI (M8)
