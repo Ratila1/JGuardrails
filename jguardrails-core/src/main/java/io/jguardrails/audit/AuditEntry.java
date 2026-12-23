@@ -17,7 +17,8 @@ public final class AuditEntry {
         BLOCKED,
         MODIFIED,
         REVIEW,
-        ERROR
+        ERROR,
+        MONITORED
     }
 
     private final Instant timestamp;
@@ -100,6 +101,13 @@ public final class AuditEntry {
                                    Double riskScore, String decisionAction) {
         return new AuditEntry(Instant.now(), originalText, null, railName, reason,
                 Type.ERROR, correlationId, sessionId, riskScore, decisionAction);
+    }
+
+    public static AuditEntry monitored(String originalText, String railName, String reason,
+                                       String correlationId, String sessionId,
+                                       String proposedAction) {
+        return new AuditEntry(Instant.now(), originalText, null, railName, reason,
+                Type.MONITORED, correlationId, sessionId, null, proposedAction);
     }
 
     public Instant getTimestamp() { return timestamp; }

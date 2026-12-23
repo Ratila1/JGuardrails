@@ -1,25 +1,23 @@
 package io.jguardrails.langchain4j;
 
-import dev.langchain4j.data.message.AiMessage;
-import dev.langchain4j.data.message.ChatMessage;
-import dev.langchain4j.model.StreamingResponseHandler;
-import dev.langchain4j.model.chat.StreamingChatLanguageModel;
+import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import io.jguardrails.core.GuardrailException;
 import io.jguardrails.pipeline.GuardrailPipeline;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
- * Explicit streaming guardrail refusal for LangChain4j (M8).
+ * Explicit streaming guardrail refusal for LangChain4j 1.x.
  *
  * <p>A streaming token sequence can only be output-guarded after buffering, which removes the
  * streaming property. This wrapper fails closed before the delegate model is called so streaming
  * cannot silently bypass {@link GuardrailChatModelFilter}.</p>
  */
-public class GuardrailStreamingChatModelFilter implements StreamingChatLanguageModel {
+public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
 
-    private final StreamingChatLanguageModel delegate;
+    private final StreamingChatModel delegate;
     private final GuardrailPipeline pipeline;
 
     /**
@@ -28,7 +26,7 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatLanguageM
      * @param delegate underlying streaming model (never invoked)
      * @param pipeline configured guardrail pipeline
      */
-    public GuardrailStreamingChatModelFilter(StreamingChatLanguageModel delegate,
+    public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
                                              GuardrailPipeline pipeline) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
@@ -44,7 +42,7 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatLanguageM
     }
 
     /** @return underlying delegate (never invoked) */
-    public StreamingChatLanguageModel delegate() {
+    public StreamingChatModel delegate() {
         return delegate;
     }
 
@@ -54,17 +52,25 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatLanguageM
     }
 
     @Override
-    public void generate(List<ChatMessage> messages,
-                         StreamingResponseHandler<AiMessage> handler) {
+    public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
         throw new GuardrailException(
                 "Streaming is not supported while guardrails are active; "
-                        + "use GuardrailChatModelFilter.generate(...) instead");
+                        + "use GuardrailChatModelFilter.chat(...) instead");
     }
 
-    private static final class RefusingDelegate implements StreamingChatLanguageModel {
+    @Override
+    public void doChat(ChatRequest request, StreamingChatResponseHandler handler) {
+        chat(request, handler);
+    }
+
+    private static final class RefusingDelegate implements StreamingChatModel {
         @Override
-        public void generate(List<ChatMessage> messages,
-                             StreamingResponseHandler<AiMessage> handler) {
+        public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
+            throw new GuardrailException("Streaming delegate must not be invoked");
+        }
+
+        @Override
+        public void doChat(ChatRequest request, StreamingChatResponseHandler handler) {
             throw new GuardrailException("Streaming delegate must not be invoked");
         }
     }

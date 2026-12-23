@@ -6,9 +6,11 @@ import io.jguardrails.core.RailResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -29,8 +31,19 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>{@link PiiMaskingStrategy#REDACT} — replaces with {@code [TYPE REDACTED]}</li>
  *   <li>{@link PiiMaskingStrategy#MASK_PARTIAL} — partially hides the value</li>
- *   <li>{@link PiiMaskingStrategy#HASH} — replaces with SHA-256 hex hash</li>
+ *   <li>{@link PiiMaskingStrategy#HASH} — replaces with a keyed HMAC-SHA256 token
+ *       {@code [TYPE:hmac-sha256:KEY_VERSION:64-HEX]}</li>
  * </ul>
+ *
+ * <h2>Hashing privacy</h2>
+ * <p>The HASH strategy uses HMAC-SHA256 with a secret supplied through
+ * {@link Builder#hmacSecret(String)}, {@link Builder#hmacSecret(byte[])},
+ * {@link Builder#hmacSecretAlias(String)}, the {@code JGUARDRAILS_PII_HMAC_SECRET} environment
+ * variable, or the {@code jguardrails.pii.hmac.secret} system property (in that order). When no
+ * secret is configured, a random 32-byte key is generated per masker instance and a warning is
+ * logged; tokens are then stable within that instance/process lifetime but cannot be correlated
+ * across restarts. The full 256-bit digest is emitted together with the configured
+ * {@link Builder#keyVersion(String)} so key rotation does not silently collide tokens.</p>
  *
  * <h2>Why PiiMasker does NOT use {@link io.jguardrails.normalize.TextNormalizer}</h2>
  *
@@ -57,12 +70,18 @@ import java.util.regex.Pattern;
 public class PiiMasker implements InputRail {
 
     private static final Logger log = LoggerFactory.getLogger(PiiMasker.class);
+    private static final String HMAC_ALGORITHM = "HmacSHA256";
+    private static final String DEFAULT_SECRET_ENV = "JGUARDRAILS_PII_HMAC_SECRET";
+    private static final String DEFAULT_SECRET_PROPERTY = "jguardrails.pii.hmac.secret";
+    private static final int MIN_SECRET_BYTES = 16;
 
     private final String name;
     private final boolean enabled;
     private final int priority;
     private final Set<PiiEntity> entities;
     private final PiiMaskingStrategy strategy;
+    private final byte[] hmacSecret;
+    private final String hashKeyVersion;
 
     private PiiMasker(Builder builder) {
         this.name = builder.name;
@@ -71,6 +90,56 @@ public class PiiMasker implements InputRail {
         this.entities = EnumSet.copyOf(builder.entities.isEmpty()
                 ? EnumSet.allOf(PiiEntity.class) : builder.entities);
         this.strategy = builder.strategy;
+        this.hashKeyVersion = builder.keyVersion == null || builder.keyVersion.isBlank()
+                ? "v1" : builder.keyVersion.trim();
+        if (builder.strategy == PiiMaskingStrategy.HASH) {
+            this.hmacSecret = resolveSecret(builder);
+        } else {
+            this.hmacSecret = null;
+        }
+    }
+
+    private static byte[] resolveSecret(Builder builder) {
+        if (builder.hmacSecret != null) {
+            if (builder.hmacSecret.length < MIN_SECRET_BYTES) {
+                throw new IllegalArgumentException(
+                        "HMAC secret must be at least " + MIN_SECRET_BYTES + " bytes");
+            }
+            return builder.hmacSecret.clone();
+        }
+        if (builder.hmacSecretAlias != null && !builder.hmacSecretAlias.isBlank()) {
+            String alias = builder.hmacSecretAlias.trim();
+            String value = System.getProperty(alias);
+            if (value == null || value.isBlank()) {
+                value = System.getenv(alias);
+            }
+            if (value == null || value.isBlank()) {
+                throw new IllegalArgumentException(
+                        "HMAC secret alias '" + alias + "' is not set in system properties or environment");
+            }
+            return validateSecret(value.getBytes(StandardCharsets.UTF_8), alias);
+        }
+        String configured = System.getProperty(DEFAULT_SECRET_PROPERTY);
+        if (configured == null || configured.isBlank()) {
+            configured = System.getenv(DEFAULT_SECRET_ENV);
+        }
+        if (configured != null && !configured.isBlank()) {
+            return validateSecret(configured.getBytes(StandardCharsets.UTF_8), DEFAULT_SECRET_ENV);
+        }
+        byte[] ephemeral = new byte[32];
+        new SecureRandom().nextBytes(ephemeral);
+        log.warn("PII HASH strategy has no configured HMAC secret; using an ephemeral "
+                + "per-instance key. Configure {} or an explicit builder.hmacSecret(...) "
+                + "for stable tokens across restarts.", DEFAULT_SECRET_ENV);
+        return ephemeral;
+    }
+
+    private static byte[] validateSecret(byte[] secret, String source) {
+        if (secret.length < MIN_SECRET_BYTES) {
+            throw new IllegalArgumentException(
+                    "HMAC secret from " + source + " must be at least " + MIN_SECRET_BYTES + " bytes");
+        }
+        return secret;
     }
 
     @Override
@@ -99,8 +168,12 @@ public class PiiMasker implements InputRail {
             boolean found = false;
 
             while (matcher.find()) {
-                found = true;
                 String original = matcher.group();
+                if (!PiiValidator.isValid(entity, original, currentText,
+                        matcher.start(), matcher.end())) {
+                    continue;
+                }
+                found = true;
                 String masked = maskValue(original, entity);
                 matcher.appendReplacement(sb, Matcher.quoteReplacement(masked));
 
@@ -127,6 +200,10 @@ public class PiiMasker implements InputRail {
         metadata.put("maskedCount", maskedEntities.size());
         // PII rails intentionally operate on the original text, not on detection views.
         metadata.put("view", "original");
+        if (strategy == PiiMaskingStrategy.HASH) {
+            metadata.put("hashAlgorithm", "hmac-sha256");
+            metadata.put("hashKeyVersion", hashKeyVersion);
+        }
 
         return RailResult.modify(
                 currentText,
@@ -185,11 +262,13 @@ public class PiiMasker implements InputRail {
 
     private String hashValue(String value, PiiEntity entity) {
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(value.getBytes(StandardCharsets.UTF_8));
-            return "[" + entity.name() + ":" + HexFormat.of().formatHex(hash).substring(0, 12) + "]";
-        } catch (NoSuchAlgorithmException e) {
-            return "[" + entity.name() + " REDACTED]";
+            Mac mac = Mac.getInstance(HMAC_ALGORITHM);
+            mac.init(new SecretKeySpec(hmacSecret, HMAC_ALGORITHM));
+            byte[] hash = mac.doFinal(value.getBytes(StandardCharsets.UTF_8));
+            return "[" + entity.name() + ":hmac-sha256:" + hashKeyVersion + ":"
+                    + HexFormat.of().formatHex(hash) + "]";
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("HMAC-SHA256 is unavailable", e);
         }
     }
 
@@ -205,6 +284,9 @@ public class PiiMasker implements InputRail {
         private int priority = 20;
         private final Set<PiiEntity> entities = EnumSet.noneOf(PiiEntity.class);
         private PiiMaskingStrategy strategy = PiiMaskingStrategy.REDACT;
+        private byte[] hmacSecret;
+        private String hmacSecretAlias;
+        private String keyVersion = "v1";
 
         private Builder() {}
 
@@ -220,6 +302,38 @@ public class PiiMasker implements InputRail {
 
         public Builder entities(Set<PiiEntity> entities) {
             this.entities.addAll(entities);
+            return this;
+        }
+
+        /** Supplies the HMAC secret as UTF-8 text (minimum 16 bytes). */
+        public Builder hmacSecret(String secret) {
+            Objects.requireNonNull(secret, "secret must not be null");
+            this.hmacSecret = secret.getBytes(StandardCharsets.UTF_8);
+            this.hmacSecretAlias = null;
+            return this;
+        }
+
+        /** Supplies the raw HMAC secret (minimum 16 bytes). */
+        public Builder hmacSecret(byte[] secret) {
+            Objects.requireNonNull(secret, "secret must not be null");
+            this.hmacSecret = secret.clone();
+            this.hmacSecretAlias = null;
+            return this;
+        }
+
+        /**
+         * Resolves the HMAC secret from a system property or environment variable with this name.
+         */
+        public Builder hmacSecretAlias(String alias) {
+            Objects.requireNonNull(alias, "alias must not be null");
+            this.hmacSecretAlias = alias;
+            this.hmacSecret = null;
+            return this;
+        }
+
+        /** Version label embedded in hash tokens to support key rotation (default {@code v1}). */
+        public Builder keyVersion(String keyVersion) {
+            this.keyVersion = keyVersion;
             return this;
         }
 

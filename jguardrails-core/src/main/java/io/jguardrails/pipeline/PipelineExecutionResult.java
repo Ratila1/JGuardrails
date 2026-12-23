@@ -38,6 +38,7 @@ public final class PipelineExecutionResult {
     private final Decision decision;
     private final PolicyEvaluation policyEvaluation;
     private final JudgeEvaluation judgeEvaluation;
+    private final List<MonitorEvent> monitorEvents;
 
     private PipelineExecutionResult(Builder builder) {
         this.text = builder.text;
@@ -51,6 +52,7 @@ public final class PipelineExecutionResult {
         this.decision = builder.decision;
         this.policyEvaluation = builder.policyEvaluation;
         this.judgeEvaluation = builder.judgeEvaluation;
+        this.monitorEvents = List.copyOf(builder.monitorEvents);
     }
 
     // -------------------------------------------------------------------------
@@ -190,6 +192,26 @@ public final class PipelineExecutionResult {
      *
      * @return optional blocked-response text
      */
+    /**
+     * Returns observations from rails/stages configured in monitor mode. These findings did not
+     * block, review or modify the request.
+     *
+     * @return immutable monitor events
+     */
+    public List<MonitorEvent> getMonitorEvents() {
+        return monitorEvents;
+    }
+
+    /** @return explicit warning strings for monitor-mode observations; empty when none fired */
+    public List<String> getWarnings() {
+        return monitorEvents.stream().map(MonitorEvent::warning).toList();
+    }
+
+    /** @return {@code true} when at least one rail/stage fired in monitor mode */
+    public boolean hasMonitorEvents() {
+        return !monitorEvents.isEmpty();
+    }
+
     public Optional<String> getBlockedResponse() {
         if (blocked) {
             return Optional.ofNullable(text);
@@ -220,6 +242,7 @@ public final class PipelineExecutionResult {
         private Decision decision;
         private PolicyEvaluation policyEvaluation;
         private JudgeEvaluation judgeEvaluation;
+        private List<MonitorEvent> monitorEvents = List.of();
 
         private Builder() {}
 
@@ -275,6 +298,11 @@ public final class PipelineExecutionResult {
 
         public Builder judgeEvaluation(JudgeEvaluation judgeEvaluation) {
             this.judgeEvaluation = judgeEvaluation;
+            return this;
+        }
+
+        public Builder monitorEvents(List<MonitorEvent> monitorEvents) {
+            this.monitorEvents = Objects.requireNonNull(monitorEvents);
             return this;
         }
 

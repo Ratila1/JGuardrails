@@ -113,16 +113,17 @@ class PatternLoaderTest {
     class PiiPatternsLoad {
 
         @Test
-        void loadsPiiPatterns_returnsEightEntities() {
+        void loadsPiiPatterns_returnsElevenEntities() {
             Map<String, Pattern> pii = PatternLoader.loadPiiPatterns(PatternLoader.PII_RESOURCE);
-            assertEquals(8, pii.size(), "PII map should contain 8 entities");
+            assertEquals(11, pii.size(), "PII map should contain 11 entities");
         }
 
         @Test
         void piiMapContainsAllExpectedEntityNames() {
             Map<String, Pattern> pii = PatternLoader.loadPiiPatterns(PatternLoader.PII_RESOURCE);
             for (String key : List.of("EMAIL", "CREDIT_CARD", "IBAN", "SSN",
-                                      "IP_ADDRESS", "PHONE", "PASSPORT", "DATE_OF_BIRTH")) {
+                                      "IP_ADDRESS", "PHONE", "PASSPORT", "DATE_OF_BIRTH",
+                                      "API_KEY", "JWT", "PRIVATE_KEY")) {
                 assertTrue(pii.containsKey(key), "PII map should contain entity: " + key);
                 assertNotNull(pii.get(key), "Pattern for " + key + " must not be null");
             }
@@ -570,9 +571,9 @@ class PatternLoaderTest {
         }
 
         @Test
-        void loadPiiSpecs_returnsEightSpecs() {
+        void loadPiiSpecs_returnsElevenSpecs() {
             List<PatternSpec> specs = PatternLoader.loadPiiSpecs(PatternLoader.PII_RESOURCE);
-            assertEquals(8, specs.size());
+            assertEquals(11, specs.size());
         }
 
         @Test
@@ -613,9 +614,10 @@ class PatternLoaderTest {
         @Test
         void buildPiiRegexEngine_containsAllEntities() {
             RegexPatternEngine engine = PatternLoader.buildPiiRegexEngine(PatternLoader.PII_RESOURCE);
-            assertEquals(8, engine.size());
+            assertEquals(11, engine.size());
             for (String entity : List.of("EMAIL", "CREDIT_CARD", "IBAN", "SSN",
-                                         "IP_ADDRESS", "PHONE", "PASSPORT", "DATE_OF_BIRTH")) {
+                                         "IP_ADDRESS", "PHONE", "PASSPORT", "DATE_OF_BIRTH",
+                                         "API_KEY", "JWT", "PRIVATE_KEY")) {
                 assertTrue(engine.containsId(entity), "engine should contain: " + entity);
             }
         }

@@ -1,8 +1,13 @@
 package io.jguardrails.benchmarks;
 
+import io.jguardrails.context.ConversationContext;
+import io.jguardrails.context.ConversationMessage;
+import io.jguardrails.context.MessageRole;
+import io.jguardrails.context.TrustLevel;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.decision.Decision;
 import io.jguardrails.decision.DecisionAction;
+import io.jguardrails.detectors.context.ContextualProvenanceStage;
 import io.jguardrails.detectors.input.jailbreak.JailbreakDetector;
 import io.jguardrails.detectors.input.pii.PiiMasker;
 import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
@@ -35,6 +40,7 @@ public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkE
     public PipelineBenchmarkEvaluator(boolean normalizationEnabled) {
         this.jailbreakPipeline = GuardrailPipeline.builder()
                 .addInputRail(JailbreakDetector.builder().build())
+                .addInputStage(ContextualProvenanceStage.builder().build())
                 .normalizationEnabled(normalizationEnabled)
                 .auditEnabled(false)
                 .metrics(new NoOpMetrics())
@@ -55,9 +61,18 @@ public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkE
 
     @Override
     public Evaluation evaluateDetailed(BenchmarkCase benchmarkCase) {
-        RailContext context = RailContext.builder()
-                .history(benchmarkCase.history())
-                .build();
+        RailContext.Builder contextBuilder = RailContext.builder()
+                .history(benchmarkCase.history());
+        if (!benchmarkCase.history().isEmpty()) {
+            ConversationContext.Builder conversation = ConversationContext.builder();
+            for (int i = 0; i < benchmarkCase.history().size(); i++) {
+                conversation.message(new ConversationMessage("benchmark-history-" + i,
+                        MessageRole.USER, benchmarkCase.history().get(i),
+                        TrustLevel.UNTRUSTED, "benchmark:history", null));
+            }
+            contextBuilder.conversationContext(conversation.build());
+        }
+        RailContext context = contextBuilder.build();
 
         PipelineExecutionResult result = switch (benchmarkCase.detector()) {
             case "jailbreak" -> jailbreakPipeline.processInput(benchmarkCase.text(), context);

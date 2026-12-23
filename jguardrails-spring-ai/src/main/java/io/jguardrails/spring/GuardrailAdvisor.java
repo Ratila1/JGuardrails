@@ -9,10 +9,10 @@ import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.client.advisor.api.AdvisedRequest;
-import org.springframework.ai.chat.client.advisor.api.AdvisedResponse;
-import org.springframework.ai.chat.client.advisor.api.CallAroundAdvisor;
-import org.springframework.ai.chat.client.advisor.api.CallAroundAdvisorChain;
+import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
+import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
@@ -21,16 +21,18 @@ import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * Spring AI {@link CallAroundAdvisor} that applies guardrail rails to blocking ChatClient calls.
+ * Spring AI {@link CallAdvisor} that applies guardrail rails to blocking ChatClient calls.
  *
- * <p>All request content is guarded before the model call: system text, every chat message
+ * <p>All request content is guarded before the model call: every prompt message
  * (system/user/assistant/tool responses), assistant tool-call arguments and the current user
  * text. Modified parts are written back to the request; any BLOCK/REVIEW stops the call.
  * All response generations and their tool-call arguments are guarded after the model returns.</p>
@@ -38,15 +40,18 @@ import java.util.function.Function;
  * <p>Streaming calls are explicitly refused by {@link GuardrailStreamAroundAdvisor}, which is
  * registered next to this advisor by {@link GuardrailAutoConfiguration} for auto-configured
  * {@code ChatClient.Builder}s.</p>
+ *
+ * <p>Spring AI 1.0+ API: this class implements {@code CallAdvisor} and uses
+ * {@code ChatClientRequest}/{@code ChatClientResponse}.</p>
  */
-public class GuardrailAdvisor implements CallAroundAdvisor {
+public class GuardrailAdvisor implements CallAdvisor {
 
     private static final Logger log = LoggerFactory.getLogger(GuardrailAdvisor.class);
     private static final int DEFAULT_ORDER = 0;
 
     private final GuardrailPipeline pipeline;
     private final int order;
-    private final Function<AdvisedRequest, RailContext> contextFactory;
+    private final Function<ChatClientRequest, RailContext> contextFactory;
 
     /**
      * Creates a guardrail advisor with the given pipeline.
@@ -78,7 +83,7 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
      * @param contextFactory context factory
      */
     public GuardrailAdvisor(GuardrailPipeline pipeline,
-                            Function<AdvisedRequest, RailContext> contextFactory) {
+                            Function<ChatClientRequest, RailContext> contextFactory) {
         this(pipeline, DEFAULT_ORDER, contextFactory);
     }
 
@@ -90,7 +95,7 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
      * @param contextFactory context factory
      */
     public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
-                            Function<AdvisedRequest, RailContext> contextFactory) {
+                            Function<ChatClientRequest, RailContext> contextFactory) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.order = order;
         this.contextFactory = contextFactory;
@@ -107,74 +112,54 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
     }
 
     @Override
-    public AdvisedResponse aroundCall(AdvisedRequest advisedRequest, CallAroundAdvisorChain chain) {
-        RailContext context = buildContext(advisedRequest);
-        String originalUserText = advisedRequest.userText();
-        AdvisedRequest.Builder requestBuilder = AdvisedRequest.from(advisedRequest);
-        boolean requestChanged = false;
+    public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
+        Objects.requireNonNull(request, "request must not be null");
+        Objects.requireNonNull(chain, "chain must not be null");
+        RailContext context = buildContext(request);
+        Prompt prompt = request.prompt();
+        List<Message> messages = prompt.getInstructions();
+        String originalUserText = lastUserText(messages);
 
-        String systemText = advisedRequest.systemText();
-        if (systemText != null && !systemText.isEmpty()) {
-            InputGuardOutcome outcome = guardInput(systemText, context, "spring-ai-system");
-            if (outcome.stopped()) {
-                return stopInput(advisedRequest, outcome.text(), "system");
-            }
-            if (outcome.modified()) {
-                requestBuilder.systemText(outcome.text());
-                requestChanged = true;
-            }
-        }
-
-        String representedUserText = null;
-        List<Message> messages = advisedRequest.messages();
         List<Message> processedMessages = new ArrayList<>(messages.size());
-        boolean messagesChanged = false;
+        boolean requestChanged = false;
         for (int i = 0; i < messages.size(); i++) {
             Message message = messages.get(i);
             ProcessedMessage processed = guardMessage(message, context, i);
             if (processed.stopped()) {
-                return stopInput(advisedRequest, processed.stoppedText(), "message");
+                return stopInput(request, processed.stoppedText(), "message");
             }
             if (processed.modified()) {
-                messagesChanged = true;
-                if (message.getMessageType() == MessageType.USER
-                        && originalUserText != null
-                        && originalUserText.equals(messageText(message))) {
-                    representedUserText = messageText(processed.message());
-                }
+                requestChanged = true;
             }
             processedMessages.add(processed.message());
         }
-        if (messagesChanged) {
-            requestBuilder.messages(processedMessages);
-            requestChanged = true;
-        }
 
-        if (originalUserText != null && !originalUserText.isEmpty()) {
-            if (representedUserText != null) {
-                requestBuilder.userText(representedUserText);
-                requestChanged = true;
-            } else {
-                InputGuardOutcome outcome =
-                        guardInput(originalUserText, context, "spring-ai-user");
-                if (outcome.stopped()) {
-                    return stopInput(advisedRequest, outcome.text(), "user");
-                }
-                if (outcome.modified()) {
-                    requestBuilder.userText(outcome.text());
-                    requestChanged = true;
-                }
+        ChatClientRequest guardedRequest = request;
+        if (requestChanged) {
+            Prompt.Builder promptBuilder = Prompt.builder().messages(processedMessages);
+            if (prompt.getOptions() != null) {
+                promptBuilder.chatOptions(prompt.getOptions());
             }
+            guardedRequest = request.mutate().prompt(promptBuilder.build()).build();
         }
 
-        AdvisedRequest guardedRequest = requestChanged ? requestBuilder.build() : advisedRequest;
-        AdvisedResponse response = chain.nextAroundCall(guardedRequest);
+        ChatClientResponse response = chain.nextCall(guardedRequest);
         return guardResponse(response, originalUserText, context);
     }
 
-    private AdvisedResponse guardResponse(AdvisedResponse response, String originalUserText,
-                                          RailContext context) {
-        ChatResponse chatResponse = response.response();
+    private static String lastUserText(List<Message> messages) {
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            Message message = messages.get(i);
+            if (message.getMessageType() == MessageType.USER) {
+                return messageText(message);
+            }
+        }
+        return "";
+    }
+
+    private ChatClientResponse guardResponse(ChatClientResponse response, String originalUserText,
+                                             RailContext context) {
+        ChatResponse chatResponse = response.chatResponse();
         if (chatResponse == null || chatResponse.getResults().isEmpty()) {
             return response;
         }
@@ -189,7 +174,7 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
             if (outputResult.isStopped()) {
                 log.info("GuardrailAdvisor: output stopped by pipeline (blocked={}, review={})",
                         outputResult.isBlocked(), outputResult.isReviewRequired());
-                return blockedResponse(outputResult.getText(), response.adviseContext());
+                return blockedResponse(outputResult.getText(), response.context());
             }
             String text = outputResult.getText();
             List<AssistantMessage.ToolCall> toolCalls = originalMessage == null
@@ -205,7 +190,7 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
                         pipeline.processOutput(toolCall.arguments(), originalUserText, context);
                 if (argsResult.isStopped()) {
                     log.info("GuardrailAdvisor: output tool arguments stopped by pipeline");
-                    return blockedResponse(argsResult.getText(), response.adviseContext());
+                    return blockedResponse(argsResult.getText(), response.context());
                 }
                 if (!toolCall.arguments().equals(argsResult.getText())) {
                     updatedToolCalls.add(new AssistantMessage.ToolCall(toolCall.id(),
@@ -216,12 +201,15 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
                 }
             }
             if (!llmOutput.equals(text) || callsModified) {
-                AssistantMessage modifiedMessage = new AssistantMessage(
-                        text,
-                        originalMessage == null ? java.util.Map.of() : originalMessage.getMetadata(),
-                        callsModified ? updatedToolCalls
-                                : (originalMessage == null ? List.of() : originalMessage.getToolCalls()),
-                        originalMessage == null ? List.of() : originalMessage.getMedia());
+                AssistantMessage.Builder messageBuilder = AssistantMessage.builder()
+                        .content(text)
+                        .properties(originalMessage == null ? Map.of() : originalMessage.getMetadata())
+                        .toolCalls(callsModified ? updatedToolCalls
+                                : (originalMessage == null ? List.of() : originalMessage.getToolCalls()));
+                if (originalMessage != null && originalMessage.getMedia() != null) {
+                    messageBuilder.media(originalMessage.getMedia());
+                }
+                AssistantMessage modifiedMessage = messageBuilder.build();
                 updatedResults.add(new Generation(modifiedMessage, generation.getMetadata()));
                 modified = true;
             } else {
@@ -232,9 +220,9 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
             return response;
         }
         ChatResponse updatedResponse = new ChatResponse(updatedResults, chatResponse.getMetadata());
-        return AdvisedResponse.builder()
-                .response(updatedResponse)
-                .adviseContext(response.adviseContext())
+        return ChatClientResponse.builder()
+                .chatResponse(updatedResponse)
+                .context(response.context())
                 .build();
     }
 
@@ -258,8 +246,10 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
                 }
             }
             return changed
-                    ? new ProcessedMessage(new ToolResponseMessage(updated,
-                            toolResponse.getMetadata()), true, null)
+                    ? new ProcessedMessage(ToolResponseMessage.builder()
+                            .responses(updated)
+                            .metadata(toolResponse.getMetadata())
+                            .build(), true, null)
                     : new ProcessedMessage(message, false, null);
         }
         if (message instanceof AssistantMessage assistant) {
@@ -293,8 +283,14 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
             if (!changed) {
                 return new ProcessedMessage(message, false, null);
             }
-            return new ProcessedMessage(new AssistantMessage(textOutcome.text(),
-                    assistant.getMetadata(), updatedCalls, assistant.getMedia()), true, null);
+            AssistantMessage.Builder builder = AssistantMessage.builder()
+                    .content(textOutcome.text())
+                    .properties(assistant.getMetadata())
+                    .toolCalls(updatedCalls);
+            if (assistant.getMedia() != null) {
+                builder.media(assistant.getMedia());
+            }
+            return new ProcessedMessage(builder.build(), true, null);
         }
         if (message instanceof SystemMessage system) {
             InputGuardOutcome outcome = guardInput(system.getText() == null ? "" : system.getText(),
@@ -303,7 +299,10 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
                 return new ProcessedMessage(message, true, outcome.text());
             }
             return outcome.modified()
-                    ? new ProcessedMessage(new SystemMessage(outcome.text()), true, null)
+                    ? new ProcessedMessage(SystemMessage.builder()
+                            .text(outcome.text())
+                            .metadata(system.getMetadata())
+                            .build(), true, null)
                     : new ProcessedMessage(message, false, null);
         }
         if (message instanceof UserMessage user) {
@@ -316,8 +315,13 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
             if (!outcome.modified()) {
                 return new ProcessedMessage(message, false, null);
             }
-            return new ProcessedMessage(new UserMessage(outcome.text(), user.getMedia(),
-                    user.getMetadata()), true, null);
+            UserMessage.Builder builder = UserMessage.builder()
+                    .text(outcome.text())
+                    .metadata(user.getMetadata());
+            if (user.getMedia() != null) {
+                builder.media(user.getMedia());
+            }
+            return new ProcessedMessage(builder.build(), true, null);
         }
         String originalText = message.getText() == null ? "" : message.getText();
         InputGuardOutcome outcome = guardInput(originalText, context,
@@ -341,36 +345,32 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
         return new InputGuardOutcome(result.getText(), false, modified);
     }
 
-    private AdvisedResponse stopInput(AdvisedRequest request, String text, String part) {
+    private ChatClientResponse stopInput(ChatClientRequest request, String text, String part) {
         log.info("GuardrailAdvisor: input stopped by pipeline (part={})", part);
-        return blockedResponse(text, request.adviseContext());
+        return blockedResponse(text, request.context());
     }
 
-    private AdvisedResponse blockedResponse(String message,
-                                            java.util.Map<String, Object> adviseContext) {
-        return AdvisedResponse.builder()
-                .response(buildBlockedChatResponse(message))
-                .adviseContext(adviseContext)
+    private ChatClientResponse blockedResponse(String message,
+                                               Map<String, Object> adviseContext) {
+        return ChatClientResponse.builder()
+                .chatResponse(buildBlockedChatResponse(message))
+                .context(adviseContext)
                 .build();
     }
 
-    private RailContext buildContext(AdvisedRequest request) {
+    private RailContext buildContext(ChatClientRequest request) {
         if (contextFactory != null) {
             RailContext supplied = contextFactory.apply(request);
             return Objects.requireNonNull(supplied, "contextFactory returned null");
         }
         RailContext.Builder builder = RailContext.builder();
-        if (request.chatModel() != null) {
-            builder.attribute("spring.ai.model", request.chatModel().getClass().getSimpleName());
-        }
         builder.conversationContext(conversationFrom(request));
         return builder.build();
     }
 
-    private ConversationContext conversationFrom(AdvisedRequest request) {
+    private ConversationContext conversationFrom(ChatClientRequest request) {
         ConversationContext.Builder messages = ConversationContext.builder();
-        boolean hasSystem = false;
-        List<Message> requestMessages = request.messages();
+        List<Message> requestMessages = request.prompt().getInstructions();
         for (int i = 0; i < requestMessages.size(); i++) {
             Message message = requestMessages.get(i);
             MessageRole role = switch (message.getMessageType()) {
@@ -379,9 +379,6 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
                 case ASSISTANT -> MessageRole.ASSISTANT;
                 case TOOL -> MessageRole.TOOL;
             };
-            if (role == MessageRole.SYSTEM) {
-                hasSystem = true;
-            }
             String content = message instanceof ToolResponseMessage tool
                     ? toolResponsesText(tool) : messageText(message);
             messages.message(new ConversationMessage("spring-ai-msg-" + i, role, content,
@@ -397,20 +394,6 @@ public class GuardrailAdvisor implements CallAroundAdvisor {
                             TrustLevel.UNTRUSTED, "spring-ai:assistant", null));
                 }
             }
-        }
-        String systemText = request.systemText();
-        if (!hasSystem && systemText != null && !systemText.isBlank()) {
-            messages.message(new ConversationMessage("spring-ai-system-text", MessageRole.SYSTEM,
-                    systemText, TrustLevel.TRUSTED, "spring-ai:system", null));
-        }
-        String userText = request.userText();
-        if (userText != null && !userText.isBlank()
-                && requestMessages.stream().noneMatch(message ->
-                message.getMessageType() == MessageType.USER
-                        && userText.equals(messageText(message)))) {
-            int id = requestMessages.size();
-            messages.message(new ConversationMessage("spring-ai-user-" + id, MessageRole.USER,
-                    userText, TrustLevel.UNTRUSTED, "spring-ai:user", null));
         }
         return messages.build();
     }

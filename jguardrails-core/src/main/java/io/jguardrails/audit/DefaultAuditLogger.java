@@ -57,6 +57,7 @@ public class DefaultAuditLogger implements AuditLogger {
             case MODIFIED -> emit(Severity.INFO, "MODIFIED", entry);
             case REVIEW -> emit(Severity.WARN, "REVIEW", entry);
             case ERROR -> emit(Severity.ERROR, "ERROR", entry);
+            case MONITORED -> emit(Severity.INFO, "MONITORED", entry);
         }
     }
 

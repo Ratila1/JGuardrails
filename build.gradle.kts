@@ -1,5 +1,7 @@
+import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.gradle.plugins.signing.SigningExtension
 
 val versionCatalog = libs
 
@@ -11,7 +13,7 @@ plugins {
 
 allprojects {
     group = "io.jguardrails"
-    version = "1.1.0"
+    version = "1.1.1"
 
     repositories {
         mavenCentral()
@@ -24,6 +26,12 @@ subprojects {
     apply(plugin = "maven-publish")
 
     publishing {
+        repositories {
+            maven {
+                name = "staging"
+                url = uri(rootProject.layout.buildDirectory.dir("staging-repository").get().asFile)
+            }
+        }
         publications {
             create<MavenPublication>("maven") {
                 from(components["java"])
@@ -35,10 +43,36 @@ subprojects {
                         license {
                             name.set("Apache License 2.0")
                             url.set("https://www.apache.org/licenses/LICENSE-2.0")
+                            distribution.set("repo")
                         }
+                    }
+                    developers {
+                        developer {
+                            id.set("Ratila1")
+                            name.set("JGuardrails Maintainers")
+                            url.set("https://github.com/Ratila1/JGuardrails")
+                        }
+                    }
+                    scm {
+                        connection.set("scm:git:git://github.com/Ratila1/JGuardrails.git")
+                        developerConnection.set("scm:git:ssh://git@github.com/Ratila1/JGuardrails.git")
+                        url.set("https://github.com/Ratila1/JGuardrails")
+                        tag.set("v${project.version}")
                     }
                 }
             }
+        }
+    }
+
+    val signingKey = providers.gradleProperty("signingKey")
+        .orElse(providers.environmentVariable("SIGNING_KEY")).orNull
+    if (!signingKey.isNullOrBlank()) {
+        apply(plugin = "signing")
+        val signingPassword = providers.gradleProperty("signingPassword")
+            .orElse(providers.environmentVariable("SIGNING_PASSWORD")).orNull ?: ""
+        configure<SigningExtension> {
+            useInMemoryPgpKeys(signingKey, signingPassword)
+            sign(the<PublishingExtension>().publications["maven"])
         }
     }
 
@@ -89,6 +123,27 @@ subprojects {
 
     tasks.named("check") { dependsOn(checkNoJackson2) }
 
+    tasks.register("generateSbomFragment") {
+        group = "release"
+        description = "Writes runtime dependency coordinates for the CycloneDX SBOM"
+        val runtimeClasspath = configurations.named("runtimeClasspath")
+        inputs.files(runtimeClasspath)
+        val fragment = layout.buildDirectory.file("sbom-components.txt")
+        outputs.file(fragment)
+        doLast {
+            val lines = runtimeClasspath.get().resolvedConfiguration.resolvedArtifacts
+                .map { artifact ->
+                    val id = artifact.moduleVersion.id
+                    "${id.group}|${id.name}|${id.version}"
+                }
+                .distinct()
+                .sorted()
+            val file = fragment.get().asFile
+            file.parentFile.mkdirs()
+            file.writeText(lines.joinToString("\n"))
+        }
+    }
+
     tasks.withType<Test> {
         useJUnitPlatform()
         testLogging {
@@ -103,6 +158,88 @@ subprojects {
             addBooleanOption("html5", true)
             addStringOption("Xdoclint:none", "-quiet")
         }
+    }
+}
+
+val publishableProjects = listOf(
+    "jguardrails-core",
+    "jguardrails-detectors",
+    "jguardrails-llm",
+    "jguardrails-spring-ai",
+    "jguardrails-langchain4j",
+    "jguardrails-micrometer"
+)
+
+tasks.register("publishAllToStaging") {
+    group = "publishing"
+    description = "Publishes all library modules to the local Central Portal staging repository"
+    dependsOn(publishableProjects.map { ":$it:publishMavenPublicationToStagingRepository" })
+}
+
+tasks.register<Zip>("bundleCentralPortal") {
+    group = "publishing"
+    description = "Builds the Maven Central Central Portal upload bundle"
+    dependsOn("publishAllToStaging")
+    from(layout.buildDirectory.dir("staging-repository"))
+    archiveFileName.set("jguardrails-${project.version}-central-portal.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+}
+
+tasks.register("generateCycloneDxSbom") {
+    group = "release"
+    description = "Generates a CycloneDX 1.5 JSON SBOM for published modules"
+    dependsOn(publishableProjects.map { ":$it:generateSbomFragment" })
+    val outputFile = layout.buildDirectory.file("reports/cyclonedx-bom.json")
+    outputs.file(outputFile)
+    doLast {
+        val components = linkedMapOf<String, Triple<String, String, String>>()
+        publishableProjects.forEach { path ->
+            val fragment = rootProject.layout.projectDirectory
+                .dir(path).file("build/sbom-components.txt").asFile
+            if (fragment.exists()) {
+                fragment.readLines().filter { it.isNotBlank() }.forEach { line ->
+                    val parts = line.split("|")
+                    if (parts.size == 3) {
+                        components[line] = Triple(parts[0], parts[1], parts[2])
+                    }
+                }
+            }
+        }
+        fun esc(value: String): String = value
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        val json = buildString {
+            appendLine("{")
+            appendLine("  \"bomFormat\": \"CycloneDX\",")
+            appendLine("  \"specVersion\": \"1.5\",")
+            appendLine("  \"version\": 1,")
+            appendLine("  \"metadata\": {")
+            appendLine("    \"component\": {")
+            appendLine("      \"type\": \"library\",")
+            appendLine("      \"group\": \"io.jguardrails\",")
+            appendLine("      \"name\": \"jguardrails\",")
+            appendLine("      \"version\": \"${esc(project.version.toString())}\"")
+            appendLine("    }")
+            appendLine("  },")
+            appendLine("  \"components\": [")
+            val sorted = components.values.sortedWith(compareBy({ it.first }, { it.second }, { it.third }))
+            sorted.forEachIndexed { index, (group, name, version) ->
+                val comma = if (index == sorted.lastIndex) "" else ","
+                appendLine("    {")
+                appendLine("      \"type\": \"library\",")
+                appendLine("      \"group\": \"${esc(group)}\",")
+                appendLine("      \"name\": \"${esc(name)}\",")
+                appendLine("      \"version\": \"${esc(version)}\",")
+                appendLine("      \"purl\": \"pkg:maven/${esc(group)}/${esc(name)}@${esc(version)}\"")
+                appendLine("    }$comma")
+            }
+            appendLine("  ]")
+            appendLine("}")
+        }
+        val file = outputFile.get().asFile
+        file.parentFile.mkdirs()
+        file.writeText(json)
+        println("Wrote CycloneDX SBOM with ${components.size} components: ${file}")
     }
 }
 

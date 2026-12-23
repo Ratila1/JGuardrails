@@ -6,8 +6,8 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.model.chat.ChatLanguageModel;
-import dev.langchain4j.model.output.Response;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
@@ -22,6 +22,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static io.jguardrails.langchain4j.LangchainTestSupport.model;
+import static io.jguardrails.langchain4j.LangchainTestSupport.request;
+import static io.jguardrails.langchain4j.LangchainTestSupport.response;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("GuardrailChatModelFilter full-message coverage and context hooks")
@@ -69,7 +72,7 @@ class GuardrailChatModelFilterFullCoverageTest {
         };
     }
 
-    private static ToolExecutionRequest request(String id, String name, String args) {
+    private static ToolExecutionRequest toolCall(String id, String name, String args) {
         return ToolExecutionRequest.builder().id(id).name(name).arguments(args).build();
     }
 
@@ -82,22 +85,22 @@ class GuardrailChatModelFilterFullCoverageTest {
                 .blockedResponse("Blocked safely")
                 .build();
         AtomicReference<List<ChatMessage>> forwarded = new AtomicReference<>();
-        ChatLanguageModel delegate = messages -> {
+        ChatModel delegate = model(messages -> {
             forwarded.set(messages);
-            return Response.from(AiMessage.from("ok"));
-        };
+            return response(AiMessage.from("ok"));
+        });
         GuardrailChatModelFilter filter = new GuardrailChatModelFilter(delegate, pipeline);
         List<ChatMessage> input = List.of(
                 SystemMessage.from("system SECRET"),
                 UserMessage.from("earlier user SECRET"),
                 new AiMessage("assistant SECRET",
-                        List.of(request("t1", "lookup", "{\"q\":\"SECRET\"}"))),
+                        List.of(toolCall("t1", "lookup", "{\"q\":\"SECRET\"}"))),
                 new ToolExecutionResultMessage("t1", "lookup", "result SECRET"),
                 UserMessage.from("current SECRET question"));
 
-        Response<AiMessage> response = filter.generate(input);
+        ChatResponse result = filter.chat(request(input));
 
-        assertThat(response.content().text()).isEqualTo("ok");
+        assertThat(result.aiMessage().text()).isEqualTo("ok");
         List<ChatMessage> sent = forwarded.get();
         assertThat(sent).hasSize(5);
         assertThat(((SystemMessage) sent.get(0)).text()).isEqualTo("system [MASKED]");
@@ -119,23 +122,23 @@ class GuardrailChatModelFilterFullCoverageTest {
                 .blockedResponse("Blocked safely")
                 .build();
         AtomicBoolean called = new AtomicBoolean(false);
-        ChatLanguageModel delegate = messages -> {
+        ChatModel delegate = model(messages -> {
             called.set(true);
-            return Response.from(AiMessage.from("never"));
-        };
+            return response(AiMessage.from("never"));
+        });
         GuardrailChatModelFilter filter = new GuardrailChatModelFilter(delegate, pipeline);
 
-        Response<AiMessage> toolResultBlocked = filter.generate(List.of(
+        ChatResponse toolResultBlocked = filter.chat(request(
                 new ToolExecutionResultMessage("t1", "lookup", "LEAK"),
                 UserMessage.from("hello")));
         assertThat(called).isFalse();
-        assertThat(toolResultBlocked.content().text()).isEqualTo("Blocked safely");
+        assertThat(toolResultBlocked.aiMessage().text()).isEqualTo("Blocked safely");
 
-        Response<AiMessage> toolCallBlocked = filter.generate(List.of(
-                new AiMessage("history", List.of(request("t2", "lookup", "{\"q\":\"LEAK\"}"))),
+        ChatResponse toolCallBlocked = filter.chat(request(
+                new AiMessage("history", List.of(toolCall("t2", "lookup", "{\"q\":\"LEAK\"}"))),
                 UserMessage.from("hello")));
         assertThat(called).isFalse();
-        assertThat(toolCallBlocked.content().text()).isEqualTo("Blocked safely");
+        assertThat(toolCallBlocked.aiMessage().text()).isEqualTo("Blocked safely");
     }
 
     @Test
@@ -154,14 +157,14 @@ class GuardrailChatModelFilterFullCoverageTest {
                 .blockedResponse("History review")
                 .build();
         AtomicBoolean called = new AtomicBoolean(false);
-        ChatLanguageModel delegate = messages -> {
+        ChatModel delegate = model(messages -> {
             called.set(true);
-            return Response.from(AiMessage.from("ok"));
-        };
-        Response<AiMessage> derived = new GuardrailChatModelFilter(delegate, lengthPipeline)
-                .generate(List.of(new SystemMessage("sys"), UserMessage.from("hello")));
+            return response(AiMessage.from("ok"));
+        });
+        ChatResponse derived = new GuardrailChatModelFilter(delegate, lengthPipeline)
+                .chat(request(new SystemMessage("sys"), UserMessage.from("hello")));
         assertThat(called).isFalse();
-        assertThat(derived.content().text()).isEqualTo("History review");
+        assertThat(derived.aiMessage().text()).isEqualTo("History review");
 
         var rolePolicy = PolicyLoader.loadFromString("""
                 version: 1
@@ -183,10 +186,10 @@ class GuardrailChatModelFilterFullCoverageTest {
                     PolicyFacts.attach(context, PolicyFacts.builder().userRole("GUEST").build());
                     return context;
                 });
-        Response<AiMessage> hooked = withHook.generate(List.of(UserMessage.from("hello")));
+        ChatResponse hooked = withHook.chat(request(UserMessage.from("hello")));
         assertThat(factoryCalled).isTrue();
         assertThat(called).isFalse();
-        assertThat(hooked.content().text()).isEqualTo("Role review");
+        assertThat(hooked.aiMessage().text()).isEqualTo("Role review");
     }
 
     @Test
@@ -196,13 +199,13 @@ class GuardrailChatModelFilterFullCoverageTest {
                 .addOutputRail(markerOutput())
                 .blockedResponse("Output blocked")
                 .build();
-        ChatLanguageModel delegate = messages -> Response.from(new AiMessage("safe answer",
-                List.of(request("c1", "search", "{\"q\":\"SECRET\"}"))));
-        Response<AiMessage> response = new GuardrailChatModelFilter(delegate, pipeline)
-                .generate(List.of(UserMessage.from("hello")));
+        ChatModel delegate = model(messages -> response(new AiMessage("safe answer",
+                List.of(toolCall("c1", "search", "{\"q\":\"SECRET\"}")))));
+        ChatResponse result = new GuardrailChatModelFilter(delegate, pipeline)
+                .chat(request(UserMessage.from("hello")));
 
-        assertThat(response.content().text()).isEqualTo("safe answer");
-        assertThat(response.content().toolExecutionRequests().get(0).arguments())
+        assertThat(result.aiMessage().text()).isEqualTo("safe answer");
+        assertThat(result.aiMessage().toolExecutionRequests().get(0).arguments())
                 .isEqualTo("{\"q\":\"[MASKED]\"}");
     }
 }

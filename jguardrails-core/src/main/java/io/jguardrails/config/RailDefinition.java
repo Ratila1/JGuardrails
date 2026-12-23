@@ -22,6 +22,7 @@ public class RailDefinition {
 
     private String type;
     private boolean enabled = true;
+    private String mode = "enforce";
     private int priority = 100;
 
     @JsonProperty("config")
@@ -42,6 +43,10 @@ public class RailDefinition {
     /** @return whether this rail is enabled */
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+    /** @return execution mode: {@code enforce} (default) or {@code monitor} */
+    public String getMode() { return mode; }
+    public void setMode(String mode) { this.mode = mode; }
 
     /** @return rail execution priority */
     public int getPriority() { return priority; }

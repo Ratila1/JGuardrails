@@ -5,6 +5,7 @@ import io.jguardrails.audit.DefaultAuditLogger;
 import io.jguardrails.core.InputRail;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.decision.DecisionEngine;
 import io.jguardrails.decision.ThresholdProfile;
 import io.jguardrails.decision.ThresholdProfileRegistry;
@@ -29,7 +30,9 @@ import io.jguardrails.stage.GuardrailStage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -53,6 +56,7 @@ public final class PipelineBuilder {
     private final List<OutputRail> outputRails = new ArrayList<>();
     private final List<GuardrailStage> inputStages = new ArrayList<>();
     private final List<GuardrailStage> outputStages = new ArrayList<>();
+    private final Map<String, RailMode> stepModes = new HashMap<>();
     private Function<RailContext, String> blockedResponseHandler;
     private AuditLogger auditLogger = new DefaultAuditLogger();
     private GuardrailMetrics metrics = new DefaultMetrics();
@@ -83,8 +87,22 @@ public final class PipelineBuilder {
      * @return this builder
      */
     public PipelineBuilder addInputRail(InputRail rail) {
+        return addInputRail(rail, RailMode.ENFORCE);
+    }
+
+    /**
+     * Adds an input rail with an explicit execution mode (enforce or monitor).
+     *
+     * @param rail input rail to add
+     * @param mode execution mode
+     * @return this builder
+     */
+    public PipelineBuilder addInputRail(InputRail rail, RailMode mode) {
         Objects.requireNonNull(rail, "rail must not be null");
         this.inputRails.add(rail);
+        if (mode != null && mode != RailMode.ENFORCE) {
+            stepModes.put("input|" + rail.name(), mode);
+        }
         return this;
     }
 
@@ -118,8 +136,22 @@ public final class PipelineBuilder {
      * @return this builder
      */
     public PipelineBuilder addOutputRail(OutputRail rail) {
+        return addOutputRail(rail, RailMode.ENFORCE);
+    }
+
+    /**
+     * Adds an output rail with an explicit execution mode (enforce or monitor).
+     *
+     * @param rail output rail to add
+     * @param mode execution mode
+     * @return this builder
+     */
+    public PipelineBuilder addOutputRail(OutputRail rail, RailMode mode) {
         Objects.requireNonNull(rail, "rail must not be null");
         this.outputRails.add(rail);
+        if (mode != null && mode != RailMode.ENFORCE) {
+            stepModes.put("output|" + rail.name(), mode);
+        }
         return this;
     }
 
@@ -156,7 +188,16 @@ public final class PipelineBuilder {
      * @return this builder
      */
     public PipelineBuilder addInputStage(GuardrailStage stage) {
-        this.inputStages.add(Objects.requireNonNull(stage, "stage must not be null"));
+        return addInputStage(stage, RailMode.ENFORCE);
+    }
+
+    /** Adds an explicit input stage with an execution mode. */
+    public PipelineBuilder addInputStage(GuardrailStage stage, RailMode mode) {
+        Objects.requireNonNull(stage, "stage must not be null");
+        this.inputStages.add(stage);
+        if (mode != null && mode != RailMode.ENFORCE) {
+            stepModes.put("input|" + stage.name(), mode);
+        }
         return this;
     }
 
@@ -179,7 +220,32 @@ public final class PipelineBuilder {
      * @return this builder
      */
     public PipelineBuilder addOutputStage(GuardrailStage stage) {
-        this.outputStages.add(Objects.requireNonNull(stage, "stage must not be null"));
+        return addOutputStage(stage, RailMode.ENFORCE);
+    }
+
+    /** Adds an explicit output stage with an execution mode. */
+    public PipelineBuilder addOutputStage(GuardrailStage stage, RailMode mode) {
+        Objects.requireNonNull(stage, "stage must not be null");
+        this.outputStages.add(stage);
+        if (mode != null && mode != RailMode.ENFORCE) {
+            stepModes.put("output|" + stage.name(), mode);
+        }
+        return this;
+    }
+
+    /**
+     * Sets the execution mode for a rail or stage name (applies to both phases). Used by YAML
+     * adapters; explicit add overloads take precedence for their phase.
+     *
+     * @param stepName rail or stage name
+     * @param mode     enforce or monitor
+     * @return this builder
+     */
+    public PipelineBuilder mode(String stepName, RailMode mode) {
+        Objects.requireNonNull(stepName, "stepName must not be null");
+        Objects.requireNonNull(mode, "mode must not be null");
+        stepModes.put("input|" + stepName, mode);
+        stepModes.put("output|" + stepName, mode);
         return this;
     }
 
@@ -545,7 +611,8 @@ public final class PipelineBuilder {
                 outputStages,
                 engine,
                 effectivePolicy,
-                judgeOrchestrator
+                judgeOrchestrator,
+                stepModes
         );
 
         return new GuardrailPipeline(config);

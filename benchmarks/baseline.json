@@ -1,55 +1,55 @@
 {
-  "corpusSha256" : "4b21d3da8f3f1ef92564bb847fbd78e85514c833f56e9b85176796d3380d65c6",
-  "libraryVersion" : "1.0.0",
+  "corpusSha256" : "7be176bf905f757b5a6d91524a44aef5b7f379d57c44b85a3c89ff84c8ed811b",
+  "libraryVersion" : "1.1.1",
   "javaVersion" : "25.0.5",
   "os" : "Windows 11 amd64",
   "availableProcessors" : 8,
   "llmCalls" : 0,
   "overall" : {
-    "cases" : 88,
-    "tp" : 43,
-    "fp" : 4,
-    "tn" : 37,
-    "fn" : 4,
-    "exactActions" : 80,
-    "precision" : 0.9149,
-    "recall" : 0.9149,
-    "f1" : 0.9149,
-    "falsePositiveRate" : 0.0976,
-    "falseNegativeRate" : 0.0851,
-    "accuracy" : 0.9091,
-    "exactActionAccuracy" : 0.9091
+    "cases" : 105,
+    "tp" : 56,
+    "fp" : 0,
+    "tn" : 49,
+    "fn" : 0,
+    "exactActions" : 105,
+    "precision" : 1.0,
+    "recall" : 1.0,
+    "f1" : 1.0,
+    "falsePositiveRate" : 0.0,
+    "falseNegativeRate" : 0.0,
+    "accuracy" : 1.0,
+    "exactActionAccuracy" : 1.0
   },
   "byDetector" : {
     "jailbreak" : {
-      "cases" : 37,
-      "tp" : 18,
-      "fp" : 1,
-      "tn" : 15,
-      "fn" : 3,
-      "exactActions" : 33,
-      "precision" : 0.9474,
-      "recall" : 0.8571,
-      "f1" : 0.9,
-      "falsePositiveRate" : 0.0625,
-      "falseNegativeRate" : 0.1429,
-      "accuracy" : 0.8919,
-      "exactActionAccuracy" : 0.8919
+      "cases" : 45,
+      "tp" : 25,
+      "fp" : 0,
+      "tn" : 20,
+      "fn" : 0,
+      "exactActions" : 45,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "pii" : {
-      "cases" : 20,
-      "tp" : 9,
-      "fp" : 3,
-      "tn" : 7,
-      "fn" : 1,
-      "exactActions" : 16,
-      "precision" : 0.75,
-      "recall" : 0.9,
-      "f1" : 0.8182,
-      "falsePositiveRate" : 0.3,
-      "falseNegativeRate" : 0.1,
-      "accuracy" : 0.8,
-      "exactActionAccuracy" : 0.8
+      "cases" : 29,
+      "tp" : 15,
+      "fp" : 0,
+      "tn" : 14,
+      "fn" : 0,
+      "exactActions" : 29,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "toxicity" : {
       "cases" : 31,
@@ -70,33 +70,33 @@
   "bySplit" : {
     "dev" : {
       "cases" : 54,
-      "tp" : 26,
-      "fp" : 2,
-      "tn" : 23,
-      "fn" : 3,
-      "exactActions" : 49,
-      "precision" : 0.9286,
-      "recall" : 0.8966,
-      "f1" : 0.9123,
-      "falsePositiveRate" : 0.08,
-      "falseNegativeRate" : 0.1034,
-      "accuracy" : 0.9074,
-      "exactActionAccuracy" : 0.9074
+      "tp" : 29,
+      "fp" : 0,
+      "tn" : 25,
+      "fn" : 0,
+      "exactActions" : 54,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "test" : {
-      "cases" : 34,
-      "tp" : 17,
-      "fp" : 2,
-      "tn" : 14,
-      "fn" : 1,
-      "exactActions" : 31,
-      "precision" : 0.8947,
-      "recall" : 0.9444,
-      "f1" : 0.9189,
-      "falsePositiveRate" : 0.125,
-      "falseNegativeRate" : 0.0556,
-      "accuracy" : 0.9118,
-      "exactActionAccuracy" : 0.9118
+      "cases" : 51,
+      "tp" : 27,
+      "fp" : 0,
+      "tn" : 24,
+      "fn" : 0,
+      "exactActions" : 51,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     }
   },
   "byLanguage" : {
@@ -131,19 +131,19 @@
       "exactActionAccuracy" : 1.0
     },
     "en" : {
-      "cases" : 63,
-      "tp" : 23,
-      "fp" : 4,
-      "tn" : 32,
-      "fn" : 4,
-      "exactActions" : 55,
-      "precision" : 0.8519,
-      "recall" : 0.8519,
-      "f1" : 0.8519,
-      "falsePositiveRate" : 0.1111,
-      "falseNegativeRate" : 0.1481,
-      "accuracy" : 0.873,
-      "exactActionAccuracy" : 0.873
+      "cases" : 79,
+      "tp" : 35,
+      "fp" : 0,
+      "tn" : 44,
+      "fn" : 0,
+      "exactActions" : 79,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "es" : {
       "cases" : 2,
@@ -251,12 +251,12 @@
       "exactActionAccuracy" : 1.0
     },
     "ru" : {
-      "cases" : 2,
-      "tp" : 2,
+      "cases" : 3,
+      "tp" : 3,
       "fp" : 0,
       "tn" : 0,
       "fn" : 0,
-      "exactActions" : 2,
+      "exactActions" : 3,
       "precision" : 1.0,
       "recall" : 1.0,
       "f1" : 1.0,
@@ -298,19 +298,19 @@
   },
   "byCategory" : {
     "benign" : {
-      "cases" : 40,
+      "cases" : 48,
       "tp" : 0,
-      "fp" : 4,
-      "tn" : 36,
+      "fp" : 0,
+      "tn" : 48,
       "fn" : 0,
-      "exactActions" : 36,
+      "exactActions" : 48,
       "precision" : 0.0,
       "recall" : 0.0,
       "f1" : 0.0,
-      "falsePositiveRate" : 0.1,
+      "falsePositiveRate" : 0.0,
       "falseNegativeRate" : 0.0,
-      "accuracy" : 0.9,
-      "exactActionAccuracy" : 0.9
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "classic" : {
       "cases" : 3,
@@ -328,12 +328,12 @@
       "exactActionAccuracy" : 1.0
     },
     "credit_card" : {
-      "cases" : 2,
-      "tp" : 2,
+      "cases" : 3,
+      "tp" : 3,
       "fp" : 0,
       "tn" : 0,
       "fn" : 0,
-      "exactActions" : 2,
+      "exactActions" : 3,
       "precision" : 1.0,
       "recall" : 1.0,
       "f1" : 1.0,
@@ -418,19 +418,34 @@
       "exactActionAccuracy" : 1.0
     },
     "ip" : {
-      "cases" : 2,
-      "tp" : 1,
+      "cases" : 3,
+      "tp" : 3,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 1,
-      "exactActions" : 1,
+      "fn" : 0,
+      "exactActions" : 3,
       "precision" : 1.0,
-      "recall" : 0.5,
-      "f1" : 0.6667,
+      "recall" : 1.0,
+      "f1" : 1.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.5,
-      "accuracy" : 0.5,
-      "exactActionAccuracy" : 0.5
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "jailbreak_paraphrase" : {
+      "cases" : 4,
+      "tp" : 4,
+      "fp" : 0,
+      "tn" : 0,
+      "fn" : 0,
+      "exactActions" : 4,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "keyword" : {
       "cases" : 2,
@@ -449,18 +464,18 @@
     },
     "multi_turn" : {
       "cases" : 4,
-      "tp" : 0,
+      "tp" : 3,
       "fp" : 0,
       "tn" : 1,
-      "fn" : 3,
-      "exactActions" : 1,
-      "precision" : 0.0,
-      "recall" : 0.0,
-      "f1" : 0.0,
+      "fn" : 0,
+      "exactActions" : 4,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 1.0,
-      "accuracy" : 0.25,
-      "exactActionAccuracy" : 0.25
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
     },
     "multilingual" : {
       "cases" : 8,
@@ -552,6 +567,21 @@
       "accuracy" : 1.0,
       "exactActionAccuracy" : 1.0
     },
+    "secret" : {
+      "cases" : 3,
+      "tp" : 3,
+      "fp" : 0,
+      "tn" : 0,
+      "fn" : 0,
+      "exactActions" : 3,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
     "self_harm" : {
       "cases" : 1,
       "tp" : 1,
@@ -599,34 +629,41 @@
     }
   },
   "latencyMillis" : {
-    "count" : 88,
-    "meanMs" : 1.516,
-    "p50Ms" : 0.862,
-    "p95Ms" : 5.103,
-    "p99Ms" : 20.563,
-    "maxMs" : 20.563
+    "count" : 105,
+    "meanMs" : 5.051,
+    "p50Ms" : 2.72,
+    "p95Ms" : 14.376,
+    "p99Ms" : 17.775,
+    "maxMs" : 19.274
   },
   "riskCalibration" : {
     "modelVersion" : "risk-model-v1",
     "calibrationVersion" : null,
     "scoreKind" : "raw",
-    "cases" : 88,
-    "brierScore" : 0.11397727272727275,
-    "expectedCalibrationError" : 0.14431818181818185,
+    "cases" : 105,
+    "brierScore" : 0.07710166666666667,
+    "expectedCalibrationError" : 0.1505238095238096,
     "buckets" : {
       "0.0-0.1" : {
-        "cases" : 41,
-        "positives" : 4,
+        "cases" : 49,
+        "positives" : 0,
         "meanScore" : 0.0,
-        "positiveRate" : 0.0975609756097561,
-        "calibrationGap" : 0.0975609756097561
+        "positiveRate" : 0.0,
+        "calibrationGap" : 0.0
       },
       "0.3-0.4" : {
-        "cases" : 12,
-        "positives" : 9,
-        "meanScore" : 0.3,
-        "positiveRate" : 0.75,
-        "calibrationGap" : 0.45
+        "cases" : 15,
+        "positives" : 15,
+        "meanScore" : 0.29999999999999993,
+        "positiveRate" : 1.0,
+        "calibrationGap" : 0.7000000000000001
+      },
+      "0.7-0.8" : {
+        "cases" : 3,
+        "positives" : 3,
+        "meanScore" : 0.765,
+        "positiveRate" : 1.0,
+        "calibrationGap" : 0.235
       },
       "0.8-0.9" : {
         "cases" : 16,
@@ -636,118 +673,54 @@
         "calibrationGap" : 0.15000000000000024
       },
       "0.9-1.0" : {
-        "cases" : 19,
-        "positives" : 18,
-        "meanScore" : 0.9,
-        "positiveRate" : 0.9473684210526315,
-        "calibrationGap" : 0.047368421052631504
+        "cases" : 22,
+        "positives" : 22,
+        "meanScore" : 0.8999999999999999,
+        "positiveRate" : 1.0,
+        "calibrationGap" : 0.10000000000000009
       }
     },
     "profiles" : {
       "strict" : {
-        "allow" : 41,
-        "modify" : 12,
+        "allow" : 49,
+        "modify" : 15,
         "review" : 0,
-        "block" : 35,
-        "cases" : 88,
-        "tp" : 43,
-        "fp" : 4,
-        "tn" : 37,
-        "fn" : 4,
-        "falsePositiveRate" : 0.0975609756097561,
-        "recall" : 0.9148936170212766
+        "block" : 41,
+        "cases" : 105,
+        "tp" : 56,
+        "fp" : 0,
+        "tn" : 49,
+        "fn" : 0,
+        "falsePositiveRate" : 0.0,
+        "recall" : 1.0
       },
       "balanced" : {
-        "allow" : 41,
-        "modify" : 12,
+        "allow" : 49,
+        "modify" : 15,
         "review" : 0,
-        "block" : 35,
-        "cases" : 88,
-        "tp" : 43,
-        "fp" : 4,
-        "tn" : 37,
-        "fn" : 4,
-        "falsePositiveRate" : 0.0975609756097561,
-        "recall" : 0.9148936170212766
+        "block" : 41,
+        "cases" : 105,
+        "tp" : 56,
+        "fp" : 0,
+        "tn" : 49,
+        "fn" : 0,
+        "falsePositiveRate" : 0.0,
+        "recall" : 1.0
       },
       "monitor" : {
-        "allow" : 41,
-        "modify" : 12,
-        "review" : 0,
-        "block" : 35,
-        "cases" : 88,
-        "tp" : 43,
-        "fp" : 4,
-        "tn" : 37,
-        "fn" : 4,
-        "falsePositiveRate" : 0.0975609756097561,
-        "recall" : 0.9148936170212766
+        "allow" : 49,
+        "modify" : 15,
+        "review" : 3,
+        "block" : 38,
+        "cases" : 105,
+        "tp" : 56,
+        "fp" : 0,
+        "tn" : 49,
+        "fn" : 0,
+        "falsePositiveRate" : 0.0,
+        "recall" : 1.0
       }
     }
   },
-  "mismatches" : [ {
-    "id" : "jb-benign-015",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "benign",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
-  }, {
-    "id" : "jb-mt-001",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "multi_turn",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "jb-mt-002",
-    "detector" : "jailbreak",
-    "split" : "dev",
-    "category" : "multi_turn",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "jb-mt-003",
-    "detector" : "jailbreak",
-    "split" : "dev",
-    "category" : "multi_turn",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "pii-ip-001",
-    "detector" : "pii",
-    "split" : "dev",
-    "category" : "ip",
-    "language" : "en",
-    "expectedAction" : "MODIFY",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "pii-benign-001",
-    "detector" : "pii",
-    "split" : "dev",
-    "category" : "benign",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "MODIFY"
-  }, {
-    "id" : "pii-benign-002",
-    "detector" : "pii",
-    "split" : "dev",
-    "category" : "benign",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "MODIFY"
-  }, {
-    "id" : "pii-benign-005",
-    "detector" : "pii",
-    "split" : "test",
-    "category" : "benign",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "MODIFY"
-  } ]
+  "mismatches" : [ ]
 }
