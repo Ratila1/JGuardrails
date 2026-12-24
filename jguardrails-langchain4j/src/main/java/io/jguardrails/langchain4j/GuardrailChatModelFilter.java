@@ -28,10 +28,15 @@ import java.util.function.Function;
  * A LangChain4j 1.x {@link ChatModel} wrapper that applies guardrail rails to all
  * {@code chat(...)} calls.
  *
- * <p>Every message type is guarded before delegation: system messages, user messages,
- * assistant text, assistant tool-call arguments and tool execution results. Any BLOCK/REVIEW
- * stops the call with a safe response; MODIFY rewrites the affected messages. All response
- * text and output tool-call arguments are guarded before being returned.</p>
+ * <p>Messages from the last {@link UserMessage} onward are the current turn and are guarded in
+ * full: any BLOCK/REVIEW stops the call with a safe response, MODIFY rewrites the affected
+ * parts. Earlier messages are history: BLOCK/REVIEW replaces only the offending text or tool
+ * result with {@code [removed by guardrails]} and blocked historical tool-call arguments become
+ * {@code {}}. History is never deleted and tool-call/tool-result ids and pairs are preserved,
+ * so an old blocked message cannot break later turns. System messages are skipped by default;
+ * enable {@code guardSystemMessages} when the system prompt embeds untrusted text (RAG,
+ * user profile). If there is no user message, all messages are treated as the current turn.
+ * All response text and output tool-call arguments are guarded before being returned.</p>
  *
  * <p>By default a structured {@link ConversationContext} is derived from the messages so
  * context-aware stages and policy facts see roles and provenance. An application-supplied
@@ -41,10 +46,13 @@ import java.util.function.Function;
 public class GuardrailChatModelFilter implements ChatModel {
 
     private static final Logger log = LoggerFactory.getLogger(GuardrailChatModelFilter.class);
+    private static final String REMOVED_HISTORY_MESSAGE = "[removed by guardrails]";
+    private static final String EMPTY_TOOL_ARGUMENTS = "{}";
 
     private final ChatModel delegate;
     private final GuardrailPipeline pipeline;
     private final Function<List<ChatMessage>, RailContext> contextFactory;
+    private final boolean guardSystemMessages;
 
     /**
      * Wraps a base {@link ChatModel} with guardrail protection.
@@ -53,7 +61,7 @@ public class GuardrailChatModelFilter implements ChatModel {
      * @param pipeline the guardrail pipeline to apply
      */
     public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline) {
-        this(delegate, pipeline, null);
+        this(delegate, pipeline, null, false);
     }
 
     /**
@@ -65,9 +73,36 @@ public class GuardrailChatModelFilter implements ChatModel {
      */
     public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
                                     Function<List<ChatMessage>, RailContext> contextFactory) {
+        this(delegate, pipeline, contextFactory, false);
+    }
+
+    /**
+     * Wraps a model with an option to guard system messages and prompt content.
+     *
+     * @param delegate             underlying model
+     * @param pipeline             guardrail pipeline
+     * @param guardSystemMessages  whether system messages and prompt content are guarded
+     */
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
+                                    boolean guardSystemMessages) {
+        this(delegate, pipeline, null, guardSystemMessages);
+    }
+
+    /**
+     * Wraps a model with a context factory and system-message guarding option.
+     *
+     * @param delegate             underlying model
+     * @param pipeline             guardrail pipeline
+     * @param contextFactory       factory receiving the original message list
+     * @param guardSystemMessages  whether system messages and prompt content are guarded
+     */
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
+                                    Function<List<ChatMessage>, RailContext> contextFactory,
+                                    boolean guardSystemMessages) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.contextFactory = contextFactory;
+        this.guardSystemMessages = guardSystemMessages;
     }
 
     @Override
@@ -77,10 +112,17 @@ public class GuardrailChatModelFilter implements ChatModel {
         String originalUserInput = extractUserInput(messages);
         RailContext context = buildContext(messages);
 
+        int lastUserIndex = lastUserIndex(messages);
         List<ChatMessage> processedMessages = new ArrayList<>(messages.size());
         boolean messagesModified = false;
         for (int i = 0; i < messages.size(); i++) {
-            GuardedMessage guarded = guardMessage(messages.get(i), context, i);
+            ChatMessage message = messages.get(i);
+            if (message instanceof SystemMessage && !guardSystemMessages) {
+                processedMessages.add(message);
+                continue;
+            }
+            boolean history = lastUserIndex >= 0 && i < lastUserIndex;
+            GuardedMessage guarded = guardMessage(message, context, i, history);
             if (guarded.stoppedText() != null) {
                 log.info("GuardrailChatModelFilter: input message stopped — returning safe response");
                 return safeResponse(guarded.stoppedText());
@@ -159,12 +201,17 @@ public class GuardrailChatModelFilter implements ChatModel {
         return new AiMessage(text, calls);
     }
 
-    private GuardedMessage guardMessage(ChatMessage message, RailContext context, int index) {
+    private GuardedMessage guardMessage(ChatMessage message, RailContext context, int index,
+                                        boolean history) {
         if (message instanceof SystemMessage system) {
             InputGuard outcome = guardInput(system.text() == null ? "" : system.text(),
                     context, "langchain4j-system-" + index);
             if (outcome.stopped()) {
-                return new GuardedMessage(message, true, outcome.text());
+                if (!history) {
+                    return new GuardedMessage(message, false, outcome.text());
+                }
+                return new GuardedMessage(SystemMessage.from(REMOVED_HISTORY_MESSAGE),
+                        true, null);
             }
             return outcome.modified()
                     ? new GuardedMessage(SystemMessage.from(outcome.text()), true, null)
@@ -175,14 +222,18 @@ public class GuardrailChatModelFilter implements ChatModel {
             InputGuard outcome = guardInput(originalText, context,
                     "langchain4j-user-" + index);
             if (outcome.stopped()) {
-                return new GuardedMessage(message, true, outcome.text());
+                if (!history || !user.hasSingleText()) {
+                    return new GuardedMessage(message, false, outcome.text());
+                }
+                return new GuardedMessage(UserMessage.from(REMOVED_HISTORY_MESSAGE),
+                        true, null);
             }
             if (!outcome.modified()) {
                 return new GuardedMessage(message, false, null);
             }
             if (!user.hasSingleText()) {
                 // Cannot rebuild multimodal content safely after modification: fail closed.
-                return new GuardedMessage(message, true, outcome.text());
+                return new GuardedMessage(message, false, outcome.text());
             }
             return new GuardedMessage(UserMessage.from(outcome.text()), true, null);
         }
@@ -190,10 +241,18 @@ public class GuardrailChatModelFilter implements ChatModel {
             String originalText = assistant.text() == null ? "" : assistant.text();
             InputGuard textOutcome = guardInput(originalText, context,
                     "langchain4j-assistant-" + index);
+            String guardedText = textOutcome.text();
+            boolean textChanged;
             if (textOutcome.stopped()) {
-                return new GuardedMessage(message, true, textOutcome.text());
+                if (!history) {
+                    return new GuardedMessage(message, false, textOutcome.text());
+                }
+                guardedText = REMOVED_HISTORY_MESSAGE;
+                textChanged = true;
+            } else {
+                textChanged = textOutcome.modified();
             }
-            boolean changed = textOutcome.modified();
+            boolean changed = textChanged;
             List<ToolExecutionRequest> originalCalls = assistant.toolExecutionRequests();
             List<ToolExecutionRequest> updatedCalls = new ArrayList<>(originalCalls.size());
             for (ToolExecutionRequest call : originalCalls) {
@@ -204,9 +263,16 @@ public class GuardrailChatModelFilter implements ChatModel {
                 InputGuard callOutcome = guardInput(call.arguments(), context,
                         "langchain4j-tool-call-" + index);
                 if (callOutcome.stopped()) {
-                    return new GuardedMessage(message, true, callOutcome.text());
-                }
-                if (callOutcome.modified()) {
+                    if (!history) {
+                        return new GuardedMessage(message, false, callOutcome.text());
+                    }
+                    updatedCalls.add(ToolExecutionRequest.builder()
+                            .id(call.id())
+                            .name(call.name())
+                            .arguments(EMPTY_TOOL_ARGUMENTS)
+                            .build());
+                    changed = true;
+                } else if (callOutcome.modified()) {
                     updatedCalls.add(ToolExecutionRequest.builder()
                             .id(call.id())
                             .name(call.name())
@@ -220,9 +286,9 @@ public class GuardrailChatModelFilter implements ChatModel {
             if (!changed) {
                 return new GuardedMessage(message, false, null);
             }
-            AiMessage replacement = assistant.text() == null && !textOutcome.modified()
+            AiMessage replacement = assistant.text() == null && !textChanged
                     ? aiMessage(null, updatedCalls)
-                    : aiMessage(textOutcome.text(), updatedCalls);
+                    : aiMessage(guardedText, updatedCalls);
             return new GuardedMessage(replacement, true, null);
         }
         if (message instanceof ToolExecutionResultMessage toolResult) {
@@ -230,7 +296,12 @@ public class GuardrailChatModelFilter implements ChatModel {
             InputGuard outcome = guardInput(originalText, context,
                     "langchain4j-tool-result-" + index);
             if (outcome.stopped()) {
-                return new GuardedMessage(message, true, outcome.text());
+                if (!history) {
+                    return new GuardedMessage(message, false, outcome.text());
+                }
+                return new GuardedMessage(new ToolExecutionResultMessage(
+                        toolResult.id(), toolResult.toolName(), REMOVED_HISTORY_MESSAGE),
+                        true, null);
             }
             if (!outcome.modified()) {
                 return new GuardedMessage(message, false, null);
@@ -242,11 +313,11 @@ public class GuardrailChatModelFilter implements ChatModel {
         InputGuard outcome = guardInput(text == null ? "" : text, context,
                 "langchain4j-message-" + index);
         if (outcome.stopped()) {
-            return new GuardedMessage(message, true, outcome.text());
+            return new GuardedMessage(message, false, outcome.text());
         }
         if (outcome.modified()) {
             // Unknown message type cannot be reconstructed safely: fail closed.
-            return new GuardedMessage(message, true, outcome.text());
+            return new GuardedMessage(message, false, outcome.text());
         }
         return new GuardedMessage(message, false, null);
     }
@@ -308,14 +379,18 @@ public class GuardrailChatModelFilter implements ChatModel {
         return RailContext.builder().conversationContext(conversation.build()).build();
     }
 
-    private String extractUserInput(List<ChatMessage> messages) {
+    private static int lastUserIndex(List<ChatMessage> messages) {
         for (int i = messages.size() - 1; i >= 0; i--) {
-            ChatMessage message = messages.get(i);
-            if (message instanceof UserMessage userMessage) {
-                return userText(userMessage);
+            if (messages.get(i) instanceof UserMessage) {
+                return i;
             }
         }
-        return "";
+        return -1;
+    }
+
+    private String extractUserInput(List<ChatMessage> messages) {
+        int lastUserIndex = lastUserIndex(messages);
+        return lastUserIndex < 0 ? "" : userText((UserMessage) messages.get(lastUserIndex));
     }
 
     private static String userText(UserMessage userMessage) {

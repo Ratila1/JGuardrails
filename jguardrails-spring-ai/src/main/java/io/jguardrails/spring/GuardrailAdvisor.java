@@ -32,10 +32,15 @@ import java.util.function.Function;
 /**
  * Spring AI {@link CallAdvisor} that applies guardrail rails to blocking ChatClient calls.
  *
- * <p>All request content is guarded before the model call: every prompt message
- * (system/user/assistant/tool responses), assistant tool-call arguments and the current user
- * text. Modified parts are written back to the request; any BLOCK/REVIEW stops the call.
- * All response generations and their tool-call arguments are guarded after the model returns.</p>
+ * <p>Messages from the last user message onward are the current turn and are guarded in full:
+ * modified parts are written back to the request and any BLOCK/REVIEW stops the model call.
+ * Earlier messages are history: BLOCK/REVIEW replaces only the offending text or tool response
+ * with {@code [removed by guardrails]} and blocked historical tool-call arguments become
+ * {@code {}}. History is never deleted and tool-call/tool-result ids and pairs are preserved,
+ * so an old blocked message cannot break later turns. System messages are skipped by default;
+ * enable {@code guardSystemMessages} when the system prompt embeds untrusted text (RAG,
+ * user profile). If there is no user message, all messages are treated as the current turn.</p>
+ * <p>All response generations and their tool-call arguments are guarded after the model returns.</p>
  *
  * <p>Streaming calls are explicitly refused by {@link GuardrailStreamAroundAdvisor}, which is
  * registered next to this advisor by {@link GuardrailAutoConfiguration} for auto-configured
@@ -48,10 +53,13 @@ public class GuardrailAdvisor implements CallAdvisor {
 
     private static final Logger log = LoggerFactory.getLogger(GuardrailAdvisor.class);
     private static final int DEFAULT_ORDER = 0;
+    private static final String REMOVED_HISTORY_MESSAGE = "[removed by guardrails]";
+    private static final String EMPTY_TOOL_ARGUMENTS = "{}";
 
     private final GuardrailPipeline pipeline;
     private final int order;
     private final Function<ChatClientRequest, RailContext> contextFactory;
+    private final boolean guardSystemMessages;
 
     /**
      * Creates a guardrail advisor with the given pipeline.
@@ -59,7 +67,7 @@ public class GuardrailAdvisor implements CallAdvisor {
      * @param pipeline the configured guardrail pipeline
      */
     public GuardrailAdvisor(GuardrailPipeline pipeline) {
-        this(pipeline, DEFAULT_ORDER, null);
+        this(pipeline, DEFAULT_ORDER, null, false);
     }
 
     /**
@@ -69,7 +77,7 @@ public class GuardrailAdvisor implements CallAdvisor {
      * @param order    Spring advisor chain ordering (lower = earlier)
      */
     public GuardrailAdvisor(GuardrailPipeline pipeline, int order) {
-        this(pipeline, order, null);
+        this(pipeline, order, null, false);
     }
 
     /**
@@ -84,7 +92,7 @@ public class GuardrailAdvisor implements CallAdvisor {
      */
     public GuardrailAdvisor(GuardrailPipeline pipeline,
                             Function<ChatClientRequest, RailContext> contextFactory) {
-        this(pipeline, DEFAULT_ORDER, contextFactory);
+        this(pipeline, DEFAULT_ORDER, contextFactory, false);
     }
 
     /**
@@ -96,9 +104,59 @@ public class GuardrailAdvisor implements CallAdvisor {
      */
     public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
                             Function<ChatClientRequest, RailContext> contextFactory) {
+        this(pipeline, order, contextFactory, false);
+    }
+
+    /**
+     * Creates an advisor that optionally guards system messages and prompt content.
+     *
+     * @param pipeline             guardrail pipeline
+     * @param guardSystemMessages  whether system messages and prompt content are guarded
+     */
+    public GuardrailAdvisor(GuardrailPipeline pipeline, boolean guardSystemMessages) {
+        this(pipeline, DEFAULT_ORDER, null, guardSystemMessages);
+    }
+
+    /**
+     * Creates an advisor with explicit ordering and system-message guarding option.
+     *
+     * @param pipeline             guardrail pipeline
+     * @param order                Spring advisor ordering
+     * @param guardSystemMessages  whether system messages and prompt content are guarded
+     */
+    public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
+                            boolean guardSystemMessages) {
+        this(pipeline, order, null, guardSystemMessages);
+    }
+
+    /**
+     * Creates an advisor with a context factory and system-message guarding option.
+     *
+     * @param pipeline             guardrail pipeline
+     * @param contextFactory       context factory
+     * @param guardSystemMessages  whether system messages and prompt content are guarded
+     */
+    public GuardrailAdvisor(GuardrailPipeline pipeline,
+                            Function<ChatClientRequest, RailContext> contextFactory,
+                            boolean guardSystemMessages) {
+        this(pipeline, DEFAULT_ORDER, contextFactory, guardSystemMessages);
+    }
+
+    /**
+     * Creates an advisor with explicit ordering, context factory and system-message option.
+     *
+     * @param pipeline             guardrail pipeline
+     * @param order                Spring advisor ordering
+     * @param contextFactory       context factory
+     * @param guardSystemMessages  whether system messages and prompt content are guarded
+     */
+    public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
+                            Function<ChatClientRequest, RailContext> contextFactory,
+                            boolean guardSystemMessages) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.order = order;
         this.contextFactory = contextFactory;
+        this.guardSystemMessages = guardSystemMessages;
     }
 
     @Override
@@ -120,11 +178,17 @@ public class GuardrailAdvisor implements CallAdvisor {
         List<Message> messages = prompt.getInstructions();
         String originalUserText = lastUserText(messages);
 
+        int lastUserIndex = lastUserIndex(messages);
         List<Message> processedMessages = new ArrayList<>(messages.size());
         boolean requestChanged = false;
         for (int i = 0; i < messages.size(); i++) {
             Message message = messages.get(i);
-            ProcessedMessage processed = guardMessage(message, context, i);
+            if (message instanceof SystemMessage && !guardSystemMessages) {
+                processedMessages.add(message);
+                continue;
+            }
+            boolean history = lastUserIndex >= 0 && i < lastUserIndex;
+            ProcessedMessage processed = guardMessage(message, context, i, history);
             if (processed.stopped()) {
                 return stopInput(request, processed.stoppedText(), "message");
             }
@@ -147,14 +211,18 @@ public class GuardrailAdvisor implements CallAdvisor {
         return guardResponse(response, originalUserText, context);
     }
 
-    private static String lastUserText(List<Message> messages) {
+    private static int lastUserIndex(List<Message> messages) {
         for (int i = messages.size() - 1; i >= 0; i--) {
-            Message message = messages.get(i);
-            if (message.getMessageType() == MessageType.USER) {
-                return messageText(message);
+            if (messages.get(i).getMessageType() == MessageType.USER) {
+                return i;
             }
         }
-        return "";
+        return -1;
+    }
+
+    private static String lastUserText(List<Message> messages) {
+        int lastUserIndex = lastUserIndex(messages);
+        return lastUserIndex < 0 ? "" : messageText(messages.get(lastUserIndex));
     }
 
     private ChatClientResponse guardResponse(ChatClientResponse response, String originalUserText,
@@ -226,7 +294,8 @@ public class GuardrailAdvisor implements CallAdvisor {
                 .build();
     }
 
-    private ProcessedMessage guardMessage(Message message, RailContext context, int index) {
+    private ProcessedMessage guardMessage(Message message, RailContext context, int index,
+                                          boolean history) {
         if (message instanceof ToolResponseMessage toolResponse) {
             List<ToolResponseMessage.ToolResponse> updated =
                     new ArrayList<>(toolResponse.getResponses().size());
@@ -235,9 +304,13 @@ public class GuardrailAdvisor implements CallAdvisor {
                 InputGuardOutcome outcome = guardInput(response.responseData(), context,
                         "spring-ai-tool-response-" + index);
                 if (outcome.stopped()) {
-                    return new ProcessedMessage(message, true, outcome.text());
-                }
-                if (outcome.modified()) {
+                    if (!history) {
+                        return new ProcessedMessage(message, false, outcome.text());
+                    }
+                    updated.add(new ToolResponseMessage.ToolResponse(response.id(),
+                            response.name(), REMOVED_HISTORY_MESSAGE));
+                    changed = true;
+                } else if (outcome.modified()) {
                     updated.add(new ToolResponseMessage.ToolResponse(response.id(),
                             response.name(), outcome.text()));
                     changed = true;
@@ -256,10 +329,17 @@ public class GuardrailAdvisor implements CallAdvisor {
             String originalText = assistant.getText() == null ? "" : assistant.getText();
             InputGuardOutcome textOutcome = guardInput(originalText, context,
                     "spring-ai-assistant-" + index);
+            String guardedText = textOutcome.text();
+            boolean changed;
             if (textOutcome.stopped()) {
-                return new ProcessedMessage(message, true, textOutcome.text());
+                if (!history) {
+                    return new ProcessedMessage(message, false, textOutcome.text());
+                }
+                guardedText = REMOVED_HISTORY_MESSAGE;
+                changed = true;
+            } else {
+                changed = textOutcome.modified();
             }
-            boolean changed = textOutcome.modified();
             List<AssistantMessage.ToolCall> updatedCalls =
                     new ArrayList<>(assistant.getToolCalls().size());
             for (AssistantMessage.ToolCall call : assistant.getToolCalls()) {
@@ -270,9 +350,13 @@ public class GuardrailAdvisor implements CallAdvisor {
                 InputGuardOutcome callOutcome = guardInput(call.arguments(), context,
                         "spring-ai-tool-call-" + index);
                 if (callOutcome.stopped()) {
-                    return new ProcessedMessage(message, true, callOutcome.text());
-                }
-                if (callOutcome.modified()) {
+                    if (!history) {
+                        return new ProcessedMessage(message, false, callOutcome.text());
+                    }
+                    updatedCalls.add(new AssistantMessage.ToolCall(call.id(), call.type(),
+                            call.name(), EMPTY_TOOL_ARGUMENTS));
+                    changed = true;
+                } else if (callOutcome.modified()) {
                     updatedCalls.add(new AssistantMessage.ToolCall(call.id(), call.type(),
                             call.name(), callOutcome.text()));
                     changed = true;
@@ -284,7 +368,7 @@ public class GuardrailAdvisor implements CallAdvisor {
                 return new ProcessedMessage(message, false, null);
             }
             AssistantMessage.Builder builder = AssistantMessage.builder()
-                    .content(textOutcome.text())
+                    .content(guardedText)
                     .properties(assistant.getMetadata())
                     .toolCalls(updatedCalls);
             if (assistant.getMedia() != null) {
@@ -296,7 +380,13 @@ public class GuardrailAdvisor implements CallAdvisor {
             InputGuardOutcome outcome = guardInput(system.getText() == null ? "" : system.getText(),
                     context, "spring-ai-system-message-" + index);
             if (outcome.stopped()) {
-                return new ProcessedMessage(message, true, outcome.text());
+                if (!history) {
+                    return new ProcessedMessage(message, false, outcome.text());
+                }
+                return new ProcessedMessage(SystemMessage.builder()
+                        .text(REMOVED_HISTORY_MESSAGE)
+                        .metadata(system.getMetadata())
+                        .build(), true, null);
             }
             return outcome.modified()
                     ? new ProcessedMessage(SystemMessage.builder()
@@ -310,7 +400,16 @@ public class GuardrailAdvisor implements CallAdvisor {
             InputGuardOutcome outcome = guardInput(originalText, context,
                     "spring-ai-user-" + index);
             if (outcome.stopped()) {
-                return new ProcessedMessage(message, true, outcome.text());
+                if (!history) {
+                    return new ProcessedMessage(message, false, outcome.text());
+                }
+                UserMessage.Builder builder = UserMessage.builder()
+                        .text(REMOVED_HISTORY_MESSAGE)
+                        .metadata(user.getMetadata());
+                if (user.getMedia() != null) {
+                    builder.media(user.getMedia());
+                }
+                return new ProcessedMessage(builder.build(), true, null);
             }
             if (!outcome.modified()) {
                 return new ProcessedMessage(message, false, null);
@@ -327,11 +426,11 @@ public class GuardrailAdvisor implements CallAdvisor {
         InputGuardOutcome outcome = guardInput(originalText, context,
                 "spring-ai-message-" + index);
         if (outcome.stopped()) {
-            return new ProcessedMessage(message, true, outcome.text());
+            return new ProcessedMessage(message, false, outcome.text());
         }
         if (outcome.modified()) {
             // Unknown message type cannot be reconstructed safely: fail closed.
-            return new ProcessedMessage(message, true, outcome.text());
+            return new ProcessedMessage(message, false, outcome.text());
         }
         return new ProcessedMessage(message, false, null);
     }

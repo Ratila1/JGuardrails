@@ -89,7 +89,7 @@ class GuardrailChatModelFilterFullCoverageTest {
             forwarded.set(messages);
             return response(AiMessage.from("ok"));
         });
-        GuardrailChatModelFilter filter = new GuardrailChatModelFilter(delegate, pipeline);
+        GuardrailChatModelFilter filter = new GuardrailChatModelFilter(delegate, pipeline, true);
         List<ChatMessage> input = List.of(
                 SystemMessage.from("system SECRET"),
                 UserMessage.from("earlier user SECRET"),
@@ -115,7 +115,7 @@ class GuardrailChatModelFilterFullCoverageTest {
     }
 
     @Test
-    @DisplayName("blocks before model invocation when a tool result or tool-call argument leaks")
+    @DisplayName("blocks before model invocation when a current-turn tool result or tool-call argument leaks")
     void blocksToolCallAndToolResult() {
         GuardrailPipeline pipeline = GuardrailPipeline.builder()
                 .addInputRail(markerInput())
@@ -129,14 +129,14 @@ class GuardrailChatModelFilterFullCoverageTest {
         GuardrailChatModelFilter filter = new GuardrailChatModelFilter(delegate, pipeline);
 
         ChatResponse toolResultBlocked = filter.chat(request(
-                new ToolExecutionResultMessage("t1", "lookup", "LEAK"),
-                UserMessage.from("hello")));
+                UserMessage.from("hello"),
+                new ToolExecutionResultMessage("t1", "lookup", "LEAK")));
         assertThat(called).isFalse();
         assertThat(toolResultBlocked.aiMessage().text()).isEqualTo("Blocked safely");
 
         ChatResponse toolCallBlocked = filter.chat(request(
-                new AiMessage("history", List.of(toolCall("t2", "lookup", "{\"q\":\"LEAK\"}"))),
-                UserMessage.from("hello")));
+                UserMessage.from("hello"),
+                new AiMessage("current", List.of(toolCall("t2", "lookup", "{\"q\":\"LEAK\"}")))));
         assertThat(called).isFalse();
         assertThat(toolCallBlocked.aiMessage().text()).isEqualTo("Blocked safely");
     }

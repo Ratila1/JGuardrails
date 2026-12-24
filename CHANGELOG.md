@@ -14,6 +14,18 @@ All notable changes are documented here. The project follows semantic versioning
   `api_key=value` and Russian `пароль: value` assignments; maskers preserve the key/separator
   and mask only the assigned value (including reversible masking). `PiiEntity.values()` now
   has 12 entries.
+- `GuardrailAdvisor` and `GuardrailChatModelFilter` constructor overloads accepting
+  `guardSystemMessages(boolean)` (default `false`) to opt into guarding system messages and
+  prompt content.
+
+### Changed
+
+- Blocking Spring AI and LangChain4j adapters now treat messages from the last user message
+  onward as the current turn (BLOCK/REVIEW stops the model call) and sanitize earlier history
+  without deleting messages or breaking tool-call/tool-result pairs. Blocked history text and
+  tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become
+  `{}`, history MODIFY is written back, and system messages are skipped by default so a fixed
+  system prompt or one old blocked message no longer breaks later turns.
 
 ### Fixed
 

@@ -6,6 +6,22 @@
 
 ## Behavior changes in Unreleased (1.2.0)
 
+### Blocking adapters: current turn, history and system prompts
+
+- `GuardrailAdvisor` (Spring AI) and `GuardrailChatModelFilter` (LangChain4j) treat messages
+  from the last `USER` message onward as the current turn; BLOCK/REVIEW in the current turn
+  still stops the model call. If there is no user message, all messages are treated as current.
+- Messages before the last user message are history: BLOCK/REVIEW replaces only the offending
+  text/tool response with `[removed by guardrails]` (blocked historical tool-call arguments
+  become `{}`), never deletes messages, and preserves tool-call/tool-result ids and pairs.
+  History MODIFY is written back. One old blocked message no longer breaks later turns.
+- System messages are skipped by default. Use the new constructor overloads with
+  `guardSystemMessages = true` (for example `new GuardrailAdvisor(pipeline, true)` or
+  `new GuardrailChatModelFilter(delegate, pipeline, true)`) when the system prompt embeds
+  untrusted text such as RAG context or a user profile.
+- Existing constructor and context-factory overloads keep their signatures and default to
+  `guardSystemMessages = false`.
+
 ### PII secrets and secret assignments
 
 - `PiiEntity` adds `SECRET_ASSIGNMENT` (after `PRIVATE_KEY`; `PiiEntity.values()` count is now
