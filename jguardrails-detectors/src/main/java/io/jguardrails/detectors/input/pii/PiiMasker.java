@@ -174,7 +174,7 @@ public class PiiMasker implements InputRail {
                     continue;
                 }
                 found = true;
-                String masked = maskValue(original, entity);
+                String masked = maskMatchedValue(original, entity);
                 matcher.appendReplacement(sb, Matcher.quoteReplacement(masked));
 
                 Map<String, String> entityInfo = new HashMap<>();
@@ -211,6 +211,17 @@ public class PiiMasker implements InputRail {
                 "Masked " + maskedEntities.size() + " PII entities",
                 metadata
         );
+    }
+
+    private String maskMatchedValue(String matched, PiiEntity entity) {
+        if (entity != PiiEntity.PHONE) {
+            return maskValue(matched, entity);
+        }
+        int offset = PiiValidator.phoneNumberOffset(matched);
+        if (offset < 0) {
+            return maskValue(matched, entity);
+        }
+        return matched.substring(0, offset) + maskValue(matched.substring(offset), entity);
     }
 
     private String maskValue(String value, PiiEntity entity) {

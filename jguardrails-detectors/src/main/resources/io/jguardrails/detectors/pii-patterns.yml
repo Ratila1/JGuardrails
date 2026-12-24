@@ -14,7 +14,7 @@
 
 EMAIL:
   flags: NONE
-  pattern: "[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}"
+  pattern: "[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.\\p{L}{2,}"
 
 CREDIT_CARD:
   flags: NONE
@@ -45,13 +45,13 @@ PHONE:
   # Phone numbers require one of: a +country prefix, explicit separators between digit
   # groups, or a phone/call label. Bare 8-10 digit identifiers are intentionally not phones.
   # Negative lookahead excludes 4x4 grouped 16-digit card sequences.
-  pattern: "(?i:\\b(?:phone|tel|telephone|mobile|cell|whatsapp|sms|call)\\b(?:\\s+(?:number|no\\.?|me\\s+at))?\\s*[:#-]?\\s*\\+?\\d[\\d\\s().\\-]{5,18}\\d)|(?:\\+\\d{1,3}[\\s.\\-]?(?:\\(?\\d{1,4}\\)?[\\s.\\-]?){2,5}\\d{2,4})|(?:(?<![A-Za-z0-9.])(?<!\\d[\\s.\\-])(?!(?:\\d{4}[\\s.\\-]){3}\\d{3,4})(?:\\(\\d{2,4}\\)|\\d{2,4})[\\s.\\-]\\d{3,4}[\\s.\\-]\\d{3,4}(?!\\.[0-9])(?![A-Za-z0-9]))"
+  pattern: "(?iu:(?<!\\p{L})(?:phone|tel|telephone|mobile|cell|whatsapp|sms|call|телефон\\p{L}{0,3}|тел\\.?|моб\\.?|позвони\\p{L}{0,3}|звони\\p{L}{0,3}|my\\s+number(?:\\s+is)?)(?!\\p{L})(?:\\s+(?:number|no\\.?|me\\s+at|me|мне|по))?\\s*[:#-]?\\s*\\+?\\d[\\d\\s().\\-]{5,18}\\d)|(?:\\+\\d{1,3}[\\s.\\-]?(?:\\(?\\d{1,4}\\)?[\\s.\\-]?){2,5}\\d{2,4})|(?:(?<![A-Za-z0-9.])(?<!\\d[\\s.\\-])(?!(?:\\d{4}[\\s.\\-]){3}\\d{3,4})(?:\\(\\d{2,4}\\)|\\d{2,4})[\\s.\\-]\\d{3,4}[\\s.\\-]\\d{3,4}(?!\\.[0-9])(?![A-Za-z0-9]))"
 
 PASSPORT:
   flags: NONE
   # Common formats: 1-2 uppercase letters + optional separator + 6-9 digits;
   # or Russian internal passport: 2 digits + optional space + 7 digits.
-  pattern: "\\b(?:[A-Z]{1,2}[\\s\\-]?\\d{6,9}|\\d{2}\\s?\\d{7})\\b"
+  pattern: "\\b(?:[A-Z]{1,2}[\\s\\-]?\\d{6,9}|\\d{4}\\s?\\d{6}|\\d{2}\\s?\\d{7})\\b"
 
 DATE_OF_BIRTH:
   flags: NONE

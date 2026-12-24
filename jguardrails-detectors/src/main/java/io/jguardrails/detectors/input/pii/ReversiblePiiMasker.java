@@ -88,8 +88,17 @@ public class ReversiblePiiMasker implements InputRail {
                         matcher.start(), matcher.end())) {
                     continue;
                 }
-                String token = vault.tokenize(context, entity, original);
-                out.append(currentText, last, matcher.start()).append(token);
+                String prefix = "";
+                String valueToTokenize = original;
+                if (entity == PiiEntity.PHONE) {
+                    int offset = PiiValidator.phoneNumberOffset(original);
+                    if (offset > 0) {
+                        prefix = original.substring(0, offset);
+                        valueToTokenize = original.substring(offset);
+                    }
+                }
+                String token = vault.tokenize(context, entity, valueToTokenize);
+                out.append(currentText, last, matcher.start()).append(prefix).append(token);
                 last = matcher.end();
                 changed = true;
                 Map<String, String> info = new HashMap<>();

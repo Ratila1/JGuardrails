@@ -21,6 +21,9 @@ All notable changes are documented here. The project follows semantic versioning
   session mutation/removal is atomic via `ConcurrentHashMap.compute`. Masking without a
   `sessionId` now blocks instead of leaking another user's PII; `reidentify` returns the input
   unchanged. The deprecated `String sessionId` vault methods use an empty user id.
+- PII detection now supports Cyrillic contexts for phone, birth date and passport numbers and
+  Unicode email addresses. Phone masking preserves the context label before the number in both
+  `PiiMasker` and `ReversiblePiiMasker`.
 
 ## [1.1.1] - 2026-12-23
 

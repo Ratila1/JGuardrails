@@ -107,6 +107,66 @@ class PiiPrecisionTest {
     }
 
     @Test
+    @DisplayName("phone context prefix is preserved, only the number is masked")
+    void phoneContextPrefixPreserved() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PHONE);
+        RailResult result = masker.process("Call me at 621123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Call me at [PHONE REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian phone context is masked")
+    void russianPhoneMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PHONE);
+        RailResult result = masker.process("Позвони мне 621123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Позвони мне [PHONE REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian phone context works without whitespace or separators before the number")
+    void russianBarePhoneContextValidated() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PHONE);
+        RailResult result = masker.process("тел:621123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("тел:[PHONE REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian date of birth is masked with Russian context")
+    void russianDateOfBirthMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.DATE_OF_BIRTH);
+        RailResult result = masker.process("Дата рождения: 12.05.1990", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Дата рождения: [DATE_OF_BIRTH REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian passport is masked with Russian context")
+    void russianPassportMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PASSPORT);
+        RailResult result = masker.process("Мой паспорт 4510 123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Мой паспорт [PASSPORT REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Cyrillic email address is masked")
+    void cyrillicEmailMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.EMAIL);
+        RailResult result = masker.process("иван@почта.рф", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("[EMAIL REDACTED]");
+    }
+
+    @Test
     @DisplayName("dates only count as date of birth with birth context")
     void dobRequiresContext() {
         PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.DATE_OF_BIRTH);

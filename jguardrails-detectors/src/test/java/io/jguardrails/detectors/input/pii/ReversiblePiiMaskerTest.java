@@ -33,6 +33,22 @@ class ReversiblePiiMaskerTest {
     }
 
     @Test
+    @DisplayName("phone context prefix stays outside reversible token")
+    void phoneContextPrefixStaysOutsideToken() {
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(PiiEntity.PHONE)
+                .build();
+        RailContext context = session("phone-prefix");
+        RailResult result = masker.process("Call me at 621123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Call me at <PHONE_1>");
+        assertThat(result.metadata().toString()).doesNotContain("621123456");
+        assertThat(masker.reidentify(result.text(), context, PiiEntity.PHONE))
+                .isEqualTo("Call me at 621123456");
+    }
+
+    @Test
     @DisplayName("round-trips email and phone via session-scoped tokens without raw PII in output")
     void roundTripAndNoRawPii() {
         ReversiblePiiMasker masker = ReversiblePiiMasker.builder()

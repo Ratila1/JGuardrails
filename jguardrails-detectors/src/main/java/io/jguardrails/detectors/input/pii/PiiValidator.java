@@ -17,9 +17,16 @@ final class PiiValidator {
     private static final Pattern VERSION_CONTEXT =
             Pattern.compile("(?i)(?:\\b(?:version|release|runtime|app|build|firmware|driver|kernel|library|api|v))\\s*$");
     private static final Pattern BIRTH_CONTEXT =
-            Pattern.compile("(?i)\\b(?:born|birth|birthday|birthdate|dob|date\\s+of\\s+birth)\\b");
+            Pattern.compile("(?iu)(?<!\\p{L})(?:born|birth|birthday|birthdate|dob|"
+                    + "date\\s+of\\s+birth|родил(?:ся|ась)|дата\\s+рождения|д\\.\\s?р\\.)(?!\\p{L})");
     private static final Pattern PASSPORT_CONTEXT =
-            Pattern.compile("(?i)\\b(?:passport|\\u043f\\u0430\\u0441\\u043f\\u043e\\u0440\\u0442|travel\\s+document)\\b");
+            Pattern.compile("(?iu)(?<!\\p{L})(?:passport|паспорт\\p{L}{0,3}|"
+                    + "travel\\s+document)(?!\\p{L})");
+    private static final String PHONE_CONTEXT_WORDS =
+            "phone|tel|telephone|mobile|cell|whatsapp|sms|call|телефон\\p{L}{0,3}|"
+                    + "тел\\.?|моб\\.?|позвони\\p{L}{0,3}|звони\\p{L}{0,3}|my\\s+number(?:\\s+is)?";
+    private static final Pattern PHONE_CONTEXT = Pattern.compile(
+            "(?iu)(?<!\\p{L})(?:" + PHONE_CONTEXT_WORDS + ")(?!\\p{L})");
     private static final Pattern VERSION_ANYWHERE =
             Pattern.compile("(?i).*\\b(?:version|release|runtime|app|build|firmware|driver|kernel|library|api)\\b.*");
 
@@ -133,12 +140,26 @@ final class PiiValidator {
         }
         if (!value.contains("+") && !value.matches(".*[\\s().-].*")) {
             // Bare digit strings are only accepted when the regex matched a context word.
-            boolean hasContext = lower.matches(".*\\b(?:phone|tel|telephone|mobile|cell|whatsapp|sms|call)\\b.*");
+            boolean hasContext = PHONE_CONTEXT.matcher(value).find();
             if (!hasContext) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Returns the offset of the phone value within a match that may include a context label,
+     * or {@code -1} if no phone value character was found.
+     */
+    static int phoneNumberOffset(String matched) {
+        for (int i = 0; i < matched.length(); i++) {
+            char c = matched.charAt(i);
+            if (c == '+' || c == '(' || (c >= '0' && c <= '9')) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private static boolean hasBirthContext(String text, int start) {
