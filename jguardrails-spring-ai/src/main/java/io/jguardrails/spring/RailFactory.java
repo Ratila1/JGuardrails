@@ -38,8 +38,10 @@ final class RailFactory {
     private static final Set<String> PII_KEYS = Set.of("entities", "strategy");
     private static final Set<String> REVERSIBLE_PII_KEYS = Set.of("entities");
     private static final Set<String> TOPIC_KEYS = Set.of("mode", "topics", "custom-topics");
-    private static final Set<String> TOXICITY_KEYS =
-            Set.of("categories", "multilingual-enabled");
+    private static final Set<String> TOXICITY_KEYS = Set.of(
+            "categories", "multilingual-enabled", "lexicon-enabled",
+            "blocklist", "block-list", "custom-block-list",
+            "allowlist", "allow-list", "custom-allow-list");
     private static final Set<String> CONTEXT_KEYS = Set.of();
 
     private RailFactory() {}
@@ -274,6 +276,20 @@ final class RailFactory {
         if (config.containsKey("multilingual-enabled")) {
             builder.multilingualEnabled(
                     booleanValue(config, "multilingual-enabled", true, "toxicity-check"));
+        }
+        if (config.containsKey("lexicon-enabled")) {
+            builder.lexiconEnabled(
+                    booleanValue(config, "lexicon-enabled", true, "toxicity-check"));
+        }
+        for (String key : List.of("blocklist", "block-list", "custom-block-list")) {
+            if (config.containsKey(key)) {
+                builder.blocklist(stringList(config, key, "toxicity-check"));
+            }
+        }
+        for (String key : List.of("allowlist", "allow-list", "custom-allow-list")) {
+            if (config.containsKey(key)) {
+                builder.allowlist(stringList(config, key, "toxicity-check"));
+            }
         }
         return builder.build();
     }

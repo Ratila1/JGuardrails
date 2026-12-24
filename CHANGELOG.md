@@ -6,6 +6,27 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Added
 
+- `ToxicityChecker` whole-word/phrase lexicon with two levels: **BLOCK** (unambiguous insults/
+  slurs/profanity and direct threat phrases) and **REVIEW** (ambiguous words that return
+  `RailAction.REVIEW` / `RailResult.review`, mapped by `RailStageAdapter` to a `require-review`
+  signal rather than hard-deny). EN/RU wordforms are generated (Russian `е`/`ё` interchangeable);
+  curated from LDNOOBWV2 `data/en.txt`/`data/ru.txt` (CC0-1.0, commit
+  `e2f7430cde6fcc755eca7243d5cf46fc0766ff29`) in `toxicity-lexicon.yml`, with provenance and
+  license noted in the resource and `docs/USER_GUIDE.md`.
+- Custom user block/allow lists for `ToxicityChecker`: `blocklist`/`blockList`,
+  `addBlockedPhrase`, `addAllowedWord`/`addAllowedPhrase`, `allowlist`/`allowList` and
+  `lexiconEnabled(boolean)`; allow-list whole-word/phrase matches suppress all phases. Spring
+  YAML `toxicity-check` supports `blocklist`/`allowlist` (aliases `custom-block-list`/
+  `custom-allow-list`) and `lexicon-enabled`.
+- External toxicity development set `benchmarks/corpus/dev-toxicity.jsonl` (1,000 toxic and
+  1,000 benign EN/RU texts) built by `benchmarks/corpus/fetch-toxicity-dev.mjs` from pinned
+  permissively licensed GitHub sources (Davidson et al. 2017, MIT; RuToxic /
+  `s-nlp/rudetoxifier`, MIT), independent of the holdout. Baseline dev recall/FPR
+  0.266/0.009; after lexicon expansion 0.736/0.013 (EN 0.812/0.020, RU 0.660/0.006).
+- `RailAction.REVIEW` / `RailResult.review` / `isReview()` / `isStopped()` and
+  `RailStageAdapter` mapping legacy REVIEW results to `require-review` signals; hard-negative
+  toxicity FPR improved from 0.0044 to 0.0022 and overall hard-negative FPR from 0.0022 to
+  0.0015.
 - `JailbreakDetector.Builder.allowDefinitionQuestions(boolean)` (default `true`) to allow or
   block pure whole-message definition questions about a quoted attack phrase.
 - `PiiVault` overloads taking `RailContext`, `maxSessions` bounding (default 10,000) and
@@ -74,6 +95,9 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Changed
 
+- `KeywordMatcher` now applies Unicode whole-word boundaries to Latin/Cyrillic multilingual
+  keywords while keeping substring matching for CJK/Arabic/Devanagari scripts, eliminating
+  substring false positives such as Turkish `sus` inside English `suspects`.
 - Blocking Spring AI and LangChain4j adapters now treat messages from the last user message
   onward as the current turn (BLOCK/REVIEW stops the model call) and sanitize earlier history
   without deleting messages or breaking tool-call/tool-result pairs. Blocked history text and

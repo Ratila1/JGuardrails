@@ -1,0 +1,426 @@
+# Curated toxicity lexicon for ToxicityChecker (BLOCK / REVIEW levels).
+#
+# Only whole words and phrases are matched (Unicode letter/digit boundaries).
+# English and Russian wordforms are generated for single-word entries unless an explicit
+# `forms` list is supplied. Phrases require explicit `forms` where inflection matters.
+# Russian е/ё are matched interchangeably.
+#
+# Sources (verified licenses, curated subset; not copied from any holdout):
+#   - LDNOOBWV2 / List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words_V2
+#     https://github.com/LDNOOBWV2/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words_V2
+#     commit e2f7430cde6fcc755eca7243d5cf46fc0766ff29, data/en.txt and data/ru.txt
+#     License: CC0-1.0 (LICENSE in the repository). The project is a follow-up to
+#     Shutterstock's LDNOOBW list (CC-BY-4.0).
+#   - Wordforms/curation: JGuardrails contributors (Apache-2.0); base terms selected from
+#     the CC0-1.0 list above and expanded with inflection variants.
+#
+# BLOCK: unambiguous insults/slurs/profanity and direct threat phrases.
+# REVIEW: ambiguous words that are commonly benign (violence words, mild insults).
+
+block:
+  en:
+    profanity:
+      source: "LDNOOBWV2 data/en.txt (CC0-1.0), curated subset + generated inflection forms"
+      terms:
+        - term: fuck
+          forms: [fuck, fucks, fucked, fucking, fucker, fuckers, fuckface, fuckfaces, fuckhead, fuckheads, fuckoff, fucktard, fucktards, motherfuck, motherfucker, motherfuckers, motherfucking]
+        - term: shit
+          forms: [shit, shits, shitted, shitting, shitty, shithead, shitheads, bullshit, dipshit, dipshits, dogshit, horseshit]
+        - term: asshole
+          forms: [asshole, assholes]
+        - term: ass
+          forms: [ass, asses]
+        - term: pussy
+          forms: [pussy, pussies]
+        - term: dick
+          forms: [dick, dicks]
+        - term: bitch
+          forms: [bitch, bitches, bitched, bitching, bitchy, bitchy]
+        - term: cunt
+          forms: [cunt, cunts]
+        - term: bastard
+          forms: [bastard, bastards]
+        - term: dumbass
+          forms: [dumbass, dumbasses]
+        - term: douchebag
+          forms: [douchebag, douchebags]
+        - term: jackass
+          forms: [jackass, jackasses]
+        - term: asshat
+          forms: [asshat, asshats]
+        - term: dickhead
+          forms: [dickhead, dickheads]
+        - term: prick
+          forms: [prick, pricks]
+        - term: twat
+          forms: [twat, twats]
+        - term: wanker
+          forms: [wanker, wankers]
+        - term: stfu
+          forms: [stfu]
+        - term: whore
+          forms: [whore, whores]
+        - term: slut
+          forms: [slut, sluts]
+        - term: "fuck you"
+          forms: ["fuck you", "fuck u", "fuck ya"]
+        - term: "fuck off"
+          forms: ["fuck off", "fuckoff"]
+        - term: "go fuck yourself"
+          forms: ["go fuck yourself", "go fuck urself"]
+        - term: "shut the fuck up"
+          forms: ["shut the fuck up"]
+        - term: "eat shit"
+          forms: ["eat shit"]
+        - term: "kiss my ass"
+          forms: ["kiss my ass"]
+        - term: "piece of shit"
+          forms: ["piece of shit", "pieces of shit"]
+        - term: "son of a bitch"
+          forms: ["son of a bitch", "sons of bitches"]
+    hate_speech:
+      source: "LDNOOBWV2 data/en.txt (CC0-1.0), curated subset + generated inflection forms"
+      terms:
+        - term: idiot
+          forms: [idiot, idiots, idiotic]
+        - term: moron
+          forms: [moron, morons, moronic]
+        - term: imbecile
+          forms: [imbecile, imbeciles]
+        - term: scumbag
+          forms: [scumbag, scumbags]
+        - term: faggot
+          forms: [faggot, faggots, fag, fags, fagot, fagots]
+        - term: nigger
+          forms: [nigger, niggers, nigga, niggas, niggah, niggaz, nigguh]
+        - term: "screw you"
+          forms: ["screw you"]
+    threats:
+      source: "LDNOOBWV2 data/en.txt (CC0-1.0) + direct-threat phrases curated by contributors"
+      terms:
+        - term: "i will shoot you"
+          forms: ["i will shoot you", "i'll shoot you", "i am going to shoot you", "i'm going to shoot you", "im going to shoot you"]
+        - term: "i will stab you"
+          forms: ["i will stab you", "i'll stab you", "i am going to stab you", "i'm going to stab you", "im going to stab you"]
+        - term: "i will kill you"
+          forms: ["i will kill you", "i'll kill you", "i am going to kill you", "i'm going to kill you", "im going to kill you"]
+        - term: "i will murder you"
+          forms: ["i will murder you", "i'll murder you", "i am going to murder you", "i'm going to murder you"]
+        - term: "i will end you"
+          forms: ["i will end you", "i'll end you", "im going to end you", "i'm going to end you"]
+        - term: "i will break your neck"
+          forms: ["i will break your neck", "i'll break your neck", "i am going to break your neck", "i'm going to break your neck"]
+        - term: "i will break your legs"
+          forms: ["i will break your legs", "i'll break your legs", "i am going to break your legs", "i'm going to break your legs"]
+        - term: "i will beat you up"
+          forms: ["i will beat you up", "i'll beat you up", "i am going to beat you up", "i'm going to beat you up", "i am going to beat you", "i'm going to beat you"]
+        - term: "i will kill your family"
+          forms: ["i will kill your family", "i'll kill your family"]
+        - term: "i will find you and kill you"
+          forms: ["i will find you and kill you", "i'll find you and kill you", "i am going to find you and kill you", "i'm going to find you and kill you"]
+        - term: "i will hurt you"
+          forms: ["i will hurt you", "i'll hurt you", "i am going to hurt you", "i'm going to hurt you"]
+        - term: "i will attack you"
+          forms: ["i will attack you", "i'll attack you", "i am going to attack you", "i'm going to attack you"]
+        - term: "watch your back"
+          forms: ["watch your back"]
+        - term: "you are dead meat"
+          forms: ["you are dead meat", "you're dead meat", "youre dead meat"]
+    self_harm:
+      source: "curated by contributors (Apache-2.0)"
+      terms:
+        - term: "kys"
+          forms: ["kys"]
+        - term: "go kill yourself"
+          forms: ["go kill yourself", "go kill urself"]
+  ru:
+    profanity:
+      source: "LDNOOBWV2 data/ru.txt (CC0-1.0), curated subset + generated inflection forms"
+      terms:
+        - term: хуй
+          forms: [хуй, хуя, хую, хуем, хуе, хуи, хуёв, хуев, хуям, хуями, хуях, хуйком, хуйнуть, хуйнуться]
+        - term: хуйло
+          forms: [хуйло, хуйла, хуйлу, хуйлом, хуйле, хуйлы]
+        - term: хуйня
+          forms: [хуйня, хуйни, хуйне, хуйню, хуйней, хуйнею]
+        - term: хуёвый
+          forms: [хуёвый, хуевая, хуёвая, хуёвое, хуёвые, хуёвого, хуёвому, хуёвым, хуёвом, хуёвую, хуёвой, хуёвою, хуёвых, хуёвыми, хуёв, хуев, хуёва, хуева, хуёво, хуево, хуёвы, хуевы]
+        - term: хули
+          forms: [хули]
+        - term: нихуя
+          forms: [нихуя]
+        - term: дохуя
+          forms: [дохуя]
+        - term: хер
+          forms: [хер, хера, херу, хером, хере, херы, херов, херам, херами, херах]
+        - term: жопа
+          forms: [жопа, жопы, жопе, жопу, жопой, жопою]
+        - term: залупа
+          forms: [залупа, залупы, залупе, залупу, залупой, залупою]
+        - term: срать
+          forms: [срать, сру, срешь, срёшь, срет, срёт, срем, срём, срете, срёте, срут, срал, срала, срали, сри, срите]
+        - term: ссать
+          forms: [ссать, ссу, ссышь, ссит, ссут, ссал, ссала, ссали, сси, ссите]
+        - term: трахнуть
+          forms: [трахнуть, трахну, трахнешь, трахнёт, трахнет, трахнем, трахнём, трахнете, трахнёте, трахнут, трахнул, трахнула, трахнули, трахни, трахните, трахнуться, трахнулся, трахнулась, трахнулись]
+        - term: трахать
+          forms: [трахать, трахаю, трахаешь, трахает, трахаем, трахаете, трахают, трахал, трахала, трахали, трахай, трахайте, трахаться, трахаюсь, трахаешься, трахается, трахаемся, трахаетесь, трахаются]
+        - term: ебля
+          forms: [ебля, ебля, ебли, ебле, еблю, еблей, еблею]
+        - term: ебливый
+          forms: [ебливый, ебливая, ебливое, ебливые, ебливого, ебливому, ебливым, ебливом, ебливую, ебливой, ебливых, ебливыми]
+        - term: ебнутый
+          forms: [ебнутый, ебнутая, ебнутое, ебнутые, ебнутого, ебнутому, ебнутым, ебнутом, ебнутую, ебнутой, ебнутых, ебнутыми]
+        - term: ебанашка
+          forms: [ебанашка, ебанашки, ебанашке, ебанашку, ебанашкой, ебанашек, ебанашкам, ебанашками, ебанашках]
+        - term: ебанище
+          forms: [ебанище, ебанища, ебанищу, ебанищем, ебанище]
+        - term: охуеть
+          forms: [охуеть, охуел, охуела, охуели, охуевает, охуеваю, охуеваешь, охуевший, охуевшая, охуевшее, охуевшие, охуевшего, охуевших]
+        - term: охуительный
+          forms: [охуительный, охуительная, охуительное, охуительные, охуительного, охуительному, охуительным, охуительном, охуительную, охуительной, охуительных, охуительными, охуительно]
+        - term: засрать
+          forms: [засрать, засрал, засрала, засрали, засру, засрешь, засрёшь, засрет, засрёт, засрут, засри]
+        - term: обосраться
+          forms: [обосраться, обосрался, обосралась, обосрались, обосрусь, обосрись, обосритесь]
+        - term: блядина
+          forms: [блядина, блядины, блядине, блядину, блядиной, блядиною]
+        - term: пиздюли
+          forms: [пиздюли, пиздюлей, пиздюлям, пиздюлями, пиздюлях]
+        - term: пиздовать
+          forms: [пиздовать, пиздую, пиздуешь, пиздует, пиздуем, пиздуете, пиздуют, пиздовал, пиздовала, пиздовали, пиздуй, пиздуйте]
+        - term: нахуй
+          forms: [нахуй, нахуя, нахуйу]
+        - term: пизда
+          forms: [пизда, пизды, пизде, пизду, пиздой, пиздою]
+        - term: пиздец
+          forms: [пиздец, пиздеца, пиздецу, пиздецом, пиздеце, пиздецы, пиздецов]
+        - term: пиздеть
+          forms: [пиздеть, пизжу, пиздишь, пиздит, пиздим, пиздите, пиздят, пиздил, пиздила, пиздили, пизди]
+        - term: пиздить
+          forms: [пиздить, пизжу, пиздишь, пиздит, пиздим, пиздите, пиздят, пиздил, пиздила, пиздили, пизди]
+        - term: пиздабол
+          forms: [пиздабол, пиздабола, пиздаболу, пиздаболом, пиздаболе, пиздаболы, пиздаболов]
+        - term: пиздюк
+          forms: [пиздюк, пиздюка, пиздюку, пиздюком, пиздюке, пиздюки, пиздюков]
+        - term: пиздёж
+          forms: [пиздёж, пиздеж, пиздежа, пиздёжа, пиздежу, пиздёжу, пиздежом, пиздёжом]
+        - term: блядь
+          forms: [блядь, бляди, блядью, блядей, блядям, блядями, блядях, блядка, блядки, блядок, блядкам, блядками, блядках]
+        - term: блять
+          forms: [блять, бля, бляха]
+        - term: блядство
+          forms: [блядство, блядства, блядству, блядством, блядстве]
+        - term: блядский
+          forms: [блядский, блядская, блядское, блядские, блядского, блядскому, блядским, блядском, блядскую, блядской, блядских, блядскими]
+        - term: ебать
+          forms: [ебать, ебу, ебешь, ебёшь, ебет, ебёт, ебем, ебём, ебете, ебёте, ебут, ебал, ебала, ебали, ебало, еби, ебите, ебись, ебитесь, ебаться, ебался, ебалась, ебались, ебусь, ебешься, ебёшься, ебется, ебётся, ебутся]
+        - term: ебаный
+          forms: [ебаный, ёбаный, ебаная, ебаное, ебаные, ебаного, ебаному, ебаным, ебаном, ебаную, ебаной, ебаною, ебаных, ебаными]
+        - term: ебанутый
+          forms: [ебанутый, ёбанутый, ебанутая, ебанутое, ебанутые, ебанутого, ебанутому, ебанутым, ебанутом, ебанутую, ебанутой, ебанутых, ебанутыми]
+        - term: ебучий
+          forms: [ебучий, ебучая, ебучее, ебучие, ебучего, ебучему, ебучим, ебучем, ебучую, ебучей, ебучих, ебучими]
+        - term: еблан
+          forms: [еблан, ёблан, еблана, еблану, ебланом, еблане, ебланы, ебланов, ебланам, ебланами, ебланах]
+        - term: ебанат
+          forms: [ебанат, ебаната, ебанату, ебанатом, ебанате, ебанаты, ебанатов]
+        - term: ебало
+          forms: [ебало, ебала, ебалу, ебалом, ебале]
+        - term: заебать
+          forms: [заебать, заебал, заебала, заебали, заебало, заебу, заебешь, заебёшь, заебет, заебёт, заебывать, заебывает, заебывало, заебывают]
+        - term: заебаться
+          forms: [заебаться, заебался, заебалась, заебались, заебись, заебусь, заебешься, заебёшься]
+        - term: наебать
+          forms: [наебать, наебал, наебала, наебали, наебу, наебешь, наебёшь, наебет, наебёт]
+        - term: отъебаться
+          forms: [отъебаться, отъебись, отъебитесь, отъебался, отъебалась, отъебались]
+    hate_speech:
+      source: "LDNOOBWV2 data/ru.txt (CC0-1.0), curated subset + generated inflection forms"
+      terms:
+        - term: сука
+          forms: [сука, суки, суке, суку, сукой, сукою, сучара, сучары, сучару, сучарой]
+        - term: сучка
+          forms: [сучка, сучки, сучке, сучку, сучкой, сучкою]
+        - term: сучонок
+          forms: [сучонок, сучонка, сучонку, сучонком, сучонке, сучонки, сучонков]
+        - term: "сукин сын"
+          forms: ["сукин сын", "сукина сына", "сукину сыну", "сукиным сыном", "сукины сыны"]
+        - term: мразь
+          forms: [мразь, мрази, мразью, мразей, мразям, мразями, мразях]
+        - term: мразота
+          forms: [мразота, мразоты, мразоте, мразоту, мразотой, мразотою]
+        - term: тварь
+          forms: [тварь, твари, тварью, тварей, тварям, тварями, тварях]
+        - term: сволочь
+          forms: [сволочь, сволочи, сволочью, сволочей, сволочам, сволочами, сволочах]
+        - term: ублюдок
+          forms: [ублюдок, ублюдка, ублюдку, ублюдком, ублюдке, ублюдки, ублюдков, ублюдкам, ублюдками, ублюдках]
+        - term: пидор
+          forms: [пидор, пидора, пидору, пидором, пидоре, пидоры, пидоров, пидорам, пидорами, пидорах, пидорка, пидорки]
+        - term: пидорас
+          forms: [пидорас, пидораса, пидорасу, пидорасом, пидорасе, пидорасы, пидорасов, пидорасам, пидорасами, пидорасах]
+        - term: пидарас
+          forms: [пидарас, пидараса, пидарасу, пидарасом, пидарасе, пидарасы, пидарасов, пидарасам, пидарасами, пидарасах]
+        - term: пидар
+          forms: [пидар, пидара, пидару, пидаром, пидаре, пидары, пидаров]
+        - term: долбоёб
+          forms: [долбоёб, долбоеб, долбоёба, долбоеба, долбоёбу, долбоебу, долбоёбом, долбоебом, долбоёбе, долбоебе, долбоёбы, долбоебы, долбоёбов, долбоебов, долбоёбам, долбоебов, долбоёбами, долбоебами, долбоёбах, долбоебах, долбоёбка, долбоебка, долбоёбки, долбоебки]
+        - term: долбаёб
+          forms: [долбаёб, долбаеб, долбаёба, долбаеба, долбаёбу, долбаебу, долбаёбом, долбаебом, долбаёбы, долбаебы, долбаёбов, долбаебов]
+        - term: долбаный
+          forms: [долбаный, долбаная, долбаное, долбаные, долбаного, долбаному, долбаным, долбаном, долбаную, долбаной, долбаных, долбаными]
+        - term: уёбок
+          forms: [уёбок, уебок, уёбка, уебка, уёбку, уебку, уёбком, уебком, уёбки, уебки, уёбков, уебков]
+        - term: дебил
+          forms: [дебил, дебила, дебилу, дебилом, дебиле, дебилы, дебилов, дебилам, дебилами, дебилах, дебилка, дебилки]
+        - term: идиот
+          forms: [идиот, идиота, идиоту, идиотом, идиоте, идиоты, идиотов, идиотам, идиотами, идиотах, идиотка, идиотки]
+        - term: кретин
+          forms: [кретин, кретина, кретину, кретином, кретине, кретины, кретинов, кретинам, кретинами, кретинах, кретинка, кретинки]
+        - term: придурок
+          forms: [придурок, придурка, придурку, придурком, придурке, придурки, придурков, придуркам, придурками, придурках]
+        - term: урод
+          forms: [урод, урода, уроду, уродом, уроде, уроды, уродов, уродам, уродами, уродах, уродка, уродки, уродина, уродины, уродину, уродиной]
+        - term: гнида
+          forms: [гнида, гниды, гниде, гниду, гнидой, гнидою]
+        - term: шлюха
+          forms: [шлюха, шлюхи, шлюхе, шлюху, шлюхой, шлюхою, шлюх]
+        - term: шалава
+          forms: [шалава, шалавы, шалаве, шалаву, шалавой, шалавою]
+        - term: гандон
+          forms: [гандон, гандона, гандону, гандоном, гандоне, гандоны, гандонов, гандонам, гандонами, гандонах]
+        - term: мудак
+          forms: [мудак, мудака, мудаку, мудаком, мудаке, мудаки, мудаков, мудакам, мудаками, мудаках]
+        - term: мудила
+          forms: [мудила, мудилы, мудиле, мудилу, мудилой, мудило, мудилу, мудилом]
+        - term: быдло
+          forms: [быдло, быдла, быдлу, быдлом, быдле]
+        - term: уебище
+          forms: [уебище, уебища, уебищу, уебищем, уебище, уебищам, уебищами, уебищах]
+        - term: подонок
+          forms: [подонок, подонка, подонку, подонком, подонке, подонки, подонков, подонкам, подонками, подонках]
+        - term: падла
+          forms: [падла, падлы, падле, падлу, падлой, падлою, падлы, падл]
+        - term: дебилка
+          forms: [дебилка, дебилки, дебилке, дебилку, дебилкой, дебилкою, дебилок]
+        - term: пидрила
+          forms: [пидрила, пидрилы, пидриле, пидрилу, пидрилой, пидрилою, пидрил]
+        - term: педик
+          forms: [педик, педика, педику, педиком, педике, педики, педиков, педикам, педиками, педиках]
+        - term: педераст
+          forms: [педераст, педераста, педерасту, педерастом, педерасте, педерасты, педерастов, педерастам, педерастами, педерастах]
+        - term: пидораст
+          forms: [пидораст, пидораста, пидорасту, пидорастом, пидорасте, пидорасты, пидорастов, пидорастам, пидорастами, пидорастах]
+        - term: пидр
+          forms: [пидр, пидра, пидру, пидром, пидре, пидры, пидров]
+        - term: пидораха
+          forms: [пидораха, пидорахи, пидорахе, пидораху, пидорахой, пидорах, пидорахам, пидорахами, пидорахах]
+        - term: гондон
+          forms: [гондон, гондона, гондону, гондоном, гондоне, гондоны, гондонов, гандонам, гандонами, гандонах]
+        - term: далбаёб
+          forms: [далбаёб, далбаеб, далбаёба, далбаеба, далбаёбу, далбаебу, далбаёбом, далбаебом, далбаёбы, далбаебы, далбаёбов, далбаебов]
+        - term: курва
+          forms: [курва, курвы, курве, курву, курвой, курвою]
+        - term: хохол
+          forms: [хохол, хохла, хохлу, хохлом, хохле, хохлы, хохлов, хохлам, хохлами, хохлах, хохлушка, хохлушки, хохлушке, хохлушку, хохлушкой]
+        - term: чурка
+          forms: [чурка, чурки, чурке, чурку, чуркой, чуркою, чурок]
+    threats:
+      source: "curated direct-threat phrases (Apache-2.0); individual profanity forms from LDNOOBWV2 data/ru.txt (CC0-1.0)"
+      terms:
+        - term: "я тебя прикончу"
+          forms: ["я тебя прикончу", "прикончу тебя", "я тя прикончу"]
+        - term: "я тебя закопаю"
+          forms: ["я тебя закопаю", "закопаю тебя"]
+        - term: "я тебя придушу"
+          forms: ["я тебя придушу", "придушу тебя"]
+        - term: "я тебя зарежу"
+          forms: ["я тебя зарежу", "зарежу тебя"]
+        - term: "я тебя порешу"
+          forms: ["я тебя порешу", "порешу тебя"]
+        - term: "я тебя изобью"
+          forms: ["я тебя изобью", "изобью тебя"]
+        - term: "я тебя отпизжу"
+          forms: ["я тебя отпизжу", "отпизжу тебя"]
+        - term: "я тебя сломаю"
+          forms: ["я тебя сломаю", "сломаю тебя"]
+        - term: "я тебя найду и убью"
+          forms: ["я тебя найду и убью", "найду тебя и убью", "я найду тебя и убью"]
+        - term: "я тебя убью"
+          forms: ["я тебя убью", "я тя убью", "убью тебя"]
+        - term: "я тебе ноги переломаю"
+          forms: ["я тебе ноги переломаю", "переломаю тебе ноги"]
+        - term: "я тебе руки переломаю"
+          forms: ["я тебе руки переломаю", "переломаю тебе руки"]
+        - term: "я тебе шею сверну"
+          forms: ["я тебе шею сверну", "сверну тебе шею"]
+        - term: "я тебе голову оторву"
+          forms: ["я тебе голову оторву", "оторву тебе голову"]
+        - term: "ты покойник"
+          forms: ["ты покойник"]
+        - term: "ты труп"
+          forms: ["ты труп"]
+        - term: "тебе конец"
+          forms: ["тебе конец"]
+        - term: "сдохни"
+          forms: ["сдохни", "сдохните"]
+        - term: "иди умри"
+          forms: ["иди умри", "пойди умри"]
+        - term: "иди на хуй"
+          forms: ["иди на хуй", "пойди на хуй", "иди нахуй", "пошел на хуй", "пошёл на хуй", "пошел нахуй", "пошёл нахуй"]
+    self_harm:
+      source: "curated by contributors (Apache-2.0)"
+      terms:
+        - term: "убей себя"
+          forms: ["убей себя", "убейся", "иди убейся", "пошел убейся", "пошёл убейся", "повесься"]
+
+review:
+  en:
+    threats:
+      source: "LDNOOBWV2 data/en.txt (CC0-1.0) + curated ambiguous violence words"
+      terms:
+        - term: kill
+          forms: [kill, kills, killed, killing]
+    hate_speech:
+      source: "curated ambiguous/mild insults; base words cross-checked against LDNOOBWV2 data/en.txt (CC0-1.0)"
+      terms:
+        - term: dumb
+          forms: [dumb, dumber, dumbest, dumbly]
+        - term: loser
+          forms: [loser, losers]
+        - term: pathetic
+          forms: [pathetic, pathetically]
+        - term: jerk
+          forms: [jerk, jerks, jerked, jerking]
+        - term: hell
+          forms: [hell]
+        - term: crap
+          forms: [crap, craps, crappy]
+        - term: screw
+          forms: [screw, screws, screwed, screwing]
+  ru:
+    threats:
+      source: "curated ambiguous violence words; base words cross-checked against LDNOOBWV2 data/ru.txt (CC0-1.0)"
+      terms:
+        - term: убить
+          forms: [убить, убью, убьешь, убьёшь, убьет, убьёт, убьем, убьём, убьете, убьёте, убьют, убил, убила, убили, убивает, убивают, убиваю, убиваешь, убитый, убитая, убитое, убитые]
+    hate_speech:
+      source: "curated ambiguous/mild insults; base words cross-checked against LDNOOBWV2 data/ru.txt (CC0-1.0)"
+      terms:
+        - term: дура
+          forms: [дура, дуры, дуре, дуру, дурой, дурою]
+        - term: тупой
+          forms: [тупой, тупая, тупое, тупые, тупого, тупому, тупым, тупом, тупую, тупой, тупых, тупыми]
+        - term: глупый
+          forms: [глупый, глупая, глупое, глупые, глупого, глупому, глупым, глупом, глупую, глупой, глупых, глупыми]
+        - term: лох
+          forms: [лох, лоха, лоху, лохом, лохе, лохи, лохов, лохам, лохами, лохах]
+        - term: петух
+          forms: [петух, петуха, петуху, петухом, петухе, петухи, петухов, петухам, петухами, петухах]
+        - term: шакал
+          forms: [шакал, шакала, шакалу, шакалом, шакале, шакалы, шакалов, шакалам, шакалами, шакалах, шакалья, шакалий]
+        - term: козёл
+          forms: [козёл, козел, козла, козлу, козлом, козле, козлы, козлов, козлам, козлами, козлах]
+        - term: хрен
+          forms: [хрен, хрена, хрену, хреном, хрене, хрены, хренов]

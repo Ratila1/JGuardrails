@@ -263,6 +263,8 @@ final class PhaseExecutor {
     private void logRailResult(String phase, String railName, RailResult result) {
         if (result.isBlocked()) {
             log.info("[{}][{}] BLOCK — reason: {}", phase, railName, result.reason());
+        } else if (result.isReview()) {
+            log.info("[{}][{}] REVIEW — reason: {}", phase, railName, result.reason());
         } else if (result.isModified()) {
             log.debug("[{}][{}] MODIFY — reason: {}", phase, railName, result.reason());
         } else {

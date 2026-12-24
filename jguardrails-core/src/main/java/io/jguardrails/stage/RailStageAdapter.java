@@ -23,6 +23,7 @@ import java.util.Set;
  * <ul>
  *   <li>PASS → no signals, no modification;</li>
  *   <li>BLOCK → a signal labelled {@code hard-deny} and {@code legacy-block};</li>
+ *   <li>REVIEW → a signal labelled {@code require-review};</li>
  *   <li>MODIFY → a {@code sanitizer} signal and proposed replacement text.</li>
  * </ul>
  *
@@ -130,6 +131,13 @@ public final class RailStageAdapter implements GuardrailStage {
             builder.severity(Severity.HIGH)
                     .label(Signal.HARD_DENY_LABEL)
                     .label(Signal.LEGACY_BLOCK_LABEL);
+            addMetadataLabels(builder, metadata);
+            return new StageResult(List.of(builder.build()), null, result.reason());
+        }
+
+        if (result.action() == io.jguardrails.core.RailAction.REVIEW) {
+            builder.severity(Severity.MEDIUM)
+                    .label(Signal.REQUIRE_REVIEW_LABEL);
             addMetadataLabels(builder, metadata);
             return new StageResult(List.of(builder.build()), null, result.reason());
         }

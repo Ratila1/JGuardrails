@@ -13,9 +13,12 @@ import io.jguardrails.detectors.engine.RegexPatternEngine;
 import io.jguardrails.detectors.engine.TextPatternEngine;
 import io.jguardrails.detectors.multilingual.KeywordMatcher;
 import io.jguardrails.detectors.multilingual.MultilingualToxicityKeywords;
+import io.jguardrails.detectors.output.toxicity.ToxicityLexicon.Level;
+import io.jguardrails.detectors.output.toxicity.ToxicityLexicon.Match;
 import io.jguardrails.normalize.DefaultDetectionViewGenerator;
 import io.jguardrails.normalize.DetectionView;
 import io.jguardrails.normalize.DetectionViewGenerator;
+import io.jguardrails.normalize.DetectionViewKind;
 import io.jguardrails.normalize.DetectionViews;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -115,6 +119,9 @@ public class ToxicityChecker implements OutputRail {
     private final TextPatternEngine patternEngine;
     private final boolean multilingualEnabled;
     private final KeywordMatcher multilingualMatcher;
+    private final ToxicityLexicon lexicon;
+    private final Set<String> activeCategoryNames;
+    private final Pattern allowlistPattern;
 
     private ToxicityChecker(Builder builder) {
         this.name               = builder.name;
@@ -126,6 +133,21 @@ public class ToxicityChecker implements OutputRail {
         this.activeSpecs        = buildActiveSpecs(builder, this.categories);
         this.patternEngine      = buildEngine(builder);
         this.multilingualMatcher = buildKeywordMatcher(builder, this.categories);
+        this.lexicon            = buildLexicon(builder);
+        Set<String> active = new HashSet<>();
+        for (Category category : this.categories) {
+            active.add(category.name().toLowerCase(Locale.ROOT));
+        }
+        this.activeCategoryNames = Set.copyOf(active);
+        this.allowlistPattern = ToxicityLexicon.compileAllowlist(builder.customAllowTerms)
+                .orElse(null);
+    }
+
+    private static ToxicityLexicon buildLexicon(Builder builder) {
+        if (!builder.lexiconEnabled) {
+            return ToxicityLexicon.customBlocklist(builder.customBlockTerms);
+        }
+        return ToxicityLexicon.defaultLexicon().withCustomBlockTerms(builder.customBlockTerms);
     }
 
     // ── Construction helpers ──────────────────────────────────────────────────
@@ -220,7 +242,7 @@ public class ToxicityChecker implements OutputRail {
         // ── Phase 1: spec-based pattern matching across shared detection views ────
         Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
                 views, name(), context,
-                view -> patternEngine.findFirst(view.text(), activeSpecs));
+                view -> patternEngine.findFirst(maskAllowlisted(view.text()), activeSpecs));
         if (hit.isPresent()) {
             MatchedSpec ms = hit.get().value();
             DetectionView view = hit.get().view();
@@ -230,6 +252,7 @@ public class ToxicityChecker implements OutputRail {
             metadata.put("patternId", ms.spec().id());
             metadata.put("category", ms.spec().category());
             metadata.put("patternType", ms.spec().type().name());
+            metadata.put("level", Level.BLOCK.name());
             metadata.put("view", view.id());
             metadata.put("viewKind", view.kind().id());
             metadata.put("matchedStart", ms.result().start());
@@ -242,16 +265,29 @@ public class ToxicityChecker implements OutputRail {
                     metadata);
         }
 
+        // ── Phase 1b: whole-word/phrase BLOCK lexicon + custom block list ─────────
+        Optional<DetectionViewSearch.Found<Match>> lexiconBlock = DetectionViewSearch.findFirst(
+                views, name(), context,
+                view -> view.kind() == DetectionViewKind.REVERSED
+                        ? Optional.empty()
+                        : lexicon.findFirst(maskAllowlisted(view.text()), activeCategoryNames,
+                                Level.BLOCK));
+        if (lexiconBlock.isPresent()) {
+            return blockFromLexicon(lexiconBlock.get(),
+                    "Toxic content detected in LLM response: unambiguous toxicity lexicon match");
+        }
+
         // ── Phase 2: multilingual keyword matching (ZH/JA/AR/HI/TR/KO) ─────
         if (multilingualEnabled) {
             Optional<DetectionViewSearch.Found<String>> mlHit = DetectionViewSearch.findFirst(
                     views, name(), context,
-                    view -> multilingualMatcher.firstMatch(view.text()));
+                    view -> multilingualMatcher.firstMatch(maskAllowlisted(view.text())));
             if (mlHit.isPresent()) {
                 DetectionView view = mlHit.get().view();
                 log.debug("Multilingual toxicity keyword matched in view='{}'", view.id());
                 Map<String, Object> metadata = new LinkedHashMap<>();
                 metadata.put("detector", "multilingual-keyword");
+                metadata.put("level", Level.BLOCK.name());
                 metadata.put("view", view.id());
                 metadata.put("viewKind", view.kind().id());
                 metadata.put("sourceStart", view.sourceStart());
@@ -263,7 +299,60 @@ public class ToxicityChecker implements OutputRail {
             }
         }
 
+        // ── Phase 3: REVIEW lexicon (ambiguous words) ───────────────────────────
+        Optional<DetectionViewSearch.Found<Match>> lexiconReview = DetectionViewSearch.findFirst(
+                views, name(), context,
+                view -> view.kind() == DetectionViewKind.REVERSED
+                        ? Optional.empty()
+                        : lexicon.findFirst(maskAllowlisted(view.text()), activeCategoryNames,
+                                Level.REVIEW));
+        if (lexiconReview.isPresent()) {
+            return reviewFromLexicon(lexiconReview.get());
+        }
+
         return RailResult.pass(output, name());
+    }
+
+    private String maskAllowlisted(String text) {
+        return allowlistPattern == null ? text : ToxicityLexicon.maskAllowlisted(text, allowlistPattern);
+    }
+
+    private RailResult blockFromLexicon(DetectionViewSearch.Found<Match> found, String reason) {
+        Match match = found.value();
+        DetectionView view = found.view();
+        Map<String, Object> metadata = lexiconMetadata(match, view);
+        log.debug("Toxicity BLOCK lexicon matched: pattern='{}' term='{}' category='{}' view='{}'",
+                match.patternId(), match.term(), match.category(), view.id());
+        return RailResult.block(name(), reason, 1.0, metadata);
+    }
+
+    private RailResult reviewFromLexicon(DetectionViewSearch.Found<Match> found) {
+        Match match = found.value();
+        DetectionView view = found.view();
+        Map<String, Object> metadata = lexiconMetadata(match, view);
+        log.debug("Toxicity REVIEW lexicon matched: pattern='{}' term='{}' category='{}' view='{}'",
+                match.patternId(), match.term(), match.category(), view.id());
+        return RailResult.review(name(),
+                "Toxic content requires review: ambiguous lexicon term matched",
+                0.5,
+                metadata);
+    }
+
+    private static Map<String, Object> lexiconMetadata(Match match, DetectionView view) {
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("patternId", match.patternId());
+        metadata.put("category", match.category());
+        metadata.put("patternType", "LEXICON");
+        metadata.put("level", match.level().name());
+        metadata.put("matchedTerm", match.term());
+        metadata.put("lexiconSource", match.source());
+        metadata.put("view", view.id());
+        metadata.put("viewKind", view.kind().id());
+        metadata.put("matchedStart", match.start());
+        metadata.put("matchedEnd", match.end());
+        metadata.put("sourceStart", view.sourceStart());
+        metadata.put("sourceEnd", view.sourceEnd());
+        return metadata;
     }
 
     /** @return a new builder */
@@ -277,6 +366,7 @@ public class ToxicityChecker implements OutputRail {
         private boolean enabled = true;
         private int priority = 10;
         private boolean multilingualEnabled = true;
+        private boolean lexiconEnabled = true;
 
         private final Set<Category> categories = new HashSet<>();
 
@@ -287,6 +377,10 @@ public class ToxicityChecker implements OutputRail {
         /** Inline custom blocked words (auto-id generated). */
         private final List<Map.Entry<String, Pattern>> customWordEntries = new ArrayList<>();
         private int customWordCounter = 0;
+
+        /** Whole-word/phrase custom block and allow lists. */
+        private final List<String> customBlockTerms = new ArrayList<>();
+        private final List<String> customAllowTerms = new ArrayList<>();
 
         /** Override: replace default specs/engine with those from a file. */
         private List<PatternSpec> overrideSpecs = null;
@@ -335,10 +429,130 @@ public class ToxicityChecker implements OutputRail {
          * @return this builder
          */
         public Builder addBlockedWord(String word) {
+            if (word == null || word.isBlank()) {
+                return this;
+            }
             String id = "custom_word_" + customWordCounter++;
             customWordEntries.add(Map.entry(id,
-                    Pattern.compile("\\b" + Pattern.quote(word) + "\\b",
-                            Pattern.CASE_INSENSITIVE)));
+                    Pattern.compile("(?<![\\p{L}\\p{N}_])" + Pattern.quote(word)
+                                    + "(?![\\p{L}\\p{N}_])",
+                            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+                                    | Pattern.UNICODE_CHARACTER_CLASS)));
+            customBlockTerms.add(word);
+            return this;
+        }
+
+        /**
+         * Adds a custom phrase/word to the user block list. Matching is whole-word /
+         * whole-phrase and includes EN/RU wordforms for single words.
+         *
+         * @param phrase phrase or word to block
+         * @return this builder
+         */
+        public Builder addBlockedPhrase(String phrase) {
+            if (phrase != null && !phrase.isBlank()) {
+                customBlockTerms.add(phrase);
+            }
+            return this;
+        }
+
+        /**
+         * Replaces/extends the custom block list with the supplied terms. Blank entries are ignored.
+         *
+         * @param terms terms or phrases to block
+         * @return this builder
+         */
+        public Builder blocklist(Collection<String> terms) {
+            if (terms != null) {
+                for (String term : terms) {
+                    if (term != null && !term.isBlank()) {
+                        customBlockTerms.add(term.trim());
+                    }
+                }
+            }
+            return this;
+        }
+
+        /** Alias for {@link #blocklist(Collection)}. */
+        public Builder blockList(Collection<String> terms) {
+            return blocklist(terms);
+        }
+
+        /** Varargs overload for {@link #blocklist(Collection)}. */
+        public Builder blocklist(String... terms) {
+            return blocklist(terms == null ? List.of() : Arrays.asList(terms));
+        }
+
+        /** Varargs overload for {@link #blockList(Collection)}. */
+        public Builder blockList(String... terms) {
+            return blocklist(terms);
+        }
+
+        /**
+         * Adds a custom word to the user allow list. Allowlisted whole-word/phrase matches
+         * are suppressed for all detection phases (allow wins over block).
+         *
+         * @param word word to allow
+         * @return this builder
+         */
+        public Builder addAllowedWord(String word) {
+            if (word != null && !word.isBlank()) {
+                customAllowTerms.add(word.trim());
+            }
+            return this;
+        }
+
+        /**
+         * Adds a custom phrase/word to the user allow list.
+         *
+         * @param phrase phrase or word to allow
+         * @return this builder
+         */
+        public Builder addAllowedPhrase(String phrase) {
+            return addAllowedWord(phrase);
+        }
+
+        /**
+         * Adds terms to the custom allow list supplied by the user. Blank entries are ignored.
+         *
+         * @param terms terms or phrases to allow
+         * @return this builder
+         */
+        public Builder allowlist(Collection<String> terms) {
+            if (terms != null) {
+                for (String term : terms) {
+                    if (term != null && !term.isBlank()) {
+                        customAllowTerms.add(term.trim());
+                    }
+                }
+            }
+            return this;
+        }
+
+        /** Alias for {@link #allowlist(Collection)}. */
+        public Builder allowList(Collection<String> terms) {
+            return allowlist(terms);
+        }
+
+        /** Varargs overload for {@link #allowlist(Collection)}. */
+        public Builder allowlist(String... terms) {
+            return allowlist(terms == null ? List.of() : Arrays.asList(terms));
+        }
+
+        /** Varargs overload for {@link #allowList(Collection)}. */
+        public Builder allowList(String... terms) {
+            return allowlist(terms);
+        }
+
+        /**
+         * Enables or disables the bundled whole-word/phrase lexicon (BLOCK and REVIEW).
+         * Custom block/allow lists remain active when the bundled lexicon is disabled.
+         *
+         * @param enabled {@code false} to disable default lexicon matching
+         * @return this builder
+         */
+        public Builder lexiconEnabled(boolean enabled) {
+            this.lexiconEnabled = enabled;
             return this;
         }
 

@@ -91,6 +91,19 @@ public record RailResult(
     }
 
     /**
+     * Creates a REVIEW result — the text is stopped for review rather than hard-denied.
+     *
+     * @param railName   the name of the rail
+     * @param reason     human-readable reason for requiring review
+     * @param confidence detector confidence [0.0, 1.0]
+     * @param metadata   additional information about the finding
+     * @return a REVIEW result
+     */
+    public static RailResult review(String railName, String reason, double confidence, Map<String, Object> metadata) {
+        return new RailResult(RailAction.REVIEW, null, railName, reason, confidence, metadata);
+    }
+
+    /**
      * Creates a MODIFY result — the text is replaced with a sanitised version.
      *
      * @param newText  the modified text
@@ -122,6 +135,16 @@ public record RailResult(
     /** @return {@code true} if the action is BLOCK */
     public boolean isBlocked() {
         return action == RailAction.BLOCK;
+    }
+
+    /** @return {@code true} if the action is REVIEW */
+    public boolean isReview() {
+        return action == RailAction.REVIEW;
+    }
+
+    /** @return {@code true} when automatic processing must stop (BLOCK or REVIEW) */
+    public boolean isStopped() {
+        return action == RailAction.BLOCK || action == RailAction.REVIEW;
     }
 
     /** @return {@code true} if the action is MODIFY */

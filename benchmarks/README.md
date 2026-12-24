@@ -77,6 +77,24 @@ The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive co
 Cases whose former benign expectations conflict with intentional detector behavior are tracked
 separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
 
+## External toxicity development set (dev-only)
+
+- **File:** [`corpus/dev-toxicity.jsonl`](corpus/dev-toxicity.jsonl)
+- **Counts:** 1,000 toxic (`expectedAction: BLOCK`) and 1,000 benign (`expectedAction: PASS`):
+  500 EN toxic/500 EN benign and 500 RU toxic/500 RU benign.
+- **Builder:** `node benchmarks/corpus/fetch-toxicity-dev.mjs` (deterministic SHA-256 ordering;
+  keeps 15–500 character texts; never reads `corpus/holdout/`).
+- **Sources (pinned commits, MIT licenses):**
+  - [t-davidson/hate-speech-and-offensive-language](https://github.com/t-davidson/hate-speech-and-offensive-language)
+    commit `cb50f7e9eb855a99abc51423bf40df0e26d6fe30`, `data/labeled_data.csv`, MIT.
+  - [s-nlp/rudetoxifier](https://github.com/s-nlp/rudetoxifier) (RuToxic)
+    commit `aef59899fb99c8da77d4bd6dc69c9c88607e7b6e`, `data/train/ru_toxic_dataset.csv`, MIT.
+- **Measured with `:jguardrails-benchmarks:run --corpus benchmarks/corpus/dev-toxicity.jsonl`:**
+  before lexicon changes recall 0.266 / FPR 0.009; after 0.736 / 0.013
+  (EN recall 0.812 / FPR 0.020; RU recall 0.660 / FPR 0.006). Hard-negative gate is green:
+  toxicity FPR 0.0022 (2/450 before → 1/450 after), overall FPR 0.0015 (3/1350 → 2/1350).
+  Thresholds in `thresholds.json` are unchanged.
+
 ## External holdout (report-only)
 
 The external holdout lives in [`corpus/holdout/`](corpus/holdout/) and is built only from public

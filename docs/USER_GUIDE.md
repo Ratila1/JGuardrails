@@ -72,7 +72,7 @@
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
 - Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
 - The risk model is hand-tuned and **uncalibrated**: `RiskAssessment#rawScore()` is a relative score, not a probability. Calibration diagnostics (Brier/ECE) are reported by the benchmark, but no calibrated score is exposed yet.
-- Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile. Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
+- Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile; legacy `REVIEW` results map to a `require-review` signal (no hard-deny). Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
 - Policy facts such as `user.role`, `tenant`, `topic`, `document.type`, `channel` and `turn.role` come from trusted `PolicyFacts` supplied by the application; `conversation.length`, `turn.role` and `document.type` can be derived from the application-assigned `ConversationContext` provenance. Rule priorities must be unique; duplicate ids/priorities, unknown fields/facts/operators/actions/profiles and invalid value types fail at load time.
 - `REQUIRE_EXTRA_MODERATION` maps to `REVIEW`; no separate extra-moderation or human-review queue exists yet. `SET_THRESHOLD_PROFILE` resolves built-in `strict`/`balanced`/`monitor` or custom profiles registered in `ThresholdProfileRegistry` (or YAML `threshold-profiles`).
 - Tool-call guardrails (`ToolCallGuard`) require an application-attached permission set and an explicit tool allow-list; permissions are never inferred from tool arguments. RAG document sanitization (`RagContextGuard`) marks accepted retrieved documents untrusted by default.
@@ -832,7 +832,14 @@ InputLengthValidator validator = InputLengthValidator.builder()
 
 Blocks toxic LLM responses before they reach the user.
 
-Uses the same **composite engine** as `JailbreakDetector`: regex for structural patterns and Aho-Corasick for literal phrases. Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`, grouped by toxicity category.
+Uses the same **composite engine** as `JailbreakDetector`: regex for structural patterns and Aho-Corasick for literal phrases. On top of the structural patterns, a curated **whole-word/phrase lexicon** adds two levels:
+
+- **BLOCK** — unambiguous insults, slurs/profanity and direct threat phrases (for example `"I will shoot you"`, `"я тебя прикончу"`), matched as whole words/phrases with English and Russian wordforms.
+- **REVIEW** — ambiguous words that are often benign (for example `kill`, `dumb`, `убить`), returned as a `REVIEW` rail result that maps to a `require-review` signal instead of hard deny.
+
+Lexicon sources: curated subset of [LDNOOBWV2](https://github.com/LDNOOBWV2/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words_V2) (`data/en.txt`, `data/ru.txt`, CC0-1.0, commit `e2f7430cde6fcc755eca7243d5cf46fc0766ff29`) with project-generated inflection forms; see `jguardrails-detectors/src/main/resources/io/jguardrails/detectors/toxicity-lexicon.yml`. Terms are matched only as whole words/phrases (Unicode boundaries); Russian `е`/`ё` are interchangeable and Latin/Cyrillic multilingual keywords also use whole-word boundaries. BLOCK takes precedence over REVIEW, and user allow-list matches suppress all phases.
+
+Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`, grouped by toxicity category.
 
 ```java
 ToxicityChecker checker = ToxicityChecker.builder()
@@ -844,8 +851,12 @@ ToxicityChecker checker = ToxicityChecker.builder()
         ToxicityChecker.Category.THIRD_PERSON_ABUSE // insults / death-wishes about absent persons
     )
     .addBlockedWord("my_custom_word")
+    .blocklist(List.of("internal launch code"))    // custom whole-word/phrase BLOCK list
+    .allowlist(List.of("allowed term"))            // user allow list wins over default blocks
     .build();
 ```
+
+Custom lists accept EN/RU single words (with wordforms) and multi-word phrases. Builder aliases: `addBlockedWord`, `addBlockedPhrase`, `blocklist`/`blockList`, `addAllowedWord`, `addAllowedPhrase`, `allowlist`/`allowList`; `lexiconEnabled(false)` disables only the bundled lexicon while custom lists remain active. In Spring YAML (`toxicity-check`) use `blocklist`/`allowlist` (or `custom-block-list`/`custom-allow-list`) and `lexicon-enabled`.
 
 **Supported languages:**
 - Regex patterns: EN / RU / FR / DE / ES / PL / IT
