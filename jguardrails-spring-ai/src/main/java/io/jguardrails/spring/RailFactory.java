@@ -9,6 +9,7 @@ import io.jguardrails.detectors.input.length.InputLengthValidator;
 import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.detectors.input.pii.PiiMasker;
 import io.jguardrails.detectors.input.pii.PiiMaskingStrategy;
+import io.jguardrails.detectors.input.pii.ReversiblePiiMasker;
 import io.jguardrails.detectors.input.topic.TopicFilter;
 import io.jguardrails.detectors.output.length.OutputLengthValidator;
 import io.jguardrails.detectors.output.pii.OutputPiiScanner;
@@ -35,6 +36,7 @@ final class RailFactory {
     private static final Set<String> JAILBREAK_KEYS =
             Set.of("sensitivity", "mode", "multilingual-enabled");
     private static final Set<String> PII_KEYS = Set.of("entities", "strategy");
+    private static final Set<String> REVERSIBLE_PII_KEYS = Set.of("entities");
     private static final Set<String> TOPIC_KEYS = Set.of("mode", "topics", "custom-topics");
     private static final Set<String> TOXICITY_KEYS =
             Set.of("categories", "multilingual-enabled");
@@ -66,6 +68,11 @@ final class RailFactory {
                 PiiMasker masker = buildPiiMasker(definition, config);
                 return addInputIfEnabled(pipeline, definition, masker);
             }
+            case "reversible-pii-masker", "reversible-pii-mask" -> {
+                rejectUnknownKeys(config, REVERSIBLE_PII_KEYS, type);
+                ReversiblePiiMasker masker = buildReversiblePiiMasker(definition, config);
+                return addInputIfEnabled(pipeline, definition, masker);
+            }
             case "topic-filter" -> {
                 rejectUnknownKeys(config, TOPIC_KEYS, type);
                 TopicFilter filter = buildTopicFilter(definition, config);
@@ -83,8 +90,8 @@ final class RailFactory {
             }
             default -> throw new GuardrailException(
                     "Unknown input rail type '" + type + "'. Supported types: "
-                    + "input-length, jailbreak-detect, pii-mask, topic-filter, "
-                    + "contextual-provenance");
+                    + "input-length, jailbreak-detect, pii-mask, reversible-pii-mask, "
+                    + "reversible-pii-masker, topic-filter, contextual-provenance");
         }
     }
 
@@ -149,6 +156,16 @@ final class RailFactory {
         return builder.build();
     }
 
+    private static ReversiblePiiMasker buildReversiblePiiMasker(
+            RailDefinition definition, Map<String, Object> config) {
+        ReversiblePiiMasker.Builder builder = ReversiblePiiMasker.builder()
+                .priority(definition.getPriority());
+        if (config.containsKey("entities")) {
+            builder.entities(parseEntities(config, "reversible-pii-masker"));
+        }
+        return builder.build();
+    }
+
     private static OutputPiiScanner buildOutputPiiScanner(RailDefinition definition,
                                                            Map<String, Object> config) {
         OutputPiiScanner.Builder builder = OutputPiiScanner.builder()
@@ -161,20 +178,24 @@ final class RailFactory {
                                        java.util.function.Consumer<PiiEntity[]> entityConsumer,
                                        java.util.function.Consumer<PiiMaskingStrategy> strategyConsumer) {
         if (config.containsKey("entities")) {
-            List<String> names = stringList(config, "entities", type);
-            if (names.isEmpty()) {
-                throw new GuardrailException(type + ": 'entities' must not be empty");
-            }
-            List<PiiEntity> entities = new ArrayList<>(names.size());
-            for (String name : names) {
-                entities.add(enumValue(name, PiiEntity.class, type, "entities"));
-            }
-            entityConsumer.accept(entities.toArray(PiiEntity[]::new));
+            entityConsumer.accept(parseEntities(config, type));
         }
         if (config.containsKey("strategy")) {
             strategyConsumer.accept(enumValue(
                     config, "strategy", PiiMaskingStrategy.class, type));
         }
+    }
+
+    private static PiiEntity[] parseEntities(Map<String, Object> config, String type) {
+        List<String> names = stringList(config, "entities", type);
+        if (names.isEmpty()) {
+            throw new GuardrailException(type + ": 'entities' must not be empty");
+        }
+        List<PiiEntity> entities = new ArrayList<>(names.size());
+        for (String name : names) {
+            entities.add(enumValue(name, PiiEntity.class, type, "entities"));
+        }
+        return entities.toArray(PiiEntity[]::new);
     }
 
     private static TopicFilter buildTopicFilter(RailDefinition definition,
@@ -275,7 +296,7 @@ final class RailFactory {
         return 1;
     }
 
-    private static RailMode modeOf(RailDefinition definition) {
+    static RailMode modeOf(RailDefinition definition) {
         try {
             return RailMode.from(definition.getMode());
         } catch (IllegalArgumentException e) {

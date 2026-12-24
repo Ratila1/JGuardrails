@@ -26,6 +26,17 @@ All notable changes are documented here. The project follows semantic versioning
   `Function<ChatClientRequest, RailContext>` context-factory bean support in Spring
   auto-configuration, and `GuardrailStreamAroundAdvisor` constructors accepting the same
   `contextFactory` / `guardSystemMessages` options as `GuardrailAdvisor`.
+- `GuardrailContextFactory` functional interface in the Spring starter supplies `sessionId`, `userId`
+  and `tenant` from the application for both advisors (the legacy `Function<ChatClientRequest,
+  RailContext>` bean remains supported). YAML rails support `reversible-pii-masker` /
+  `reversible-pii-mask`; startup fails with an actionable message when that rail is active
+  without a `GuardrailContextFactory` bean.
+- Startup observability: `GuardrailAutoConfiguration` logs one startup event listing active rails,
+  their modes and `failOpen`, at `WARN` when fail-open is enabled and `INFO` otherwise. Micrometer
+  tags are restricted to the finite `rail`, `phase` and `action` keys; judge token counters are
+  separate untagged meters (`jguardrails.judge.tokens.prompt`/`completion`).
+- `GuardrailAiServiceInterceptor` overload `intercept(input, RailContext, invoker)` passes an
+  explicit context to input/output rails instead of deriving one via the constructor context factory.
 - `OnBlock` (`RESPOND` default, `THROW`) option on Spring AI and LangChain4j blocking/streaming
   adapters (plus `jguardrails.on-block=respond|throw` in Spring). `THROW` raises
   `BlockedRequestException` instead of returning a safe response.

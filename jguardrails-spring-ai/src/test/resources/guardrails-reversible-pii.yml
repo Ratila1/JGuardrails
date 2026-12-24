@@ -1,0 +1,9 @@
+jguardrails:
+  fail-strategy: closed
+  blocked-response: "Blocked by reversible PII test configuration"
+  input-rails:
+    - type: reversible-pii-masker
+      priority: 10
+      config:
+        entities:
+          - EMAIL

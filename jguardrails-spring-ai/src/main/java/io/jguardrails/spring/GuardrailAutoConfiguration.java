@@ -8,6 +8,7 @@ import io.jguardrails.config.YamlConfigLoader;
 import io.jguardrails.core.GuardrailException;
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.decision.ThresholdProfile;
 import io.jguardrails.decision.ThresholdProfileRegistry;
 import io.jguardrails.detectors.rag.RagContextGuard;
@@ -39,7 +40,9 @@ import org.springframework.core.io.Resource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 /**
@@ -75,9 +78,10 @@ public class GuardrailAutoConfiguration {
      * <p>A user-defined {@link AuditLogger} or {@link GuardrailMetrics} bean is used when present;
      * otherwise the defaults are constructed from the configuration.</p>
      *
-     * @param properties          JGuardrails Spring properties
-     * @param auditLoggerProvider optional custom audit logger
-     * @param metricsProvider     optional custom metrics collector
+     * @param properties               JGuardrails Spring properties
+     * @param auditLoggerProvider      optional custom audit logger
+     * @param metricsProvider          optional custom metrics collector
+     * @param contextFactoryProvider   optional application context factory
      * @return configured pipeline
      */
     @Bean(destroyMethod = "close")
@@ -85,7 +89,8 @@ public class GuardrailAutoConfiguration {
     public GuardrailPipeline guardrailPipeline(
             GuardrailProperties properties,
             ObjectProvider<AuditLogger> auditLoggerProvider,
-            ObjectProvider<GuardrailMetrics> metricsProvider) {
+            ObjectProvider<GuardrailMetrics> metricsProvider,
+            ObjectProvider<GuardrailContextFactory> contextFactoryProvider) {
 
         log.info("Initialising JGuardrails pipeline from config: {}", properties.getConfigPath());
 
@@ -135,12 +140,21 @@ public class GuardrailAutoConfiguration {
                 ? config.getInputRails() : List.of();
         List<RailDefinition> outputRails = config.getOutputRails() != null
                 ? config.getOutputRails() : List.of();
+        List<String> activeRailNames = new ArrayList<>();
 
         for (RailDefinition railDef : inputRails) {
-            activeRails += RailFactory.addInputRail(builder, railDef);
+            int added = RailFactory.addInputRail(builder, railDef);
+            if (added > 0) {
+                activeRails += added;
+                activeRailNames.add(railLabel(railDef));
+            }
         }
         for (RailDefinition railDef : outputRails) {
-            activeRails += RailFactory.addOutputRail(builder, railDef);
+            int added = RailFactory.addOutputRail(builder, railDef);
+            if (added > 0) {
+                activeRails += added;
+                activeRailNames.add(railLabel(railDef));
+            }
         }
 
         if (activeRails == 0 && !properties.isAllowEmpty()) {
@@ -149,11 +163,33 @@ public class GuardrailAutoConfiguration {
                     + "Add rails or set jguardrails.allow-empty=true explicitly.");
         }
 
+        if (activeRailNames.stream().anyMatch(name -> name.startsWith("reversible-pii-mask"))
+                && contextFactoryProvider.getIfAvailable() == null) {
+            throw new GuardrailException(
+                    "ReversiblePiiMasker requires a GuardrailContextFactory bean that supplies "
+                    + "sessionId, userId and tenant from the application. Register a "
+                    + "GuardrailContextFactory bean or remove the reversible-pii-masker rail.");
+        }
+
         if (llmJudge != null) {
             builder.escalationJudge(llmJudge.judge(), llmJudge.config());
         }
 
-        return builder.build();
+        GuardrailPipeline pipeline = builder.build();
+        String startupEvent = "JGuardrails pipeline started: activeRails=" + activeRailNames
+                + ", failOpen=" + config.isFailOpen();
+        if (config.isFailOpen()) {
+            log.warn(startupEvent);
+        } else {
+            log.info(startupEvent);
+        }
+        return pipeline;
+    }
+
+    private static String railLabel(RailDefinition definition) {
+        String type = definition.getType().trim();
+        RailMode mode = RailFactory.modeOf(definition);
+        return type + "(" + mode.name().toLowerCase(Locale.ROOT) + ")";
     }
 
     /**
@@ -244,9 +280,13 @@ public class GuardrailAutoConfiguration {
     public GuardrailAdvisor guardrailAdvisor(
             GuardrailPipeline pipeline,
             GuardrailProperties properties,
+            ObjectProvider<GuardrailContextFactory> guardrailContextFactoryProvider,
             ObjectProvider<Function<ChatClientRequest, RailContext>> contextFactoryProvider) {
-        Function<ChatClientRequest, RailContext> contextFactory =
-                contextFactoryProvider.getIfAvailable();
+        GuardrailContextFactory guardrailContextFactory =
+                guardrailContextFactoryProvider.getIfAvailable();
+        Function<ChatClientRequest, RailContext> contextFactory = guardrailContextFactory != null
+                ? guardrailContextFactory
+                : contextFactoryProvider.getIfAvailable();
         return new GuardrailAdvisor(pipeline, 0, contextFactory,
                 properties.isGuardSystemMessages(), resolveOnBlock(properties));
     }
