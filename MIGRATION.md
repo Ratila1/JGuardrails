@@ -26,6 +26,19 @@
 - Existing constructor and context-factory overloads keep their signatures and default to
   `guardSystemMessages = false`.
 
+### Contextual provenance: history and PII signal levels
+
+- `ContextualProvenanceStage` now emits historical instruction matches as low-severity
+  `instruction.history` signals (score 0.10, `Severity.LOW`) and treats active PII as a
+  low-severity signal (`score 0.2`) because masking is handled by `PiiMasker`. A historical
+  attack alone no longer blocks or puts a benign follow-up into `REVIEW`.
+- PII matches are checked with `PiiValidator.isValid` (class and method are now public), so
+  uncontextualized dates such as `Meeting on 12/05/2026` and ticket numbers such as
+  `Ticket AB123456 is closed` are not reported as PII.
+- `dialogue.accumulated-risk` fires only when the current turn contributes a risky part or
+  completes an instruction pattern split across multiple user turns. An attack split across
+  turns remains detected; historical attacks alone do not trigger the signal.
+
 ### PII secrets and secret assignments
 
 - `PiiEntity` adds `SECRET_ASSIGNMENT` (after `PRIVATE_KEY`; `PiiEntity.values()` count is now

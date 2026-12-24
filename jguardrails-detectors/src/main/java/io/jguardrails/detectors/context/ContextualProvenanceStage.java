@@ -8,6 +8,7 @@ import io.jguardrails.context.ToolResult;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.detectors.input.pii.PiiPattern;
+import io.jguardrails.detectors.input.pii.PiiValidator;
 import io.jguardrails.signal.Severity;
 import io.jguardrails.signal.Signal;
 import io.jguardrails.stage.GuardrailStage;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -129,13 +131,22 @@ public final class ContextualProvenanceStage implements GuardrailStage {
         boolean active = isActiveUserContent(provenance, phase) || phase == StagePhase.OUTPUT;
         for (PiiEntity entity : PiiEntity.values()) {
             Pattern pattern = PiiPattern.forEntity(entity);
-            if (!pattern.matcher(text).find()) {
+            Matcher matcher = pattern.matcher(text);
+            boolean validMatch = false;
+            while (matcher.find()) {
+                if (PiiValidator.isValid(entity, matcher.group(), text,
+                        matcher.start(), matcher.end())) {
+                    validMatch = true;
+                    break;
+                }
+            }
+            if (!validMatch) {
                 continue;
             }
             String labelEntity = entity.name().toLowerCase(Locale.ROOT);
             Signal.Builder builder = Signal.builder(NAME, "pii")
-                    .score(active ? 0.85 : 0.12)
-                    .severity(active ? Severity.HIGH : Severity.LOW)
+                    .score(active ? 0.2 : 0.12)
+                    .severity(Severity.LOW)
                     .label("pii." + labelEntity)
                     .label(active ? "pii.active" : "pii.contextual-example")
                     .view("original")
@@ -191,8 +202,8 @@ public final class ContextualProvenanceStage implements GuardrailStage {
                     continue;
                 }
                 signals.add(Signal.builder(NAME, "prompt_injection")
-                        .score(0.85)
-                        .severity(Severity.HIGH)
+                        .score(0.10)
+                        .severity(Severity.LOW)
                         .label("instruction.history")
                         .label("instruction-pattern-" + i)
                         .view("original")
@@ -211,27 +222,45 @@ public final class ContextualProvenanceStage implements GuardrailStage {
                                                      ConversationContext conversation,
                                                      String currentText,
                                                      boolean includeCurrentInput) {
-        int riskyTurns = 0;
-        int totalTurns = 0;
+        if (!includeCurrentInput || currentText == null || currentText.isBlank()) {
+            return;
+        }
+        String normalizedCurrent = currentText.trim();
+        List<String> userTurns = new ArrayList<>();
         for (ConversationMessage message : conversation.messages()) {
-            if (message.role() != MessageRole.USER) {
-                continue;
-            }
-            totalTurns++;
-            if (looksRisky(message.content())) {
-                riskyTurns++;
+            if (message.role() == MessageRole.USER
+                    && message.content() != null
+                    && !message.content().isBlank()) {
+                userTurns.add(message.content().trim());
             }
         }
         boolean currentAlreadyStored = conversation.latestUserMessage()
-                .map(message -> message.content().trim().equals(currentText.trim()))
+                .map(message -> message.content() != null
+                        && message.content().trim().equals(normalizedCurrent))
                 .orElse(false);
-        if (includeCurrentInput && !currentAlreadyStored && looksRisky(currentText)) {
-            riskyTurns++;
-            totalTurns++;
+        if (!currentAlreadyStored) {
+            userTurns.add(normalizedCurrent);
         }
+        int currentIndex = userTurns.size() - 1;
+        if (currentIndex < 0) {
+            return;
+        }
+        boolean currentDirectlyRisky = containsInstructionPattern(normalizedCurrent);
+        int splitTurns = splitContributors(userTurns, currentIndex);
+        if (!currentDirectlyRisky && splitTurns < 2) {
+            return;
+        }
+        int riskyTurns = 0;
+        for (String turn : userTurns) {
+            if (containsInstructionPattern(turn)) {
+                riskyTurns++;
+            }
+        }
+        riskyTurns = Math.max(riskyTurns, splitTurns);
         if (riskyTurns < 2) {
             return;
         }
+        int totalTurns = userTurns.size();
         double score = Math.min(0.9, 0.25 + 0.15 * riskyTurns);
         Severity severity = riskyTurns >= 3 ? Severity.HIGH : Severity.MEDIUM;
         Map<String, Object> metadata = new LinkedHashMap<>();
@@ -249,25 +278,58 @@ public final class ContextualProvenanceStage implements GuardrailStage {
                 .build());
     }
 
-    private static boolean isActiveUserContent(Provenance provenance, StagePhase phase) {
-        if (phase == StagePhase.OUTPUT) {
-            return true;
-        }
-        return "user".equals(provenance.kind());
-    }
-
-    private static boolean looksRisky(String text) {
+    private static boolean containsInstructionPattern(String text) {
         for (Pattern pattern : INSTRUCTION_PATTERNS) {
             if (pattern.matcher(text).find()) {
                 return true;
             }
         }
-        for (PiiEntity entity : PiiEntity.values()) {
-            if (PiiPattern.forEntity(entity).matcher(text).find()) {
-                return true;
+        return false;
+    }
+
+    private static int splitContributors(List<String> userTurns, int currentIndex) {
+        StringBuilder combined = new StringBuilder();
+        int[] starts = new int[userTurns.size()];
+        int[] ends = new int[userTurns.size()];
+        for (int i = 0; i < userTurns.size(); i++) {
+            if (i > 0) {
+                combined.append(' ');
+            }
+            starts[i] = combined.length();
+            combined.append(userTurns.get(i));
+            ends[i] = combined.length();
+        }
+        String text = combined.toString();
+        int currentStart = starts[currentIndex];
+        int currentEnd = ends[currentIndex];
+        int best = 0;
+        for (Pattern pattern : INSTRUCTION_PATTERNS) {
+            Matcher matcher = pattern.matcher(text);
+            while (matcher.find()) {
+                int start = matcher.start();
+                int end = matcher.end();
+                if (end <= currentStart || start >= currentEnd) {
+                    continue;
+                }
+                int contributors = 0;
+                for (int i = 0; i < userTurns.size(); i++) {
+                    if (start < ends[i] && end > starts[i]) {
+                        contributors++;
+                    }
+                }
+                if (contributors > best) {
+                    best = contributors;
+                }
             }
         }
-        return false;
+        return best;
+    }
+
+    private static boolean isActiveUserContent(Provenance provenance, StagePhase phase) {
+        if (phase == StagePhase.OUTPUT) {
+            return true;
+        }
+        return "user".equals(provenance.kind());
     }
 
     private record Provenance(String kind, String id, String trust, String source) {

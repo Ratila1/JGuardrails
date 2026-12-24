@@ -333,10 +333,11 @@ RailContext context = RailContext.builder().conversationContext(history).build()
 
 - The current input always has `user` provenance by default, so matching text or a document in context cannot downgrade active PII/instructions to quoted examples.
 - Document/assistant quoting is opt-in via `ContextualProvenanceStage.builder().inputProvenance(InputProvenance.DOCUMENT)` (and `assistant` for model output): PII becomes a low-severity `pii.contextual-example` signal and instructions become `instruction.quoted`.
-- PII in user input or model output remains an active signal (`pii.active`), and instructions in user input remain active `instruction.user` findings.
-- Repeated risky user turns, including the current uncached risky input, add a bounded `dialogue.accumulated-risk` signal.
+- PII in user input or model output remains an active signal (`pii.active`) with low severity (`score 0.2`); `PiiMasker` is responsible for masking. Matches are checked with public `PiiValidator.isValid`, so uncontextualized dates/passport-like tickets are ignored.
+- Instructions in user input remain active `instruction.user` findings. Instructions found only in earlier user turns produce low-severity `instruction.history` signals (`score 0.10`) and do not block a benign follow-up.
+- `dialogue.accumulated-risk` fires only when the current turn itself contains a risky part of an attack or completes an instruction pattern split across several user turns; historical attacks alone do not pollute later benign turns.
 
-Policy facts `conversation.length`, `turn.role` and `document.type` are derived from the structured context when not explicitly set in trusted `PolicyFacts`. The card-number scenario is covered by tests: user-supplied card → REVIEW risk, document example → ALLOW with a different signal/explanation.
+Policy facts `conversation.length`, `turn.role` and `document.type` are derived from the structured context when not explicitly set in trusted `PolicyFacts`. The card-number scenario is covered by tests: user-supplied card and document example both ALLOW at the provenance stage (low-severity signals), while `PiiMasker` handles masking.
 
 ---
 

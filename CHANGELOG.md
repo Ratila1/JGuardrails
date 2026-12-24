@@ -47,6 +47,11 @@ All notable changes are documented here. The project follows semantic versioning
 - `PiiRedactor` now redacts PEM private keys, JWTs, OpenAI/AWS/GitHub/Slack tokens and secret
   assignments before text is sent to an external judge, replacing only the value in
   `password: value`-style assignments.
+- `ContextualProvenanceStage` no longer poisons later turns after an old attack: historical
+  instruction matches are low-severity (`instruction.history`, score 0.10), active PII signals
+  are low-severity (score 0.2) and validated with public `PiiValidator.isValid`, and
+  `dialogue.accumulated-risk` requires participation of the current turn (including attacks
+  split across user turns). Uncontextualized dates and ticket numbers no longer reach `REVIEW`.
 
 ## [1.1.1] - 2026-12-23
 

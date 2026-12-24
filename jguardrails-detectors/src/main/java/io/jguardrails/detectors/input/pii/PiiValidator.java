@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  * {@link PiiPattern}. Regex matching alone is deliberately permissive; this class removes
  * false positives from invalid checksums, versions, timestamps and unlabeled numbers.
  */
-final class PiiValidator {
+public final class PiiValidator {
 
     private static final Pattern CARD_ENDING =
             Pattern.compile("(?i)^card\\s+ending\\s+\\d{4}(?:[\\s-]\\d{4})*$");
@@ -33,7 +33,7 @@ final class PiiValidator {
     private PiiValidator() {
     }
 
-    static boolean isValid(PiiEntity entity, String value, String text, int start, int end) {
+    public static boolean isValid(PiiEntity entity, String value, String text, int start, int end) {
         return switch (entity) {
             case CREDIT_CARD -> isCreditCard(value);
             case IBAN -> isIban(value);
