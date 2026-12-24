@@ -193,6 +193,18 @@ class PiiPrecisionTest {
     }
 
     @Test
+    @DisplayName("secret assignment masks only the value and preserves the key")
+    void secretAssignmentMasksOnlyValue() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        RailResult result = masker.process("password: hunter2-secret", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("password: [SECRET_ASSIGNMENT REDACTED]");
+        assertThat(result.metadata().toString()).doesNotContain("hunter2-secret");
+    }
+
+    @Test
     @DisplayName("HASH uses keyed HMAC-SHA256 with key version and full digest")
     void hashUsesHmacFullDigest() {
         PiiMasker a = PiiMasker.builder()

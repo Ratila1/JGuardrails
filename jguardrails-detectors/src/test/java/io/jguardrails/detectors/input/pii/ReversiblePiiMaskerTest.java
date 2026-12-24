@@ -49,6 +49,24 @@ class ReversiblePiiMaskerTest {
     }
 
     @Test
+    @DisplayName("secret assignment masks only the value and round-trips through the vault")
+    void secretAssignmentPrefixStaysOutsideToken() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(secretAssignment)
+                .build();
+        RailContext context = session("secret-prefix");
+        RailResult result = masker.process("password: hunter2-secret", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).startsWith("password: <SECRET_ASSIGNMENT_");
+        assertThat(result.text()).doesNotContain("hunter2-secret");
+        assertThat(result.metadata().toString()).doesNotContain("hunter2-secret");
+        assertThat(masker.reidentify(result.text(), context, secretAssignment))
+                .isEqualTo("password: hunter2-secret");
+    }
+
+    @Test
     @DisplayName("round-trips email and phone via session-scoped tokens without raw PII in output")
     void roundTripAndNoRawPii() {
         ReversiblePiiMasker masker = ReversiblePiiMasker.builder()

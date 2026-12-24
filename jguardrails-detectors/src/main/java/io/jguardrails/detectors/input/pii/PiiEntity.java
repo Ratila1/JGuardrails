@@ -17,8 +17,9 @@ package io.jguardrails.detectors.input.pii;
  *   <li>{@link #PHONE} — numeric pattern; must come after more specific types.</li>
  *   <li>{@link #PASSPORT} — alphanumeric; unlikely to conflict with remaining types.</li>
  *   <li>{@link #DATE_OF_BIRTH} — dates can share digit groups with passports.</li>
- *   <li>{@link #API_KEY}, {@link #JWT}, {@link #PRIVATE_KEY} — secrets and credentials, checked
- *       after classic PII so structured identifiers keep their original entity label.</li>
+ *   <li>{@link #API_KEY}, {@link #JWT}, {@link #PRIVATE_KEY}, {@link #SECRET_ASSIGNMENT} —
+ *       secrets and credentials, checked after classic PII so structured identifiers keep their
+ *       original entity label. {@code SECRET_ASSIGNMENT} masks only the value.</li>
  * </ol>
  */
 public enum PiiEntity {
@@ -46,5 +47,8 @@ public enum PiiEntity {
     /** JSON Web Tokens (three base64url segments). */
     JWT,
     /** PEM private key blocks. */
-    PRIVATE_KEY
+    PRIVATE_KEY,
+    /** Secret assignments such as {@code password: value} or {@code api_key=value}; only the
+     *  value is masked. */
+    SECRET_ASSIGNMENT
 }

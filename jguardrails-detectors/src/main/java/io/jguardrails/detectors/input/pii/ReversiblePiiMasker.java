@@ -96,6 +96,12 @@ public class ReversiblePiiMasker implements InputRail {
                         prefix = original.substring(0, offset);
                         valueToTokenize = original.substring(offset);
                     }
+                } else if (entity == PiiEntity.SECRET_ASSIGNMENT) {
+                    int offset = PiiValidator.secretAssignmentValueOffset(original);
+                    if (offset > 0 && offset < original.length()) {
+                        prefix = original.substring(0, offset);
+                        valueToTokenize = original.substring(offset);
+                    }
                 }
                 String token = vault.tokenize(context, entity, valueToTokenize);
                 out.append(currentText, last, matcher.start()).append(prefix).append(token);

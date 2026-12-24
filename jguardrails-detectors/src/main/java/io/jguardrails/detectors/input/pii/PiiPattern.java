@@ -94,6 +94,10 @@ public final class PiiPattern {
     /** PEM private key blocks. */
     public static final Pattern PRIVATE_KEY   = YAML.get("PRIVATE_KEY");
 
+    /** Secret assignments ({@code password: value}, {@code api_key=value}); maskers keep the key
+     *  and separator and mask only the value. */
+    public static final Pattern SECRET_ASSIGNMENT = YAML.get("SECRET_ASSIGNMENT");
+
     // ── Lookup map ────────────────────────────────────────────────────────────
 
     /** Lookup map from entity type to compiled pattern. */
@@ -108,7 +112,8 @@ public final class PiiPattern {
         Map.entry(PiiEntity.DATE_OF_BIRTH, DATE_OF_BIRTH),
         Map.entry(PiiEntity.API_KEY,       API_KEY),
         Map.entry(PiiEntity.JWT,           JWT),
-        Map.entry(PiiEntity.PRIVATE_KEY,   PRIVATE_KEY)
+        Map.entry(PiiEntity.PRIVATE_KEY,   PRIVATE_KEY),
+        Map.entry(PiiEntity.SECRET_ASSIGNMENT, SECRET_ASSIGNMENT)
     );
 
     /**

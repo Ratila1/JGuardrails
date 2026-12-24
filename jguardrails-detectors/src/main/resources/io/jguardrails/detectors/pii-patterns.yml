@@ -73,3 +73,9 @@ PRIVATE_KEY:
   flags: NONE
   # PEM private key block; fallback matches a bare BEGIN header if truncated by the caller.
   pattern: "-----BEGIN [A-Z ]{0,24}PRIVATE KEY-----[\\s\\S]{0,8192}?-----END [A-Z ]{0,24}PRIVATE KEY-----|-----BEGIN [A-Z ]{0,24}PRIVATE KEY-----"
+
+SECRET_ASSIGNMENT:
+  flags: NONE
+  # password=hunter2, api_key: value, пароль=значение; maskers preserve the key and separator
+  # and mask only the assigned value.
+  pattern: "(?iu)(?<!\\p{L})(password|passwd|pwd|secret|api[_-]?key|пароль)(\\s*[:=]\\s*)([^\\s,;]{4,200})"

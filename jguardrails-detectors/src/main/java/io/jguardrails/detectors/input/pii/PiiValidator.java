@@ -162,6 +162,25 @@ final class PiiValidator {
         return -1;
     }
 
+    /**
+     * Returns the offset of the assigned value within a {@code key: value} match,
+     * or {@code -1} if no separator or value was found.
+     */
+    static int secretAssignmentValueOffset(String matched) {
+        for (int i = 0; i < matched.length(); i++) {
+            char c = matched.charAt(i);
+            if (c == ':' || c == '=') {
+                int offset = i + 1;
+                while (offset < matched.length()
+                        && Character.isWhitespace(matched.charAt(offset))) {
+                    offset++;
+                }
+                return offset < matched.length() ? offset : -1;
+            }
+        }
+        return -1;
+    }
+
     private static boolean hasBirthContext(String text, int start) {
         int from = Math.max(0, start - 40);
         return BIRTH_CONTEXT.matcher(text.substring(from, start)).find();

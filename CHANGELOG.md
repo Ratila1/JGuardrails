@@ -10,6 +10,10 @@ All notable changes are documented here. The project follows semantic versioning
   block pure whole-message definition questions about a quoted attack phrase.
 - `PiiVault` overloads taking `RailContext`, `maxSessions` bounding (default 10,000) and
   `ReversiblePiiMasker.Builder.maxSessions(int)`.
+- `PiiEntity.SECRET_ASSIGNMENT` and `PiiPattern.SECRET_ASSIGNMENT` for `password: value`,
+  `api_key=value` and Russian `пароль: value` assignments; maskers preserve the key/separator
+  and mask only the assigned value (including reversible masking). `PiiEntity.values()` now
+  has 12 entries.
 
 ### Fixed
 
@@ -24,6 +28,9 @@ All notable changes are documented here. The project follows semantic versioning
 - PII detection now supports Cyrillic contexts for phone, birth date and passport numbers and
   Unicode email addresses. Phone masking preserves the context label before the number in both
   `PiiMasker` and `ReversiblePiiMasker`.
+- `PiiRedactor` now redacts PEM private keys, JWTs, OpenAI/AWS/GitHub/Slack tokens and secret
+  assignments before text is sent to an external judge, replacing only the value in
+  `password: value`-style assignments.
 
 ## [1.1.1] - 2026-12-23
 
