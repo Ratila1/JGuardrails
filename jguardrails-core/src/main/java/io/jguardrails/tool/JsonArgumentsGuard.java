@@ -132,6 +132,24 @@ public final class JsonArgumentsGuard {
             if (!Objects.equals(originalNumber, result.getText())) {
                 // Numeric values must never be rewritten; any finding fails closed.
                 state.markBlocked(pipeline.blockedResponse(context));
+                return node;
+            }
+            if (fieldName != null) {
+                String contextText = fieldContext(fieldName, node);
+                if (contextText == null) {
+                    state.markBlocked(pipeline.blockedResponse(context));
+                    return node;
+                }
+                PipelineExecutionResult contextual = check(contextText, phase,
+                        originalInput, context);
+                if (contextual.isStopped()) {
+                    state.markStopped(contextual);
+                    return node;
+                }
+                if (!Objects.equals(contextText, contextual.getText())) {
+                    // Numeric values must never be rewritten; any finding fails closed.
+                    state.markBlocked(pipeline.blockedResponse(context));
+                }
             }
             return node;
         }
@@ -225,8 +243,12 @@ public final class JsonArgumentsGuard {
     }
 
     private String fieldContext(String fieldName, String value) {
+        return fieldContext(fieldName, JsonNodeFactory.instance.stringNode(value));
+    }
+
+    private String fieldContext(String fieldName, JsonNode value) {
         var contextObject = JsonNodeFactory.instance.objectNode();
-        contextObject.set(fieldName, JsonNodeFactory.instance.stringNode(value));
+        contextObject.set(fieldName, value);
         try {
             return JSON.writeValueAsString(contextObject);
         } catch (JacksonException e) {

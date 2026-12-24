@@ -73,6 +73,12 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Fixed
 
+- Numeric JSON arguments are now checked together with their field name, so
+  `{"password": 12345678}` is blocked while `{"order": 12345678}` and `{"count": 5}` pass.
+  `SECRET_ASSIGNMENT` also catches prefixed/suffixed key names such as `db_password`,
+  `DB_PASSWORD`, `client_secret`, `access_token`, `auth_token` and `token` in both
+  `PiiRedactor` and `PiiMasker`, without matching `max_tokens`, `token_count`,
+  `password_policy` or `secretary`.
 - LangChain4j `GuardrailStreamingChatModelFilter` now catches exceptions during
   `onPartialResponse` and `onCompleteResponse` (including buffered-size overflow and blocked
   output under `OnBlock.THROW`) and delivers them to the downstream `onError` exactly once,

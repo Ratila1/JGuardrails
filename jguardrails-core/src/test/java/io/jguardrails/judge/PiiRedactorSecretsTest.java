@@ -13,6 +13,32 @@ class PiiRedactorSecretsTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Test
+    @DisplayName("redacts prefixed secret names and ignores non-secret names")
+    void redactsPrefixedSecretNamesAndIgnoresNonSecretNames() {
+        for (String input : new String[]{
+                "db_password: hunter2",
+                "DB_PASSWORD=hunter2",
+                "client_secret: hunter2",
+                "access_token=abcd1234",
+                "auth_token: abcd1234",
+                "token: abcd1234"}) {
+            assertThat(PiiRedactor.redact(input))
+                    .as("redact %s", input)
+                    .doesNotContain("hunter2")
+                    .doesNotContain("abcd1234");
+        }
+        for (String input : new String[]{
+                "max_tokens: hunter2",
+                "token_count=hunter2",
+                "password_policy: hunter2",
+                "secretary: hunter2"}) {
+            assertThat(PiiRedactor.redact(input))
+                    .as("leave %s unchanged", input)
+                    .isEqualTo(input);
+        }
+    }
+
+    @Test
     @DisplayName("redacts PEM keys, JWTs, API tokens and only the value of secret assignments")
     void redactsSecretsAndPreservesAssignmentLabels() {
         String privateKey = """

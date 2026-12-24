@@ -111,6 +111,33 @@ class JsonArgumentsGuardTest {
     }
 
     @Test
+    @DisplayName("numeric value is checked together with its field name")
+    void numericFieldValueIsCheckedTogether() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(rail("field-secret-blocker", input ->
+                        input.contains("password") && input.contains("12345678")
+                                ? RailResult.block("field-secret-blocker", "sensitive field")
+                                : RailResult.pass(input, "field-secret-blocker")))
+                .build();
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(pipeline);
+
+        JsonArgumentsGuard.Result blocked = guard.guardInput(
+                "login", "{\"password\": 12345678}", CONTEXT);
+        JsonArgumentsGuard.Result order = guard.guardInput(
+                "order", "{\"order\": 12345678}", CONTEXT);
+        JsonArgumentsGuard.Result count = guard.guardInput(
+                "count", "{\"count\": 5}", CONTEXT);
+
+        assertThat(blocked.isStopped()).isTrue();
+        assertThat(blocked.isBlocked()).isTrue();
+        assertThat(blocked.arguments()).isNull();
+        assertThat(order.isStopped()).isFalse();
+        assertThat(order.arguments()).isEqualTo("{\"order\": 12345678}");
+        assertThat(count.isStopped()).isFalse();
+        assertThat(count.arguments()).isEqualTo("{\"count\": 5}");
+    }
+
+    @Test
     @DisplayName("password value is checked together with its field name")
     void passwordFieldValueIsCheckedTogether() {
         JsonArgumentsGuard guard = new JsonArgumentsGuard(

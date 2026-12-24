@@ -32,10 +32,11 @@ public final class PiiRedactor {
                             + "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b|"
                             + "\\bxox[baprs]-[A-Za-z0-9-]{10,200}\\b"),
                     "[API_KEY REDACTED]"),
-            // Secret assignments with optional quoted JSON key/value.
+            // Secret assignments with optional quoted JSON key/value and prefixed names.
             Replacement.custom(Pattern.compile(
-                    "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)(password|passwd|pwd|secret|api[_-]?key|пароль)"
-                            + "\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|"
+                    "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)"
+                            + "((?:[\\p{L}\\p{N}]+[_-])*(?:password|passwd|pwd|secret|token|api[_-]?key|пароль))"
+                            + "(?![\\p{L}\\p{N}_])\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|"
                             + "'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}(?<!})))"),
                     PiiRedactor::redactSecretAssignment),
             Replacement.literal(Pattern.compile(
