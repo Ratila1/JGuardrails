@@ -27,8 +27,9 @@ import java.util.function.Function;
  * model call, history attacks are replaced, PII is masked, and tool-call/result pairs are
  * preserved before the delegate is invoked. Partial response tokens are accumulated internally
  * and never forwarded before the complete response is validated. A blocked response emits no
- * partial tokens; provider errors are forwarded unchanged. The buffer is bounded to
- * {@value #DEFAULT_MAX_CHARS} characters and fails closed on overflow.</p>
+ * partial tokens; provider errors are forwarded unchanged. Exceptions thrown while guarding or
+ * handling partial/complete responses are delivered to downstream {@code onError} exactly once.
+ * The buffer is bounded to {@value #DEFAULT_MAX_CHARS} characters and fails closed on overflow.</p>
  */
 public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
 
@@ -120,6 +121,7 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
         private final RailContext context;
         private final StringBuilder partialText = new StringBuilder();
         private boolean terminated;
+        private boolean errorReported;
 
         private BufferingHandler(StreamingChatResponseHandler downstream,
                                  String originalUserInput, RailContext context) {
@@ -133,17 +135,22 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
             if (terminated || partialResponse == null) {
                 return;
             }
-            if (partialText.length() + partialResponse.length() > maxChars) {
-                terminated = true;
-                if (support.onBlock() == OnBlock.THROW) {
-                    throw new BlockedRequestException(RailResult.block(
-                            "guardrails", "Buffered response exceeded max chars"));
+            try {
+                if (partialText.length() + partialResponse.length() > maxChars) {
+                    terminated = true;
+                    if (support.onBlock() == OnBlock.THROW) {
+                        throw new BlockedRequestException(RailResult.block(
+                                "guardrails", "Buffered response exceeded max chars"));
+                    }
+                    downstream.onCompleteResponse(GuardrailChatSupport.safeResponse(
+                            pipeline.blockedResponse(context)));
+                    return;
                 }
-                downstream.onCompleteResponse(GuardrailChatSupport.safeResponse(
-                        pipeline.blockedResponse(context)));
-                return;
+                partialText.append(partialResponse);
+            } catch (Exception e) {
+                terminated = true;
+                reportError(e);
             }
-            partialText.append(partialResponse);
         }
 
         @Override
@@ -158,49 +165,53 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
                 return;
             }
             terminated = true;
-            if (completeResponse == null) {
-                downstream.onError(new GuardrailException("Streaming model returned no response"));
-                return;
-            }
-            String completeText = completeResponse.aiMessage() == null
-                    || completeResponse.aiMessage().text() == null
-                    ? "" : completeResponse.aiMessage().text();
-            String accumulated = partialText.toString();
-            if (!accumulated.isEmpty() && !accumulated.equals(completeText)) {
-                ChatResponse accumulatedResponse = completeResponse.toBuilder()
-                        .aiMessage(AiMessage.from(accumulated))
-                        .build();
-                GuardrailChatSupport.OutputGuard accumulatedGuard = support.guardOutput(
-                        accumulatedResponse, originalUserInput, context);
-                if (accumulatedGuard.stopped()) {
-                    downstream.onCompleteResponse(accumulatedGuard.response());
+            try {
+                if (completeResponse == null) {
+                    reportError(new GuardrailException("Streaming model returned no response"));
                     return;
                 }
+                String completeText = completeResponse.aiMessage() == null
+                        || completeResponse.aiMessage().text() == null
+                        ? "" : completeResponse.aiMessage().text();
+                String accumulated = partialText.toString();
+                if (!accumulated.isEmpty() && !accumulated.equals(completeText)) {
+                    ChatResponse accumulatedResponse = completeResponse.toBuilder()
+                            .aiMessage(AiMessage.from(accumulated))
+                            .build();
+                    GuardrailChatSupport.OutputGuard accumulatedGuard = support.guardOutput(
+                            accumulatedResponse, originalUserInput, context);
+                    if (accumulatedGuard.stopped()) {
+                        downstream.onCompleteResponse(accumulatedGuard.response());
+                        return;
+                    }
+                }
+                ChatResponse candidate = completeResponse;
+                if (completeText.isEmpty() && !accumulated.isEmpty()) {
+                    AiMessage original = completeResponse.aiMessage();
+                    List<ToolExecutionRequest> calls = original == null
+                            || original.toolExecutionRequests() == null
+                            ? List.of() : original.toolExecutionRequests();
+                    candidate = completeResponse.toBuilder()
+                            .aiMessage(GuardrailChatSupport.aiMessage(accumulated, calls))
+                            .build();
+                }
+                GuardrailChatSupport.OutputGuard output =
+                        support.guardOutput(candidate, originalUserInput, context);
+                if (output.stopped()) {
+                    downstream.onCompleteResponse(output.response());
+                    return;
+                }
+                ChatResponse guarded = output.response();
+                String guardedText = guarded.aiMessage() == null
+                        || guarded.aiMessage().text() == null
+                        ? "" : guarded.aiMessage().text();
+                if (!guardedText.isEmpty()) {
+                    downstream.onPartialResponse(guardedText);
+                }
+                downstream.onCompleteResponse(guarded);
+            } catch (Exception e) {
+                reportError(e);
             }
-            ChatResponse candidate = completeResponse;
-            if (completeText.isEmpty() && !accumulated.isEmpty()) {
-                AiMessage original = completeResponse.aiMessage();
-                List<ToolExecutionRequest> calls = original == null
-                        || original.toolExecutionRequests() == null
-                        ? List.of() : original.toolExecutionRequests();
-                candidate = completeResponse.toBuilder()
-                        .aiMessage(GuardrailChatSupport.aiMessage(accumulated, calls))
-                        .build();
-            }
-            GuardrailChatSupport.OutputGuard output =
-                    support.guardOutput(candidate, originalUserInput, context);
-            if (output.stopped()) {
-                downstream.onCompleteResponse(output.response());
-                return;
-            }
-            ChatResponse guarded = output.response();
-            String guardedText = guarded.aiMessage() == null
-                    || guarded.aiMessage().text() == null
-                    ? "" : guarded.aiMessage().text();
-            if (!guardedText.isEmpty()) {
-                downstream.onPartialResponse(guardedText);
-            }
-            downstream.onCompleteResponse(guarded);
         }
 
         @Override
@@ -209,6 +220,14 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
                 return;
             }
             terminated = true;
+            reportError(throwable);
+        }
+
+        private void reportError(Throwable throwable) {
+            if (errorReported) {
+                return;
+            }
+            errorReported = true;
             downstream.onError(throwable);
         }
     }

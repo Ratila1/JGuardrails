@@ -73,6 +73,10 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Fixed
 
+- LangChain4j `GuardrailStreamingChatModelFilter` now catches exceptions during
+  `onPartialResponse` and `onCompleteResponse` (including buffered-size overflow and blocked
+  output under `OnBlock.THROW`) and delivers them to the downstream `onError` exactly once,
+  preventing async providers from hanging without a terminal callback.
 - Quotation marks no longer bypass jailbreak detection; attack phrases are blocked inside
   quotes and embedded text. The 36 former quoted hard negatives that are intentionally blocked
   are tracked in `benchmarks/corpus/known-limitations.jsonl`.

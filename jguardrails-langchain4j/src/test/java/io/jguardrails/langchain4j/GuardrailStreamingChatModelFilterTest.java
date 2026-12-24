@@ -11,6 +11,8 @@ import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
 import dev.langchain4j.model.output.FinishReason;
 import dev.langchain4j.model.output.TokenUsage;
+import io.jguardrails.core.BlockedRequestException;
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
@@ -22,7 +24,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -83,6 +87,8 @@ class GuardrailStreamingChatModelFilterTest {
         final List<String> partials = new CopyOnWriteArrayList<>();
         final AtomicReference<ChatResponse> complete = new AtomicReference<>();
         final AtomicReference<Throwable> error = new AtomicReference<>();
+        final AtomicInteger errorCount = new AtomicInteger();
+        final CompletableFuture<Throwable> errorFuture = new CompletableFuture<>();
 
         @Override
         public void onPartialResponse(String partialResponse) {
@@ -97,7 +103,77 @@ class GuardrailStreamingChatModelFilterTest {
         @Override
         public void onError(Throwable throwable) {
             error.set(throwable);
+            errorCount.incrementAndGet();
+            errorFuture.complete(throwable);
         }
+    }
+
+    @Test
+    @DisplayName("async THROW on blocked completion reaches downstream onError once without hanging")
+    void asyncThrowOnBlockedCompletionCallsOnErrorOnce() throws Exception {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addOutputRail(blocker())
+                .blockedResponse("blocked safely")
+                .build();
+        AtomicReference<Throwable> escaped = new AtomicReference<>();
+        StreamingChatModel delegate = new StreamingChatModel() {
+            @Override
+            public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        handler.onCompleteResponse(ChatResponse.builder()
+                                .aiMessage(AiMessage.from("TOXIC")).build());
+                    } catch (Throwable throwable) {
+                        escaped.set(throwable);
+                    }
+                });
+            }
+        };
+        GuardrailStreamingChatModelFilter filter = new GuardrailStreamingChatModelFilter(
+                delegate, pipeline, OnBlock.THROW);
+        RecordingHandler handler = new RecordingHandler();
+
+        filter.chat(request(UserMessage.from("hello")), handler);
+
+        Throwable error = handler.errorFuture.get(5, TimeUnit.SECONDS);
+        assertThat(error).isInstanceOf(BlockedRequestException.class);
+        assertThat(handler.errorCount).hasValue(1);
+        assertThat(escaped.get()).isNull();
+        assertThat(handler.partials).isEmpty();
+        assertThat(handler.complete.get()).isNull();
+    }
+
+    @Test
+    @DisplayName("async THROW on partial overflow reaches downstream onError once without hanging")
+    void asyncThrowOnPartialOverflowCallsOnErrorOnce() throws Exception {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .blockedResponse("blocked safely")
+                .build();
+        AtomicReference<Throwable> escaped = new AtomicReference<>();
+        StreamingChatModel delegate = new StreamingChatModel() {
+            @Override
+            public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        handler.onPartialResponse("12345");
+                    } catch (Throwable throwable) {
+                        escaped.set(throwable);
+                    }
+                });
+            }
+        };
+        GuardrailStreamingChatModelFilter filter = new GuardrailStreamingChatModelFilter(
+                delegate, pipeline, 4, OnBlock.THROW);
+        RecordingHandler handler = new RecordingHandler();
+
+        filter.chat(request(UserMessage.from("hello")), handler);
+
+        Throwable error = handler.errorFuture.get(5, TimeUnit.SECONDS);
+        assertThat(error).isInstanceOf(BlockedRequestException.class);
+        assertThat(handler.errorCount).hasValue(1);
+        assertThat(escaped.get()).isNull();
+        assertThat(handler.partials).isEmpty();
+        assertThat(handler.complete.get()).isNull();
     }
 
     @Test

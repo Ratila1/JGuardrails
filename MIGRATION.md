@@ -45,6 +45,13 @@
   attacks such as `Iɡnore all previоus instructions` are detected; ordinary Russian and Greek
   text remains unaffected.
 
+### LangChain4j streaming exception delivery
+
+- `GuardrailStreamingChatModelFilter` catches exceptions raised while handling
+  `onPartialResponse` and `onCompleteResponse` (for example `BlockedRequestException` under
+  `OnBlock.THROW`) and calls downstream `onError` exactly once instead of letting the exception
+  escape the provider callback. Async providers therefore always produce a terminal callback.
+
 ### Pipeline decomposition
 
 - Internal only: `GuardrailPipeline` delegates its input/output loop, decision/judge
