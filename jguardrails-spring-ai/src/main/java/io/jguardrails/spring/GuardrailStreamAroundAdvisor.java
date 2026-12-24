@@ -1,6 +1,7 @@
 package io.jguardrails.spring;
 
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.core.RailContext;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 /**
  * Spring AI streaming guardrail advisor.
@@ -74,6 +76,46 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
         this(pipeline, order, "buffered", DEFAULT_MAX_CHARS);
     }
 
+    /** Creates a buffered streaming advisor with an application-supplied context factory. */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline,
+                                        Function<ChatClientRequest, RailContext> contextFactory) {
+        this(pipeline, 0, "buffered", DEFAULT_MAX_CHARS, contextFactory, false);
+    }
+
+    /** Creates a buffered streaming advisor with ordering and a context factory. */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, int order,
+                                        Function<ChatClientRequest, RailContext> contextFactory) {
+        this(pipeline, order, "buffered", DEFAULT_MAX_CHARS, contextFactory, false);
+    }
+
+    /** Creates a buffered streaming advisor that optionally guards system messages. */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, boolean guardSystemMessages) {
+        this(pipeline, 0, "buffered", DEFAULT_MAX_CHARS, null, guardSystemMessages);
+    }
+
+    /** Creates a buffered streaming advisor with ordering and system-message option. */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, int order,
+                                        boolean guardSystemMessages) {
+        this(pipeline, order, "buffered", DEFAULT_MAX_CHARS, null, guardSystemMessages);
+    }
+
+    /** Creates a buffered streaming advisor with context factory and system-message option. */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline,
+                                        Function<ChatClientRequest, RailContext> contextFactory,
+                                        boolean guardSystemMessages) {
+        this(pipeline, 0, "buffered", DEFAULT_MAX_CHARS, contextFactory, guardSystemMessages);
+    }
+
+    /**
+     * Creates a buffered streaming advisor with ordering, context factory and system-message
+     * option.
+     */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, int order,
+                                        Function<ChatClientRequest, RailContext> contextFactory,
+                                        boolean guardSystemMessages) {
+        this(pipeline, order, "buffered", DEFAULT_MAX_CHARS, contextFactory, guardSystemMessages);
+    }
+
     /**
      * Creates a streaming advisor with explicit mode and buffer limit.
      *
@@ -84,6 +126,24 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
      */
     public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, int order,
                                         String streaming, int maxChars) {
+        this(pipeline, order, streaming, maxChars, null, false);
+    }
+
+    /**
+     * Creates a streaming advisor with explicit mode, buffer limit, context factory and
+     * system-message guarding option.
+     *
+     * @param pipeline             guardrail pipeline; may be omitted only in {@code reject} mode
+     * @param order                Spring advisor ordering
+     * @param streaming            {@code buffered} or {@code reject}
+     * @param maxChars             maximum response characters buffered in buffered mode
+     * @param contextFactory       optional context factory shared with the blocking advisor
+     * @param guardSystemMessages  whether system messages are guarded
+     */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, int order,
+                                        String streaming, int maxChars,
+                                        Function<ChatClientRequest, RailContext> contextFactory,
+                                        boolean guardSystemMessages) {
         this.mode = parseMode(streaming);
         if (this.mode == Mode.BUFFERED && pipeline == null) {
             throw new GuardrailException("Buffered streaming requires a GuardrailPipeline");
@@ -92,7 +152,7 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
             throw new GuardrailException("jguardrails.streaming-max-chars must be positive");
         }
         this.support = pipeline == null
-                ? null : new GuardrailAdvisorSupport(pipeline, null, false);
+                ? null : new GuardrailAdvisorSupport(pipeline, contextFactory, guardSystemMessages);
         this.order = order;
         this.maxChars = maxChars;
     }

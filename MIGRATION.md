@@ -47,6 +47,12 @@
 
 ### Streaming: buffered by default
 
+- Spring AI `GuardrailStreamAroundAdvisor` accepts the same `contextFactory` and
+  `guardSystemMessages` configuration as `GuardrailAdvisor`; `GuardrailAutoConfiguration`
+  passes the blocking advisor's configuration to the streaming advisor, binds
+  `jguardrails.guard-system-messages`, and picks up an optional
+  `Function<ChatClientRequest, RailContext>` bean. Call and stream therefore make the same
+  context-aware/system-message decisions.
 - Spring AI `GuardrailStreamAroundAdvisor` no longer refuses streams by default. With
   `jguardrails.streaming=buffered` (default) it runs input guardrails, buffers upstream chunks
   up to `jguardrails.streaming-max-chars` (default `100000`), aggregates text/tool calls,

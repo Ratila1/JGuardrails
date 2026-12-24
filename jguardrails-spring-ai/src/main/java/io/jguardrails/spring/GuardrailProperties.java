@@ -41,6 +41,9 @@ public class GuardrailProperties {
     /** Maximum response characters buffered in {@code streaming=buffered} mode. */
     private int streamingMaxChars = 100_000;
 
+    /** Whether system messages are guarded by auto-configured advisors. */
+    private boolean guardSystemMessages;
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
@@ -56,5 +59,10 @@ public class GuardrailProperties {
     public int getStreamingMaxChars() { return streamingMaxChars; }
     public void setStreamingMaxChars(int streamingMaxChars) {
         this.streamingMaxChars = streamingMaxChars;
+    }
+
+    public boolean isGuardSystemMessages() { return guardSystemMessages; }
+    public void setGuardSystemMessages(boolean guardSystemMessages) {
+        this.guardSystemMessages = guardSystemMessages;
     }
 }

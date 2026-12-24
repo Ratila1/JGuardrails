@@ -49,6 +49,14 @@ final class GuardrailAdvisorSupport {
         this.guardSystemMessages = guardSystemMessages;
     }
 
+    Function<ChatClientRequest, RailContext> contextFactory() {
+        return contextFactory;
+    }
+
+    boolean guardSystemMessages() {
+        return guardSystemMessages;
+    }
+
     GuardedRequest guardRequest(ChatClientRequest request) {
         Objects.requireNonNull(request, "request must not be null");
         RailContext context = buildContext(request);

@@ -94,6 +94,14 @@ public class GuardrailAdvisor implements CallAdvisor {
         return order;
     }
 
+    Function<ChatClientRequest, RailContext> contextFactory() {
+        return support.contextFactory();
+    }
+
+    boolean guardSystemMessages() {
+        return support.guardSystemMessages();
+    }
+
     @Override
     public ChatClientResponse adviseCall(ChatClientRequest request, CallAdvisorChain chain) {
         Objects.requireNonNull(request, "request must not be null");

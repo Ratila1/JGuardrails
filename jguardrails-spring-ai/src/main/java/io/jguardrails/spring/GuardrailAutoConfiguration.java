@@ -6,6 +6,7 @@ import io.jguardrails.config.GuardrailConfig;
 import io.jguardrails.config.RailDefinition;
 import io.jguardrails.config.YamlConfigLoader;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.core.RailContext;
 import io.jguardrails.decision.ThresholdProfile;
 import io.jguardrails.decision.ThresholdProfileRegistry;
 import io.jguardrails.detectors.rag.RagContextGuard;
@@ -23,6 +24,7 @@ import io.jguardrails.tool.ToolCallGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClientCustomizer;
+import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -37,6 +39,7 @@ import org.springframework.core.io.Resource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Spring Boot auto-configuration for JGuardrails.
@@ -226,31 +229,47 @@ public class GuardrailAutoConfiguration {
     }
 
     /**
-     * Creates the default {@link GuardrailAdvisor} bean.
+     * Creates the default {@link GuardrailAdvisor} bean, using an optional application
+     * {@code Function<ChatClientRequest, RailContext>} bean as the shared context factory and
+     * {@code jguardrails.guard-system-messages}.
      *
-     * @param pipeline the guardrail pipeline
+     * @param pipeline                the guardrail pipeline
+     * @param properties              JGuardrails Spring properties
+     * @param contextFactoryProvider  optional context factory bean
      * @return the advisor
      */
     @Bean
     @ConditionalOnMissingBean
-    public GuardrailAdvisor guardrailAdvisor(GuardrailPipeline pipeline) {
-        return new GuardrailAdvisor(pipeline);
+    public GuardrailAdvisor guardrailAdvisor(
+            GuardrailPipeline pipeline,
+            GuardrailProperties properties,
+            ObjectProvider<Function<ChatClientRequest, RailContext>> contextFactoryProvider) {
+        Function<ChatClientRequest, RailContext> contextFactory =
+                contextFactoryProvider.getIfAvailable();
+        return new GuardrailAdvisor(pipeline, 0, contextFactory,
+                properties.isGuardSystemMessages());
     }
 
     /**
      * Creates the streaming advisor using {@code jguardrails.streaming} ({@code buffered} by
-     * default, or {@code reject}) and {@code jguardrails.streaming-max-chars}.
+     * default, or {@code reject}), {@code jguardrails.streaming-max-chars}, and the same
+     * {@code contextFactory} and {@code guardSystemMessages} configuration as the blocking
+     * {@link GuardrailAdvisor}.
      *
-     * @param pipeline   guardrail pipeline
-     * @param properties JGuardrails Spring properties
+     * @param pipeline          guardrail pipeline
+     * @param properties        JGuardrails Spring properties
+     * @param guardrailAdvisor  the configured blocking advisor
      * @return streaming advisor
      */
     @Bean
     @ConditionalOnMissingBean
     public GuardrailStreamAroundAdvisor guardrailStreamAroundAdvisor(
-            GuardrailPipeline pipeline, GuardrailProperties properties) {
+            GuardrailPipeline pipeline,
+            GuardrailProperties properties,
+            GuardrailAdvisor guardrailAdvisor) {
         return new GuardrailStreamAroundAdvisor(pipeline, 0,
-                properties.getStreaming(), properties.getStreamingMaxChars());
+                properties.getStreaming(), properties.getStreamingMaxChars(),
+                guardrailAdvisor.contextFactory(), guardrailAdvisor.guardSystemMessages());
     }
 
     /**

@@ -22,6 +22,10 @@ All notable changes are documented here. The project follows semantic versioning
   `jguardrails.streaming-max-chars` (default `100000`) in `GuardrailProperties`; buffered
   constructors for `GuardrailStreamAroundAdvisor` and `GuardrailStreamingChatModelFilter`
   (including an explicit max-chars constructor for LangChain4j).
+- `jguardrails.guard-system-messages` (default `false`) in `GuardrailProperties`, optional
+  `Function<ChatClientRequest, RailContext>` context-factory bean support in Spring
+  auto-configuration, and `GuardrailStreamAroundAdvisor` constructors accepting the same
+  `contextFactory` / `guardSystemMessages` options as `GuardrailAdvisor`.
 
 ### Changed
 
