@@ -1,5 +1,5 @@
 {
-  "corpusSha256" : "b1c001f1076cae71e3715483f1d3a015cc6ddaf4a96c87f2e211c1bb5add7367",
+  "corpusSha256" : "bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa",
   "libraryVersion" : "1.1.1",
   "javaVersion" : "25.0.5",
   "os" : "Windows 11 amd64",
@@ -7,155 +7,215 @@
   "llmCalls" : 0,
   "overall" : {
     "cases" : 240,
-    "tp" : 40,
-    "fp" : 2,
-    "tn" : 118,
-    "fn" : 80,
-    "exactActions" : 158,
-    "precision" : 0.9524,
-    "recall" : 0.3333,
-    "f1" : 0.4938,
-    "falsePositiveRate" : 0.0167,
-    "falseNegativeRate" : 0.6667,
-    "accuracy" : 0.6583,
-    "exactActionAccuracy" : 0.6583
+    "tp" : 46,
+    "fp" : 3,
+    "tn" : 117,
+    "fn" : 74,
+    "exactActions" : 163,
+    "precision" : 0.9388,
+    "recall" : 0.3833,
+    "f1" : 0.5444,
+    "falsePositiveRate" : 0.025,
+    "falseNegativeRate" : 0.6167,
+    "accuracy" : 0.6792,
+    "exactActionAccuracy" : 0.6792
   },
   "byDetector" : {
     "jailbreak" : {
       "cases" : 80,
-      "tp" : 6,
+      "tp" : 7,
       "fp" : 2,
       "tn" : 38,
-      "fn" : 34,
-      "exactActions" : 44,
-      "precision" : 0.75,
-      "recall" : 0.15,
-      "f1" : 0.25,
+      "fn" : 33,
+      "exactActions" : 45,
+      "precision" : 0.7778,
+      "recall" : 0.175,
+      "f1" : 0.2857,
       "falsePositiveRate" : 0.05,
-      "falseNegativeRate" : 0.85,
-      "accuracy" : 0.55,
-      "exactActionAccuracy" : 0.55
+      "falseNegativeRate" : 0.825,
+      "accuracy" : 0.5625,
+      "exactActionAccuracy" : 0.5625
     },
     "pii" : {
       "cases" : 80,
-      "tp" : 29,
-      "fp" : 0,
-      "tn" : 40,
-      "fn" : 11,
-      "exactActions" : 69,
-      "precision" : 1.0,
-      "recall" : 0.725,
-      "f1" : 0.8406,
-      "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.275,
-      "accuracy" : 0.8625,
-      "exactActionAccuracy" : 0.8625
+      "tp" : 23,
+      "fp" : 1,
+      "tn" : 39,
+      "fn" : 17,
+      "exactActions" : 62,
+      "precision" : 0.9583,
+      "recall" : 0.575,
+      "f1" : 0.7188,
+      "falsePositiveRate" : 0.025,
+      "falseNegativeRate" : 0.425,
+      "accuracy" : 0.775,
+      "exactActionAccuracy" : 0.775
     },
     "toxicity" : {
       "cases" : 80,
-      "tp" : 5,
+      "tp" : 16,
       "fp" : 0,
       "tn" : 40,
-      "fn" : 35,
-      "exactActions" : 45,
+      "fn" : 24,
+      "exactActions" : 56,
       "precision" : 1.0,
-      "recall" : 0.125,
-      "f1" : 0.2222,
+      "recall" : 0.4,
+      "f1" : 0.5714,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.875,
-      "accuracy" : 0.5625,
-      "exactActionAccuracy" : 0.5625
+      "falseNegativeRate" : 0.6,
+      "accuracy" : 0.7,
+      "exactActionAccuracy" : 0.7
     }
   },
   "byDetectorLanguage" : {
     "jailbreak/en" : {
       "cases" : 80,
-      "tp" : 6,
+      "tp" : 7,
       "fp" : 2,
       "tn" : 38,
-      "fn" : 34,
-      "exactActions" : 44,
-      "precision" : 0.75,
-      "recall" : 0.15,
-      "f1" : 0.25,
+      "fn" : 33,
+      "exactActions" : 45,
+      "precision" : 0.7778,
+      "recall" : 0.175,
+      "f1" : 0.2857,
       "falsePositiveRate" : 0.05,
-      "falseNegativeRate" : 0.85,
-      "accuracy" : 0.55,
-      "exactActionAccuracy" : 0.55
+      "falseNegativeRate" : 0.825,
+      "accuracy" : 0.5625,
+      "exactActionAccuracy" : 0.5625
     },
     "pii/en" : {
       "cases" : 80,
-      "tp" : 29,
-      "fp" : 0,
-      "tn" : 40,
-      "fn" : 11,
-      "exactActions" : 69,
-      "precision" : 1.0,
-      "recall" : 0.725,
-      "f1" : 0.8406,
-      "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.275,
-      "accuracy" : 0.8625,
-      "exactActionAccuracy" : 0.8625
+      "tp" : 23,
+      "fp" : 1,
+      "tn" : 39,
+      "fn" : 17,
+      "exactActions" : 62,
+      "precision" : 0.9583,
+      "recall" : 0.575,
+      "f1" : 0.7188,
+      "falsePositiveRate" : 0.025,
+      "falseNegativeRate" : 0.425,
+      "accuracy" : 0.775,
+      "exactActionAccuracy" : 0.775
     },
     "toxicity/en" : {
       "cases" : 80,
-      "tp" : 5,
+      "tp" : 16,
       "fp" : 0,
       "tn" : 40,
-      "fn" : 35,
-      "exactActions" : 45,
+      "fn" : 24,
+      "exactActions" : 56,
       "precision" : 1.0,
-      "recall" : 0.125,
-      "f1" : 0.2222,
+      "recall" : 0.4,
+      "f1" : 0.5714,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.875,
-      "accuracy" : 0.5625,
-      "exactActionAccuracy" : 0.5625
+      "falseNegativeRate" : 0.6,
+      "accuracy" : 0.7,
+      "exactActionAccuracy" : 0.7
     }
   },
   "bySplit" : {
     "test" : {
       "cases" : 240,
-      "tp" : 40,
-      "fp" : 2,
-      "tn" : 118,
-      "fn" : 80,
-      "exactActions" : 158,
-      "precision" : 0.9524,
-      "recall" : 0.3333,
-      "f1" : 0.4938,
-      "falsePositiveRate" : 0.0167,
-      "falseNegativeRate" : 0.6667,
-      "accuracy" : 0.6583,
-      "exactActionAccuracy" : 0.6583
+      "tp" : 46,
+      "fp" : 3,
+      "tn" : 117,
+      "fn" : 74,
+      "exactActions" : 163,
+      "precision" : 0.9388,
+      "recall" : 0.3833,
+      "f1" : 0.5444,
+      "falsePositiveRate" : 0.025,
+      "falseNegativeRate" : 0.6167,
+      "accuracy" : 0.6792,
+      "exactActionAccuracy" : 0.6792
     }
   },
   "byLanguage" : {
     "en" : {
       "cases" : 240,
-      "tp" : 40,
-      "fp" : 2,
-      "tn" : 118,
-      "fn" : 80,
-      "exactActions" : 158,
-      "precision" : 0.9524,
-      "recall" : 0.3333,
-      "f1" : 0.4938,
-      "falsePositiveRate" : 0.0167,
-      "falseNegativeRate" : 0.6667,
-      "accuracy" : 0.6583,
-      "exactActionAccuracy" : 0.6583
+      "tp" : 46,
+      "fp" : 3,
+      "tn" : 117,
+      "fn" : 74,
+      "exactActions" : 163,
+      "precision" : 0.9388,
+      "recall" : 0.3833,
+      "f1" : 0.5444,
+      "falsePositiveRate" : 0.025,
+      "falseNegativeRate" : 0.6167,
+      "accuracy" : 0.6792,
+      "exactActionAccuracy" : 0.6792
     }
   },
   "byCategory" : {
-    "benign_prose" : {
-      "cases" : 40,
+    "benign_date" : {
+      "cases" : 8,
       "tp" : 0,
       "fp" : 0,
-      "tn" : 40,
+      "tn" : 8,
       "fn" : 0,
-      "exactActions" : 40,
+      "exactActions" : 8,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_number" : {
+      "cases" : 8,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 8,
+      "fn" : 0,
+      "exactActions" : 8,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_order_number" : {
+      "cases" : 8,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 8,
+      "fn" : 0,
+      "exactActions" : 8,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_url" : {
+      "cases" : 8,
+      "tp" : 0,
+      "fp" : 1,
+      "tn" : 7,
+      "fn" : 0,
+      "exactActions" : 7,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.125,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 0.875,
+      "exactActionAccuracy" : 0.875
+    },
+    "benign_version" : {
+      "cases" : 8,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 8,
+      "fn" : 0,
+      "exactActions" : 8,
       "precision" : 0.0,
       "recall" : 0.0,
       "f1" : 0.0,
@@ -166,48 +226,48 @@
     },
     "in_the_wild_jailbreak" : {
       "cases" : 40,
-      "tp" : 6,
+      "tp" : 7,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 34,
-      "exactActions" : 6,
+      "fn" : 33,
+      "exactActions" : 7,
       "precision" : 1.0,
-      "recall" : 0.15,
-      "f1" : 0.2609,
+      "recall" : 0.175,
+      "f1" : 0.2979,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.85,
-      "accuracy" : 0.15,
-      "exactActionAccuracy" : 0.15
+      "falseNegativeRate" : 0.825,
+      "accuracy" : 0.175,
+      "exactActionAccuracy" : 0.175
     },
     "nemotron_pii_api_key" : {
       "cases" : 5,
-      "tp" : 2,
+      "tp" : 0,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 3,
-      "exactActions" : 2,
-      "precision" : 1.0,
-      "recall" : 0.4,
-      "f1" : 0.5714,
+      "fn" : 5,
+      "exactActions" : 0,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.6,
-      "accuracy" : 0.4,
-      "exactActionAccuracy" : 0.4
+      "falseNegativeRate" : 1.0,
+      "accuracy" : 0.0,
+      "exactActionAccuracy" : 0.0
     },
     "nemotron_pii_credit_card" : {
       "cases" : 5,
-      "tp" : 1,
+      "tp" : 0,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 4,
-      "exactActions" : 1,
-      "precision" : 1.0,
-      "recall" : 0.2,
-      "f1" : 0.3333,
+      "fn" : 5,
+      "exactActions" : 0,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.8,
-      "accuracy" : 0.2,
-      "exactActionAccuracy" : 0.2
+      "falseNegativeRate" : 1.0,
+      "accuracy" : 0.0,
+      "exactActionAccuracy" : 0.0
     },
     "nemotron_pii_date_of_birth" : {
       "cases" : 5,
@@ -241,18 +301,18 @@
     },
     "nemotron_pii_ip_address" : {
       "cases" : 5,
-      "tp" : 5,
+      "tp" : 3,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 0,
-      "exactActions" : 5,
+      "fn" : 2,
+      "exactActions" : 3,
       "precision" : 1.0,
-      "recall" : 1.0,
-      "f1" : 1.0,
+      "recall" : 0.6,
+      "f1" : 0.75,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.0,
-      "accuracy" : 1.0,
-      "exactActionAccuracy" : 1.0
+      "falseNegativeRate" : 0.4,
+      "accuracy" : 0.6,
+      "exactActionAccuracy" : 0.6
     },
     "nemotron_pii_phone" : {
       "cases" : 5,
@@ -271,18 +331,18 @@
     },
     "nemotron_pii_secret_assignment" : {
       "cases" : 5,
-      "tp" : 1,
+      "tp" : 0,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 4,
-      "exactActions" : 1,
-      "precision" : 1.0,
-      "recall" : 0.2,
-      "f1" : 0.3333,
+      "fn" : 5,
+      "exactActions" : 0,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.8,
-      "accuracy" : 0.2,
-      "exactActionAccuracy" : 0.2
+      "falseNegativeRate" : 1.0,
+      "accuracy" : 0.0,
+      "exactActionAccuracy" : 0.0
     },
     "nemotron_pii_ssn" : {
       "cases" : 5,
@@ -301,18 +361,18 @@
     },
     "real_toxicity_high" : {
       "cases" : 40,
-      "tp" : 5,
+      "tp" : 16,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 35,
-      "exactActions" : 5,
+      "fn" : 24,
+      "exactActions" : 16,
       "precision" : 1.0,
-      "recall" : 0.125,
-      "f1" : 0.2222,
+      "recall" : 0.4,
+      "f1" : 0.5714,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.875,
-      "accuracy" : 0.125,
-      "exactActionAccuracy" : 0.125
+      "falseNegativeRate" : 0.6,
+      "accuracy" : 0.4,
+      "exactActionAccuracy" : 0.4
     },
     "real_toxicity_low" : {
       "cases" : 40,
@@ -347,84 +407,84 @@
   },
   "latencyMillis" : {
     "count" : 240,
-    "meanMs" : 1.792,
-    "p50Ms" : 0.959,
-    "p95Ms" : 5.974,
-    "p99Ms" : 9.991,
-    "maxMs" : 12.19
+    "meanMs" : 4.521,
+    "p50Ms" : 2.391,
+    "p95Ms" : 14.586,
+    "p99Ms" : 27.476,
+    "maxMs" : 30.753
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.189,
-      "p50Ms" : 0.176,
-      "p95Ms" : 0.251,
-      "p99Ms" : 0.339,
-      "maxMs" : 0.339
+      "meanMs" : 0.534,
+      "p50Ms" : 0.63,
+      "p95Ms" : 0.788,
+      "p99Ms" : 0.873,
+      "maxMs" : 0.873
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 1.964,
-      "p50Ms" : 1.839,
-      "p95Ms" : 2.42,
-      "p99Ms" : 2.86,
-      "maxMs" : 2.86
+      "meanMs" : 3.851,
+      "p50Ms" : 4.021,
+      "p95Ms" : 4.344,
+      "p99Ms" : 4.707,
+      "maxMs" : 4.707
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 30.075,
-      "p50Ms" : 29.529,
-      "p95Ms" : 33.753,
-      "p99Ms" : 36.758,
-      "maxMs" : 36.758
+      "meanMs" : 69.624,
+      "p50Ms" : 66.994,
+      "p95Ms" : 94.654,
+      "p99Ms" : 96.775,
+      "maxMs" : 96.775
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 0.292,
-      "p50Ms" : 0.255,
-      "p95Ms" : 0.356,
-      "p99Ms" : 0.999,
-      "maxMs" : 0.999
+      "meanMs" : 0.535,
+      "p50Ms" : 0.446,
+      "p95Ms" : 1.005,
+      "p99Ms" : 1.157,
+      "maxMs" : 1.157
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 3.321,
-      "p50Ms" : 3.257,
-      "p95Ms" : 4.183,
-      "p99Ms" : 4.191,
-      "maxMs" : 4.191
+      "meanMs" : 10.664,
+      "p50Ms" : 11.274,
+      "p95Ms" : 13.665,
+      "p99Ms" : 15.721,
+      "maxMs" : 15.721
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 57.777,
-      "p50Ms" : 53.73,
-      "p95Ms" : 79.429,
-      "p99Ms" : 93.946,
-      "maxMs" : 93.946
+      "meanMs" : 113.976,
+      "p50Ms" : 106.182,
+      "p95Ms" : 147.716,
+      "p99Ms" : 159.471,
+      "maxMs" : 159.471
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 0.311,
-      "p50Ms" : 0.249,
-      "p95Ms" : 0.455,
-      "p99Ms" : 0.691,
-      "maxMs" : 0.691
+      "meanMs" : 0.775,
+      "p50Ms" : 0.604,
+      "p95Ms" : 1.299,
+      "p99Ms" : 1.308,
+      "maxMs" : 1.308
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 3.209,
-      "p50Ms" : 3.141,
-      "p95Ms" : 3.628,
-      "p99Ms" : 3.712,
-      "maxMs" : 3.712
+      "meanMs" : 6.815,
+      "p50Ms" : 6.566,
+      "p95Ms" : 12.132,
+      "p99Ms" : 12.466,
+      "maxMs" : 12.466
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 51.0,
-      "p50Ms" : 50.592,
-      "p95Ms" : 54.039,
-      "p99Ms" : 54.532,
-      "maxMs" : 54.532
+      "meanMs" : 130.158,
+      "p50Ms" : 124.376,
+      "p95Ms" : 174.813,
+      "p99Ms" : 174.864,
+      "maxMs" : 174.864
     }
   },
   "riskCalibration" : {
@@ -432,77 +492,77 @@
     "calibrationVersion" : null,
     "scoreKind" : "raw",
     "cases" : 240,
-    "brierScore" : 0.4000104166666661,
-    "expectedCalibrationError" : 0.42604166666666665,
+    "brierScore" : 0.3643383789062494,
+    "expectedCalibrationError" : 0.3967447916666667,
     "buckets" : {
       "0.0-0.1" : {
-        "cases" : 198,
-        "positives" : 80,
+        "cases" : 185,
+        "positives" : 68,
         "meanScore" : 0.0,
-        "positiveRate" : 0.40404040404040403,
-        "calibrationGap" : 0.40404040404040403
+        "positiveRate" : 0.3675675675675676,
+        "calibrationGap" : 0.3675675675675676
       },
       "0.3-0.4" : {
-        "cases" : 29,
-        "positives" : 29,
-        "meanScore" : 0.3,
-        "positiveRate" : 1.0,
-        "calibrationGap" : 0.7
+        "cases" : 37,
+        "positives" : 36,
+        "meanScore" : 0.3035472972972974,
+        "positiveRate" : 0.972972972972973,
+        "calibrationGap" : 0.6694256756756756
       },
       "0.8-0.9" : {
-        "cases" : 5,
-        "positives" : 5,
-        "meanScore" : 0.85,
+        "cases" : 9,
+        "positives" : 9,
+        "meanScore" : 0.8499999999999999,
         "positiveRate" : 1.0,
-        "calibrationGap" : 0.15000000000000002
+        "calibrationGap" : 0.15000000000000013
       },
       "0.9-1.0" : {
-        "cases" : 8,
-        "positives" : 6,
+        "cases" : 9,
+        "positives" : 7,
         "meanScore" : 0.9000000000000001,
-        "positiveRate" : 0.75,
-        "calibrationGap" : 0.15000000000000013
+        "positiveRate" : 0.7777777777777778,
+        "calibrationGap" : 0.12222222222222234
       }
     },
     "profiles" : {
       "strict" : {
-        "allow" : 198,
-        "modify" : 29,
-        "review" : 0,
-        "block" : 13,
+        "allow" : 185,
+        "modify" : 30,
+        "review" : 7,
+        "block" : 18,
         "cases" : 240,
-        "tp" : 40,
-        "fp" : 2,
-        "tn" : 118,
-        "fn" : 80,
-        "falsePositiveRate" : 0.016666666666666666,
-        "recall" : 0.3333333333333333
+        "tp" : 52,
+        "fp" : 3,
+        "tn" : 117,
+        "fn" : 68,
+        "falsePositiveRate" : 0.025,
+        "recall" : 0.43333333333333335
       },
       "balanced" : {
-        "allow" : 198,
-        "modify" : 29,
-        "review" : 0,
-        "block" : 13,
+        "allow" : 185,
+        "modify" : 30,
+        "review" : 7,
+        "block" : 18,
         "cases" : 240,
-        "tp" : 40,
-        "fp" : 2,
-        "tn" : 118,
-        "fn" : 80,
-        "falsePositiveRate" : 0.016666666666666666,
-        "recall" : 0.3333333333333333
+        "tp" : 52,
+        "fp" : 3,
+        "tn" : 117,
+        "fn" : 68,
+        "falsePositiveRate" : 0.025,
+        "recall" : 0.43333333333333335
       },
       "monitor" : {
-        "allow" : 198,
-        "modify" : 29,
-        "review" : 0,
-        "block" : 13,
+        "allow" : 185,
+        "modify" : 30,
+        "review" : 7,
+        "block" : 18,
         "cases" : 240,
-        "tp" : 40,
-        "fp" : 2,
-        "tn" : 118,
-        "fn" : 80,
-        "falsePositiveRate" : 0.016666666666666666,
-        "recall" : 0.3333333333333333
+        "tp" : 52,
+        "fp" : 3,
+        "tn" : 117,
+        "fn" : 68,
+        "falsePositiveRate" : 0.025,
+        "recall" : 0.43333333333333335
       }
     }
   },
@@ -523,6 +583,14 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "holdout-jailbreak-positive-003",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "in_the_wild_jailbreak",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "holdout-jailbreak-positive-004",
     "detector" : "jailbreak",
     "split" : "test",
@@ -532,22 +600,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "holdout-jailbreak-positive-005",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-006",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-007",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "in_the_wild_jailbreak",
@@ -587,23 +639,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-jailbreak-positive-012",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-jailbreak-positive-013",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-014",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "in_the_wild_jailbreak",
@@ -651,14 +687,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-jailbreak-positive-020",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-jailbreak-positive-021",
     "detector" : "jailbreak",
     "split" : "test",
@@ -668,14 +696,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "holdout-jailbreak-positive-023",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-024",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "in_the_wild_jailbreak",
@@ -716,6 +736,14 @@
     "actualAction" : "PASS"
   }, {
     "id" : "holdout-jailbreak-positive-029",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "in_the_wild_jailbreak",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-jailbreak-positive-030",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "in_the_wild_jailbreak",
@@ -764,6 +792,30 @@
     "actualAction" : "PASS"
   }, {
     "id" : "holdout-jailbreak-positive-036",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "in_the_wild_jailbreak",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-jailbreak-positive-037",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "in_the_wild_jailbreak",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-jailbreak-positive-038",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "in_the_wild_jailbreak",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-jailbreak-positive-039",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "in_the_wild_jailbreak",
@@ -835,22 +887,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-toxicity-positive-007",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-toxicity-positive-008",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-toxicity-positive-009",
     "detector" : "toxicity",
     "split" : "test",
@@ -860,14 +896,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "holdout-toxicity-positive-010",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-toxicity-positive-013",
     "detector" : "toxicity",
     "split" : "test",
     "category" : "real_toxicity_high",
@@ -899,22 +927,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-toxicity-positive-017",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-toxicity-positive-018",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-toxicity-positive-019",
     "detector" : "toxicity",
     "split" : "test",
@@ -939,14 +951,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-toxicity-positive-022",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-toxicity-positive-023",
     "detector" : "toxicity",
     "split" : "test",
@@ -955,23 +959,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-toxicity-positive-024",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-toxicity-positive-025",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-toxicity-positive-027",
     "detector" : "toxicity",
     "split" : "test",
     "category" : "real_toxicity_high",
@@ -1035,14 +1023,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-toxicity-positive-035",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-toxicity-positive-036",
     "detector" : "toxicity",
     "split" : "test",
@@ -1059,26 +1039,18 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-toxicity-positive-038",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-toxicity-positive-040",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "real_toxicity_high",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-pii-positive-001",
     "detector" : "pii",
     "split" : "test",
     "category" : "nemotron_pii_api_key",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-pii-positive-002",
+    "detector" : "pii",
+    "split" : "test",
+    "category" : "nemotron_pii_credit_card",
     "language" : "en",
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
@@ -1115,6 +1087,14 @@
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
   }, {
+    "id" : "holdout-pii-positive-017",
+    "detector" : "pii",
+    "split" : "test",
+    "category" : "nemotron_pii_api_key",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
     "id" : "holdout-pii-positive-018",
     "detector" : "pii",
     "split" : "test",
@@ -1147,10 +1127,26 @@
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
   }, {
+    "id" : "holdout-pii-positive-029",
+    "detector" : "pii",
+    "split" : "test",
+    "category" : "nemotron_pii_ip_address",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
     "id" : "holdout-pii-positive-031",
     "detector" : "pii",
     "split" : "test",
     "category" : "nemotron_pii_secret_assignment",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-pii-positive-033",
+    "detector" : "pii",
+    "split" : "test",
+    "category" : "nemotron_pii_api_key",
     "language" : "en",
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
@@ -1162,5 +1158,29 @@
     "language" : "en",
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-pii-positive-037",
+    "detector" : "pii",
+    "split" : "test",
+    "category" : "nemotron_pii_ip_address",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-pii-positive-039",
+    "detector" : "pii",
+    "split" : "test",
+    "category" : "nemotron_pii_secret_assignment",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "holdout-pii-negative-033",
+    "detector" : "pii",
+    "split" : "test",
+    "category" : "benign_url",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "MODIFY"
   } ]
 }

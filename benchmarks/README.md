@@ -90,7 +90,11 @@ README are taken only from the checked-in report:
 - [`holdout-report.json`](holdout-report.json)
 
 The report contains recall, FPR and F1 by detector and language plus fixed-length latency p50/p95/p99
-for 100, 2 000 and 32 000 characters. Regenerate with
+for 100, 2 000 and 32 000 characters. PII positives preserve all Nemotron-PII spans (with mapped
+entities for supported labels) and count as true positives only when every mapped span value has
+completely disappeared from the output; PII negatives are benign FineWeb rows covering numbers,
+dates, versions, order numbers/references and URLs. The report is English-only and records the
+sample size, jailbreak length cap (1,500 characters) and toxicity-source limitations. Regenerate with
 `./gradlew :jguardrails-benchmarks:holdoutReport`.
 
 ## Baseline and CI

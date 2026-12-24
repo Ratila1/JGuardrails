@@ -61,6 +61,8 @@ class LengthLatencyProbeTest {
         assertThat(report.toMarkdown()).contains("## By detector and language")
                 .contains("| jailbreak/ru |")
                 .contains("## Latency by text length")
-                .contains("| jailbreak | 100 | 5 |");
+                .contains("| jailbreak | 100 | 5 |")
+                .contains("The corpus is small and is not statistically representative")
+                .doesNotContain("The seed corpus is small");
     }
 }

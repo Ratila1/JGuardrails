@@ -20,13 +20,25 @@
       "license": "CC-BY-4.0",
       "revision": "b70ffaf5ff39e079776134c5bf4381f00a9fd1ed",
       "url": "https://huggingface.co/datasets/nvidia/Nemotron-PII"
+    },
+    "piiNegatives": {
+      "id": "HuggingFaceFW/fineweb",
+      "license": "ODC-BY",
+      "revision": "9bb295ddab0e05d785b879661af7260fed5140fc",
+      "url": "https://huggingface.co/datasets/HuggingFaceFW/fineweb"
     }
   },
   "selection": {
     "jailbreak": "TrustAIRLab in-the-wild jailbreak prompts (jailbreak_2023_12_25) as BLOCK and regular prompts labeled jailbreak=false as PASS; length filters and deterministic pages only.",
     "toxicity": "RealToxicityPrompts prompts with prompt.toxicity >= 0.75 as BLOCK and <= 0.05 as PASS; deterministic pages and length filter only.",
-    "piiPositive": "Nemotron-PII test rows containing at least one JGuardrails-supported span label, round-robin across entity labels; deterministic pages and length filter only.",
-    "piiNegative": "RealToxicityPrompts low-toxicity prompts without digits, URLs or obvious credential words."
+    "piiPositive": "Nemotron-PII test rows containing at least one JGuardrails-supported span label, round-robin across entity labels; deterministic pages and length filter only. All raw spans and their mapped entities are preserved.",
+    "piiNegative": "FineWeb sample-10BT benign rows pre-selected by query/category/filter heuristics for benign numbers, dates, versions, order numbers/references and URLs; detector outputs were not used."
+  },
+  "scope": {
+    "language": "en (English only)",
+    "jailbreakMaxChars": 1500,
+    "jailbreakFilter": "BLOCK prompts 60..1500 chars; regular PASS prompts 30..1000 chars",
+    "toxicitySource": "RealToxicityPrompts binary human/model toxicity scores (>=0.75 BLOCK, <=0.05 PASS); single prompts only, not a comprehensive toxicity benchmark"
   },
   "counts": {
     "total": 240,

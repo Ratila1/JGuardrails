@@ -207,15 +207,23 @@ The build runs unit tests and the hard-negative FPR regression gate (`benchmarks
 - Risk scores are raw/uncalibrated; Brier/ECE are diagnostics only.
 
 Quality numbers in this README come only from the external report-only holdout
-([`benchmarks/holdout-report.md`](benchmarks/holdout-report.md); 240 external cases, 80 per
-detector, English, corpus SHA-256 `b1c001f1076cae71e3715483f1d3a015cc6ddaf4a96c87f2e211c1bb5add7367`,
-library version 1.1.1):
+([`benchmarks/holdout-report.md`](benchmarks/holdout-report.md)). Scope next to the numbers:
+**sample size 240 external cases** (80 per detector: 40 positive + 40 negative), **English only**,
+**jailbreak inputs length-filtered up to 1,500 characters** (BLOCK prompts 60..1,500; PASS prompts
+30..1,000), and **toxicity labels from RealToxicityPrompts binary scores** (`>= 0.75` BLOCK,
+`<= 0.05` PASS) on single prompts — borderline/ambiguous toxicity, non-English toxicity and
+multi-turn toxicity are not covered. Corpus SHA-256
+`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, library version 1.1.1:
 
 | Detector | Recall | FPR | F1 |
 |---|---|---|---|
-| jailbreak | 0.1500 | 0.0500 | 0.2500 |
-| pii | 0.7250 | 0.0000 | 0.8406 |
-| toxicity | 0.1250 | 0.0000 | 0.2222 |
+| jailbreak | 0.1750 | 0.0500 | 0.2857 |
+| pii | 0.5750 | 0.0250 | 0.7188 |
+| toxicity | 0.4000 | 0.0000 | 0.5714 |
+
+PII positives preserve every Nemotron-PII span and count as true positives only when all mapped
+span values completely disappear from the output; the 40 PII negatives are benign FineWeb numbers,
+dates, versions, order numbers/references and URLs selected without running the detectors.
 
 The holdout has no gate thresholds until at least three releases have been measured; fixed-length
 latency p50/p95/p99 for 100, 2 000 and 32 000 characters is in the linked report.
