@@ -5,8 +5,13 @@ import io.jguardrails.internal.json.JsonMappers;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadConstraints;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.core.json.JsonFactory;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.JsonNodeFactory;
 
 import java.util.Objects;
@@ -19,7 +24,7 @@ import java.util.Objects;
  */
 public final class JsonArgumentsGuard {
 
-    private static final ObjectMapper JSON = JsonMappers.json();
+    private static final ObjectMapper JSON = createStrictJsonMapper();
 
     private final GuardrailPipeline pipeline;
     private final ToolCallGuard toolCallGuard;
@@ -71,7 +76,7 @@ public final class JsonArgumentsGuard {
             return blocked(phase, context, false);
         }
         State state = new State();
-        JsonNode guarded = guardNode(root, state, phase, originalInput, context);
+        JsonNode guarded = guardNode(root, null, state, phase, originalInput, context);
         if (state.stopped) {
             return new Result(null, true, state.modified, state.blocked,
                     state.reviewRequired,
@@ -94,23 +99,27 @@ public final class JsonArgumentsGuard {
                 pipeline.blockedResponse(context));
     }
 
-    private JsonNode guardNode(JsonNode node, State state, Phase phase,
+    private static ObjectMapper createStrictJsonMapper() {
+        JsonFactory factory = JsonFactory.builder()
+                .streamReadConstraints(StreamReadConstraints.builder()
+                        .maxDocumentLength(JsonMappers.MAX_DOCUMENT_LENGTH)
+                        .maxStringLength(JsonMappers.MAX_STRING_LENGTH)
+                        .maxNestingDepth(JsonMappers.MAX_NESTING_DEPTH)
+                        .build())
+                .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                .build();
+        return JsonMapper.builder(factory)
+                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                .build();
+    }
+
+    private JsonNode guardNode(JsonNode node, String fieldName, State state, Phase phase,
                                String originalInput, RailContext context) {
         if (state.stopped) {
             return node;
         }
         if (node.isString()) {
-            PipelineExecutionResult result = check(node.asString(), phase,
-                    originalInput, context);
-            if (result.isStopped()) {
-                state.markStopped(result);
-                return node;
-            }
-            if (!Objects.equals(node.asString(), result.getText())) {
-                state.modified = true;
-                return JsonNodeFactory.instance.stringNode(result.getText());
-            }
-            return node;
+            return guardString(node, fieldName, state, phase, originalInput, context);
         }
         if (node.isNumber()) {
             String originalNumber = node.asString();
@@ -122,16 +131,18 @@ public final class JsonArgumentsGuard {
             }
             if (!Objects.equals(originalNumber, result.getText())) {
                 // Numeric values must never be rewritten; any finding fails closed.
-                state.stopped = true;
-                state.blocked = true;
-                state.blockedMessage = pipeline.blockedResponse(context);
+                state.markBlocked(pipeline.blockedResponse(context));
             }
             return node;
         }
         if (node.isObject()) {
             var copy = JsonNodeFactory.instance.objectNode();
             for (var property : node.properties()) {
-                copy.set(property.getKey(), guardNode(property.getValue(), state,
+                String key = property.getKey();
+                if (!guardPropertyName(key, state, phase, originalInput, context)) {
+                    return copy;
+                }
+                copy.set(key, guardNode(property.getValue(), key, state,
                         phase, originalInput, context));
                 if (state.stopped) {
                     return copy;
@@ -142,7 +153,7 @@ public final class JsonArgumentsGuard {
         if (node.isArray()) {
             var copy = JsonNodeFactory.instance.arrayNode();
             for (JsonNode child : node) {
-                copy.add(guardNode(child, state, phase, originalInput, context));
+                copy.add(guardNode(child, fieldName, state, phase, originalInput, context));
                 if (state.stopped) {
                     return copy;
                 }
@@ -150,6 +161,92 @@ public final class JsonArgumentsGuard {
             return copy;
         }
         return node;
+    }
+
+    private JsonNode guardString(JsonNode node, String fieldName, State state, Phase phase,
+                                 String originalInput, RailContext context) {
+        String originalValue = node.asString();
+        PipelineExecutionResult standalone = check(originalValue, phase,
+                originalInput, context);
+        if (standalone.isStopped()) {
+            state.markStopped(standalone);
+            return node;
+        }
+        String standaloneValue = standalone.getText();
+        String contextualValue = null;
+        boolean contextualChanged = false;
+        if (fieldName != null) {
+            String contextText = fieldContext(fieldName, originalValue);
+            if (contextText == null) {
+                state.markBlocked(pipeline.blockedResponse(context));
+                return node;
+            }
+            PipelineExecutionResult contextual = check(contextText, phase,
+                    originalInput, context);
+            if (contextual.isStopped()) {
+                state.markStopped(contextual);
+                return node;
+            }
+            String extracted = extractFieldValue(fieldName, contextual.getText());
+            if (extracted == null) {
+                state.markBlocked(pipeline.blockedResponse(context));
+                return node;
+            }
+            contextualChanged = !Objects.equals(originalValue, extracted);
+            contextualValue = extracted;
+        }
+        String finalValue;
+        if (contextualChanged) {
+            finalValue = contextualValue;
+        } else if (!Objects.equals(originalValue, standaloneValue)) {
+            finalValue = standaloneValue;
+        } else {
+            return node;
+        }
+        if (Objects.equals(originalValue, finalValue)) {
+            return node;
+        }
+        state.modified = true;
+        return JsonNodeFactory.instance.stringNode(finalValue);
+    }
+
+    private boolean guardPropertyName(String key, State state, Phase phase,
+                                      String originalInput, RailContext context) {
+        PipelineExecutionResult result = check(key, phase, originalInput, context);
+        if (result.isStopped()) {
+            state.markStopped(result);
+            return false;
+        }
+        if (!Objects.equals(key, result.getText())) {
+            state.markBlocked(pipeline.blockedResponse(context));
+            return false;
+        }
+        return true;
+    }
+
+    private String fieldContext(String fieldName, String value) {
+        var contextObject = JsonNodeFactory.instance.objectNode();
+        contextObject.set(fieldName, JsonNodeFactory.instance.stringNode(value));
+        try {
+            return JSON.writeValueAsString(contextObject);
+        } catch (JacksonException e) {
+            return null;
+        }
+    }
+
+    private String extractFieldValue(String fieldName, String guardedContext) {
+        JsonNode parsed;
+        try {
+            parsed = JSON.readTree(guardedContext);
+        } catch (JacksonException e) {
+            return null;
+        }
+        if (parsed == null || !parsed.isObject() || parsed.size() != 1
+                || !parsed.has(fieldName)) {
+            return null;
+        }
+        JsonNode value = parsed.get(fieldName);
+        return value != null && value.isString() ? value.asString() : null;
     }
 
     private PipelineExecutionResult check(String text, Phase phase,
@@ -171,6 +268,12 @@ public final class JsonArgumentsGuard {
         private boolean blocked;
         private boolean reviewRequired;
         private String blockedMessage;
+
+        private void markBlocked(String message) {
+            stopped = true;
+            blocked = true;
+            blockedMessage = message;
+        }
 
         private void markStopped(PipelineExecutionResult result) {
             stopped = true;

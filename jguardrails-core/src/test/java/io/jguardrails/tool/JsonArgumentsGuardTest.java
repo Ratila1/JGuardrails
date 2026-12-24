@@ -32,6 +32,14 @@ class JsonArgumentsGuardTest {
         };
     }
 
+    private static GuardrailPipeline blockingExact(String expected) {
+        return GuardrailPipeline.builder()
+                .addInputRail(rail("field-blocker", input -> input.equals(expected)
+                        ? RailResult.block("field-blocker", "sensitive field")
+                        : RailResult.pass(input, "field-blocker")))
+                .build();
+    }
+
     @Test
     @DisplayName("masks string values inside nested arrays while preserving JSON types")
     void masksStringsInNestedArraysAndPreservesTypes() {
@@ -100,5 +108,167 @@ class JsonArgumentsGuardTest {
         assertThat(changed.isStopped()).isTrue();
         assertThat(changed.isBlocked()).isTrue();
         assertThat(changed.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("password value is checked together with its field name")
+    void passwordFieldValueIsCheckedTogether() {
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(
+                blockingExact("{\"password\":\"hunter2\"}"));
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "login", "{\"password\":\"hunter2\"}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("passport value is checked together with its field name")
+    void passportFieldValueIsCheckedTogether() {
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(
+                blockingExact("{\"passport\":\"AB123456\"}"));
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "verify", "{\"passport\":\"AB123456\"}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("date_of_birth value is checked together with its field name")
+    void dateOfBirthFieldValueIsCheckedTogether() {
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(
+                blockingExact("{\"date_of_birth\":\"12.05.1990\"}"));
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "register", "{\"date_of_birth\":\"12.05.1990\"}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("nested object values are checked with their nearest field name")
+    void nestedObjectValueIsCheckedWithNearestField() {
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(
+                blockingExact("{\"password\":\"hunter2\"}"));
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "login", "{\"user\":{\"password\":\"hunter2\"}}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("array values are checked with the nearest field name")
+    void arrayValuesAreCheckedWithNearestField() {
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(
+                blockingExact("{\"password\":\"hunter2\"}"));
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "login", "{\"password\":[\"other\",\"hunter2\"]}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("modified value from field context is parsed back into the JSON")
+    void modifiedFieldContextValueIsExtracted() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(rail("field-masker", input ->
+                        input.equals("{\"password\":\"hunter2\"}")
+                                ? RailResult.modify("{\"password\":\"[REDACTED]\"}",
+                                        "field-masker", "masked")
+                                : RailResult.pass(input, "field-masker")))
+                .build();
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(pipeline);
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "login", "{\"user\":{\"password\":\"hunter2\"}}", CONTEXT);
+
+        assertThat(result.isStopped()).isFalse();
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.arguments())
+                .isEqualTo("{\"user\":{\"password\":\"[REDACTED]\"}}");
+    }
+
+    @Test
+    @DisplayName("unparseable field context result is blocked")
+    void unparseableFieldContextResultIsBlocked() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(rail("corruptor", input ->
+                        input.equals("{\"password\":\"hunter2\"}")
+                                ? RailResult.modify("not-json", "corruptor", "corrupted")
+                                : RailResult.pass(input, "corruptor")))
+                .build();
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(pipeline);
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "login", "{\"password\":\"hunter2\"}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("email changed in a field name blocks the whole call")
+    void modifiedFieldNameBlocksWholeCall() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(rail("email-masker", input -> input.contains("alice@example.com")
+                        ? RailResult.modify(input.replace("alice@example.com", "[EMAIL REDACTED]"),
+                                "email-masker", "masked")
+                        : RailResult.pass(input, "email-masker")))
+                .build();
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(pipeline);
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "send", "{\"alice@example.com\":\"value\"}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("blocked field name blocks the whole call")
+    void blockedFieldNameBlocksWholeCall() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(rail("key-blocker", input ->
+                        input.equals("secret") || input.equals("\"secret\"")
+                                ? RailResult.block("key-blocker", "sensitive key")
+                                : RailResult.pass(input, "key-blocker")))
+                .build();
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(pipeline);
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "send", "{\"secret\":\"value\"}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
+    }
+
+    @Test
+    @DisplayName("duplicate field names are blocked")
+    void duplicateFieldNamesAreBlocked() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder().build();
+        JsonArgumentsGuard guard = new JsonArgumentsGuard(pipeline);
+
+        JsonArgumentsGuard.Result result = guard.guardInput(
+                "login", "{\"password\":\"one\",\"password\":\"two\"}", CONTEXT);
+
+        assertThat(result.isStopped()).isTrue();
+        assertThat(result.isBlocked()).isTrue();
+        assertThat(result.arguments()).isNull();
     }
 }

@@ -33,10 +33,12 @@ All notable changes are documented here. The project follows semantic versioning
   `jguardrails.blocked=true`, `jguardrails.review=<bool>` and generation finish reason
   `content_filter`; LangChain4j blocked responses set `FinishReason.CONTENT_FILTER`. Call and
   streaming paths emit the same marker.
-- `JsonArgumentsGuard` in `io.jguardrails.tool` parses tool-call arguments with Jackson,
-  guards only string values (preserving numbers/booleans/null and structure), and fails closed
-  on invalid JSON or any finding on a numeric value. Spring AI and LangChain4j adapters use it
-  for input and output tool calls, including nested arrays and objects.
+- `JsonArgumentsGuard` in `io.jguardrails.tool` parses tool-call arguments with Jackson, checks
+  each string value both on its own and in `{"field":"value"}` context with its nearest field
+  name (including arrays and nested objects), guards field names, rejects duplicate JSON keys,
+  preserves numbers/booleans/null and structure, and fails closed on invalid or unparseable
+  JSON results or any finding on a numeric value. Spring AI and LangChain4j adapters use it
+  for input and output tool calls.
 - `EscalationConfig` adds `maxConcurrency` (default `8`) and `queueCapacity` (default `32`)
   with builder methods; `JudgeOrchestrator` uses a fixed core/max pool with a bounded queue and
   core thread timeout. `JudgeOrchestrator` and `GuardrailPipeline` are `AutoCloseable`;

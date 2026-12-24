@@ -68,11 +68,15 @@
 ### JSON tool-call arguments
 
 - Tool-call arguments are parsed as JSON before guardrail checks. Only string values are
-  rewritten; numbers, booleans, nulls, arrays and objects keep their JSON types. Invalid JSON
-  fails closed, and any guardrail finding on a numeric value blocks the tool call without
-  rewriting the number. Nested arrays/objects are scanned recursively. `JsonArgumentsGuard`
-  (`io.jguardrails.tool`) implements this and is used by Spring AI and LangChain4j adapters for
-  both input and output tool calls.
+  rewritten; numbers, booleans, nulls, arrays and objects keep their JSON types. Each string
+  value is guarded standalone and in a synthetic `{"field":"value"}` JSON context using its
+  nearest enclosing field name (also for arrays), and a modified context value is parsed back
+  into the arguments. Field names are guarded too: a rail that changes or blocks a key blocks
+  the whole call. Duplicate JSON keys are rejected via strict duplicate detection scoped to
+  this guard. Invalid or unparseable JSON fails closed, and any guardrail finding on a numeric
+  value blocks the tool call without rewriting the number. Nested arrays/objects are scanned
+  recursively. `JsonArgumentsGuard` (`io.jguardrails.tool`) implements this and is used by
+  Spring AI and LangChain4j adapters for both input and output tool calls.
 
 ### Block observability and on-block behavior
 
