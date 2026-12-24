@@ -15,6 +15,10 @@
   text/tool response with `[removed by guardrails]` (blocked historical tool-call arguments
   become `{}`), never deletes messages, and preserves tool-call/tool-result ids and pairs.
   History MODIFY is written back. One old blocked message no longer breaks later turns.
+- For historical multimodal LangChain4j `UserMessage`s, the pipeline runs per content part:
+  blocked text becomes `[removed by guardrails]`, PII-modified text is rewritten, and
+  individually safe text and non-text content is preserved. Current-turn multimodal messages
+  still fail closed when they require blocking or modification.
 - System messages are skipped by default. Use the new constructor overloads with
   `guardSystemMessages = true` (for example `new GuardrailAdvisor(pipeline, true)` or
   `new GuardrailChatModelFilter(delegate, pipeline, true)`) when the system prompt embeds

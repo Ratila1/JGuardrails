@@ -26,6 +26,10 @@ All notable changes are documented here. The project follows semantic versioning
   tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become
   `{}`, history MODIFY is written back, and system messages are skipped by default so a fixed
   system prompt or one old blocked message no longer breaks later turns.
+- LangChain4j historical multimodal user messages are sanitized per content part instead of
+  stopping the request: blocked text becomes `[removed by guardrails]`, PII is redacted, and
+  safe sibling and non-text content is preserved. Current-turn multimodal handling remains
+  fail-closed.
 
 ### Fixed
 

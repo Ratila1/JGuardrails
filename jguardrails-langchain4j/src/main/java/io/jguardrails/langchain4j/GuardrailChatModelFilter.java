@@ -3,7 +3,9 @@ package io.jguardrails.langchain4j;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.SystemMessage;
+import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
@@ -33,9 +35,12 @@ import java.util.function.Function;
  * parts. Earlier messages are history: BLOCK/REVIEW replaces only the offending text or tool
  * result with {@code [removed by guardrails]} and blocked historical tool-call arguments become
  * {@code {}}. History is never deleted and tool-call/tool-result ids and pairs are preserved,
- * so an old blocked message cannot break later turns. System messages are skipped by default;
- * enable {@code guardSystemMessages} when the system prompt embeds untrusted text (RAG,
- * user profile). If there is no user message, all messages are treated as the current turn.
+ * so an old blocked message cannot break later turns. Historical multimodal user messages are
+ * sanitized per content part: blocked text becomes the removal marker, modified text is
+ * rewritten, and safe sibling/non-text content is preserved. System messages are skipped by
+ * default; enable {@code guardSystemMessages} when the system prompt embeds untrusted text
+ * (RAG, user profile). If there is no user message, all messages are treated as the current
+ * turn.
  * All response text and output tool-call arguments are guarded before being returned.</p>
  *
  * <p>By default a structured {@link ConversationContext} is derived from the messages so
@@ -218,11 +223,22 @@ public class GuardrailChatModelFilter implements ChatModel {
                     : new GuardedMessage(message, false, null);
         }
         if (message instanceof UserMessage user) {
-            String originalText = userText(user);
-            InputGuard outcome = guardInput(originalText, context,
-                    "langchain4j-user-" + index);
+            String source = "langchain4j-user-" + index;
+            if (!user.hasSingleText()) {
+                if (!history) {
+                    InputGuard outcome = guardInput(userText(user), context, source);
+                    if (outcome.stopped() || outcome.modified()) {
+                        // Cannot safely rewrite current-turn multimodal content.
+                        return new GuardedMessage(message, false, outcome.text());
+                    }
+                    return new GuardedMessage(message, false, null);
+                }
+                return guardHistoricalMultimodalUserMessage(user, context, source);
+            }
+            String originalText = user.singleText();
+            InputGuard outcome = guardInput(originalText, context, source);
             if (outcome.stopped()) {
-                if (!history || !user.hasSingleText()) {
+                if (!history) {
                     return new GuardedMessage(message, false, outcome.text());
                 }
                 return new GuardedMessage(UserMessage.from(REMOVED_HISTORY_MESSAGE),
@@ -230,10 +246,6 @@ public class GuardrailChatModelFilter implements ChatModel {
             }
             if (!outcome.modified()) {
                 return new GuardedMessage(message, false, null);
-            }
-            if (!user.hasSingleText()) {
-                // Cannot rebuild multimodal content safely after modification: fail closed.
-                return new GuardedMessage(message, false, outcome.text());
             }
             return new GuardedMessage(UserMessage.from(outcome.text()), true, null);
         }
@@ -320,6 +332,74 @@ public class GuardrailChatModelFilter implements ChatModel {
             return new GuardedMessage(message, false, outcome.text());
         }
         return new GuardedMessage(message, false, null);
+    }
+
+    private GuardedMessage guardHistoricalMultimodalUserMessage(UserMessage user,
+                                                                RailContext context,
+                                                                String source) {
+        InputGuard combined = guardInput(userText(user), context, source);
+        if (!combined.stopped() && !combined.modified()) {
+            return new GuardedMessage(user, false, null);
+        }
+        List<Content> contents = user.contents();
+        if (contents == null || contents.isEmpty()) {
+            return new GuardedMessage(UserMessage.from(REMOVED_HISTORY_MESSAGE), true, null);
+        }
+
+        List<Content> sanitizedContents = new ArrayList<>(contents.size());
+        boolean anyPartChanged = false;
+        for (int partIndex = 0; partIndex < contents.size(); partIndex++) {
+            Content content = contents.get(partIndex);
+            if (content instanceof TextContent textContent) {
+                String text = textContent.text() == null ? "" : textContent.text();
+                InputGuard part = guardInput(text, context, source + "-part-" + partIndex);
+                if (part.stopped()) {
+                    sanitizedContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
+                    anyPartChanged = true;
+                } else if (part.modified()) {
+                    sanitizedContents.add(TextContent.from(part.text()));
+                    anyPartChanged = true;
+                } else {
+                    sanitizedContents.add(content);
+                }
+            } else {
+                String descriptor = content == null ? "" : content.toString();
+                InputGuard part = guardInput(descriptor, context,
+                        source + "-part-" + partIndex);
+                if (part.stopped() || part.modified()) {
+                    sanitizedContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
+                    anyPartChanged = true;
+                } else {
+                    sanitizedContents.add(content);
+                }
+            }
+        }
+
+        if (!anyPartChanged) {
+            // The combined view was blocked or modified although no individual part was
+            // matched (for example, a signal split across parts). Replace every textual
+            // part with the removal marker and keep only non-text parts that passed.
+            List<Content> fallbackContents = new ArrayList<>(contents.size());
+            for (Content content : contents) {
+                if (content instanceof TextContent) {
+                    fallbackContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
+                } else if (content != null) {
+                    fallbackContents.add(content);
+                }
+            }
+            if (fallbackContents.isEmpty()) {
+                fallbackContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
+            }
+            sanitizedContents = fallbackContents;
+        }
+
+        try {
+            UserMessage rebuilt = user.toBuilder().contents(sanitizedContents).build();
+            return new GuardedMessage(rebuilt, true, null);
+        } catch (RuntimeException e) {
+            // Never forward the original historical multimodal message if it cannot be rebuilt.
+            return new GuardedMessage(UserMessage.from(REMOVED_HISTORY_MESSAGE), true, null);
+        }
     }
 
     private InputGuard guardInput(String text, RailContext context, String source) {
