@@ -4,6 +4,8 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -12,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("PII precision, checksums, secrets and keyed hashing")
 class PiiPrecisionTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final RailContext context = RailContext.empty();
 
@@ -216,6 +220,42 @@ class PiiPrecisionTest {
                 .isEqualTo("{\"password\": \"[SECRET_ASSIGNMENT REDACTED]\"}");
         assertThat(result.text()).doesNotContain("Qwerty123!");
         assertThat(result.metadata().toString()).doesNotContain("Qwerty123!");
+    }
+
+    @Test
+    @DisplayName("JSON secret with escaped quote is fully masked and remains valid JSON")
+    void jsonSecretWithEscapedQuoteIsFullyMasked() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        String input = "{\"password\": \"ab\\\"cd1234\"}";
+        RailResult result = masker.process(input, context);
+        JsonNode parsed = JSON.readTree(result.text());
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(parsed.get("password").asString())
+                .isEqualTo("[SECRET_ASSIGNMENT REDACTED]");
+        assertThat(result.text())
+                .doesNotContain("ab")
+                .doesNotContain("cd1234")
+                .doesNotContain("ab\\\"cd1234");
+    }
+
+    @Test
+    @DisplayName("JSON secret with spaces is fully masked and remains valid JSON")
+    void jsonSecretWithSpacesIsFullyMasked() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        String input = "{\"password\": \"my secret pass\"}";
+        RailResult result = masker.process(input, context);
+        JsonNode parsed = JSON.readTree(result.text());
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(parsed.get("password").asString())
+                .isEqualTo("[SECRET_ASSIGNMENT REDACTED]");
+        assertThat(result.text())
+                .doesNotContain("my")
+                .doesNotContain("secret")
+                .doesNotContain("my secret pass");
     }
 
     @Test

@@ -4,6 +4,8 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -27,6 +29,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("ReversiblePiiMasker and session vault")
 class ReversiblePiiMaskerTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static RailContext session(String id) {
         return RailContext.builder().sessionId(id).build();
@@ -83,6 +87,52 @@ class ReversiblePiiMaskerTest {
         assertThat(result.metadata().toString()).doesNotContain("Qwerty123!");
         assertThat(masker.reidentify(result.text(), context, secretAssignment))
                 .isEqualTo("{\"password\": \"Qwerty123!\"}");
+    }
+
+    @Test
+    @DisplayName("JSON secret with escaped quote is fully tokenized and remains valid JSON")
+    void jsonSecretWithEscapedQuoteIsFullyTokenized() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(secretAssignment)
+                .build();
+        RailContext context = session("secret-json-escaped");
+        String input = "{\"password\": \"ab\\\"cd1234\"}";
+        RailResult result = masker.process(input, context);
+        JsonNode parsed = JSON.readTree(result.text());
+
+        assertThat(parsed.get("password").asString())
+                .startsWith("<SECRET_ASSIGNMENT_")
+                .endsWith(">");
+        assertThat(result.text())
+                .doesNotContain("ab")
+                .doesNotContain("cd1234")
+                .doesNotContain("ab\\\"cd1234");
+        assertThat(masker.reidentify(result.text(), context, secretAssignment))
+                .isEqualTo(input);
+    }
+
+    @Test
+    @DisplayName("JSON secret with spaces is fully tokenized and remains valid JSON")
+    void jsonSecretWithSpacesIsFullyTokenized() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(secretAssignment)
+                .build();
+        RailContext context = session("secret-json-spaces");
+        String input = "{\"password\": \"my secret pass\"}";
+        RailResult result = masker.process(input, context);
+        JsonNode parsed = JSON.readTree(result.text());
+
+        assertThat(parsed.get("password").asString())
+                .startsWith("<SECRET_ASSIGNMENT_")
+                .endsWith(">");
+        assertThat(result.text())
+                .doesNotContain("my")
+                .doesNotContain("secret")
+                .doesNotContain("my secret pass");
+        assertThat(masker.reidentify(result.text(), context, secretAssignment))
+                .isEqualTo(input);
     }
 
     @Test

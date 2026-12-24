@@ -2,11 +2,15 @@ package io.jguardrails.judge;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("PiiRedactor secrets before external judge")
 class PiiRedactorSecretsTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Test
     @DisplayName("redacts PEM keys, JWTs, API tokens and only the value of secret assignments")
@@ -68,5 +72,35 @@ class PiiRedactorSecretsTest {
                 .isEqualTo("{\"password\": \"[SECRET REDACTED]\", \"api_key\": \"[SECRET REDACTED]\"}")
                 .doesNotContain("Qwerty123!")
                 .doesNotContain("abcdef123456");
+    }
+
+    @Test
+    @DisplayName("redacts JSON secret containing an escaped quote and preserves valid JSON")
+    void redactsJsonSecretWithEscapedQuote() {
+        String input = "{\"password\": \"ab\\\"cd1234\"}";
+
+        String redacted = PiiRedactor.redact(input);
+        JsonNode parsed = JSON.readTree(redacted);
+
+        assertThat(parsed.get("password").asString()).isEqualTo("[SECRET REDACTED]");
+        assertThat(redacted)
+                .doesNotContain("ab")
+                .doesNotContain("cd1234")
+                .doesNotContain("ab\\\"cd1234");
+    }
+
+    @Test
+    @DisplayName("redacts JSON secret containing spaces and preserves valid JSON")
+    void redactsJsonSecretWithSpaces() {
+        String input = "{\"password\": \"my secret pass\"}";
+
+        String redacted = PiiRedactor.redact(input);
+        JsonNode parsed = JSON.readTree(redacted);
+
+        assertThat(parsed.get("password").asString()).isEqualTo("[SECRET REDACTED]");
+        assertThat(redacted)
+                .doesNotContain("my")
+                .doesNotContain("secret")
+                .doesNotContain("my secret pass");
     }
 }

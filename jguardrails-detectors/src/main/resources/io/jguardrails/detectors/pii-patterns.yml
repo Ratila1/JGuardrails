@@ -79,4 +79,4 @@ SECRET_ASSIGNMENT:
   # password=hunter2, api_key: value, пароль=значение, and JSON
   # {"password": "secret"}; maskers preserve quoted key/value delimiters and mask only
   # the assigned value.
-  pattern: "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)(password|passwd|pwd|secret|api[_-]?key|пароль)\\1(\\s*[:=]\\s*)(?:\"([^\"\\r\\n]{4,200})\"|'([^'\\r\\n]{4,200})'|([^\\s,;]{4,200}))"
+  pattern: "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)(password|passwd|pwd|secret|api[_-]?key|пароль)\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;{}]{4,200}))"
