@@ -1,44 +1,198 @@
 package io.jguardrails.langchain4j;
 
+import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
-import io.jguardrails.core.GuardrailException;
+import dev.langchain4j.model.output.FinishReason;
+import dev.langchain4j.model.output.TokenUsage;
+import io.jguardrails.core.OutputRail;
+import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailResult;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static io.jguardrails.langchain4j.LangchainTestSupport.request;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 
-@DisplayName("GuardrailStreamingChatModelFilter")
+@DisplayName("GuardrailStreamingChatModelFilter buffered streaming")
 class GuardrailStreamingChatModelFilterTest {
 
+    private static OutputRail emailMasker() {
+        return new OutputRail() {
+            @Override
+            public String name() {
+                return "email-masker";
+            }
+
+            @Override
+            public RailResult process(String output, String originalInput, RailContext context) {
+                String masked = output.replaceAll("[\\w.]+@[\\w.]+", "[EMAIL REDACTED]");
+                return masked.equals(output)
+                        ? RailResult.pass(output, name())
+                        : RailResult.modify(masked, name(), "masked");
+            }
+        };
+    }
+
+    private static OutputRail blocker() {
+        return new OutputRail() {
+            @Override
+            public String name() {
+                return "blocker";
+            }
+
+            @Override
+            public RailResult process(String output, String originalInput, RailContext context) {
+                return output.contains("TOXIC")
+                        ? RailResult.block(name(), "toxic", 1.0)
+                        : RailResult.pass(output, name());
+            }
+        };
+    }
+
+    private static StreamingChatModel streamingModel(
+            List<String> partials, ChatResponse complete) {
+        return new StreamingChatModel() {
+            @Override
+            public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
+                for (String partial : partials) {
+                    handler.onPartialResponse(partial);
+                }
+                handler.onCompleteResponse(complete);
+            }
+        };
+    }
+
+    private static final class RecordingHandler implements StreamingChatResponseHandler {
+        final List<String> partials = new CopyOnWriteArrayList<>();
+        final AtomicReference<ChatResponse> complete = new AtomicReference<>();
+        final AtomicReference<Throwable> error = new AtomicReference<>();
+
+        @Override
+        public void onPartialResponse(String partialResponse) {
+            partials.add(partialResponse);
+        }
+
+        @Override
+        public void onCompleteResponse(ChatResponse completeResponse) {
+            complete.set(completeResponse);
+        }
+
+        @Override
+        public void onError(Throwable throwable) {
+            error.set(throwable);
+        }
+    }
+
     @Test
-    @DisplayName("streaming is refused before the delegate model is invoked")
-    void streamingRefused() {
-        AtomicInteger delegateCalls = new AtomicInteger();
+    @DisplayName("buffers chunks, masks PII split between chunks, and emits only guarded output")
+    void buffersAndMasksSplitPii() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addOutputRail(emailMasker())
+                .blockedResponse("blocked safely")
+                .build();
+        StreamingChatModel delegate = streamingModel(
+                List.of("Contact ali", "ce@example.com now"),
+                ChatResponse.builder()
+                        .aiMessage(AiMessage.from("Contact alice@example.com now"))
+                        .build());
+        GuardrailStreamingChatModelFilter filter =
+                new GuardrailStreamingChatModelFilter(delegate, pipeline);
+        RecordingHandler handler = new RecordingHandler();
+
+        filter.chat(request(UserMessage.from("hello")), handler);
+
+        assertThat(String.join("", handler.partials))
+                .isEqualTo("Contact [EMAIL REDACTED] now")
+                .doesNotContain("alice@example.com");
+        assertThat(handler.complete.get().aiMessage().text())
+                .isEqualTo("Contact [EMAIL REDACTED] now");
+        assertThat(handler.error.get()).isNull();
+    }
+
+    @Test
+    @DisplayName("no token is emitted before the complete response is guarded")
+    void noTokenBeforeCompleteResponse() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addOutputRail(blocker())
+                .blockedResponse("blocked safely")
+                .build();
+        AtomicBoolean emittedBeforeComplete = new AtomicBoolean();
+        RecordingHandler downstream = new RecordingHandler();
         StreamingChatModel delegate = new StreamingChatModel() {
             @Override
             public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
-                delegateCalls.incrementAndGet();
+                handler.onPartialResponse("TOX");
+                handler.onPartialResponse("IC");
+                emittedBeforeComplete.set(!downstream.partials.isEmpty());
+                handler.onCompleteResponse(
+                        ChatResponse.builder().aiMessage(AiMessage.from("TOXIC")).build());
             }
         };
-        GuardrailPipeline pipeline = GuardrailPipeline.builder().build();
         GuardrailStreamingChatModelFilter filter =
                 new GuardrailStreamingChatModelFilter(delegate, pipeline);
-        StreamingChatResponseHandler handler = mock(StreamingChatResponseHandler.class);
 
-        assertThatThrownBy(() -> filter.chat(request(UserMessage.from("hello")), handler))
-                .isInstanceOf(GuardrailException.class)
-                .hasMessageContaining("Streaming is not supported");
-        assertThat(delegateCalls).hasValue(0);
-        verifyNoInteractions(handler);
+        filter.chat(request(UserMessage.from("hello")), downstream);
+
+        assertThat(emittedBeforeComplete).isFalse();
+        assertThat(downstream.partials).isEmpty();
+        assertThat(downstream.complete.get().aiMessage().text())
+                .isEqualTo("blocked safely")
+                .doesNotContain("TOXIC");
+        assertThat(downstream.error.get()).isNull();
+    }
+
+    @Test
+    @DisplayName("provider errors reach the downstream handler without emitting tokens")
+    void providerErrorReachesHandler() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder().build();
+        StreamingChatModel delegate = new StreamingChatModel() {
+            @Override
+            public void chat(ChatRequest request, StreamingChatResponseHandler handler) {
+                handler.onPartialResponse("partial");
+                handler.onError(new IllegalStateException("provider down"));
+            }
+        };
+        GuardrailStreamingChatModelFilter filter =
+                new GuardrailStreamingChatModelFilter(delegate, pipeline);
+        RecordingHandler handler = new RecordingHandler();
+
+        filter.chat(request(UserMessage.from("hello")), handler);
+
+        assertThat(handler.partials).isEmpty();
+        assertThat(handler.complete.get()).isNull();
+        assertThat(handler.error.get())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("provider down");
+    }
+
+    @Test
+    @DisplayName("complete response metadata and token usage are preserved")
+    void metadataIsPreserved() {
+        GuardrailPipeline pipeline = GuardrailPipeline.builder().build();
+        ChatResponse complete = ChatResponse.builder()
+                .aiMessage(AiMessage.from("hello"))
+                .tokenUsage(new TokenUsage(3, 4))
+                .finishReason(FinishReason.STOP)
+                .build();
+        StreamingChatModel delegate = streamingModel(List.of("hel", "lo"), complete);
+        GuardrailStreamingChatModelFilter filter =
+                new GuardrailStreamingChatModelFilter(delegate, pipeline);
+        RecordingHandler handler = new RecordingHandler();
+
+        filter.chat(request(UserMessage.from("hello")), handler);
+
+        assertThat(handler.complete.get().aiMessage().text()).isEqualTo("hello");
+        assertThat(handler.complete.get().tokenUsage()).isEqualTo(new TokenUsage(3, 4));
+        assertThat(handler.complete.get().finishReason()).isEqualTo(FinishReason.STOP);
     }
 }

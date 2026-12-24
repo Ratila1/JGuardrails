@@ -147,6 +147,17 @@ public final class GuardrailPipeline {
     // -------------------------------------------------------------------------
 
     /**
+     * Returns the configured safe blocked-response message for the supplied context.
+     *
+     * @param context execution context
+     * @return configured blocked response
+     */
+    public String blockedResponse(RailContext context) {
+        Objects.requireNonNull(context, "context must not be null");
+        return config.getBlockedResponseHandler().apply(context);
+    }
+
+    /**
      * Processes user input through all configured input rails and stages.
      *
      * @param input   user message text

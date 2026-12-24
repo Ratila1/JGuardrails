@@ -26,6 +26,21 @@
 - Existing constructor and context-factory overloads keep their signatures and default to
   `guardSystemMessages = false`.
 
+### Streaming: buffered by default
+
+- Spring AI `GuardrailStreamAroundAdvisor` no longer refuses streams by default. With
+  `jguardrails.streaming=buffered` (default) it runs input guardrails, buffers upstream chunks
+  up to `jguardrails.streaming-max-chars` (default `100000`), aggregates text/tool calls,
+  validates the complete response, and emits one guarded response preserving usage metadata and
+  finish reason. Exceeding the limit emits the configured blocked response; provider errors
+  propagate. Use `jguardrails.streaming=reject` (or the no-arg/`int` advisor constructors) for
+  the legacy eager `GuardrailException`.
+- LangChain4j `GuardrailStreamingChatModelFilter` now buffers partial response tokens and
+  validates the complete response and output tool arguments in `onCompleteResponse`; no token
+  is emitted before validation (the default buffer limit is `100000` characters). Blocked
+  responses emit no partial tokens, and provider errors reach `onError`.
+- `GuardrailPipeline.blockedResponse(RailContext)` is now public for safe streaming fallbacks.
+
 ### Contextual provenance: history and PII signal levels
 
 - `ContextualProvenanceStage` now emits historical instruction matches as low-severity

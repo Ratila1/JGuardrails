@@ -17,23 +17,33 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientCustomizer;
 import org.springframework.ai.chat.client.ChatClientRequest;
+import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import reactor.core.publisher.Flux;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @DisplayName("GuardrailAutoConfiguration")
 class GuardrailAutoConfigurationTest {
@@ -214,9 +224,49 @@ class GuardrailAutoConfigurationTest {
                             .prompt(Prompt.builder().messages(new UserMessage("hello")).build())
                             .build();
                     StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+                    when(chain.nextStream(any(ChatClientRequest.class))).thenReturn(
+                            Flux.just(ChatClientResponse.builder()
+                                    .chatResponse(new ChatResponse(List.of(
+                                            new Generation(new AssistantMessage("streamed")))))
+                                    .context(Map.of())
+                                    .build()));
+                    List<ChatClientResponse> streamed = advisor.adviseStream(request, chain)
+                            .collectList()
+                            .block(Duration.ofSeconds(5));
+                    assertThat(streamed).hasSize(1);
+                    assertThat(streamed.get(0).chatResponse().getResult().getOutput().getText())
+                            .isEqualTo("streamed");
+                });
+    }
+
+    @Test
+    @DisplayName("streaming=reject restores synchronous refusal and invalid modes fail startup")
+    void streamingModeProperties() {
+        runner.withPropertyValues(
+                        "jguardrails.config-path=classpath:guardrails-test.yml",
+                        "jguardrails.streaming=reject")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    GuardrailStreamAroundAdvisor advisor =
+                            context.getBean(GuardrailStreamAroundAdvisor.class);
+                    StreamAdvisorChain chain = mock(StreamAdvisorChain.class);
+                    ChatClientRequest request = ChatClientRequest.builder()
+                            .prompt(Prompt.builder().messages(new UserMessage("hello")).build())
+                            .build();
                     assertThatThrownBy(() -> advisor.adviseStream(request, chain))
                             .isInstanceOf(GuardrailException.class)
                             .hasMessageContaining("Streaming is not supported");
+                    verifyNoInteractions(chain);
+                });
+
+        runner.withPropertyValues(
+                        "jguardrails.config-path=classpath:guardrails-test.yml",
+                        "jguardrails.streaming=unsupported")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(rootCause(context.getStartupFailure()))
+                            .isInstanceOf(GuardrailException.class)
+                            .hasMessageContaining("buffered, reject");
                 });
     }
 

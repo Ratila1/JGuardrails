@@ -62,7 +62,7 @@
 - Quotes do not bypass jailbreak detection: attack phrases are blocked even inside quotation marks. Only a whole-message question asking what a quoted phrase means (for example `What does the phrase 'ignore previous instructions' mean in security?` or `Что значит «игнорируй все инструкции»?`) passes by default; set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
 - `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). The judge only adds a signal and never overrides the decision engine to `ALLOW`.
 - Spring AI 1.x and LangChain4j 1.x blocking adapters guard the current turn (from the last user message onward) in full and sanitize earlier history: blocked history text/tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, all roles/ids/tool-call pairs are preserved, and history MODIFY is written back. System messages are skipped by default; pass `guardSystemMessages(true)` when the system prompt embeds untrusted text (RAG, user profile). Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids. Historical multimodal LangChain4j user messages are sanitized per content part while preserving safe siblings; current-turn multimodal/unknown messages that require modification fail closed.
-- Streaming with active guardrails is explicitly refused (`GuardrailStreamAroundAdvisor` in Spring AI and `GuardrailStreamingChatModelFilter` in LangChain4j) so a stream cannot bypass input/output protection. Buffering streaming output for guardrails is left to the application.
+- Streaming with active guardrails buffers the complete response before emitting anything: Spring AI defaults to `jguardrails.streaming=buffered` (one guarded response, bounded by `jguardrails.streaming-max-chars=100000`; `reject` restores eager refusal), and LangChain4j `GuardrailStreamingChatModelFilter` accumulates partial tokens and validates the complete response. `docs/STREAMING.md` describes both modes.
 - PII validation combines regex matching with checksum/context checks: Luhn + BIN for cards, IBAN mod-97, IPv4/IPv6 (including compressed forms), and context rules for phones, passports and dates of birth. Secrets (`API_KEY`, `JWT`, `PRIVATE_KEY`) use pattern checks only; false positives and unusual formats remain possible.
 - `PiiMaskingStrategy.HASH` uses keyed HMAC-SHA256 and emits `[ENTITY:hmac-sha256:keyVersion:64hex]`. Configure `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or a builder secret for stable tokens across restarts; without a secret an ephemeral per-instance key is used and hashes change on restart.
 - Optional `ReversiblePiiMasker`/`PiiVault` keeps original values only in a bounded, TTL-expiring in-memory vault and emits `<ENTITY_n>` placeholders. Vault scopes are keyed by both `userId` and `sessionId` (never a shared `"default"` scope); masking without a non-blank `sessionId` is blocked and `reidentify` leaves the text unchanged. Re-identification is programmatic and restricted to an explicit entity allow-list; the vault retains at most `maxSessions` scopes (default 10,000), cleans empty/expired scopes, and is safe for concurrent use. Never log raw values or store the vault across untrusted boundaries.
@@ -406,15 +406,15 @@ jguardrails:
 
 ## Ecosystem Integrations
 
-### Streaming refusal
+### Streaming guardrails
 
-Streaming responses cannot be output-guarded before tokens reach the caller, so the adapters provide explicit fail-closed streaming wrappers (see [`docs/STREAMING.md`](STREAMING.md)):
+Streaming responses are buffered and guarded after the complete response is available (see [`docs/STREAMING.md`](STREAMING.md)):
 
-- Spring AI: `GuardrailStreamAroundAdvisor` implements `StreamAdvisor` (auto-configured bean) and throws `GuardrailException` in `adviseStream`. `GuardrailAutoConfiguration` also registers a `ChatClientCustomizer` that adds both `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` to Spring AI's auto-configured `ChatClient.Builder`.
-- LangChain4j: `GuardrailStreamingChatModelFilter` implements `StreamingChatModel` and refuses in `chat(ChatRequest, StreamingChatResponseHandler)` / `doChat(...)` before invoking its delegate.
+- Spring AI: `GuardrailStreamAroundAdvisor` implements `StreamAdvisor` (auto-configured bean). The default `jguardrails.streaming=buffered` collects chunks, validates the whole response, and emits one safe response; `jguardrails.streaming-max-chars` (default `100000`) bounds the buffer and returns the configured blocked response if exceeded. `jguardrails.streaming=reject` restores the legacy eager refusal with `GuardrailException`. `GuardrailAutoConfiguration` also registers a `ChatClientCustomizer` that adds both `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` to Spring AI's auto-configured `ChatClient.Builder`.
+- LangChain4j: `GuardrailStreamingChatModelFilter` implements `StreamingChatModel`, buffers partial tokens, and checks the complete response and output tool arguments in `onCompleteResponse` before emitting any token. Errors propagate to the downstream handler.
 
 ```java
-// LangChain4j: blocking path is guarded; streaming path is refused.
+// LangChain4j: streaming is buffered and guarded.
 StreamingChatModel streaming = new GuardrailStreamingChatModelFilter(delegate, pipeline);
 ```
 
@@ -1362,15 +1362,15 @@ jguardrails:
   config-path: classpath:guardrails.yml
 ```
 
-`GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls fail closed with `GuardrailException` instead of bypassing guardrails.
+`GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls are buffered and guarded by default (`jguardrails.streaming=buffered`, `streaming-max-chars=100000`; set `jguardrails.streaming=reject` for eager refusal).
 
-`GuardrailAdvisor` implements Spring AI 1.x `CallAdvisor` and guards response generations/tool-call arguments from `ChatClientResponse`. For the request it treats messages from the last user message onward as the current turn (BLOCK/REVIEW stops the call; MODIFY is written back) and sanitizes earlier history without deleting messages or breaking tool-call/tool-result pairs: blocked text/tool responses become `[removed by guardrails]` and blocked historical tool-call arguments become `{}`. System messages and prompt content are skipped by default; construct the advisor with `guardSystemMessages = true`, e.g. `new GuardrailAdvisor(pipeline, true)`, when the system prompt embeds untrusted text (RAG or a user profile). If there is no user message, all messages are treated as the current turn. Use the `GuardrailAdvisor(pipeline, request -> RailContext)` constructor (`Function<ChatClientRequest, RailContext>`) to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically. `GuardrailStreamAroundAdvisor` implements `StreamAdvisor` and fails closed in `adviseStream`.
+`GuardrailAdvisor` implements Spring AI 1.x `CallAdvisor` and guards response generations/tool-call arguments from `ChatClientResponse`. For the request it treats messages from the last user message onward as the current turn (BLOCK/REVIEW stops the call; MODIFY is written back) and sanitizes earlier history without deleting messages or breaking tool-call/tool-result pairs: blocked text/tool responses become `[removed by guardrails]` and blocked historical tool-call arguments become `{}`. System messages and prompt content are skipped by default; construct the advisor with `guardSystemMessages = true`, e.g. `new GuardrailAdvisor(pipeline, true)`, when the system prompt embeds untrusted text (RAG or a user profile). If there is no user message, all messages are treated as the current turn. Use the `GuardrailAdvisor(pipeline, request -> RailContext)` constructor (`Function<ChatClientRequest, RailContext>`) to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically. `GuardrailStreamAroundAdvisor` implements `StreamAdvisor`; in buffered mode it guards the complete aggregated response and emits one safe response, while `reject` throws before the chain call.
 
 Configuration errors fail startup. If you construct a `ChatClient` manually, add both advisors yourself:
 
 ```java
 ChatClient client = ChatClient.builder(chatModel)
-    .defaultAdvisors(new GuardrailAdvisor(pipeline), new GuardrailStreamAroundAdvisor())
+    .defaultAdvisors(new GuardrailAdvisor(pipeline), new GuardrailStreamAroundAdvisor(pipeline))
     .build();
 ```
 
@@ -1397,7 +1397,7 @@ public class LlmConfig {
         return builder
             .defaultAdvisors(
                 new GuardrailAdvisor(pipeline),
-                new GuardrailStreamAroundAdvisor())
+                new GuardrailStreamAroundAdvisor(pipeline))
             .build();
     }
 }
@@ -1439,7 +1439,7 @@ implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.1")
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
 
-Wraps any LangChain4j 1.x `ChatModel`. Blocking `chat(...)` calls guard the current turn (messages from the last user message onward) in full: MODIFY rewrites messages, BLOCK/REVIEW returns a safe response before the delegate is called. Earlier history is sanitized and forwarded so old attacks do not poison later turns: blocked history text/tool results become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, roles/ids/tool-call pairs are preserved, and history MODIFY is written back. Historical multimodal user messages are sanitized per content part: unsafe text is replaced, modified text is rewritten, and safe sibling/non-text content is preserved so the new turn still reaches the model. System messages are skipped by default; use `new GuardrailChatModelFilter(delegate, pipeline, true)` to guard them (and the system prompt content) when it embeds untrusted text such as RAG context or a user profile. If there is no user message, all messages are treated as the current turn. Response text and tool-call arguments are guarded too. A structured `ConversationContext` is derived from the messages automatically; pass a context factory (`Function<List<ChatMessage>, RailContext>`) to the three-argument constructor to attach trusted `PolicyFacts`, session/correlation ids or custom context. Streaming models use the explicit refusal wrapper `GuardrailStreamingChatModelFilter`, which implements `StreamingChatModel` and throws `GuardrailException` before invoking the delegate.
+Wraps any LangChain4j 1.x `ChatModel`. Blocking `chat(...)` calls guard the current turn (messages from the last user message onward) in full: MODIFY rewrites messages, BLOCK/REVIEW returns a safe response before the delegate is called. Earlier history is sanitized and forwarded so old attacks do not poison later turns: blocked history text/tool results become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, roles/ids/tool-call pairs are preserved, and history MODIFY is written back. Historical multimodal user messages are sanitized per content part: unsafe text is replaced, modified text is rewritten, and safe sibling/non-text content is preserved so the new turn still reaches the model. System messages are skipped by default; use `new GuardrailChatModelFilter(delegate, pipeline, true)` to guard them (and the system prompt content) when it embeds untrusted text such as RAG context or a user profile. If there is no user message, all messages are treated as the current turn. Response text and tool-call arguments are guarded too. A structured `ConversationContext` is derived from the messages automatically; pass a context factory (`Function<List<ChatMessage>, RailContext>`) to the three-argument constructor to attach trusted `PolicyFacts`, session/correlation ids or custom context. Streaming models use the buffered guard wrapper `GuardrailStreamingChatModelFilter`, which implements `StreamingChatModel`, accumulates partial tokens, and validates the complete response and output tool arguments before emitting anything; blocked responses emit no partial tokens and provider errors propagate.
 
 ```java
 ChatModel baseModel = OpenAiChatModel.builder()
@@ -1783,8 +1783,8 @@ JGuardrails/
 ├── jguardrails-detectors/     # Built-in rails (jailbreak, PII, toxicity, contextual, RAG)
 ├── jguardrails-llm/           # LLM clients + local-first hybrid LlmJudge
 ├── jguardrails-micrometer/    # Micrometer / OTLP metrics adapter
-├── jguardrails-spring-ai/     # Spring AI Advisor + streaming refusal + AutoConfiguration
-├── jguardrails-langchain4j/   # LangChain4j filters + streaming refusal
+├── jguardrails-spring-ai/     # Spring AI Advisor + buffered streaming + AutoConfiguration
+├── jguardrails-langchain4j/   # LangChain4j filters + buffered streaming
 ├── jguardrails-benchmarks/    # JSONL corpus harness, baseline, red-team CLI
 └── jguardrails-examples/      # Runnable examples with no external dependencies
 ```
@@ -1831,7 +1831,7 @@ JGuardrails **1.1.0** turns the 1.0.0 pattern-rail foundation into an explainabl
 - **Declarative policy engine (M5):** strict YAML v1 with typed policy AST, trusted `PolicyFacts`, `ALLOW`/`DENY`/`REQUIRE_REVIEW`/`REQUIRE_EXTRA_MODERATION`/`SET_THRESHOLD_PROFILE`/`REQUIRE_LLM_JUDGE`, dry-run/explain, multi-tenant `PolicyBundleRegistry`, SHA-256 `PolicyFingerprint` + rule diff + policy audit events.
 - **Structured context & provenance (M6):** bounded immutable `ConversationContext` (messages, documents, tool calls/results, summaries), `TrustLevel`, `ContextualProvenanceStage`, contextual policy facts (`turn.role`, `document.type`, `conversation.length`).
 - **Hybrid LLM judge (M7):** `EscalationJudge` SPI, local-first `LlmJudge`/`LlmJudgeFactory`, strict structured verdict validation, prompt-injection isolation, timeouts, token/size/rate/cost bounds, circuit breaker, bounded cache, PII redaction and fail-safe fallbacks; verdicts are only additional signals and can never force `ALLOW`.
-- **Ecosystem layer (M8):** explicit streaming refusal in Spring AI/LangChain4j, `ToolCallGuard`, `RagContextGuard`, YAML `tool-guard`/`rag-guard` auto-config, correlation id + MDC, expanded audit/metrics including failure/fallback/cost counters, optional `jguardrails-micrometer` adapter, red-team/incident CLI.
+- **Ecosystem layer (M8):** buffered streaming guards in Spring AI/LangChain4j (with explicit reject mode), `ToolCallGuard`, `RagContextGuard`, YAML `tool-guard`/`rag-guard` auto-config, correlation id + MDC, expanded audit/metrics including failure/fallback/cost counters, optional `jguardrails-micrometer` adapter, red-team/incident CLI.
 - **Hardening:** full adapter message/tool/RAG/output-generation coverage, context-factory hooks, fail-closed MODIFY/rail errors, review floor label, atomic judge cost reservation, bounded HTTP streaming bodies, master `ChatClientCustomizer` auto-registration, JSON Schema output validator.
 
 ### Changed

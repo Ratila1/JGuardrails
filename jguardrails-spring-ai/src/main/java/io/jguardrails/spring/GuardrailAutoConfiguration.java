@@ -238,15 +238,19 @@ public class GuardrailAutoConfiguration {
     }
 
     /**
-     * Creates the streaming refusal advisor so Spring AI streams cannot bypass guardrails when
-     * registered on the ChatClient advisor chain.
+     * Creates the streaming advisor using {@code jguardrails.streaming} ({@code buffered} by
+     * default, or {@code reject}) and {@code jguardrails.streaming-max-chars}.
      *
-     * @return streaming refusal advisor
+     * @param pipeline   guardrail pipeline
+     * @param properties JGuardrails Spring properties
+     * @return streaming advisor
      */
     @Bean
     @ConditionalOnMissingBean
-    public GuardrailStreamAroundAdvisor guardrailStreamAroundAdvisor() {
-        return new GuardrailStreamAroundAdvisor();
+    public GuardrailStreamAroundAdvisor guardrailStreamAroundAdvisor(
+            GuardrailPipeline pipeline, GuardrailProperties properties) {
+        return new GuardrailStreamAroundAdvisor(pipeline, 0,
+                properties.getStreaming(), properties.getStreamingMaxChars());
     }
 
     /**

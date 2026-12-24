@@ -31,6 +31,16 @@ public class GuardrailProperties {
      */
     private boolean allowEmpty;
 
+    /**
+     * Streaming guard mode: {@code buffered} (default) collects chunks, validates the full
+     * response and emits one safe response; {@code reject} refuses streaming before calling the
+     * model.
+     */
+    private String streaming = "buffered";
+
+    /** Maximum response characters buffered in {@code streaming=buffered} mode. */
+    private int streamingMaxChars = 100_000;
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
@@ -39,4 +49,12 @@ public class GuardrailProperties {
 
     public boolean isAllowEmpty() { return allowEmpty; }
     public void setAllowEmpty(boolean allowEmpty) { this.allowEmpty = allowEmpty; }
+
+    public String getStreaming() { return streaming; }
+    public void setStreaming(String streaming) { this.streaming = streaming; }
+
+    public int getStreamingMaxChars() { return streamingMaxChars; }
+    public void setStreamingMaxChars(int streamingMaxChars) {
+        this.streamingMaxChars = streamingMaxChars;
+    }
 }

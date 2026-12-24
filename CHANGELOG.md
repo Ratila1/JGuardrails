@@ -17,6 +17,11 @@ All notable changes are documented here. The project follows semantic versioning
 - `GuardrailAdvisor` and `GuardrailChatModelFilter` constructor overloads accepting
   `guardSystemMessages(boolean)` (default `false`) to opt into guarding system messages and
   prompt content.
+- `GuardrailPipeline.blockedResponse(RailContext)` exposes the configured safe blocked response.
+- `jguardrails.streaming` (`buffered` default, `reject` legacy) and
+  `jguardrails.streaming-max-chars` (default `100000`) in `GuardrailProperties`; buffered
+  constructors for `GuardrailStreamAroundAdvisor` and `GuardrailStreamingChatModelFilter`
+  (including an explicit max-chars constructor for LangChain4j).
 
 ### Changed
 
@@ -30,6 +35,13 @@ All notable changes are documented here. The project follows semantic versioning
   stopping the request: blocked text becomes `[removed by guardrails]`, PII is redacted, and
   safe sibling and non-text content is preserved. Current-turn multimodal handling remains
   fail-closed.
+- Streaming adapters now buffer and guard complete responses by default. Spring AI
+  `GuardrailStreamAroundAdvisor` aggregates chunks, applies output guardrails, emits one safe
+  response, preserves usage/finish reason, returns the blocked response above
+  `jguardrails.streaming-max-chars`, and forwards provider errors; `jguardrails.streaming=reject`
+  restores eager refusal. LangChain4j `GuardrailStreamingChatModelFilter` accumulates partial
+  tokens and validates the complete response before emitting anything (bounded buffer, no
+  partial tokens on block, provider errors forwarded).
 
 ### Fixed
 
