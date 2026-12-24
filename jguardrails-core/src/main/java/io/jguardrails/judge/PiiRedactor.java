@@ -36,7 +36,7 @@ public final class PiiRedactor {
             Replacement.custom(Pattern.compile(
                     "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)(password|passwd|pwd|secret|api[_-]?key|пароль)"
                             + "\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|"
-                            + "'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;{}]{4,200}))"),
+                            + "'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}(?<!})))"),
                     PiiRedactor::redactSecretAssignment),
             Replacement.literal(Pattern.compile(
                     "(?<![0-9A-Za-z])(?:\\d[ -]?){13,19}(?![0-9A-Za-z])"),

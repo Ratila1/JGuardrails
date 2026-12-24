@@ -103,4 +103,18 @@ class PiiRedactorSecretsTest {
                 .doesNotContain("secret")
                 .doesNotContain("my secret pass");
     }
+
+    @Test
+    @DisplayName("redacts bare secret values containing braces and keeps JSON closing brace")
+    void redactsBareSecretValuesWithBraces() {
+        assertThat(PiiRedactor.redact("password=Qw{erty123!"))
+                .isEqualTo("password=[SECRET REDACTED]")
+                .doesNotContain("Qw{erty123!");
+        assertThat(PiiRedactor.redact("password=abcd}efgh"))
+                .isEqualTo("password=[SECRET REDACTED]")
+                .doesNotContain("abcd}efgh");
+        assertThat(PiiRedactor.redact("{\"password\":abcd1234}"))
+                .isEqualTo("{\"password\":[SECRET REDACTED]}")
+                .doesNotContain("abcd1234");
+    }
 }

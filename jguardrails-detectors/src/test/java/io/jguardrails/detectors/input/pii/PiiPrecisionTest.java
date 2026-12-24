@@ -259,6 +259,26 @@ class PiiPrecisionTest {
     }
 
     @Test
+    @DisplayName("JSON/bare secret values with braces are fully masked and closing brace stays")
+    void bareSecretValuesWithBracesAreFullyMasked() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+
+        RailResult first = masker.process("password=Qw{erty123!", context);
+        assertThat(first.text())
+                .isEqualTo("password=[SECRET_ASSIGNMENT REDACTED]")
+                .doesNotContain("Qw{erty123!");
+        RailResult second = masker.process("password=abcd}efgh", context);
+        assertThat(second.text())
+                .isEqualTo("password=[SECRET_ASSIGNMENT REDACTED]")
+                .doesNotContain("abcd}efgh");
+        RailResult third = masker.process("{\"password\":abcd1234}", context);
+        assertThat(third.text())
+                .isEqualTo("{\"password\":[SECRET_ASSIGNMENT REDACTED]}")
+                .doesNotContain("abcd1234");
+    }
+
+    @Test
     @DisplayName("HASH uses keyed HMAC-SHA256 with key version and full digest")
     void hashUsesHmacFullDigest() {
         PiiMasker a = PiiMasker.builder()

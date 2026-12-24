@@ -87,7 +87,9 @@ All notable changes are documented here. The project follows semantic versioning
   `{"password": "[SECRET_ASSIGNMENT REDACTED]"}` for masking (reversible masking preserves the
   quotes and round-trips through the vault). Quoted values containing escaped quotes
   (`"ab\"cd1234"`) or spaces (`"my secret pass"`) are fully redacted/tokenized while the
-  output remains valid JSON.
+  output remains valid JSON. Bare values may contain `{`/`}` inside (`password=Qw{erty123!`,
+  `password=abcd}efgh`) and are masked whole; a lone structural closing `}` in
+  `{"password":abcd1234}` stays outside the matched value.
 - Restored inflected-form coverage in built-in topic dictionaries without substring matching:
   `weapon*`, `bomb*`, `kill/killed/killing`, `gun/guns`, `murder*`, Russian `оруж*` and
   inflected stems across all built-in topics and languages. `weapons`, `bombs`, `killed`,

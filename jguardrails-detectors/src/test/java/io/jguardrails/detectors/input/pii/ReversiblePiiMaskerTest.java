@@ -376,6 +376,43 @@ class ReversiblePiiMaskerTest {
     }
 
     @Test
+    @DisplayName("bare secret values with braces are fully tokenized and closing brace stays")
+    void bareSecretValuesWithBracesAreFullyTokenized() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(secretAssignment)
+                .build();
+        RailContext context = session("secret-braces");
+
+        String first = "password=Qw{erty123!";
+        RailResult firstResult = masker.process(first, context);
+        assertThat(firstResult.text())
+                .startsWith("password=<SECRET_ASSIGNMENT_")
+                .endsWith(">")
+                .doesNotContain("Qw{erty123!");
+        assertThat(masker.reidentify(firstResult.text(), context, secretAssignment))
+                .isEqualTo(first);
+
+        String second = "password=abcd}efgh";
+        RailResult secondResult = masker.process(second, context);
+        assertThat(secondResult.text())
+                .startsWith("password=<SECRET_ASSIGNMENT_")
+                .endsWith(">")
+                .doesNotContain("abcd}efgh");
+        assertThat(masker.reidentify(secondResult.text(), context, secretAssignment))
+                .isEqualTo(second);
+
+        String third = "{\"password\":abcd1234}";
+        RailResult thirdResult = masker.process(third, context);
+        assertThat(thirdResult.text())
+                .startsWith("{\"password\":<SECRET_ASSIGNMENT_")
+                .endsWith(">}")
+                .doesNotContain("abcd1234");
+        assertThat(masker.reidentify(thirdResult.text(), context, secretAssignment))
+                .isEqualTo(third);
+    }
+
+    @Test
     @DisplayName("clearSession removes mappings")
     void clearSession() {
         ReversiblePiiMasker masker = ReversiblePiiMasker.builder()

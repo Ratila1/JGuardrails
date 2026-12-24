@@ -90,7 +90,9 @@
 - `PiiMasker` and `ReversiblePiiMasker` keep the key and separator in assignments such as
   `password: value`, `api_key=value`, `пароль: value`, and JSON
   `{"password": "value"}` (quoted keys/values, embedded escaped quotes and spaces are handled;
-  surrounding quotes are preserved), masking or tokenizing only the value.
+  surrounding quotes are preserved), masking or tokenizing only the value. Braces inside bare
+  values are allowed, while a single structural closing `}` at the end of a JSON assignment is
+  preserved outside the masked value.
 - `PiiRedactor` sent to external LLM judges now redacts PEM private keys, JWTs, OpenAI/AWS/
   GitHub/Slack tokens and secret assignments, including quoted JSON keys/values with escaped
   quotes or spaces; only the value is replaced and the surrounding quotes remain valid JSON.
