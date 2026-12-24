@@ -73,6 +73,10 @@ All notable changes are documented here. The project follows semantic versioning
   `action`, `party`, `trade`, `handel`, `cure`, `trouble`). `I need new skills`,
   `The menu is on the table` and `Essex and Sussex trains` pass while `kill`, `наркотики` and
   `наркотиками` still block.
+- LangChain4j `GuardrailStreamingChatModelFilter` now uses the same shared message/turn
+  preparation as `GuardrailChatModelFilter` (`GuardrailChatSupport`): current-turn attacks in
+  tool results block before the model, historical PII is masked, and historical attacks are
+  replaced without breaking tool pairs. Buffered response validation remains unchanged.
 - Restored inflected-form coverage in built-in topic dictionaries without substring matching:
   `weapon*`, `bomb*`, `kill/killed/killing`, `gun/guns`, `murder*`, Russian `оруж*` and
   inflected stems across all built-in topics and languages. `weapons`, `bombs`, `killed`,

@@ -54,6 +54,10 @@
   finish reason. Exceeding the limit emits the configured blocked response; provider errors
   propagate. Use `jguardrails.streaming=reject` (or the no-arg/`int` advisor constructors) for
   the legacy eager `GuardrailException`.
+- LangChain4j `GuardrailStreamingChatModelFilter` now shares message/turn preparation and
+  output guarding with `GuardrailChatModelFilter`: current-turn tool-result attacks block
+  before the delegate, historical PII is masked, and historical attacks are replaced without
+  breaking tool-call/result pairs. `GuardrailChatSupport` is package-private.
 - LangChain4j `GuardrailStreamingChatModelFilter` now buffers partial response tokens and
   validates the complete response and output tool arguments in `onCompleteResponse`; no token
   is emitted before validation (the default buffer limit is `100000` characters). Blocked
