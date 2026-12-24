@@ -420,7 +420,7 @@ StreamingChatModel streaming = new GuardrailStreamingChatModelFilter(delegate, p
 
 ### Tool-call guardrails
 
-`ToolCallGuard` checks tool allow/deny lists, trusted granted permissions, argument size and argument/result text. Policy violations are hard-deny signals; argument and result text can be scanned by the attached `GuardrailPipeline`.
+`ToolCallGuard` checks tool allow/deny lists, trusted granted permissions, argument size and argument/result text. Policy violations are hard-deny signals; argument and result text can be scanned by the attached `GuardrailPipeline`. Tool-call arguments are also parsed as JSON by the adapters via `JsonArgumentsGuard`: string values (including nested arrays/objects) are masked while JSON types are preserved, invalid JSON is blocked, and numeric findings block the call without changing the number.
 
 ```java
 ToolGuardConfig toolConfig = ToolGuardConfig.builder()

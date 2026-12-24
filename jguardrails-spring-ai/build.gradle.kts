@@ -11,4 +11,5 @@ dependencies {
     testImplementation(libs.spring.boot.autoconfigure)
     testImplementation(libs.spring.boot.test)
     testImplementation(libs.logback.classic)
+    testImplementation(libs.jackson.databind)
 }

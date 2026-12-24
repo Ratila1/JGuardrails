@@ -26,6 +26,7 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
+import io.jguardrails.tool.JsonArgumentsGuard;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -45,6 +46,7 @@ final class GuardrailChatSupport {
     private final Function<List<ChatMessage>, RailContext> contextFactory;
     private final boolean guardSystemMessages;
     private final OnBlock onBlock;
+    private final JsonArgumentsGuard jsonArgumentsGuard;
 
     GuardrailChatSupport(GuardrailPipeline pipeline,
                          Function<List<ChatMessage>, RailContext> contextFactory,
@@ -60,6 +62,7 @@ final class GuardrailChatSupport {
         this.contextFactory = contextFactory;
         this.guardSystemMessages = guardSystemMessages;
         this.onBlock = Objects.requireNonNull(onBlock, "onBlock must not be null");
+        this.jsonArgumentsGuard = new JsonArgumentsGuard(this.pipeline);
     }
 
     OnBlock onBlock() {
@@ -125,17 +128,18 @@ final class GuardrailChatSupport {
                 updatedCalls.add(call);
                 continue;
             }
-            PipelineExecutionResult argsResult =
-                    pipeline.processOutput(call.arguments(), originalUserInput, context);
+            JsonArgumentsGuard.Result argsResult = jsonArgumentsGuard.guardOutput(
+                    call.name(), call.arguments(), originalUserInput, context);
             if (argsResult.isStopped()) {
-                return stoppedOutput(llmResponse, argsResult.getText(),
+                return stoppedOutput(llmResponse, argsResult.blockedMessage(),
                         argsResult.isReviewRequired());
             }
-            if (!call.arguments().equals(argsResult.getText())) {
+            String guardedArguments = argsResult.arguments();
+            if (!call.arguments().equals(guardedArguments)) {
                 updatedCalls.add(ToolExecutionRequest.builder()
                         .id(call.id())
                         .name(call.name())
-                        .arguments(argsResult.getText())
+                        .arguments(guardedArguments)
                         .build());
                 callsModified = true;
             } else {
@@ -252,11 +256,11 @@ final class GuardrailChatSupport {
                     updatedCalls.add(call);
                     continue;
                 }
-                InputGuard callOutcome = guardInput(call.arguments(), context,
-                        "langchain4j-tool-call-" + index);
-                if (callOutcome.stopped()) {
+                JsonArgumentsGuard.Result callOutcome = jsonArgumentsGuard.guardInput(
+                        call.name(), call.arguments(), context);
+                if (callOutcome.isStopped()) {
                     if (!history) {
-                        return new GuardedMessage(message, false, callOutcome.text());
+                        return new GuardedMessage(message, false, callOutcome.blockedMessage());
                     }
                     updatedCalls.add(ToolExecutionRequest.builder()
                             .id(call.id())
@@ -264,11 +268,11 @@ final class GuardrailChatSupport {
                             .arguments(EMPTY_TOOL_ARGUMENTS)
                             .build());
                     changed = true;
-                } else if (callOutcome.modified()) {
+                } else if (callOutcome.isModified()) {
                     updatedCalls.add(ToolExecutionRequest.builder()
                             .id(call.id())
                             .name(call.name())
-                            .arguments(callOutcome.text())
+                            .arguments(callOutcome.arguments())
                             .build());
                     changed = true;
                 } else {

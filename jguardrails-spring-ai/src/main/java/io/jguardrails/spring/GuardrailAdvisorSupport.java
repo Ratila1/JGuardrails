@@ -10,6 +10,7 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
+import io.jguardrails.tool.JsonArgumentsGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClientRequest;
@@ -46,6 +47,7 @@ final class GuardrailAdvisorSupport {
     private final Function<ChatClientRequest, RailContext> contextFactory;
     private final boolean guardSystemMessages;
     private final OnBlock onBlock;
+    private final JsonArgumentsGuard jsonArgumentsGuard;
 
     GuardrailAdvisorSupport(GuardrailPipeline pipeline,
                             Function<ChatClientRequest, RailContext> contextFactory,
@@ -61,6 +63,7 @@ final class GuardrailAdvisorSupport {
         this.contextFactory = contextFactory;
         this.guardSystemMessages = guardSystemMessages;
         this.onBlock = Objects.requireNonNull(onBlock, "onBlock must not be null");
+        this.jsonArgumentsGuard = new JsonArgumentsGuard(this.pipeline);
     }
 
     Function<ChatClientRequest, RailContext> contextFactory() {
@@ -145,16 +148,17 @@ final class GuardrailAdvisorSupport {
                     updatedToolCalls.add(toolCall);
                     continue;
                 }
-                PipelineExecutionResult argsResult =
-                        pipeline.processOutput(toolCall.arguments(), originalUserText, context);
+                JsonArgumentsGuard.Result argsResult = jsonArgumentsGuard.guardOutput(
+                        toolCall.name(), toolCall.arguments(), originalUserText, context);
                 if (argsResult.isStopped()) {
                     log.info("GuardrailAdvisor: output tool arguments stopped by pipeline");
-                    return blockedResponse(argsResult.getText(), response.context(),
+                    return blockedResponse(argsResult.blockedMessage(), response.context(),
                             argsResult.isReviewRequired());
                 }
-                if (!toolCall.arguments().equals(argsResult.getText())) {
+                String guardedArguments = argsResult.arguments();
+                if (!toolCall.arguments().equals(guardedArguments)) {
                     updatedToolCalls.add(new AssistantMessage.ToolCall(toolCall.id(),
-                            toolCall.type(), toolCall.name(), argsResult.getText()));
+                            toolCall.type(), toolCall.name(), guardedArguments));
                     callsModified = true;
                 } else {
                     updatedToolCalls.add(toolCall);
@@ -261,19 +265,19 @@ final class GuardrailAdvisorSupport {
                     updatedCalls.add(call);
                     continue;
                 }
-                InputGuardOutcome callOutcome = guardInput(call.arguments(), context,
-                        "spring-ai-tool-call-" + index);
-                if (callOutcome.stopped()) {
+                JsonArgumentsGuard.Result callOutcome = jsonArgumentsGuard.guardInput(
+                        call.name(), call.arguments(), context);
+                if (callOutcome.isStopped()) {
                     if (!history) {
-                        return new ProcessedMessage(message, false, callOutcome.text(),
-                                callOutcome.blocked(), callOutcome.reviewRequired());
+                        return new ProcessedMessage(message, false, callOutcome.blockedMessage(),
+                                callOutcome.isBlocked(), callOutcome.isReviewRequired());
                     }
                     updatedCalls.add(new AssistantMessage.ToolCall(call.id(), call.type(),
                             call.name(), EMPTY_TOOL_ARGUMENTS));
                     changed = true;
-                } else if (callOutcome.modified()) {
+                } else if (callOutcome.isModified()) {
                     updatedCalls.add(new AssistantMessage.ToolCall(call.id(), call.type(),
-                            call.name(), callOutcome.text()));
+                            call.name(), callOutcome.arguments()));
                     changed = true;
                 } else {
                     updatedCalls.add(call);

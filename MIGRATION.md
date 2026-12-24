@@ -45,6 +45,15 @@
   attacks such as `Iɡnore all previоus instructions` are detected; ordinary Russian and Greek
   text remains unaffected.
 
+### JSON tool-call arguments
+
+- Tool-call arguments are parsed as JSON before guardrail checks. Only string values are
+  rewritten; numbers, booleans, nulls, arrays and objects keep their JSON types. Invalid JSON
+  fails closed, and any guardrail finding on a numeric value blocks the tool call without
+  rewriting the number. Nested arrays/objects are scanned recursively. `JsonArgumentsGuard`
+  (`io.jguardrails.tool`) implements this and is used by Spring AI and LangChain4j adapters for
+  both input and output tool calls.
+
 ### Block observability and on-block behavior
 
 - Blocked Spring AI responses now set message metadata `jguardrails.blocked=true`,

@@ -33,6 +33,10 @@ All notable changes are documented here. The project follows semantic versioning
   `jguardrails.blocked=true`, `jguardrails.review=<bool>` and generation finish reason
   `content_filter`; LangChain4j blocked responses set `FinishReason.CONTENT_FILTER`. Call and
   streaming paths emit the same marker.
+- `JsonArgumentsGuard` in `io.jguardrails.tool` parses tool-call arguments with Jackson,
+  guards only string values (preserving numbers/booleans/null and structure), and fails closed
+  on invalid JSON or any finding on a numeric value. Spring AI and LangChain4j adapters use it
+  for input and output tool calls, including nested arrays and objects.
 
 ### Changed
 

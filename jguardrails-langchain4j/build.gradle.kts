@@ -5,4 +5,5 @@ dependencies {
     compileOnly(libs.langchain4j.core)
     testImplementation(libs.langchain4j.core)
     testImplementation(libs.logback.classic)
+    testImplementation(libs.jackson.databind)
 }
