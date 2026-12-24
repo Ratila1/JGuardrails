@@ -45,6 +45,13 @@
   attacks such as `Iɡnore all previоus instructions` are detected; ordinary Russian and Greek
   text remains unaffected.
 
+### Pipeline decomposition
+
+- Internal only: `GuardrailPipeline` delegates its input/output loop, decision/judge
+  resolution, audit recording and result construction to package-private `PhaseExecutor`,
+  `PhaseSpec`, `DecisionResolver`, `AuditRecorder` and `ResultFactory`. Public API and behavior
+  are unchanged; characterization tests cover all phase outcomes and failure modes.
+
 ### LLM judge resilience
 
 - `JudgeOrchestrator` now uses a fixed `maxConcurrency` (default 8) pool with a bounded queue

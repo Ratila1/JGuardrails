@@ -44,6 +44,10 @@ All notable changes are documented here. The project follows semantic versioning
 - `OpenAiClient.Builder.jsonObjectResponseFormat(boolean)` (default `true`) sends
   `response_format: {"type":"json_object"}`; `LlmJudge` unwraps a single whole-response
   ```` ```json ... ``` ```` fence while still rejecting prose or multiple fences.
+- `GuardrailPipeline` was split internally into package-private `PhaseExecutor`, `PhaseSpec`,
+  `DecisionResolver`, `AuditRecorder` and `ResultFactory` without changing public behavior;
+  characterization tests cover PASS/MODIFY/BLOCK/REVIEW/monitor/fail-open/fail-closed for both
+  input and output phases.
 
 ### Changed
 
