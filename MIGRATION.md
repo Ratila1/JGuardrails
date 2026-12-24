@@ -88,9 +88,12 @@
 - `PiiEntity` adds `SECRET_ASSIGNMENT` (after `PRIVATE_KEY`; `PiiEntity.values()` count is now
   12), and `PiiPattern` exposes the matching compiled `SECRET_ASSIGNMENT` pattern.
 - `PiiMasker` and `ReversiblePiiMasker` keep the key and separator in assignments such as
-  `password: value`, `api_key=value` and `пароль: value`, masking or tokenizing only the value.
+  `password: value`, `api_key=value`, `пароль: value`, and JSON
+  `{"password": "value"}` (quoted key/value quotes are preserved), masking or tokenizing only
+  the value.
 - `PiiRedactor` sent to external LLM judges now redacts PEM private keys, JWTs, OpenAI/AWS/
-  GitHub/Slack tokens and secret assignments. For assignments only the value is replaced.
+  GitHub/Slack tokens and secret assignments, including quoted JSON keys/values; only the value
+  is replaced and the surrounding quotes remain valid JSON.
 - Custom code switching exhaustively over `PiiEntity` must handle the new enum constant.
 
 ### Jailbreak detection: quoted attacks

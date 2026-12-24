@@ -67,6 +67,25 @@ class ReversiblePiiMaskerTest {
     }
 
     @Test
+    @DisplayName("JSON secret assignment preserves quotes and round-trips through the vault")
+    void jsonSecretAssignmentPreservesQuotesAndRoundTrips() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(secretAssignment)
+                .build();
+        RailContext context = session("secret-json");
+        RailResult result = masker.process("{\"password\": \"Qwerty123!\"}", context);
+
+        assertThat(result.text())
+                .startsWith("{\"password\": \"<SECRET_ASSIGNMENT_")
+                .endsWith("\"}")
+                .doesNotContain("Qwerty123!");
+        assertThat(result.metadata().toString()).doesNotContain("Qwerty123!");
+        assertThat(masker.reidentify(result.text(), context, secretAssignment))
+                .isEqualTo("{\"password\": \"Qwerty123!\"}");
+    }
+
+    @Test
     @DisplayName("round-trips email and phone via session-scoped tokens without raw PII in output")
     void roundTripAndNoRawPii() {
         ReversiblePiiMasker masker = ReversiblePiiMasker.builder()

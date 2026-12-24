@@ -56,4 +56,17 @@ class PiiRedactorSecretsTest {
                 .contains("api_key=[SECRET REDACTED]")
                 .contains("пароль: [SECRET REDACTED]");
     }
+
+    @Test
+    @DisplayName("redacts JSON secret assignments while preserving quoted key and value quotes")
+    void redactsJsonSecretAssignment() {
+        String input = "{\"password\": \"Qwerty123!\", \"api_key\": \"abcdef123456\"}";
+
+        String redacted = PiiRedactor.redact(input);
+
+        assertThat(redacted)
+                .isEqualTo("{\"password\": \"[SECRET REDACTED]\", \"api_key\": \"[SECRET REDACTED]\"}")
+                .doesNotContain("Qwerty123!")
+                .doesNotContain("abcdef123456");
+    }
 }

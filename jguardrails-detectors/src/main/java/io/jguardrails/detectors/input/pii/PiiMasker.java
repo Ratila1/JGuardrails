@@ -214,13 +214,19 @@ public class PiiMasker implements InputRail {
     }
 
     private String maskMatchedValue(String matched, PiiEntity entity) {
-        int offset = switch (entity) {
-            case PHONE -> PiiValidator.phoneNumberOffset(matched);
-            case SECRET_ASSIGNMENT -> PiiValidator.secretAssignmentValueOffset(matched);
-            default -> -1;
-        };
-        if (offset > 0 && offset < matched.length()) {
-            return matched.substring(0, offset) + maskValue(matched.substring(offset), entity);
+        if (entity == PiiEntity.PHONE) {
+            int offset = PiiValidator.phoneNumberOffset(matched);
+            if (offset > 0 && offset < matched.length()) {
+                return matched.substring(0, offset) + maskValue(matched.substring(offset), entity);
+            }
+        } else if (entity == PiiEntity.SECRET_ASSIGNMENT) {
+            int start = PiiValidator.secretAssignmentValueOffset(matched);
+            int end = PiiValidator.secretAssignmentValueEnd(matched);
+            if (start > 0 && end > start && end <= matched.length()) {
+                return matched.substring(0, start)
+                        + maskValue(matched.substring(start, end), entity)
+                        + matched.substring(end);
+            }
         }
         return maskValue(matched, entity);
     }

@@ -81,6 +81,11 @@ All notable changes are documented here. The project follows semantic versioning
   preparation as `GuardrailChatModelFilter` (`GuardrailChatSupport`): current-turn attacks in
   tool results block before the model, historical PII is masked, and historical attacks are
   replaced without breaking tool pairs. Buffered response validation remains unchanged.
+- `PiiRedactor` and `PiiEntity.SECRET_ASSIGNMENT` now support quoted JSON keys and values while
+  preserving delimiters: `{"password": "Qwerty123!"}` becomes
+  `{"password": "[SECRET REDACTED]"}` for judge redaction and
+  `{"password": "[SECRET_ASSIGNMENT REDACTED]"}` for masking (reversible masking preserves the
+  quotes and round-trips through the vault).
 - Restored inflected-form coverage in built-in topic dictionaries without substring matching:
   `weapon*`, `bomb*`, `kill/killed/killing`, `gun/guns`, `murder*`, Russian `оруж*` and
   inflected stems across all built-in topics and languages. `weapons`, `bombs`, `killed`,

@@ -89,6 +89,7 @@ public class ReversiblePiiMasker implements InputRail {
                     continue;
                 }
                 String prefix = "";
+                String suffix = "";
                 String valueToTokenize = original;
                 if (entity == PiiEntity.PHONE) {
                     int offset = PiiValidator.phoneNumberOffset(original);
@@ -97,14 +98,17 @@ public class ReversiblePiiMasker implements InputRail {
                         valueToTokenize = original.substring(offset);
                     }
                 } else if (entity == PiiEntity.SECRET_ASSIGNMENT) {
-                    int offset = PiiValidator.secretAssignmentValueOffset(original);
-                    if (offset > 0 && offset < original.length()) {
-                        prefix = original.substring(0, offset);
-                        valueToTokenize = original.substring(offset);
+                    int start = PiiValidator.secretAssignmentValueOffset(original);
+                    int end = PiiValidator.secretAssignmentValueEnd(original);
+                    if (start > 0 && end > start && end <= original.length()) {
+                        prefix = original.substring(0, start);
+                        valueToTokenize = original.substring(start, end);
+                        suffix = original.substring(end);
                     }
                 }
                 String token = vault.tokenize(context, entity, valueToTokenize);
-                out.append(currentText, last, matcher.start()).append(prefix).append(token);
+                out.append(currentText, last, matcher.start())
+                        .append(prefix).append(token).append(suffix);
                 last = matcher.end();
                 changed = true;
                 Map<String, String> info = new HashMap<>();

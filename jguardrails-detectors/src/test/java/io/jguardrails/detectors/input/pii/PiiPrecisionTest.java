@@ -205,6 +205,20 @@ class PiiPrecisionTest {
     }
 
     @Test
+    @DisplayName("JSON secret assignment masks only the quoted value")
+    void jsonSecretAssignmentMasksOnlyQuotedValue() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        RailResult result = masker.process("{\"password\": \"Qwerty123!\"}", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text())
+                .isEqualTo("{\"password\": \"[SECRET_ASSIGNMENT REDACTED]\"}");
+        assertThat(result.text()).doesNotContain("Qwerty123!");
+        assertThat(result.metadata().toString()).doesNotContain("Qwerty123!");
+    }
+
+    @Test
     @DisplayName("HASH uses keyed HMAC-SHA256 with key version and full digest")
     void hashUsesHmacFullDigest() {
         PiiMasker a = PiiMasker.builder()

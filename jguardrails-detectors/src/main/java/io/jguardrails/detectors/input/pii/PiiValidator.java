@@ -175,10 +175,31 @@ public final class PiiValidator {
                         && Character.isWhitespace(matched.charAt(offset))) {
                     offset++;
                 }
+                if (offset < matched.length()
+                        && (matched.charAt(offset) == '"' || matched.charAt(offset) == '\'')) {
+                    offset++;
+                }
                 return offset < matched.length() ? offset : -1;
             }
         }
         return -1;
+    }
+
+    /**
+     * Returns the exclusive end offset of the secret assignment value, excluding a closing
+     * quote when the value is quoted.
+     */
+    static int secretAssignmentValueEnd(String matched) {
+        int start = secretAssignmentValueOffset(matched);
+        if (start < 1 || start >= matched.length()) {
+            return -1;
+        }
+        char quote = matched.charAt(start - 1);
+        if ((quote == '"' || quote == '\'')
+                && matched.charAt(matched.length() - 1) == quote) {
+            return matched.length() - 1;
+        }
+        return matched.length();
     }
 
     private static boolean hasBirthContext(String text, int start) {

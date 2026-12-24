@@ -1,6 +1,7 @@
 package io.jguardrails.judge;
 
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,10 +32,12 @@ public final class PiiRedactor {
                             + "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b|"
                             + "\\bxox[baprs]-[A-Za-z0-9-]{10,200}\\b"),
                     "[API_KEY REDACTED]"),
-            Replacement.regex(Pattern.compile(
-                    "(?iu)(?<!\\p{L})(password|passwd|pwd|secret|api[_-]?key|пароль)"
-                            + "(\\s*[:=]\\s*)([^\\s,;]{4,200})"),
-                    "$1$2[SECRET REDACTED]"),
+            // Secret assignments with optional quoted JSON key/value.
+            Replacement.custom(Pattern.compile(
+                    "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)(password|passwd|pwd|secret|api[_-]?key|пароль)"
+                            + "\\1(\\s*[:=]\\s*)(?:\"([^\"\\r\\n]{4,200})\"|"
+                            + "'([^'\\r\\n]{4,200})'|([^\\s,;]{4,200}))"),
+                    PiiRedactor::redactSecretAssignment),
             Replacement.literal(Pattern.compile(
                     "(?<![0-9A-Za-z])(?:\\d[ -]?){13,19}(?![0-9A-Za-z])"),
                     "[CARD REDACTED]"),
@@ -68,11 +71,57 @@ public final class PiiRedactor {
         String result = text;
         for (Replacement replacement : REPLACEMENTS) {
             Matcher matcher = replacement.pattern().matcher(result);
-            result = replacement.literal()
-                    ? matcher.replaceAll(Matcher.quoteReplacement(replacement.replacement()))
-                    : matcher.replaceAll(replacement.replacement());
+            if (replacement.custom() != null) {
+                StringBuilder out = new StringBuilder();
+                boolean found = false;
+                while (matcher.find()) {
+                    found = true;
+                    matcher.appendReplacement(out, Matcher.quoteReplacement(
+                            replacement.custom().apply(matcher)));
+                }
+                if (found) {
+                    matcher.appendTail(out);
+                    result = out.toString();
+                }
+            } else {
+                result = replacement.literal()
+                        ? matcher.replaceAll(Matcher.quoteReplacement(replacement.replacement()))
+                        : matcher.replaceAll(replacement.replacement());
+            }
         }
         return result;
+    }
+
+    private static String redactSecretAssignment(Matcher matcher) {
+        String matched = matcher.group();
+        int separator = -1;
+        for (int i = 0; i < matched.length(); i++) {
+            char c = matched.charAt(i);
+            if (c == ':' || c == '=') {
+                separator = i;
+                break;
+            }
+        }
+        if (separator < 0) {
+            return "[SECRET REDACTED]";
+        }
+        int valueStart = separator + 1;
+        while (valueStart < matched.length()
+                && Character.isWhitespace(matched.charAt(valueStart))) {
+            valueStart++;
+        }
+        char quote = 0;
+        if (valueStart < matched.length()
+                && (matched.charAt(valueStart) == '"' || matched.charAt(valueStart) == '\'')) {
+            quote = matched.charAt(valueStart);
+            valueStart++;
+        }
+        int valueEnd = matched.length();
+        if (quote != 0 && valueEnd > valueStart && matched.charAt(valueEnd - 1) == quote) {
+            valueEnd--;
+        }
+        return matched.substring(0, valueStart) + "[SECRET REDACTED]"
+                + matched.substring(valueEnd);
     }
 
     /**
@@ -83,13 +132,18 @@ public final class PiiRedactor {
         return text != null && !redact(text).equals(text);
     }
 
-    private record Replacement(Pattern pattern, String replacement, boolean literal) {
+    private record Replacement(Pattern pattern, String replacement, boolean literal,
+                               Function<Matcher, String> custom) {
         private static Replacement literal(Pattern pattern, String marker) {
-            return new Replacement(pattern, marker, true);
+            return new Replacement(pattern, marker, true, null);
         }
 
         private static Replacement regex(Pattern pattern, String replacementExpression) {
-            return new Replacement(pattern, replacementExpression, false);
+            return new Replacement(pattern, replacementExpression, false, null);
+        }
+
+        private static Replacement custom(Pattern pattern, Function<Matcher, String> replacer) {
+            return new Replacement(pattern, null, false, replacer);
         }
     }
 }
