@@ -18,6 +18,19 @@
   moved to `benchmarks/corpus/known-limitations.jsonl`; `benchmarks/corpus/hard-negatives.jsonl`
   remains at 1,350 cases with unchanged FPR thresholds.
 
+### PII vault scope
+
+- `PiiVault` no longer falls back to a shared `"default"` scope. Scopes are keyed by
+  `userId + '\0' + sessionId`; null or blank session ids throw `IllegalArgumentException`.
+- New `PiiVault` methods accept `RailContext` (`tokenize`, `restore`, `restoreAll`,
+  `clearSession`, `size`); the old `String sessionId` overloads are deprecated and use an empty
+  user id.
+- `ReversiblePiiMasker.process` blocks with `Reversible PII masking requires a sessionId` when
+  the context has no session id; `reidentify` returns the text unchanged instead of throwing.
+- `PiiVault` bounds retained scopes with `maxSessions` (default 10,000, oldest eviction),
+  removes empty sessions during `cleanupExpired()`, and throttles cleanup triggered by
+  `tokenize` to at most once per minute. `ReversiblePiiMasker.Builder` exposes `maxSessions(int)`.
+
 ## Breaking changes in 1.1.1 (from 1.1.0)
 
 ### Spring AI 1.x and LangChain4j 1.x

@@ -24,7 +24,9 @@ import java.util.regex.Pattern;
  *
  * <p>Re-identification is explicit and field-controlled through
  * {@link #reidentify(String, RailContext, PiiEntity...)}: only entity types named by the caller
- * are restored. Token metadata contains no raw values, and logs contain only entity counts.</p>
+ * are restored. Token metadata contains no raw values, and logs contain only entity counts.
+ * A non-blank session id is required for masking; missing context session ids are blocked,
+ * while re-identification leaves the text unchanged.</p>
  */
 public class ReversiblePiiMasker implements InputRail {
 
@@ -41,8 +43,8 @@ public class ReversiblePiiMasker implements InputRail {
         this.entities = EnumSet.copyOf(builder.entities.isEmpty()
                 ? EnumSet.allOf(PiiEntity.class) : builder.entities);
         this.vault = builder.vault != null ? builder.vault
-                : new PiiVault(builder.maxEntriesPerSession, builder.ttl,
-                        builder.clock == null ? Clock.systemUTC() : builder.clock);
+                : new PiiVault(builder.maxEntriesPerSession, builder.maxSessions,
+                        builder.ttl, builder.clock == null ? Clock.systemUTC() : builder.clock);
     }
 
     @Override
@@ -68,7 +70,10 @@ public class ReversiblePiiMasker implements InputRail {
     @Override
     public RailResult process(String input, RailContext context) {
         Objects.requireNonNull(input, "input must not be null");
-        String sessionId = context.getSessionId().orElse("default");
+        Objects.requireNonNull(context, "context must not be null");
+        if (context.getSessionId().filter(id -> !id.isBlank()).isEmpty()) {
+            return RailResult.block(name, "Reversible PII masking requires a sessionId");
+        }
         String currentText = input;
         List<Map<String, String>> masked = new ArrayList<>();
         for (PiiEntity entity : entities) {
@@ -83,7 +88,7 @@ public class ReversiblePiiMasker implements InputRail {
                         matcher.start(), matcher.end())) {
                     continue;
                 }
-                String token = vault.tokenize(sessionId, entity, original);
+                String token = vault.tokenize(context, entity, original);
                 out.append(currentText, last, matcher.start()).append(token);
                 last = matcher.end();
                 changed = true;
@@ -119,9 +124,12 @@ public class ReversiblePiiMasker implements InputRail {
      */
     public String reidentify(String text, RailContext context, PiiEntity... allowed) {
         Objects.requireNonNull(context, "context must not be null");
+        if (context.getSessionId().filter(id -> !id.isBlank()).isEmpty()) {
+            return text;
+        }
         Set<PiiEntity> allowedSet = allowed == null || allowed.length == 0
                 ? Set.of() : EnumSet.copyOf(Arrays.asList(allowed));
-        return vault.restoreAll(context.getSessionId().orElse("default"), text, allowedSet);
+        return vault.restoreAll(context, text, allowedSet);
     }
 
     /** @return bounded vault used by this masker */
@@ -142,6 +150,7 @@ public class ReversiblePiiMasker implements InputRail {
         private final Set<PiiEntity> entities = EnumSet.noneOf(PiiEntity.class);
         private PiiVault vault;
         private int maxEntriesPerSession = 1000;
+        private int maxSessions = PiiVault.DEFAULT_MAX_SESSIONS;
         private Duration ttl = Duration.ofMinutes(30);
         private Clock clock;
 
@@ -152,6 +161,7 @@ public class ReversiblePiiMasker implements InputRail {
         public Builder priority(int priority) { this.priority = priority; return this; }
         public Builder vault(PiiVault vault) { this.vault = vault; return this; }
         public Builder maxEntriesPerSession(int max) { this.maxEntriesPerSession = max; return this; }
+        public Builder maxSessions(int max) { this.maxSessions = max; return this; }
         public Builder ttl(Duration ttl) { this.ttl = ttl; return this; }
         public Builder clock(Clock clock) { this.clock = clock; return this; }
 

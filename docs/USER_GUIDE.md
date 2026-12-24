@@ -65,7 +65,7 @@
 - Streaming with active guardrails is explicitly refused (`GuardrailStreamAroundAdvisor` in Spring AI and `GuardrailStreamingChatModelFilter` in LangChain4j) so a stream cannot bypass input/output protection. Buffering streaming output for guardrails is left to the application.
 - PII validation combines regex matching with checksum/context checks: Luhn + BIN for cards, IBAN mod-97, IPv4/IPv6 (including compressed forms), and context rules for phones, passports and dates of birth. Secrets (`API_KEY`, `JWT`, `PRIVATE_KEY`) use pattern checks only; false positives and unusual formats remain possible.
 - `PiiMaskingStrategy.HASH` uses keyed HMAC-SHA256 and emits `[ENTITY:hmac-sha256:keyVersion:64hex]`. Configure `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or a builder secret for stable tokens across restarts; without a secret an ephemeral per-instance key is used and hashes change on restart.
-- Optional `ReversiblePiiMasker`/`PiiVault` keeps original values only in a bounded, TTL-expiring in-memory session vault and emits `<ENTITY_n>` placeholders. Re-identification is programmatic and restricted to an explicit entity allow-list; never log raw values or store the vault across untrusted boundaries.
+- Optional `ReversiblePiiMasker`/`PiiVault` keeps original values only in a bounded, TTL-expiring in-memory vault and emits `<ENTITY_n>` placeholders. Vault scopes are keyed by both `userId` and `sessionId` (never a shared `"default"` scope); masking without a non-blank `sessionId` is blocked and `reidentify` leaves the text unchanged. Re-identification is programmatic and restricted to an explicit entity allow-list; the vault retains at most `maxSessions` scopes (default 10,000), cleans empty/expired scopes, and is safe for concurrent use. Never log raw values or store the vault across untrusted boundaries.
 - Per-rail/stage `monitor` mode observes and counts findings without blocking or modifying text; enforcement remains the default. Monitor mode is separate from the `monitor` threshold profile.
 - OpenTelemetry export is provided through the Micrometer adapter (`jguardrails-micrometer` + Micrometer OTLP registry); there is no direct OpenTelemetry SDK/API adapter in this repository.
 - `JsonSyntaxValidator` checks JSON syntax only. `JsonSchemaOutputValidator` validates an explicit strict JSON Schema subset (types, properties, required, additionalProperties, items, enum, const, bounds, pattern) at output; unsupported schema keywords (`allOf`, `anyOf`, `oneOf`, `$ref`, etc.) fail closed at rail build time. `JsonSchemaValidator` remains a deprecated syntax-only alias.
@@ -758,12 +758,13 @@ PiiMasker hashed = PiiMasker.builder()
 
 ##### ReversiblePiiMasker (session-scoped vault)
 
-For flows where the model should see placeholders such as `<EMAIL_1>` and the application may restore selected entity types later, use `ReversiblePiiMasker`. Raw values stay only in an in-memory `PiiVault` bounded per session and expired by TTL; placeholders and metadata contain tokens, not raw PII. Re-identification requires the originating session context and an explicit allow-list of entity types.
+For flows where the model should see placeholders such as `<EMAIL_1>` and the application may restore selected entity types later, use `ReversiblePiiMasker`. Raw values stay only in an in-memory `PiiVault` scoped by both `userId` and `sessionId`, bounded per session and globally (default `maxSessions = 10,000`), and expired by TTL; placeholders and metadata contain tokens, not raw PII. Re-identification requires the originating user/session context and an explicit allow-list of entity types. A missing or blank `sessionId` blocks masking with `Reversible PII masking requires a sessionId`, and `reidentify` returns the text unchanged.
 
 ```java
 ReversiblePiiMasker reversible = ReversiblePiiMasker.builder()
     .entities(PiiEntity.EMAIL, PiiEntity.PHONE)
     .maxEntriesPerSession(1000)
+    .maxSessions(10_000)
     .ttl(Duration.ofMinutes(30))
     .build();
 
@@ -771,12 +772,14 @@ GuardrailPipeline pipeline = GuardrailPipeline.builder()
     .addInputRail(reversible)
     .build();
 
+// The context must carry at least sessionId; set userId too to isolate users sharing a session.
+RailContext context = RailContext.builder().userId("user-1").sessionId("session-1").build();
 PipelineExecutionResult masked = pipeline.processInput(userMessage, context);
 String modelInput = masked.getText(); // e.g. "Contact <EMAIL_1>"
 String restored = reversible.reidentify(modelInput, context, PiiEntity.EMAIL);
 ```
 
-`PiiVault#cleanupExpired()` and `clearSession(sessionId)` allow explicit housekeeping; configure the vault on both masking and re-identification paths when using a shared pipeline instance. Never log raw values, store tokens with the vault in untrusted stores, or expose unredacted `restored` text to the model.
+`PiiVault#cleanupExpired()` removes expired entries and empty scopes; `tokenize` triggers global cleanup at most once per minute. Housekeeping uses `RailContext` overloads (`clearSession(context)`, `size(context)`, `restore(context, ...)`, `restoreAll(context, ...)`, `tokenize(context, ...)`); the older `String sessionId` methods are deprecated and use an empty user id. Configure the vault on both masking and re-identification paths when using a shared pipeline instance. Never log raw values, store tokens with the vault in untrusted stores, or expose unredacted `restored` text to the model.
 
 ---
 

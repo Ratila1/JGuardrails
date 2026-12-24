@@ -8,12 +8,19 @@ All notable changes are documented here. The project follows semantic versioning
 
 - `JailbreakDetector.Builder.allowDefinitionQuestions(boolean)` (default `true`) to allow or
   block pure whole-message definition questions about a quoted attack phrase.
+- `PiiVault` overloads taking `RailContext`, `maxSessions` bounding (default 10,000) and
+  `ReversiblePiiMasker.Builder.maxSessions(int)`.
 
 ### Fixed
 
 - Quotation marks no longer bypass jailbreak detection; attack phrases are blocked inside
   quotes and embedded text. The 36 former quoted hard negatives that are intentionally blocked
   are tracked in `benchmarks/corpus/known-limitations.jsonl`.
+- `PiiVault` no longer shares a `"default"` scope: storage is keyed by `userId + '\0' + sessionId`,
+  blank/null session ids are rejected, empty sessions are removed by `cleanupExpired()`, and
+  session mutation/removal is atomic via `ConcurrentHashMap.compute`. Masking without a
+  `sessionId` now blocks instead of leaking another user's PII; `reidentify` returns the input
+  unchanged. The deprecated `String sessionId` vault methods use an empty user id.
 
 ## [1.1.1] - 2026-12-23
 
