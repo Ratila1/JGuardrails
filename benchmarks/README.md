@@ -66,6 +66,8 @@ Threshold changes must be checked against these per-profile FPR/recall numbers. 
 
 The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive corpus
 (`corpus/hard-negatives.jsonl`, 1,350 cases) and its CI gate are separate from this seed.
+Cases whose former benign expectations conflict with intentional detector behavior are tracked
+separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
 
 ## Baseline and CI
 

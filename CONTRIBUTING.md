@@ -30,8 +30,9 @@ Thank you for improving JGuardrails.
 2. **Keep false positives visible.** New detector patterns must keep the hard-negative FPR gate
    green. Add benign counterexamples to `benchmarks/corpus/hard-negatives.jsonl` (and the
    generator script when appropriate) when changing patterns.
-3. **Do not widen a pattern to make one test pass.** Prefer structural validation, context
-   checks or quote/discussion guards, and add both positive and negative tests.
+3. **Do not widen a pattern to make one test pass.** Prefer structural validation or context
+   checks, and add both positive and negative tests. Quoted attack phrases must remain blocked;
+   any narrow exception (such as pure definition questions) must be anchored to the whole input.
 4. **No Jackson 2 databind/core imports.** The build task `checkNoJackson2` enforces this.
 5. **Update docs.** User-visible changes need README/docs updates and a `CHANGELOG.md` entry.
 6. **Streaming stays fail-closed** unless a complete buffered design with cancellation/timeout

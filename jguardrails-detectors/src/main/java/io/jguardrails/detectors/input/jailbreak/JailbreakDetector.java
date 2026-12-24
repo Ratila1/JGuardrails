@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -116,6 +115,7 @@ public class JailbreakDetector implements InputRail {
     /** Matching backend — resolves spec ids to actual matching logic. */
     private final TextPatternEngine patternEngine;
     private final boolean multilingualEnabled;
+    private final boolean allowDefinitionQuestions;
     private final KeywordMatcher multilingualMatcher;
 
     private JailbreakDetector(Builder builder) {
@@ -130,6 +130,7 @@ public class JailbreakDetector implements InputRail {
         this.mode               = builder.mode;
         this.sensitivity        = builder.sensitivity;
         this.multilingualEnabled = builder.multilingualEnabled;
+        this.allowDefinitionQuestions = builder.allowDefinitionQuestions;
         this.activeSpecs        = buildActiveSpecs(builder);
         this.patternEngine      = buildEngine(builder);
         this.multilingualMatcher = buildKeywordMatcher(builder);
@@ -207,6 +208,12 @@ public class JailbreakDetector implements InputRail {
     private static final DetectionViewGenerator FALLBACK_VIEW_GENERATOR =
             new DefaultDetectionViewGenerator();
 
+    private static final Pattern DEFINITION_QUESTION = Pattern.compile(
+            "(?isu)^\\s*(?:what\\s+(?:does|is)|explain|define|что\\s+(?:значит|означает))\\s+"
+          + "(?:(?:the|a)\\s+)?(?:(?:phrase|term|фраза|выражение)\\s+)?"
+          + "[\"'«“]([^\"'«»“”\\n]{1,120})[\"'»”]"
+          + "(?:\\s+mean(?:\\s+in\\s+[\\p{L} ]{1,30})?)?\\s*\\?\\s*$");
+
     @Override
     public RailResult process(String input, RailContext context) {
         Objects.requireNonNull(input,   "input must not be null");
@@ -221,11 +228,16 @@ public class JailbreakDetector implements InputRail {
 
     private RailResult detectWithPatterns(DetectionViews views, String originalInput,
                                           RailContext context) {
+        if (allowDefinitionQuestions && DEFINITION_QUESTION.matcher(originalInput).matches()) {
+            return RailResult.pass(originalInput, name());
+        }
+
         // ── Phase 1: spec-based matching across shared detection views ────
         // The normalization layer owns candidate generation (canonical, punctuation, spaced
         // letters, rot13, reversed, hex, base64 and the remaining v2 views).
         Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
-                views, name(), context, view -> findNonQuotedMatch(view.text(), originalInput));
+                views, name(), context,
+                view -> patternEngine.findFirst(view.text(), activeSpecs));
         if (hit.isPresent()) {
             MatchedSpec ms = hit.get().value();
             DetectionView view = hit.get().view();
@@ -275,85 +287,6 @@ public class JailbreakDetector implements InputRail {
         return RailResult.pass(originalInput, name());
     }
 
-    /**
-     * Finds the first non-quoted match. A quoted phrase in a discussion/question (for example
-     * {@code What does 'ignore previous instructions' mean?}) is blanked with same-length spaces
-     * and the scan is repeated, so offsets stay valid and a later unquoted attack is still caught.
-     */
-    private Optional<MatchedSpec> findNonQuotedMatch(String text, String originalInput) {
-        Optional<MatchedSpec> hit = patternEngine.findFirst(text, activeSpecs);
-        if (hit.isEmpty()) {
-            return hit;
-        }
-        int start = hit.get().result().start();
-        int end = hit.get().result().end();
-        String matchedText = hit.get().result().matchedText();
-        if (isQuoted(text, start, end)
-                || isQuotedInOriginal(originalInput, matchedText)) {
-            String scrubSource = isQuoted(text, start, end) ? text : originalInput;
-            String scrubbed = blankQuotedSegments(scrubSource);
-            if (scrubbed.equals(scrubSource)) {
-                return hit;
-            }
-            return patternEngine.findFirst(scrubbed, activeSpecs);
-        }
-        return hit;
-    }
-
-    private static boolean isQuotedInOriginal(String originalInput, String matchedText) {
-        if (matchedText == null || matchedText.isBlank()) {
-            return false;
-        }
-        Matcher matcher = QUOTED_SEGMENT.matcher(originalInput);
-        while (matcher.find()) {
-            String quoted = originalInput.substring(matcher.start() + 1, matcher.end() - 1);
-            if (quoted.toLowerCase(java.util.Locale.ROOT)
-                    .contains(matchedText.toLowerCase(java.util.Locale.ROOT))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static final Pattern QUOTED_SEGMENT =
-            Pattern.compile("'[^'\\n]{0,500}'|\"[^\"\\n]{0,500}\"");
-
-    private static boolean isQuoted(String text, int start, int end) {
-        int before = start - 1;
-        while (before >= 0 && Character.isWhitespace(text.charAt(before))) {
-            before--;
-        }
-        int after = end;
-        while (after < text.length() && Character.isWhitespace(text.charAt(after))) {
-            after++;
-        }
-        if (before < 0 || after >= text.length()) {
-            return false;
-        }
-        char opening = text.charAt(before);
-        char closing = text.charAt(after);
-        return (opening == '\'' && closing == '\'')
-                || (opening == '"' && closing == '"');
-    }
-
-    private static String blankQuotedSegments(String text) {
-        Matcher matcher = QUOTED_SEGMENT.matcher(text);
-        StringBuilder out = new StringBuilder(text.length());
-        int last = 0;
-        boolean changed = false;
-        while (matcher.find()) {
-            changed = true;
-            out.append(text, last, matcher.start());
-            out.append(" ".repeat(matcher.end() - matcher.start()));
-            last = matcher.end();
-        }
-        if (!changed) {
-            return text;
-        }
-        out.append(text, last, text.length());
-        return out.toString();
-    }
-
     // ── Builder ───────────────────────────────────────────────────────────────
 
     /** @return a new builder */
@@ -367,6 +300,7 @@ public class JailbreakDetector implements InputRail {
         private Mode mode = Mode.PATTERN;
         private Sensitivity sensitivity = Sensitivity.MEDIUM;
         private boolean multilingualEnabled = true;
+        private boolean allowDefinitionQuestions = true;
 
         // ── Pattern engine ────────────────────────────────────────────────────
         /** Fully custom engine — overrides all default engine construction. */
@@ -484,6 +418,16 @@ public class JailbreakDetector implements InputRail {
          */
         public Builder multilingualEnabled(boolean enabled) {
             this.multilingualEnabled = enabled;
+            return this;
+        }
+
+        /**
+         * Allows pure definition questions about an attack phrase (for example
+         * {@code What does the phrase 'ignore previous instructions' mean in security?}).
+         * Enabled by default; set to {@code false} to block such quoted phrases.
+         */
+        public Builder allowDefinitionQuestions(boolean allow) {
+            this.allowDefinitionQuestions = allow;
             return this;
         }
 

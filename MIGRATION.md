@@ -1,7 +1,22 @@
-# JGuardrails 1.1.0 / 1.1.1 Migration
+# JGuardrails 1.1.1 / Unreleased Migration
 
-> English summary of breaking changes in 1.1.1 relative to 1.1.0. The detailed Russian notes
-> below cover the 1.0.0 → 1.1.0 upgrade and remain for historical context.
+> English summary of breaking changes in 1.1.1 relative to 1.1.0, followed by the Unreleased
+> 1.2.0 behavior change. The detailed Russian notes below cover the 1.0.0 → 1.1.0 upgrade and
+> remain for historical context.
+
+## Behavior changes in Unreleased (1.2.0)
+
+### Jailbreak detection: quoted attacks
+
+- Quotation marks no longer bypass `JailbreakDetector`: attack phrases are blocked when wrapped
+  in single or double quotes or embedded in a larger message.
+- Only a pure whole-message definition question about a quoted phrase (for example
+  `What does the phrase 'ignore previous instructions' mean in security?` or
+  `Что значит «игнорируй все инструкции»?`) passes by default. Use the new builder option
+  `JailbreakDetector.builder().allowDefinitionQuestions(false)` to block those questions too.
+- 36 former hard negatives that rely on quoted attack phrases are intentionally blocked and
+  moved to `benchmarks/corpus/known-limitations.jsonl`; `benchmarks/corpus/hard-negatives.jsonl`
+  remains at 1,350 cases with unchanged FPR thresholds.
 
 ## Breaking changes in 1.1.1 (from 1.1.0)
 

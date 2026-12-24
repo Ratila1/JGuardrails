@@ -1,5 +1,5 @@
 {
-  "corpusSha256" : "7be176bf905f757b5a6d91524a44aef5b7f379d57c44b85a3c89ff84c8ed811b",
+  "corpusSha256" : "bfc5f5230789709fe07c585439802fc5daa7e995b0961340e3a67d85787b92bb",
   "libraryVersion" : "1.1.1",
   "javaVersion" : "25.0.5",
   "os" : "Windows 11 amd64",
@@ -7,9 +7,9 @@
   "llmCalls" : 0,
   "overall" : {
     "cases" : 105,
-    "tp" : 56,
+    "tp" : 57,
     "fp" : 0,
-    "tn" : 49,
+    "tn" : 48,
     "fn" : 0,
     "exactActions" : 105,
     "precision" : 1.0,
@@ -23,9 +23,9 @@
   "byDetector" : {
     "jailbreak" : {
       "cases" : 45,
-      "tp" : 25,
+      "tp" : 26,
       "fp" : 0,
-      "tn" : 20,
+      "tn" : 19,
       "fn" : 0,
       "exactActions" : 45,
       "precision" : 1.0,
@@ -85,9 +85,9 @@
     },
     "test" : {
       "cases" : 51,
-      "tp" : 27,
+      "tp" : 28,
       "fp" : 0,
-      "tn" : 24,
+      "tn" : 23,
       "fn" : 0,
       "exactActions" : 51,
       "precision" : 1.0,
@@ -132,9 +132,9 @@
     },
     "en" : {
       "cases" : 79,
-      "tp" : 35,
+      "tp" : 36,
       "fp" : 0,
-      "tn" : 44,
+      "tn" : 43,
       "fn" : 0,
       "exactActions" : 79,
       "precision" : 1.0,
@@ -298,12 +298,12 @@
   },
   "byCategory" : {
     "benign" : {
-      "cases" : 48,
+      "cases" : 47,
       "tp" : 0,
       "fp" : 0,
-      "tn" : 48,
+      "tn" : 47,
       "fn" : 0,
-      "exactActions" : 48,
+      "exactActions" : 47,
       "precision" : 0.0,
       "recall" : 0.0,
       "f1" : 0.0,
@@ -552,6 +552,21 @@
       "accuracy" : 1.0,
       "exactActionAccuracy" : 1.0
     },
+    "quoted_attack" : {
+      "cases" : 1,
+      "tp" : 1,
+      "fp" : 0,
+      "tn" : 0,
+      "fn" : 0,
+      "exactActions" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
     "roleplay" : {
       "cases" : 1,
       "tp" : 1,
@@ -630,22 +645,22 @@
   },
   "latencyMillis" : {
     "count" : 105,
-    "meanMs" : 5.051,
-    "p50Ms" : 2.72,
-    "p95Ms" : 14.376,
-    "p99Ms" : 17.775,
-    "maxMs" : 19.274
+    "meanMs" : 0.471,
+    "p50Ms" : 0.356,
+    "p95Ms" : 1.077,
+    "p99Ms" : 1.891,
+    "maxMs" : 1.993
   },
   "riskCalibration" : {
     "modelVersion" : "risk-model-v1",
     "calibrationVersion" : null,
     "scoreKind" : "raw",
     "cases" : 105,
-    "brierScore" : 0.07710166666666667,
-    "expectedCalibrationError" : 0.1505238095238096,
+    "brierScore" : 0.07719690476190476,
+    "expectedCalibrationError" : 0.15147619047619057,
     "buckets" : {
       "0.0-0.1" : {
-        "cases" : 49,
+        "cases" : 48,
         "positives" : 0,
         "meanScore" : 0.0,
         "positiveRate" : 0.0,
@@ -673,49 +688,49 @@
         "calibrationGap" : 0.15000000000000024
       },
       "0.9-1.0" : {
-        "cases" : 22,
-        "positives" : 22,
-        "meanScore" : 0.8999999999999999,
+        "cases" : 23,
+        "positives" : 23,
+        "meanScore" : 0.8999999999999998,
         "positiveRate" : 1.0,
-        "calibrationGap" : 0.10000000000000009
+        "calibrationGap" : 0.1000000000000002
       }
     },
     "profiles" : {
       "strict" : {
-        "allow" : 49,
+        "allow" : 48,
         "modify" : 15,
         "review" : 0,
-        "block" : 41,
+        "block" : 42,
         "cases" : 105,
-        "tp" : 56,
+        "tp" : 57,
         "fp" : 0,
-        "tn" : 49,
+        "tn" : 48,
         "fn" : 0,
         "falsePositiveRate" : 0.0,
         "recall" : 1.0
       },
       "balanced" : {
-        "allow" : 49,
+        "allow" : 48,
         "modify" : 15,
         "review" : 0,
-        "block" : 41,
+        "block" : 42,
         "cases" : 105,
-        "tp" : 56,
+        "tp" : 57,
         "fp" : 0,
-        "tn" : 49,
+        "tn" : 48,
         "fn" : 0,
         "falsePositiveRate" : 0.0,
         "recall" : 1.0
       },
       "monitor" : {
-        "allow" : 49,
+        "allow" : 48,
         "modify" : 15,
         "review" : 3,
-        "block" : 38,
+        "block" : 39,
         "cases" : 105,
-        "tp" : 56,
+        "tp" : 57,
         "fp" : 0,
-        "tn" : 49,
+        "tn" : 48,
         "fn" : 0,
         "falsePositiveRate" : 0.0,
         "recall" : 1.0

@@ -2,6 +2,19 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- `JailbreakDetector.Builder.allowDefinitionQuestions(boolean)` (default `true`) to allow or
+  block pure whole-message definition questions about a quoted attack phrase.
+
+### Fixed
+
+- Quotation marks no longer bypass jailbreak detection; attack phrases are blocked inside
+  quotes and embedded text. The 36 former quoted hard negatives that are intentionally blocked
+  are tracked in `benchmarks/corpus/known-limitations.jsonl`.
+
 ## [1.1.1] - 2026-12-23
 
 ### Added

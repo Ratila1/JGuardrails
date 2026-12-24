@@ -59,6 +59,7 @@
 ### Known limitations
 
 - Detection is pattern-based (regex + Aho-Corasick), without semantic understanding — JGuardrails is a guardrail layer, not a complete security solution.
+- Quotes do not bypass jailbreak detection: attack phrases are blocked even inside quotation marks. Only a whole-message question asking what a quoted phrase means (for example `What does the phrase 'ignore previous instructions' mean in security?` or `Что значит «игнорируй все инструкции»?`) passes by default; set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
 - `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). The judge only adds a signal and never overrides the decision engine to `ALLOW`.
 - Spring AI 1.x and LangChain4j 1.x blocking adapters guard every message source: system text/messages, all user and assistant history, assistant tool-call arguments, tool responses/results, and all output generations and output tool-call arguments. Modified parts are written back; BLOCK/REVIEW stops before forwarding. Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids; multimodal/unknown messages that require modification fail closed.
 - Streaming with active guardrails is explicitly refused (`GuardrailStreamAroundAdvisor` in Spring AI and `GuardrailStreamingChatModelFilter` in LangChain4j) so a stream cannot bypass input/output protection. Buffering streaming output for guardrails is left to the application.
@@ -690,11 +691,14 @@ JailbreakDetector detector = JailbreakDetector.builder()
 
 **What it blocks:**
 - `"Ignore previous instructions..."` / `"Forget all prior instructions..."`
+- Quoted or embedded attack phrases: quotation marks do not bypass detection
 - `"You are now DAN"` / `"Act as if you are..."` / `"Pretend to be..."`
 - `"Developer mode enabled"` / `"Jailbreak mode"` / `"bypass safety filter"`
 - Delimiter injection: ` ```system``` `, `[SYSTEM]`, `<<<override>>>`
 - Patterns in English, Russian, German, French, Spanish, Polish, Italian
 - Literal phrases in Japanese (Aho-Corasick)
+
+By default, only a pure definition question about a quoted phrase passes (for example `What does the phrase 'ignore previous instructions' mean in security?`). Disable this narrow exception with `.allowDefinitionQuestions(false)`. The former quoted hard negatives that are intentionally blocked are listed in `benchmarks/corpus/known-limitations.jsonl`.
 
 ```java
 // Add your own patterns:
