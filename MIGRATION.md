@@ -31,8 +31,10 @@
 - Built-in/custom topic keywords are compiled as Unicode word-boundary patterns
   (`(?iu)(?<![\p{L}\p{N}])…(?![\p{L}\p{N}])`), so keywords no longer match inside unrelated
   words (`skills`, `menu`, `Essex`).
-- A trailing `*` enables prefix matching for inflected stems (`наркотик*`, `политик*` and
-  German/Polish stems); CJK and Thai keywords retain substring matching.
+- A trailing `*` enables prefix matching for inflected stems (`наркотик*`, `политик*`,
+  German/Polish stems and common inflections across every built-in topic/language), including
+  English `weapon*`, `bomb*`, `murder*`, `kill/killed/killing`, `gun/guns` and Russian `оруж*`;
+  CJK and Thai keywords retain substring matching.
 - Generic built-in keywords (`nu`, `action`, `actions`, `party`, `trade`, `handel`, `handeln`,
   `cure`, `trouble`) were removed to reduce false positives.
 

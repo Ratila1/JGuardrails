@@ -809,7 +809,7 @@ TopicFilter filter = TopicFilter.builder()
 
 **Built-in topics:** `politics`, `religion`, `violence`, `adult`, `drugs`, `medical_advice`, `financial_advice`
 
-Keyword matching uses Unicode-aware word boundaries, so `kill` does not match `skills` and `sex` does not match `Essex`. A trailing `*` in a keyword (for example `наркотик*`, `политик*`) means prefix matching for inflected stems in Russian, German and Polish; CJK and Thai keywords continue to use substring matching. Overly generic words such as `nu`, `action`, `party`, `trade`, `handel`, `cure` and `trouble` are excluded from built-in topics.
+Keyword matching uses Unicode-aware word boundaries, so `kill` does not match `skills`, `gun` does not match `begun`, and `sex` does not match `Essex`. A trailing `*` in a keyword (for example `weapon*`, `bomb*`, `наркотик*`, `политик*`, `оруж*`) means prefix matching for inflected stems across all built-in topic dictionaries; CJK and Thai keywords continue to use substring matching. Overly generic words such as `nu`, `action`, `party`, `trade`, `handel`, `cure` and `trouble` are excluded from built-in topics.
 
 ---
 

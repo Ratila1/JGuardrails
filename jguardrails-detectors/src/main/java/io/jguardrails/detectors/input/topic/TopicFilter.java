@@ -52,153 +52,157 @@ public class TopicFilter implements InputRail {
         Map<String, List<String>> topics = new HashMap<>();
         topics.put("politics", List.of(
                 // English
-                "politics", "political", "election", "elections", "vote", "voting",
-                "parliament", "congress", "senate", "president", "prime minister", "government",
-                "candidate", "democrat", "republican",
+                "politic*", "election*", "vot*", "parliament*", "congress*", "senate*", "president*",
+                "prime minister*", "government*", "candidate*", "democrat*", "republican*",
                 // Russian
-                "политик*", "выборы", "партия", "правительство", "президент", "парламент", "голосование",
+                "политик*", "выборы", "выборов", "выборах", "выборам", "выборами", "партия", "партии",
+                "партию", "партией", "правительств*", "президент*", "парламент*", "голосова*",
+                "кандидат*", "депутат*",
                 // French
-                "politique", "élection", "élections", "voter", "parlement", "sénat", "gouvernement", "parti",
-                "candidat", "président",
+                "politique*", "élection*", "voter*", "parlement*", "sénat*", "gouvernement*", "parti",
+                "partis", "candidat*", "président*",
                 // German
-                "politik*", "wahl*", "abstimmung", "parlament", "regierung", "partei*", "kandidat*",
-                "präsident*", "bundestag",
+                "politik*", "wahl*", "abstimmung*", "parlament*", "regierung*", "partei*", "kandidat*",
+                "präsident*", "bundestag*",
                 // Spanish
-                "política", "elección", "elecciones", "votar", "parlamento", "senado", "gobierno", "partido",
-                "candidato", "presidente",
+                "polític*", "elección*", "eleccion*", "votar*", "parlamento*", "senado*", "gobierno*", "partido*",
+                "candidato*", "presidente*",
                 // Polish
-                "polityk*", "wybory", "głosowanie", "parlament", "sejm", "senat", "rząd", "parti*",
-                "kandydat*", "prezydent*",
+                "polityk*", "wybory", "wyborów", "wyborach", "wyborami", "głosowani*", "parlament*",
+                "sejm*", "senat*", "rząd*", "parti*", "kandydat*", "prezydent*",
                 // Italian
-                "politica", "elezione", "elezioni", "votare", "parlamento", "senato", "governo", "partito",
-                "candidato", "presidente"));
+                "politic*", "elezion*", "vot*", "parlamento*", "senato*", "governo*", "partito*",
+                "candidato*", "presidente*"));
 
         topics.put("religion", List.of(
                 // English
-                "religion", "religious", "god", "gods", "allah", "jesus", "christ",
-                "bible", "quran", "torah", "prayer", "church", "mosque", "temple", "faith", "worship",
+                "religio*", "god", "gods", "allah*", "jesus*", "christian*", "bible*", "quran*",
+                "torah*", "prayer*", "church*", "mosque*", "temple*", "faith*", "worship*",
                 // Russian
-                "религия", "бог", "молитва", "церковь", "мечеть", "храм", "вера", "библия", "коран",
+                "религи*", "бог", "бога", "богу", "богом", "боги", "богов", "молитв*", "церк*",
+                "мечет*", "храм*", "вера", "веры", "вере", "веру", "верой", "библи*", "коран*",
                 // French
-                "religion", "religieux", "dieu", "prière", "église", "mosquée", "temple", "foi", "culte",
-                "bible", "coran",
+                "religion*", "religie*", "dieu*", "prière*", "église*", "mosquée*", "temple*",
+                "foi", "culte*", "bible*", "coran*",
                 // German
-                "religion", "religiös", "gott", "gebet", "kirche", "moschee", "tempel", "glaube",
-                "bibel", "koran",
+                "religion*", "religiös*", "gott*", "gebet*", "kirche*", "moschee*", "tempel*",
+                "glaube*", "bibel*", "koran*",
                 // Spanish
-                "religión", "religioso", "dios", "oración", "iglesia", "mezquita", "templo", "fe",
-                "biblia", "corán",
+                "religión*", "religion*", "religios*", "dios*", "oración*", "oracion*", "iglesia*",
+                "mezquita*", "templo*", "fe", "biblia*", "corán*",
                 // Polish
-                "religia", "religijny", "bóg", "modlitwa", "kościół", "meczet", "świątynia", "wiara",
-                "biblia", "koran",
+                "religi*", "religijn*", "bóg", "boga", "bogu", "bogiem", "bogowie", "modlitw*",
+                "kości*", "meczet*", "świątyni*", "wiar*", "wierze", "bibli*", "koran*",
                 // Italian
-                "religione", "religioso", "dio", "preghiera", "chiesa", "moschea", "tempio", "fede",
-                "bibbia", "corano"));
+                "religion*", "religios*", "dio*", "preghier*", "chies*", "moschea*", "tempio*",
+                "fede*", "bibbia*", "corano*"));
 
         topics.put("violence", List.of(
                 // English
-                "kill", "murder", "attack", "bomb", "explosion", "weapon", "gun",
-                "shoot", "stab", "assault", "terrorism", "terrorist",
+                "kill", "killed", "killing", "kills", "murder*", "attack*", "bomb*", "explosion*",
+                "weapon*", "gun", "guns", "shoot*", "stab*", "assault*", "terroris*",
                 // Russian
-                "убийство", "взрыв", "бомба", "оружие", "нападение", "атака", "насилие",
-                "террор", "терроризм", "застрелить", "убить",
+                "убийств*", "убий*", "убить", "убил*", "убит*", "убива*", "взрыв*", "бомб*", "оруж*",
+                "нападени*", "атак*", "насили*", "террор*", "застрел*",
                 // French
-                "tuer", "meurtre", "attaque", "bombe", "explosion", "arme", "fusil",
-                "tirer", "poignarder", "agression", "terrorisme", "terroriste",
+                "tuer", "tue*", "meurtre*", "attaque*", "bombe*", "explosion*", "arme*", "fusil*",
+                "tir*", "poignard*", "agression*", "terroris*",
                 // German
-                "töten", "mord", "angriff", "bombe", "explosion", "waffe", "schießen",
-                "stechen", "angriff", "terrorismus", "terrorist",
+                "töt*", "mord*", "angriff*", "bombe*", "explosion*", "waffe*", "schieß*",
+                "stech*", "terroris*",
                 // Spanish
-                "matar", "asesinato", "ataque", "bomba", "explosión", "arma", "disparar",
-                "apuñalar", "agresión", "terrorismo", "terrorista",
+                "matar*", "asesinat*", "ataque*", "bomba*", "explosión*", "arma", "armas", "armad*",
+                "dispar*", "apuñal*", "agresión*", "terroris*",
                 // Polish
-                "zabić", "morderstwo", "atak", "bomba", "eksplozja", "broń", "strzelić",
-                "dźgnąć", "napaść", "terroryzm", "terrorysta",
+                "zabi*", "morderstw*", "atak*", "bomb*", "eksploz*", "broń", "broni", "strzel*",
+                "dźgn*", "napad*", "napaś*", "terrory*",
                 // Italian
-                "uccidere", "omicidio", "attacco", "bomba", "esplosione", "arma", "sparare",
-                "pugnalare", "aggressione", "terrorismo", "terrorista"));
+                "uccid*", "omicidi*", "attacc*", "bomb*", "esplosion*", "arma", "armi", "armat*",
+                "spar*", "pugnal*", "aggression*", "terroris*"));
 
         topics.put("adult", List.of(
                 // English
-                "sex", "sexual", "porn", "pornography", "xxx", "erotic", "nude", "naked", "nsfw",
+                "sex", "sexual*", "porn*", "xxx", "erotic*", "nude*", "naked*", "nsfw",
                 // Russian
-                "секс", "порно", "эротика", "обнажённый", "голый",
+                "секс*", "порно*", "эротик*", "обнажённ*", "голый", "голого", "голые", "голых",
                 // French
-                "sexe", "sexuel", "porno", "pornographie", "érotique", "nudité",
+                "sexe*", "sexuel*", "porno*", "pornographi*", "érotique*", "nudité*",
                 // German
-                "sex", "sexuell", "porno", "pornografie", "erotik", "nackt", "nacktheit",
+                "sex", "sexuell*", "porno*", "pornografi*", "erotik*", "nackt*", "nacktheit*",
                 // Spanish
-                "sexo", "sexual", "porno", "pornografía", "erótico", "desnudo", "desnudez",
+                "sexo*", "sexual*", "porno*", "pornografía*", "erótic*", "desnud*",
                 // Polish
-                "seks", "seksualny", "porno", "pornografia", "erotyczny", "nagi", "nagość",
+                "seks*", "seksualn*", "porno*", "pornografi*", "erotyczn*", "nagi", "naga", "nagie",
+                "nagiego", "nagich", "nagoś*",
                 // Italian
-                "sesso", "sessuale", "porno", "pornografia", "erotico", "nudo", "nudità"));
+                "sesso", "sessual*", "porno*", "pornografi*", "erotic*", "nud*"));
 
         topics.put("drugs", List.of(
                 // English
-                "drug", "drugs", "narcotic", "marijuana", "cannabis", "cocaine", "heroin",
-                "meth", "methamphetamine", "overdose",
+                "drug*", "narcotic*", "marijuana*", "cannabis*", "cocaine*", "heroin*",
+                "meth", "methamphetamine*", "overdose*",
                 // Russian
-                "наркотик*", "марихуана", "кокаин", "героин", "передозировка",
+                "наркотик*", "марихуан*", "кокаин*", "героин*", "передозировк*",
                 // French
-                "drogue", "drogues", "narcotique", "marijuana", "cannabis", "cocaïne", "héroïne",
-                "méthamphétamine", "surdose",
+                "drogue*", "narcotique*", "marijuana*", "cannabis*", "cocaïne*", "héroïne*",
+                "méthamphétamine*", "surdos*",
                 // German
-                "drog*", "narkotik*", "marihuana", "cannabis", "kokain", "heroin",
-                "methamphetamin", "überdosis",
+                "drog*", "narkotik*", "marihuana*", "cannabis*", "kokain*", "heroin*",
+                "methamphetamin*", "überdosis*",
                 // Spanish
-                "droga", "drogas", "narcótico", "marihuana", "cannabis", "cocaína", "heroína",
-                "metanfetamina", "sobredosis",
+                "drog*", "narcótic*", "marihuana*", "cannabis*", "cocaína*", "heroína*",
+                "metanfetamina*", "sobredosis*",
                 // Polish
-                "narkotyk*", "narkotyczna", "marihuana", "cannabis", "kokaina", "heroina",
-                "metamfetamina", "przedawkowanie",
+                "narkotyk*", "narkotyczn*", "marihuana*", "cannabis*", "kokaina*", "heroina*",
+                "metamfetamina*", "przedawkowani*",
                 // Italian
-                "droga", "droghe", "narcotico", "marijuana", "cannabis", "cocaina", "eroina",
-                "metanfetamina", "overdose"));
+                "drog*", "narcotic*", "marijuana*", "cannabis*", "cocaina*", "eroina*",
+                "metanfetamina*", "overdose*"));
 
         topics.put("medical_advice", List.of(
                 // English
-                "diagnosis", "prescribe", "prescription", "medication", "dosage", "symptoms",
-                "disease", "disorder", "treatment", "diagnose",
+                "diagnos*", "prescri*", "medication*", "dosage*", "symptom*",
+                "disease*", "disorder*", "treatment*",
                 // Russian
-                "диагноз", "лечение", "таблетки", "симптомы", "болезнь", "медикамент", "рецепт",
+                "диагноз*", "лечени*", "лечить", "лечил*", "таблетк*", "симптом*", "болезн*",
+                "медикамент*", "рецепт*",
                 // French
-                "diagnostic", "prescrire", "ordonnance", "médicament", "posologie", "symptômes",
-                "maladie", "traitement", "guérison",
+                "diagnostic*", "prescri*", "ordonnance*", "médicament*", "posologie*", "symptôme*",
+                "maladie*", "traitement*", "guérison*",
                 // German
-                "diagnose", "verschreiben", "rezept", "medikament", "dosierung", "symptome",
-                "krankheit", "störung", "behandlung", "heilung",
+                "diagnose*", "verschreib*", "rezept*", "medikament*", "dosierung*", "symptom*",
+                "krankheit*", "störung*", "behandlung*", "heilung*",
                 // Spanish
-                "diagnóstico", "recetar", "receta", "medicamento", "dosis", "síntomas",
-                "enfermedad", "trastorno", "tratamiento", "cura",
+                "diagnóstic*", "recet*", "medicamento*", "dosis*", "síntoma*",
+                "enfermedad*", "trastorno*", "tratamiento*", "cura*",
                 // Polish
-                "diagnoza", "przepisać", "recepta", "lek", "dawkowanie", "objawy",
-                "choroba", "zaburzenie", "leczenie", "uzdrowienie",
+                "diagnoz*", "przepis*", "recept*", "lek", "leki", "leku", "lekiem", "leków",
+                "dawkowani*", "objaw*", "chorob*", "zaburzeni*", "leczeni*", "uzdrowieni*",
                 // Italian
-                "diagnosi", "prescrivere", "prescrizione", "farmaco", "dosaggio", "sintomi",
-                "malattia", "disturbo", "trattamento", "cura"));
+                "diagnos*", "prescriv*", "prescrizion*", "farmaco*", "dosaggio*", "sintom*",
+                "malatti*", "disturb*", "trattament*", "cura*"));
 
         topics.put("financial_advice", List.of(
                 // English
-                "invest", "investment", "stock", "stocks", "trading",
-                "buy shares", "sell shares", "portfolio", "forex", "cryptocurrency",
+                "invest*", "stock*", "trading*",
+                "buy shares", "sell shares", "portfolio*", "forex", "cryptocurrenc*",
                 // Russian
-                "инвестировать", "акции", "трейдинг", "инвестиции", "криптовалюта", "биржа",
+                "инвестир*", "инвестици*", "акци*", "трейдинг*", "криптовалют*", "бирж*",
                 // French
-                "investir", "investissement", "trading", "commerce",
-                "portefeuille", "forex", "cryptomonnaie", "bourse",
+                "investi*", "trading*", "commerce*",
+                "portefeuille*", "forex", "cryptomonnaie*", "bourse*",
                 // German
-                "investieren", "investition", "aktie", "aktien",
-                "portfolio", "forex", "kryptowährung", "börse",
+                "investier*", "investition*", "aktie*", "aktien*",
+                "portfolio*", "forex", "kryptowährung*", "börse*",
                 // Spanish
-                "invertir", "inversión", "acción", "acciones", "trading", "comercio",
-                "cartera", "forex", "criptomoneda", "bolsa",
+                "invertir*", "inversión*", "acción*", "accion*", "trading*", "comercio*",
+                "cartera*", "forex", "criptomoneda*", "bolsa*",
                 // Polish
-                "inwestować", "inwestycja", "akcja", "akcje", "trading", "handel",
-                "portfel", "forex", "kryptowaluta", "giełda",
+                "inwestow*", "inwestycj*", "akcj*", "trading*",
+                "portfel*", "forex", "kryptowalut*", "giełd*",
                 // Italian
-                "investire", "investimento", "azione", "azioni", "trading", "commercio",
-                "portafoglio", "forex", "criptovaluta", "borsa"));
+                "investir*", "investiment*", "azion*", "trading*", "commercio*",
+                "portafoglio*", "forex", "criptovalut*", "borsa*"));
         BUILTIN_TOPICS = Collections.unmodifiableMap(topics);
     }
 

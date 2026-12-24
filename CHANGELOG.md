@@ -73,6 +73,10 @@ All notable changes are documented here. The project follows semantic versioning
   `action`, `party`, `trade`, `handel`, `cure`, `trouble`). `I need new skills`,
   `The menu is on the table` and `Essex and Sussex trains` pass while `kill`, `наркотики` and
   `наркотиками` still block.
+- Restored inflected-form coverage in built-in topic dictionaries without substring matching:
+  `weapon*`, `bomb*`, `kill/killed/killing`, `gun/guns`, `murder*`, Russian `оруж*` and
+  inflected stems across all built-in topics and languages. `weapons`, `bombs`, `killed`,
+  `guns` and `оружием` block; `begun`, `new skills`, `menu` and `Sussex` still pass.
 
 ## [1.1.1] - 2026-12-23
 

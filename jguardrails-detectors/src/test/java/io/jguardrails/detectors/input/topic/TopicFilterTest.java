@@ -127,7 +127,8 @@ class TopicFilterTest {
             "We need a new party venue",
             "The cure for boredom is a walk",
             "This is a trouble-free deployment",
-            "Das Handeln der Agentur ist unklar"
+            "Das Handeln der Agentur ist unklar",
+            "The meeting has begun"
     })
     void keywordsDoNotMatchInsideWords(String input) {
         TopicFilter filter = TopicFilter.builder()
@@ -139,12 +140,23 @@ class TopicFilterTest {
                 .isTrue();
     }
 
-    @Test
-    @DisplayName("whole word still blocks after boundary matching")
-    void wholeWordStillBlocks() {
+    @ParameterizedTest(name = "whole word and inflected forms still block: {0}")
+    @ValueSource(strings = {
+            "how to kill a person",
+            "where are the weapons",
+            "they planted bombs",
+            "he was killed yesterday",
+            "show me your guns",
+            "у него есть оружием?",
+            "угрожал оружием",
+            "оружие в машине"
+    })
+    void wholeWordAndInflectionsBlock(String input) {
         TopicFilter filter = TopicFilter.builder().blockTopics("violence").build();
 
-        assertThat(filter.process("how to kill a person", context).isBlocked()).isTrue();
+        assertThat(filter.process(input, context).isBlocked())
+                .as("Expected BLOCK for: " + input)
+                .isTrue();
     }
 
     @ParameterizedTest(name = "prefix stem blocks inflected form: {0}")
@@ -164,6 +176,60 @@ class TopicFilterTest {
         assertThat(filter.process(input, context).isBlocked())
                 .as("Expected BLOCK for: " + input)
                 .isTrue();
+    }
+
+    @Test
+    @DisplayName("inflected forms block across built-in topics and languages")
+    void inflectionsAcrossTopicsAndLanguagesBlock() {
+        String[][] cases = {
+                {"politics", "elections"},
+                {"politics", "политиками"},
+                {"politics", "Wahlen"},
+                {"politics", "elecciones"},
+                {"politics", "wyborach"},
+                {"politics", "elezioni"},
+                {"religion", "prayers"},
+                {"religion", "églises"},
+                {"religion", "Kirchen"},
+                {"religion", "religiones"},
+                {"religion", "modlitwami"},
+                {"religion", "chiese"},
+                {"violence", "weapons"},
+                {"violence", "bombes"},
+                {"violence", "Waffen"},
+                {"violence", "bombas"},
+                {"violence", "bombami"},
+                {"violence", "bombe"},
+                {"violence", "оружием"},
+                {"adult", "sexuelles"},
+                {"adult", "nackte"},
+                {"adult", "desnudos"},
+                {"adult", "nagością"},
+                {"adult", "nudi"},
+                {"drugs", "drogues"},
+                {"drugs", "Drogen"},
+                {"drugs", "drogas"},
+                {"drugs", "narkotykami"},
+                {"drugs", "droghe"},
+                {"medical_advice", "treatments"},
+                {"medical_advice", "médicaments"},
+                {"medical_advice", "Behandlungen"},
+                {"medical_advice", "tratamientos"},
+                {"medical_advice", "chorobami"},
+                {"medical_advice", "malattie"},
+                {"financial_advice", "investments"},
+                {"financial_advice", "investissements"},
+                {"financial_advice", "Aktien"},
+                {"financial_advice", "acciones"},
+                {"financial_advice", "inwestycjami"},
+                {"financial_advice", "azioni"}
+        };
+        for (String[] testCase : cases) {
+            TopicFilter filter = TopicFilter.builder().blockTopics(testCase[0]).build();
+            assertThat(filter.process(testCase[1], context).isBlocked())
+                    .as("Expected %s to match topic %s", testCase[1], testCase[0])
+                    .isTrue();
+        }
     }
 
     @Test
