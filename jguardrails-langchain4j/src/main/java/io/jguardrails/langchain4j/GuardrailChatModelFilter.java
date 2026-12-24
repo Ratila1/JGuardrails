@@ -2,12 +2,16 @@ package io.jguardrails.langchain4j;
 
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.AudioContent;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.Content;
+import dev.langchain4j.data.message.ImageContent;
+import dev.langchain4j.data.message.PdfFileContent;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.data.message.VideoContent;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
@@ -22,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -36,11 +41,13 @@ import java.util.function.Function;
  * result with {@code [removed by guardrails]} and blocked historical tool-call arguments become
  * {@code {}}. History is never deleted and tool-call/tool-result ids and pairs are preserved,
  * so an old blocked message cannot break later turns. Historical multimodal user messages are
- * sanitized per content part: blocked text becomes the removal marker, modified text is
- * rewritten, and safe sibling/non-text content is preserved. System messages are skipped by
- * default; enable {@code guardSystemMessages} when the system prompt embeds untrusted text
- * (RAG, user profile). If there is no user message, all messages are treated as the current
- * turn.
+ * inspected using only actual {@link TextContent} values, applying both combined and per-part
+ * checks. Blocked text becomes the removal marker, modified text is rewritten, and safe
+ * sibling/non-text media content is preserved. If a combined BLOCK or MODIFY cannot be localized
+ * safely, all historical text parts are replaced with the removal marker and unknown content
+ * types fail closed. System messages are skipped by default; enable
+ * {@code guardSystemMessages} when the system prompt embeds untrusted text (RAG, user profile).
+ * If there is no user message, all messages are treated as the current turn.
  * All response text and output tool-call arguments are guarded before being returned.</p>
  *
  * <p>By default a structured {@link ConversationContext} is derived from the messages so
@@ -226,7 +233,7 @@ public class GuardrailChatModelFilter implements ChatModel {
             String source = "langchain4j-user-" + index;
             if (!user.hasSingleText()) {
                 if (!history) {
-                    InputGuard outcome = guardInput(userText(user), context, source);
+                    InputGuard outcome = inspectMultimodalText(textParts(user), context, source);
                     if (outcome.stopped() || outcome.modified()) {
                         // Cannot safely rewrite current-turn multimodal content.
                         return new GuardedMessage(message, false, outcome.text());
@@ -337,60 +344,68 @@ public class GuardrailChatModelFilter implements ChatModel {
     private GuardedMessage guardHistoricalMultimodalUserMessage(UserMessage user,
                                                                 RailContext context,
                                                                 String source) {
-        InputGuard combined = guardInput(userText(user), context, source);
-        if (!combined.stopped() && !combined.modified()) {
-            return new GuardedMessage(user, false, null);
-        }
         List<Content> contents = user.contents();
         if (contents == null || contents.isEmpty()) {
             return new GuardedMessage(UserMessage.from(REMOVED_HISTORY_MESSAGE), true, null);
         }
-
-        List<Content> sanitizedContents = new ArrayList<>(contents.size());
-        boolean anyPartChanged = false;
-        for (int partIndex = 0; partIndex < contents.size(); partIndex++) {
-            Content content = contents.get(partIndex);
-            if (content instanceof TextContent textContent) {
-                String text = textContent.text() == null ? "" : textContent.text();
-                InputGuard part = guardInput(text, context, source + "-part-" + partIndex);
-                if (part.stopped()) {
-                    sanitizedContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
-                    anyPartChanged = true;
-                } else if (part.modified()) {
-                    sanitizedContents.add(TextContent.from(part.text()));
-                    anyPartChanged = true;
-                } else {
-                    sanitizedContents.add(content);
-                }
-            } else {
-                String descriptor = content == null ? "" : content.toString();
-                InputGuard part = guardInput(descriptor, context,
-                        source + "-part-" + partIndex);
-                if (part.stopped() || part.modified()) {
-                    sanitizedContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
-                    anyPartChanged = true;
-                } else {
-                    sanitizedContents.add(content);
-                }
+        for (Content content : contents) {
+            if (!(content instanceof TextContent) && !isOpaqueMedia(content)) {
+                // Never forward an unknown content type that cannot be inspected safely.
+                return new GuardedMessage(UserMessage.from(REMOVED_HISTORY_MESSAGE), true, null);
             }
         }
 
-        if (!anyPartChanged) {
-            // The combined view was blocked or modified although no individual part was
-            // matched (for example, a signal split across parts). Replace every textual
-            // part with the removal marker and keep only non-text parts that passed.
-            List<Content> fallbackContents = new ArrayList<>(contents.size());
-            for (Content content : contents) {
-                if (content instanceof TextContent) {
-                    fallbackContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
-                } else if (content != null) {
-                    fallbackContents.add(content);
-                }
+        List<String> textParts = textParts(user);
+        if (textParts.isEmpty()) {
+            return new GuardedMessage(user, false, null);
+        }
+
+        List<String> sanitizedParts = new ArrayList<>(textParts.size());
+        boolean anyPartStopped = false;
+        boolean anyPartModified = false;
+        for (int partIndex = 0; partIndex < textParts.size(); partIndex++) {
+            String originalPart = textParts.get(partIndex);
+            InputGuard part = guardInput(originalPart, context,
+                    source + "-part-" + partIndex);
+            if (part.stopped()) {
+                sanitizedParts.add(REMOVED_HISTORY_MESSAGE);
+                anyPartStopped = true;
+            } else if (part.modified()) {
+                sanitizedParts.add(part.text());
+                anyPartModified = true;
+            } else {
+                sanitizedParts.add(originalPart);
             }
-            if (fallbackContents.isEmpty()) {
-                fallbackContents.add(TextContent.from(REMOVED_HISTORY_MESSAGE));
+        }
+
+        CombinedGuard combined = inspectCombinedViews(textParts, context, source + "-combined");
+        boolean blocked = anyPartStopped || combined.stopped();
+        boolean modified = anyPartModified || combined.modified();
+        if (!blocked && !modified) {
+            return new GuardedMessage(user, false, null);
+        }
+
+        CombinedGuard residual =
+                inspectCombinedViews(sanitizedParts, context, source + "-sanitized");
+        if (residual.stopped() || residual.modified()) {
+            // The signal was split across parts or could not be localized to individual parts.
+            // Replace every historical text part; never forward any potentially unsafe fragment.
+            sanitizedParts.replaceAll(ignored -> REMOVED_HISTORY_MESSAGE);
+        }
+
+        List<Content> sanitizedContents = new ArrayList<>(contents.size());
+        int textIndex = 0;
+        for (Content content : contents) {
+            if (content instanceof TextContent textContent) {
+                String originalText = textContent.text() == null ? "" : textContent.text();
+                String sanitizedText = sanitizedParts.get(textIndex++);
+                sanitizedContents.add(Objects.equals(originalText, sanitizedText)
+                        ? content
+                        : TextContent.from(sanitizedText));
+            } else {
+                // Known media payloads are opaque, non-text content and contain no debug text.
+                sanitizedContents.add(content);
             }
-            sanitizedContents = fallbackContents;
         }
 
         try {
@@ -400,6 +415,74 @@ public class GuardrailChatModelFilter implements ChatModel {
             // Never forward the original historical multimodal message if it cannot be rebuilt.
             return new GuardedMessage(UserMessage.from(REMOVED_HISTORY_MESSAGE), true, null);
         }
+    }
+
+    private InputGuard inspectMultimodalText(List<String> textParts, RailContext context,
+                                             String source) {
+        boolean modified = false;
+        String modifiedText = null;
+        List<String> views = combinedTextViews(textParts);
+        for (int viewIndex = 0; viewIndex < views.size(); viewIndex++) {
+            InputGuard outcome = guardInput(views.get(viewIndex), context,
+                    source + "-combined-" + viewIndex);
+            if (outcome.stopped()) {
+                return outcome;
+            }
+            if (outcome.modified()) {
+                modified = true;
+                if (modifiedText == null) {
+                    modifiedText = outcome.text();
+                }
+            }
+        }
+        for (int partIndex = 0; partIndex < textParts.size(); partIndex++) {
+            InputGuard outcome = guardInput(textParts.get(partIndex), context,
+                    source + "-part-" + partIndex);
+            if (outcome.stopped()) {
+                return outcome;
+            }
+            if (outcome.modified()) {
+                modified = true;
+                if (modifiedText == null) {
+                    modifiedText = outcome.text();
+                }
+            }
+        }
+        return modified
+                ? new InputGuard(modifiedText, false, true)
+                : new InputGuard(userText(textParts), false, false);
+    }
+
+    private CombinedGuard inspectCombinedViews(List<String> textParts, RailContext context,
+                                               String source) {
+        boolean stopped = false;
+        boolean modified = false;
+        List<String> views = combinedTextViews(textParts);
+        for (int viewIndex = 0; viewIndex < views.size(); viewIndex++) {
+            InputGuard outcome = guardInput(views.get(viewIndex), context,
+                    source + "-view-" + viewIndex);
+            stopped |= outcome.stopped();
+            modified |= outcome.modified();
+        }
+        return new CombinedGuard(stopped, modified);
+    }
+
+    private static List<String> combinedTextViews(List<String> textParts) {
+        if (textParts.isEmpty()) {
+            return List.of();
+        }
+        LinkedHashSet<String> views = new LinkedHashSet<>();
+        views.add(String.join("\n", textParts));
+        views.add(String.join(" ", textParts));
+        views.add(String.join("", textParts));
+        return List.copyOf(views);
+    }
+
+    private static boolean isOpaqueMedia(Content content) {
+        return content instanceof ImageContent
+                || content instanceof AudioContent
+                || content instanceof VideoContent
+                || content instanceof PdfFileContent;
     }
 
     private InputGuard guardInput(String text, RailContext context, String source) {
@@ -474,10 +557,33 @@ public class GuardrailChatModelFilter implements ChatModel {
     }
 
     private static String userText(UserMessage userMessage) {
+        return userText(textParts(userMessage));
+    }
+
+    private static String userText(List<String> textParts) {
+        return String.join("\n", textParts);
+    }
+
+    private static List<String> textParts(UserMessage userMessage) {
         if (userMessage.hasSingleText()) {
-            return userMessage.singleText();
+            String text = userMessage.singleText();
+            return List.of(text == null ? "" : text);
         }
-        return userMessage.contents() == null ? "" : userMessage.contents().toString();
+        List<Content> contents = userMessage.contents();
+        if (contents == null || contents.isEmpty()) {
+            return List.of();
+        }
+        List<String> parts = new ArrayList<>();
+        for (Content content : contents) {
+            if (content instanceof TextContent textContent) {
+                String text = textContent.text();
+                parts.add(text == null ? "" : text);
+            }
+        }
+        return List.copyOf(parts);
+    }
+
+    private record CombinedGuard(boolean stopped, boolean modified) {
     }
 
     private record InputGuard(String text, boolean stopped, boolean modified) {
