@@ -14,11 +14,16 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.data.message.VideoContent;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.chat.response.ChatResponseMetadata;
+import dev.langchain4j.model.output.FinishReason;
 import io.jguardrails.context.ConversationContext;
 import io.jguardrails.context.ConversationMessage;
 import io.jguardrails.context.MessageRole;
 import io.jguardrails.context.TrustLevel;
+import io.jguardrails.core.BlockedRequestException;
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailResult;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 
@@ -39,13 +44,26 @@ final class GuardrailChatSupport {
     private final GuardrailPipeline pipeline;
     private final Function<List<ChatMessage>, RailContext> contextFactory;
     private final boolean guardSystemMessages;
+    private final OnBlock onBlock;
 
     GuardrailChatSupport(GuardrailPipeline pipeline,
                          Function<List<ChatMessage>, RailContext> contextFactory,
                          boolean guardSystemMessages) {
+        this(pipeline, contextFactory, guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    GuardrailChatSupport(GuardrailPipeline pipeline,
+                         Function<List<ChatMessage>, RailContext> contextFactory,
+                         boolean guardSystemMessages,
+                         OnBlock onBlock) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.contextFactory = contextFactory;
         this.guardSystemMessages = guardSystemMessages;
+        this.onBlock = Objects.requireNonNull(onBlock, "onBlock must not be null");
+    }
+
+    OnBlock onBlock() {
+        return onBlock;
     }
 
     PreparedRequest prepare(ChatRequest chatRequest) {
@@ -66,6 +84,10 @@ final class GuardrailChatSupport {
             boolean history = lastUserIndex >= 0 && i < lastUserIndex;
             GuardedMessage guarded = guardMessage(message, context, i, history);
             if (guarded.stoppedText() != null) {
+                if (onBlock == OnBlock.THROW) {
+                    throw new BlockedRequestException(RailResult.block(
+                            "guardrails", "Request blocked by guardrails"));
+                }
                 return new PreparedRequest(chatRequest, originalUserInput, context,
                         safeResponse(guarded.stoppedText()));
             }
@@ -89,8 +111,8 @@ final class GuardrailChatSupport {
         PipelineExecutionResult outputResult =
                 pipeline.processOutput(llmOutput, originalUserInput, context);
         if (outputResult.isStopped()) {
-            return new OutputGuard(llmResponse.toBuilder()
-                    .aiMessage(AiMessage.from(outputResult.getText())).build(), true);
+            return stoppedOutput(llmResponse, outputResult.getText(),
+                    outputResult.isReviewRequired());
         }
 
         List<ToolExecutionRequest> originalCalls =
@@ -106,8 +128,8 @@ final class GuardrailChatSupport {
             PipelineExecutionResult argsResult =
                     pipeline.processOutput(call.arguments(), originalUserInput, context);
             if (argsResult.isStopped()) {
-                return new OutputGuard(llmResponse.toBuilder()
-                        .aiMessage(AiMessage.from(argsResult.getText())).build(), true);
+                return stoppedOutput(llmResponse, argsResult.getText(),
+                        argsResult.isReviewRequired());
             }
             if (!call.arguments().equals(argsResult.getText())) {
                 updatedCalls.add(ToolExecutionRequest.builder()
@@ -131,7 +153,27 @@ final class GuardrailChatSupport {
     }
 
     static ChatResponse safeResponse(String text) {
-        return ChatResponse.builder().aiMessage(AiMessage.from(text)).build();
+        return ChatResponse.builder()
+                .aiMessage(AiMessage.from(text))
+                .finishReason(FinishReason.CONTENT_FILTER)
+                .build();
+    }
+
+    private OutputGuard stoppedOutput(ChatResponse response, String text,
+                                      boolean reviewRequired) {
+        if (onBlock == OnBlock.THROW) {
+            throw new BlockedRequestException(RailResult.block("guardrails",
+                    reviewRequired ? "Request requires review" : "Request blocked by guardrails"));
+        }
+        ChatResponseMetadata metadata = response.metadata() == null
+                ? ChatResponseMetadata.builder()
+                        .finishReason(FinishReason.CONTENT_FILTER).build()
+                : response.metadata().toBuilder()
+                        .finishReason(FinishReason.CONTENT_FILTER).build();
+        return new OutputGuard(response.toBuilder()
+                .aiMessage(AiMessage.from(text))
+                .metadata(metadata)
+                .build(), true);
     }
 
     static AiMessage aiMessage(String text, List<ToolExecutionRequest> calls) {

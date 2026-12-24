@@ -4,7 +4,10 @@ import io.jguardrails.context.ConversationContext;
 import io.jguardrails.context.ConversationMessage;
 import io.jguardrails.context.MessageRole;
 import io.jguardrails.context.TrustLevel;
+import io.jguardrails.core.BlockedRequestException;
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailResult;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 import org.slf4j.Logger;
@@ -17,11 +20,13 @@ import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,13 +45,22 @@ final class GuardrailAdvisorSupport {
     private final GuardrailPipeline pipeline;
     private final Function<ChatClientRequest, RailContext> contextFactory;
     private final boolean guardSystemMessages;
+    private final OnBlock onBlock;
 
     GuardrailAdvisorSupport(GuardrailPipeline pipeline,
                             Function<ChatClientRequest, RailContext> contextFactory,
                             boolean guardSystemMessages) {
+        this(pipeline, contextFactory, guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    GuardrailAdvisorSupport(GuardrailPipeline pipeline,
+                            Function<ChatClientRequest, RailContext> contextFactory,
+                            boolean guardSystemMessages,
+                            OnBlock onBlock) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.contextFactory = contextFactory;
         this.guardSystemMessages = guardSystemMessages;
+        this.onBlock = Objects.requireNonNull(onBlock, "onBlock must not be null");
     }
 
     Function<ChatClientRequest, RailContext> contextFactory() {
@@ -55,6 +69,10 @@ final class GuardrailAdvisorSupport {
 
     boolean guardSystemMessages() {
         return guardSystemMessages;
+    }
+
+    OnBlock onBlock() {
+        return onBlock;
     }
 
     GuardedRequest guardRequest(ChatClientRequest request) {
@@ -77,7 +95,8 @@ final class GuardrailAdvisorSupport {
             ProcessedMessage processed = guardMessage(message, context, i, history);
             if (processed.stopped()) {
                 return new GuardedRequest(request, originalUserText, context,
-                        stopInput(request, processed.stoppedText(), "message"));
+                        stopInput(request, processed.stoppedText(), "message",
+                                processed.reviewRequired()));
             }
             if (processed.modified()) {
                 requestChanged = true;
@@ -113,7 +132,8 @@ final class GuardrailAdvisorSupport {
             if (outputResult.isStopped()) {
                 log.info("GuardrailAdvisor: output stopped by pipeline (blocked={}, review={})",
                         outputResult.isBlocked(), outputResult.isReviewRequired());
-                return blockedResponse(outputResult.getText(), response.context());
+                return blockedResponse(outputResult.getText(), response.context(),
+                        outputResult.isReviewRequired());
             }
             String text = outputResult.getText();
             List<AssistantMessage.ToolCall> toolCalls = originalMessage == null
@@ -129,7 +149,8 @@ final class GuardrailAdvisorSupport {
                         pipeline.processOutput(toolCall.arguments(), originalUserText, context);
                 if (argsResult.isStopped()) {
                     log.info("GuardrailAdvisor: output tool arguments stopped by pipeline");
-                    return blockedResponse(argsResult.getText(), response.context());
+                    return blockedResponse(argsResult.getText(), response.context(),
+                            argsResult.isReviewRequired());
                 }
                 if (!toolCall.arguments().equals(argsResult.getText())) {
                     updatedToolCalls.add(new AssistantMessage.ToolCall(toolCall.id(),
@@ -165,15 +186,24 @@ final class GuardrailAdvisorSupport {
                 .build();
     }
 
-    ChatClientResponse blockedResponse(String message, Map<String, Object> adviseContext) {
+    ChatClientResponse blockedResponse(String message, Map<String, Object> adviseContext,
+                                       boolean reviewRequired) {
+        if (onBlock == OnBlock.THROW) {
+            throw new BlockedRequestException(RailResult.block("guardrails",
+                    reviewRequired ? "Request requires review" : "Request blocked by guardrails"));
+        }
         return ChatClientResponse.builder()
-                .chatResponse(buildBlockedChatResponse(message))
+                .chatResponse(buildBlockedChatResponse(message, reviewRequired))
                 .context(adviseContext)
                 .build();
     }
 
     ChatClientResponse bufferLimitResponse(ChatClientRequest request, RailContext context) {
-        return blockedResponse(pipeline.blockedResponse(context), request.context());
+        if (onBlock == OnBlock.THROW) {
+            throw new BlockedRequestException(RailResult.block(
+                    "guardrails", "Buffered response exceeded streaming-max-chars"));
+        }
+        return blockedResponse(pipeline.blockedResponse(context), request.context(), false);
     }
 
     private ProcessedMessage guardMessage(Message message, RailContext context, int index,
@@ -187,7 +217,8 @@ final class GuardrailAdvisorSupport {
                         "spring-ai-tool-response-" + index);
                 if (outcome.stopped()) {
                     if (!history) {
-                        return new ProcessedMessage(message, false, outcome.text());
+                        return new ProcessedMessage(message, false, outcome.text(),
+                                outcome.blocked(), outcome.reviewRequired());
                     }
                     updated.add(new ToolResponseMessage.ToolResponse(response.id(),
                             response.name(), REMOVED_HISTORY_MESSAGE));
@@ -215,7 +246,8 @@ final class GuardrailAdvisorSupport {
             boolean changed;
             if (textOutcome.stopped()) {
                 if (!history) {
-                    return new ProcessedMessage(message, false, textOutcome.text());
+                    return new ProcessedMessage(message, false, textOutcome.text(),
+                            textOutcome.blocked(), textOutcome.reviewRequired());
                 }
                 guardedText = REMOVED_HISTORY_MESSAGE;
                 changed = true;
@@ -233,7 +265,8 @@ final class GuardrailAdvisorSupport {
                         "spring-ai-tool-call-" + index);
                 if (callOutcome.stopped()) {
                     if (!history) {
-                        return new ProcessedMessage(message, false, callOutcome.text());
+                        return new ProcessedMessage(message, false, callOutcome.text(),
+                                callOutcome.blocked(), callOutcome.reviewRequired());
                     }
                     updatedCalls.add(new AssistantMessage.ToolCall(call.id(), call.type(),
                             call.name(), EMPTY_TOOL_ARGUMENTS));
@@ -263,7 +296,8 @@ final class GuardrailAdvisorSupport {
                     context, "spring-ai-system-message-" + index);
             if (outcome.stopped()) {
                 if (!history) {
-                    return new ProcessedMessage(message, false, outcome.text());
+                    return new ProcessedMessage(message, false, outcome.text(),
+                            outcome.blocked(), outcome.reviewRequired());
                 }
                 return new ProcessedMessage(SystemMessage.builder()
                         .text(REMOVED_HISTORY_MESSAGE)
@@ -283,7 +317,8 @@ final class GuardrailAdvisorSupport {
                     "spring-ai-user-" + index);
             if (outcome.stopped()) {
                 if (!history) {
-                    return new ProcessedMessage(message, false, outcome.text());
+                    return new ProcessedMessage(message, false, outcome.text(),
+                            outcome.blocked(), outcome.reviewRequired());
                 }
                 UserMessage.Builder builder = UserMessage.builder()
                         .text(REMOVED_HISTORY_MESSAGE)
@@ -308,7 +343,8 @@ final class GuardrailAdvisorSupport {
         InputGuardOutcome outcome = guardInput(originalText, context,
                 "spring-ai-message-" + index);
         if (outcome.stopped()) {
-            return new ProcessedMessage(message, false, outcome.text());
+            return new ProcessedMessage(message, false, outcome.text(),
+                    outcome.blocked(), outcome.reviewRequired());
         }
         if (outcome.modified()) {
             // Unknown message type cannot be reconstructed safely: fail closed.
@@ -320,15 +356,17 @@ final class GuardrailAdvisorSupport {
     private InputGuardOutcome guardInput(String text, RailContext context, String source) {
         PipelineExecutionResult result = pipeline.processInput(text, context);
         if (result.isStopped()) {
-            return new InputGuardOutcome(result.getText(), true, false);
+            return new InputGuardOutcome(result.getText(), true, false,
+                    result.isBlocked(), result.isReviewRequired());
         }
         boolean modified = !Objects.equals(text, result.getText());
-        return new InputGuardOutcome(result.getText(), false, modified);
+        return new InputGuardOutcome(result.getText(), false, modified, false, false);
     }
 
-    private ChatClientResponse stopInput(ChatClientRequest request, String text, String part) {
+    private ChatClientResponse stopInput(ChatClientRequest request, String text, String part,
+                                         boolean reviewRequired) {
         log.info("GuardrailAdvisor: input stopped by pipeline (part={})", part);
-        return blockedResponse(text, request.context());
+        return blockedResponse(text, request.context(), reviewRequired);
     }
 
     private RailContext buildContext(ChatClientRequest request) {
@@ -404,8 +442,18 @@ final class GuardrailAdvisorSupport {
         return out.toString();
     }
 
-    private static ChatResponse buildBlockedChatResponse(String message) {
-        Generation generation = new Generation(new AssistantMessage(message));
+    private static ChatResponse buildBlockedChatResponse(String message, boolean reviewRequired) {
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("jguardrails.blocked", true);
+        metadata.put("jguardrails.review", reviewRequired);
+        AssistantMessage assistant = AssistantMessage.builder()
+                .content(message)
+                .properties(metadata)
+                .build();
+        ChatGenerationMetadata generationMetadata = ChatGenerationMetadata.builder()
+                .finishReason("content_filter")
+                .build();
+        Generation generation = new Generation(assistant, generationMetadata);
         return new ChatResponse(List.of(generation));
     }
 
@@ -416,10 +464,16 @@ final class GuardrailAdvisorSupport {
         }
     }
 
-    private record InputGuardOutcome(String text, boolean stopped, boolean modified) {
+    private record InputGuardOutcome(String text, boolean stopped, boolean modified,
+                                     boolean blocked, boolean reviewRequired) {
     }
 
-    private record ProcessedMessage(Message message, boolean modified, String stoppedText) {
+    private record ProcessedMessage(Message message, boolean modified, String stoppedText,
+                                    boolean blocked, boolean reviewRequired) {
+        ProcessedMessage(Message message, boolean modified, String stoppedText) {
+            this(message, modified, stoppedText, false, false);
+        }
+
         boolean stopped() {
             return stoppedText != null;
         }

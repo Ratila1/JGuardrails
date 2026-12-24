@@ -26,6 +26,13 @@ All notable changes are documented here. The project follows semantic versioning
   `Function<ChatClientRequest, RailContext>` context-factory bean support in Spring
   auto-configuration, and `GuardrailStreamAroundAdvisor` constructors accepting the same
   `contextFactory` / `guardSystemMessages` options as `GuardrailAdvisor`.
+- `OnBlock` (`RESPOND` default, `THROW`) option on Spring AI and LangChain4j blocking/streaming
+  adapters (plus `jguardrails.on-block=respond|throw` in Spring). `THROW` raises
+  `BlockedRequestException` instead of returning a safe response.
+- Block observability: Spring blocked responses set message metadata
+  `jguardrails.blocked=true`, `jguardrails.review=<bool>` and generation finish reason
+  `content_filter`; LangChain4j blocked responses set `FinishReason.CONTENT_FILTER`. Call and
+  streaming paths emit the same marker.
 
 ### Changed
 

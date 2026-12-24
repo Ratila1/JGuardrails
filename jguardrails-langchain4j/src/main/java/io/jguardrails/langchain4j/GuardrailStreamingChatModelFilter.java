@@ -8,12 +8,16 @@ import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.PartialResponse;
 import dev.langchain4j.model.chat.response.PartialResponseContext;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
+import io.jguardrails.core.BlockedRequestException;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailResult;
 import io.jguardrails.pipeline.GuardrailPipeline;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * Buffered streaming guardrail wrapper for LangChain4j 1.x.
@@ -39,15 +43,38 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
     /** Creates a buffered streaming wrapper. */
     public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
                                              GuardrailPipeline pipeline) {
-        this(delegate, pipeline, DEFAULT_MAX_CHARS);
+        this(delegate, pipeline, DEFAULT_MAX_CHARS, OnBlock.RESPOND);
+    }
+
+    /** Creates a buffered streaming wrapper with the given on-block behaviour. */
+    public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
+                                             GuardrailPipeline pipeline, OnBlock onBlock) {
+        this(delegate, pipeline, DEFAULT_MAX_CHARS, onBlock);
     }
 
     /** Creates a buffered streaming wrapper with an explicit buffer limit. */
     public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
                                              GuardrailPipeline pipeline, int maxChars) {
+        this(delegate, pipeline, maxChars, OnBlock.RESPOND);
+    }
+
+    /** Creates a buffered streaming wrapper with an explicit buffer limit and on-block option. */
+    public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
+                                             GuardrailPipeline pipeline, int maxChars,
+                                             OnBlock onBlock) {
+        this(delegate, pipeline, null, false, maxChars, onBlock);
+    }
+
+    /** Creates a buffered streaming wrapper with context factory, system guard, limit and option. */
+    public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
+                                             GuardrailPipeline pipeline,
+                                             Function<List<dev.langchain4j.data.message.ChatMessage>, RailContext> contextFactory,
+                                             boolean guardSystemMessages, int maxChars,
+                                             OnBlock onBlock) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
-        this.support = new GuardrailChatSupport(pipeline, null, false);
+        this.support = new GuardrailChatSupport(
+                pipeline, contextFactory, guardSystemMessages, onBlock);
         if (maxChars <= 0) {
             throw new IllegalArgumentException("maxChars must be positive");
         }
@@ -108,6 +135,10 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
             }
             if (partialText.length() + partialResponse.length() > maxChars) {
                 terminated = true;
+                if (support.onBlock() == OnBlock.THROW) {
+                    throw new BlockedRequestException(RailResult.block(
+                            "guardrails", "Buffered response exceeded max chars"));
+                }
                 downstream.onCompleteResponse(GuardrailChatSupport.safeResponse(
                         pipeline.blockedResponse(context)));
                 return;

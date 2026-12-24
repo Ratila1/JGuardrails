@@ -6,6 +6,7 @@ import io.jguardrails.config.GuardrailConfig;
 import io.jguardrails.config.RailDefinition;
 import io.jguardrails.config.YamlConfigLoader;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.decision.ThresholdProfile;
 import io.jguardrails.decision.ThresholdProfileRegistry;
@@ -247,7 +248,15 @@ public class GuardrailAutoConfiguration {
         Function<ChatClientRequest, RailContext> contextFactory =
                 contextFactoryProvider.getIfAvailable();
         return new GuardrailAdvisor(pipeline, 0, contextFactory,
-                properties.isGuardSystemMessages());
+                properties.isGuardSystemMessages(), resolveOnBlock(properties));
+    }
+
+    private static OnBlock resolveOnBlock(GuardrailProperties properties) {
+        try {
+            return OnBlock.parse(properties.getOnBlock());
+        } catch (IllegalArgumentException e) {
+            throw new GuardrailException(e.getMessage());
+        }
     }
 
     /**
@@ -269,7 +278,8 @@ public class GuardrailAutoConfiguration {
             GuardrailAdvisor guardrailAdvisor) {
         return new GuardrailStreamAroundAdvisor(pipeline, 0,
                 properties.getStreaming(), properties.getStreamingMaxChars(),
-                guardrailAdvisor.contextFactory(), guardrailAdvisor.guardSystemMessages());
+                guardrailAdvisor.contextFactory(), guardrailAdvisor.guardSystemMessages(),
+                guardrailAdvisor.onBlock());
     }
 
     /**

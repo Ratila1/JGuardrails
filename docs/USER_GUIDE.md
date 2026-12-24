@@ -1365,7 +1365,10 @@ jguardrails:
   # guard-system-messages: true  # also guard system prompts (for untrusted RAG/profile text)
   # streaming: buffered         # or reject
   # streaming-max-chars: 100000
+  # on-block: respond           # respond with safe message, or throw BlockedRequestException
 ```
+
+Blocked Spring responses carry metadata `jguardrails.blocked=true`, `jguardrails.review=false|true` and generation finish reason `content_filter`; blocked LangChain4j responses carry `FinishReason.CONTENT_FILTER`. The marker is identical in ordinary and buffered-streaming paths. Set `on-block: throw` (or pass `OnBlock.THROW`) to raise `BlockedRequestException` instead of returning a safe message.
 
 `GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls are buffered and guarded by default (`jguardrails.streaming=buffered`, `streaming-max-chars=100000`; set `jguardrails.streaming=reject` for eager refusal). An optional `Function<ChatClientRequest, RailContext>` bean is used as the shared `contextFactory` for both advisors.
 

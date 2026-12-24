@@ -1,6 +1,7 @@
 package io.jguardrails.spring;
 
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.springframework.ai.chat.client.ChatClientRequest;
@@ -116,6 +117,17 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
         this(pipeline, order, "buffered", DEFAULT_MAX_CHARS, contextFactory, guardSystemMessages);
     }
 
+    /** Creates a buffered streaming advisor with the given on-block behaviour. */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, OnBlock onBlock) {
+        this(pipeline, 0, "buffered", DEFAULT_MAX_CHARS, null, false, onBlock);
+    }
+
+    /** Creates a buffered streaming advisor with system-message guarding and on-block behaviour. */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, boolean guardSystemMessages,
+                                        OnBlock onBlock) {
+        this(pipeline, 0, "buffered", DEFAULT_MAX_CHARS, null, guardSystemMessages, onBlock);
+    }
+
     /**
      * Creates a streaming advisor with explicit mode and buffer limit.
      *
@@ -144,6 +156,18 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
                                         String streaming, int maxChars,
                                         Function<ChatClientRequest, RailContext> contextFactory,
                                         boolean guardSystemMessages) {
+        this(pipeline, order, streaming, maxChars, contextFactory,
+                guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    /**
+     * Creates a streaming advisor with explicit mode, buffer limit, context factory,
+     * system-message guarding and on-block options.
+     */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, int order,
+                                        String streaming, int maxChars,
+                                        Function<ChatClientRequest, RailContext> contextFactory,
+                                        boolean guardSystemMessages, OnBlock onBlock) {
         this.mode = parseMode(streaming);
         if (this.mode == Mode.BUFFERED && pipeline == null) {
             throw new GuardrailException("Buffered streaming requires a GuardrailPipeline");
@@ -152,7 +176,8 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
             throw new GuardrailException("jguardrails.streaming-max-chars must be positive");
         }
         this.support = pipeline == null
-                ? null : new GuardrailAdvisorSupport(pipeline, contextFactory, guardSystemMessages);
+                ? null : new GuardrailAdvisorSupport(pipeline, contextFactory,
+                        guardSystemMessages, onBlock);
         this.order = order;
         this.maxChars = maxChars;
     }
@@ -174,6 +199,10 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
     @Override
     public String getName() {
         return NAME;
+    }
+
+    OnBlock onBlock() {
+        return support == null ? OnBlock.RESPOND : support.onBlock();
     }
 
     @Override

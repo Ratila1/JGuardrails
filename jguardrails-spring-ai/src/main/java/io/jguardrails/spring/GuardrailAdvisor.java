@@ -1,5 +1,6 @@
 package io.jguardrails.spring;
 
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.springframework.ai.chat.client.ChatClientRequest;
@@ -60,7 +61,18 @@ public class GuardrailAdvisor implements CallAdvisor {
 
     /** Creates an advisor that optionally guards system messages and prompt content. */
     public GuardrailAdvisor(GuardrailPipeline pipeline, boolean guardSystemMessages) {
-        this(pipeline, DEFAULT_ORDER, null, guardSystemMessages);
+        this(pipeline, DEFAULT_ORDER, null, guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    /** Creates an advisor with the given on-block behaviour. */
+    public GuardrailAdvisor(GuardrailPipeline pipeline, OnBlock onBlock) {
+        this(pipeline, DEFAULT_ORDER, null, false, onBlock);
+    }
+
+    /** Creates an advisor with system-message guarding and on-block behaviour. */
+    public GuardrailAdvisor(GuardrailPipeline pipeline, boolean guardSystemMessages,
+                            OnBlock onBlock) {
+        this(pipeline, DEFAULT_ORDER, null, guardSystemMessages, onBlock);
     }
 
     /** Creates an advisor with explicit ordering and system-message guarding option. */
@@ -73,14 +85,29 @@ public class GuardrailAdvisor implements CallAdvisor {
     public GuardrailAdvisor(GuardrailPipeline pipeline,
                             Function<ChatClientRequest, RailContext> contextFactory,
                             boolean guardSystemMessages) {
-        this(pipeline, DEFAULT_ORDER, contextFactory, guardSystemMessages);
+        this(pipeline, DEFAULT_ORDER, contextFactory, guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    /** Creates an advisor with a context factory, system-message guard and on-block option. */
+    public GuardrailAdvisor(GuardrailPipeline pipeline,
+                            Function<ChatClientRequest, RailContext> contextFactory,
+                            boolean guardSystemMessages, OnBlock onBlock) {
+        this(pipeline, DEFAULT_ORDER, contextFactory, guardSystemMessages, onBlock);
     }
 
     /** Creates an advisor with explicit ordering, context factory and system-message option. */
     public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
                             Function<ChatClientRequest, RailContext> contextFactory,
                             boolean guardSystemMessages) {
-        this.support = new GuardrailAdvisorSupport(pipeline, contextFactory, guardSystemMessages);
+        this(pipeline, order, contextFactory, guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    /** Creates an advisor with ordering, context factory, system-message and on-block options. */
+    public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
+                            Function<ChatClientRequest, RailContext> contextFactory,
+                            boolean guardSystemMessages, OnBlock onBlock) {
+        this.support = new GuardrailAdvisorSupport(
+                pipeline, contextFactory, guardSystemMessages, onBlock);
         this.order = order;
     }
 
@@ -100,6 +127,10 @@ public class GuardrailAdvisor implements CallAdvisor {
 
     boolean guardSystemMessages() {
         return support.guardSystemMessages();
+    }
+
+    OnBlock onBlock() {
+        return support.onBlock();
     }
 
     @Override

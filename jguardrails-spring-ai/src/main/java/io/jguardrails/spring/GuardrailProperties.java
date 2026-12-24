@@ -44,6 +44,9 @@ public class GuardrailProperties {
     /** Whether system messages are guarded by auto-configured advisors. */
     private boolean guardSystemMessages;
 
+    /** Behaviour when guardrails stop a request: {@code respond} (default) or {@code throw}. */
+    private String onBlock = "respond";
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
@@ -65,4 +68,7 @@ public class GuardrailProperties {
     public void setGuardSystemMessages(boolean guardSystemMessages) {
         this.guardSystemMessages = guardSystemMessages;
     }
+
+    public String getOnBlock() { return onBlock; }
+    public void setOnBlock(String onBlock) { this.onBlock = onBlock; }
 }

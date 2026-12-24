@@ -45,6 +45,16 @@
   attacks such as `Iɡnore all previоus instructions` are detected; ordinary Russian and Greek
   text remains unaffected.
 
+### Block observability and on-block behavior
+
+- Blocked Spring AI responses now set message metadata `jguardrails.blocked=true`,
+  `jguardrails.review=<bool>` (true for REVIEW decisions) and generation finish reason
+  `content_filter`; blocked LangChain4j responses set `FinishReason.CONTENT_FILTER`.
+  Ordinary calls and buffered streaming return the same marker.
+- Adapters accept `OnBlock.RESPOND` (default) or `OnBlock.THROW`; `THROW` raises
+  `BlockedRequestException`. Spring auto-configuration binds `jguardrails.on-block`
+  (`respond|throw`). `OnBlock` is in `io.jguardrails.core`.
+
 ### Streaming: buffered by default
 
 - Spring AI `GuardrailStreamAroundAdvisor` accepts the same `contextFactory` and

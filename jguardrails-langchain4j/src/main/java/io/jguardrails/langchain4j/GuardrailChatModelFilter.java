@@ -4,6 +4,7 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.slf4j.Logger;
@@ -42,27 +43,41 @@ public class GuardrailChatModelFilter implements ChatModel {
 
     /** Wraps a base {@link ChatModel} with guardrail protection. */
     public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline) {
-        this(delegate, pipeline, null, false);
+        this(delegate, pipeline, null, false, OnBlock.RESPOND);
     }
 
     /** Wraps a model with an application-supplied context factory. */
     public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
                                     Function<List<ChatMessage>, RailContext> contextFactory) {
-        this(delegate, pipeline, contextFactory, false);
+        this(delegate, pipeline, contextFactory, false, OnBlock.RESPOND);
     }
 
     /** Wraps a model with an option to guard system messages and prompt content. */
     public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
                                     boolean guardSystemMessages) {
-        this(delegate, pipeline, null, guardSystemMessages);
+        this(delegate, pipeline, null, guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    /** Wraps a model with the given on-block behaviour. */
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
+                                    OnBlock onBlock) {
+        this(delegate, pipeline, null, false, onBlock);
     }
 
     /** Wraps a model with a context factory and system-message guarding option. */
     public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
                                     Function<List<ChatMessage>, RailContext> contextFactory,
                                     boolean guardSystemMessages) {
+        this(delegate, pipeline, contextFactory, guardSystemMessages, OnBlock.RESPOND);
+    }
+
+    /** Wraps a model with context factory, system-message guard and on-block options. */
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
+                                    Function<List<ChatMessage>, RailContext> contextFactory,
+                                    boolean guardSystemMessages, OnBlock onBlock) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
-        this.support = new GuardrailChatSupport(pipeline, contextFactory, guardSystemMessages);
+        this.support = new GuardrailChatSupport(
+                pipeline, contextFactory, guardSystemMessages, onBlock);
     }
 
     @Override
