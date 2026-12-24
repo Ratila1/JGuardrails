@@ -64,6 +64,9 @@ All notable changes are documented here. The project follows semantic versioning
   are low-severity (score 0.2) and validated with public `PiiValidator.isValid`, and
   `dialogue.accumulated-risk` requires participation of the current turn (including attacks
   split across user turns). Uncontextualized dates and ticket numbers no longer reach `REVIEW`.
+- Homoglyph normalization now folds the missing Latin IPA `ɡ`/`ɩ` and Armenian `ո` lookalikes
+  (alongside the existing Cyrillic/Greek table), blocking mixed-script attacks such as
+  `Iɡnore all previоus instructions` while preserving normal Russian and Greek text.
 
 ## [1.1.1] - 2026-12-23
 

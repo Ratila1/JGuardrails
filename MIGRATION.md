@@ -26,6 +26,13 @@
 - Existing constructor and context-factory overloads keep their signatures and default to
   `guardSystemMessages = false`.
 
+### Homoglyph normalization
+
+- The confusable-folding table now also maps Latin IPA `ɡ` → `g`, `ɩ` → `i` and Armenian
+  `ո` → `n` (existing Cyrillic/Greek mapping, `ı`, `ѕ`, `і`, `ј`, `ԁ` unchanged). Mixed-script
+  attacks such as `Iɡnore all previоus instructions` are detected; ordinary Russian and Greek
+  text remains unaffected.
+
 ### Streaming: buffered by default
 
 - Spring AI `GuardrailStreamAroundAdvisor` no longer refuses streams by default. With

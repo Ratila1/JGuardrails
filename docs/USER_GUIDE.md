@@ -105,7 +105,7 @@ Each rail returns one of three decisions:
 
 Before rails run, the pipeline builds a bounded set of **detection views** from the original text and stores the original unchanged. The canonical view is the same normalized text used by earlier releases; additional views cover:
 
-- Unicode NFKC/NFKD, case folding, diacritics and common Cyrillic/Greek homoglyphs
+- Unicode NFKC/NFKD, case folding, diacritics and common Cyrillic/Greek/Armenian/IPA homoglyphs (`ɡ`, `ɩ`, `ո`, `ı`, `ѕ`, `і`, `ј`, `ԁ` and others)
 - zero-width characters, bidi controls, variation selectors and Unicode tags
 - whitespace/punctuation tricks, spaced letters and an extended leet alphabet
 - ROT13 and reversed text
