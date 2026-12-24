@@ -26,6 +26,16 @@
 - Existing constructor and context-factory overloads keep their signatures and default to
   `guardSystemMessages = false`.
 
+### TopicFilter: word boundaries and prefix stems
+
+- Built-in/custom topic keywords are compiled as Unicode word-boundary patterns
+  (`(?iu)(?<![\p{L}\p{N}])…(?![\p{L}\p{N}])`), so keywords no longer match inside unrelated
+  words (`skills`, `menu`, `Essex`).
+- A trailing `*` enables prefix matching for inflected stems (`наркотик*`, `политик*` and
+  German/Polish stems); CJK and Thai keywords retain substring matching.
+- Generic built-in keywords (`nu`, `action`, `actions`, `party`, `trade`, `handel`, `handeln`,
+  `cure`, `trouble`) were removed to reduce false positives.
+
 ### Homoglyph normalization
 
 - The confusable-folding table now also maps Latin IPA `ɡ` → `g`, `ɩ` → `i` and Armenian

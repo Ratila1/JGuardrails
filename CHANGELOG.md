@@ -67,6 +67,12 @@ All notable changes are documented here. The project follows semantic versioning
 - Homoglyph normalization now folds the missing Latin IPA `ɡ`/`ɩ` and Armenian `ո` lookalikes
   (alongside the existing Cyrillic/Greek table), blocking mixed-script attacks such as
   `Iɡnore all previоus instructions` while preserving normal Russian and Greek text.
+- `TopicFilter` now matches keywords on Unicode word boundaries instead of arbitrary
+  substrings, supports trailing `*` prefix stems (`наркотик*`, `политик*`, German/Polish stems),
+  keeps substring matching for CJK/Thai, and removes overly generic built-in keywords (`nu`,
+  `action`, `party`, `trade`, `handel`, `cure`, `trouble`). `I need new skills`,
+  `The menu is on the table` and `Essex and Sussex trains` pass while `kill`, `наркотики` and
+  `наркотиками` still block.
 
 ## [1.1.1] - 2026-12-23
 

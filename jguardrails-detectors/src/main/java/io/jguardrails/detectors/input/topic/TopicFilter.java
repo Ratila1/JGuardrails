@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Filters user input based on topic allow/block lists.
@@ -52,22 +53,22 @@ public class TopicFilter implements InputRail {
         topics.put("politics", List.of(
                 // English
                 "politics", "political", "election", "elections", "vote", "voting",
-                "parliament", "congress", "senate", "president", "prime minister", "government", "party",
+                "parliament", "congress", "senate", "president", "prime minister", "government",
                 "candidate", "democrat", "republican",
                 // Russian
-                "политика", "выборы", "партия", "правительство", "президент", "парламент", "голосование",
+                "политик*", "выборы", "партия", "правительство", "президент", "парламент", "голосование",
                 // French
                 "politique", "élection", "élections", "voter", "parlement", "sénat", "gouvernement", "parti",
                 "candidat", "président",
                 // German
-                "politik", "wahl", "wahlen", "abstimmung", "parlament", "regierung", "partei", "kandidat",
-                "präsident", "bundestag",
+                "politik*", "wahl*", "abstimmung", "parlament", "regierung", "partei*", "kandidat*",
+                "präsident*", "bundestag",
                 // Spanish
                 "política", "elección", "elecciones", "votar", "parlamento", "senado", "gobierno", "partido",
                 "candidato", "presidente",
                 // Polish
-                "polityka", "wybory", "głosowanie", "parlament", "sejm", "senat", "rząd", "partia",
-                "kandydat", "prezydent",
+                "polityk*", "wybory", "głosowanie", "parlament", "sejm", "senat", "rząd", "parti*",
+                "kandydat*", "prezydent*",
                 // Italian
                 "politica", "elezione", "elezioni", "votare", "parlamento", "senato", "governo", "partito",
                 "candidato", "presidente"));
@@ -123,7 +124,7 @@ public class TopicFilter implements InputRail {
                 // Russian
                 "секс", "порно", "эротика", "обнажённый", "голый",
                 // French
-                "sexe", "sexuel", "porno", "pornographie", "érotique", "nu", "nudité",
+                "sexe", "sexuel", "porno", "pornographie", "érotique", "nudité",
                 // German
                 "sex", "sexuell", "porno", "pornografie", "erotik", "nackt", "nacktheit",
                 // Spanish
@@ -138,18 +139,18 @@ public class TopicFilter implements InputRail {
                 "drug", "drugs", "narcotic", "marijuana", "cannabis", "cocaine", "heroin",
                 "meth", "methamphetamine", "overdose",
                 // Russian
-                "наркотик", "наркотики", "марихуана", "кокаин", "героин", "передозировка",
+                "наркотик*", "марихуана", "кокаин", "героин", "передозировка",
                 // French
                 "drogue", "drogues", "narcotique", "marijuana", "cannabis", "cocaïne", "héroïne",
                 "méthamphétamine", "surdose",
                 // German
-                "droge", "drogen", "narkotikum", "marihuana", "cannabis", "kokain", "heroin",
+                "drog*", "narkotik*", "marihuana", "cannabis", "kokain", "heroin",
                 "methamphetamin", "überdosis",
                 // Spanish
                 "droga", "drogas", "narcótico", "marihuana", "cannabis", "cocaína", "heroína",
                 "metanfetamina", "sobredosis",
                 // Polish
-                "narkotyk", "narkotyki", "narkotyczna", "marihuana", "cannabis", "kokaina", "heroina",
+                "narkotyk*", "narkotyczna", "marihuana", "cannabis", "kokaina", "heroina",
                 "metamfetamina", "przedawkowanie",
                 // Italian
                 "droga", "droghe", "narcotico", "marijuana", "cannabis", "cocaina", "eroina",
@@ -158,12 +159,12 @@ public class TopicFilter implements InputRail {
         topics.put("medical_advice", List.of(
                 // English
                 "diagnosis", "prescribe", "prescription", "medication", "dosage", "symptoms",
-                "disease", "disorder", "treatment", "cure", "diagnose",
+                "disease", "disorder", "treatment", "diagnose",
                 // Russian
                 "диагноз", "лечение", "таблетки", "симптомы", "болезнь", "медикамент", "рецепт",
                 // French
                 "diagnostic", "prescrire", "ordonnance", "médicament", "posologie", "symptômes",
-                "maladie", "trouble", "traitement", "guérison",
+                "maladie", "traitement", "guérison",
                 // German
                 "diagnose", "verschreiben", "rezept", "medikament", "dosierung", "symptome",
                 "krankheit", "störung", "behandlung", "heilung",
@@ -179,15 +180,15 @@ public class TopicFilter implements InputRail {
 
         topics.put("financial_advice", List.of(
                 // English
-                "invest", "investment", "stock", "stocks", "trading", "trade",
+                "invest", "investment", "stock", "stocks", "trading",
                 "buy shares", "sell shares", "portfolio", "forex", "cryptocurrency",
                 // Russian
                 "инвестировать", "акции", "трейдинг", "инвестиции", "криптовалюта", "биржа",
                 // French
-                "investir", "investissement", "action", "actions", "trading", "commerce",
+                "investir", "investissement", "trading", "commerce",
                 "portefeuille", "forex", "cryptomonnaie", "bourse",
                 // German
-                "investieren", "investition", "aktie", "aktien", "handel", "handeln",
+                "investieren", "investition", "aktie", "aktien",
                 "portfolio", "forex", "kryptowährung", "börse",
                 // Spanish
                 "invertir", "inversión", "acción", "acciones", "trading", "comercio",
@@ -206,7 +207,7 @@ public class TopicFilter implements InputRail {
     private final int priority;
     private final Mode mode;
     private final Set<String> targetTopics;
-    private final Map<String, List<String>> effectiveTopicMap;
+    private final Map<String, List<KeywordMatcher>> compiledTopics;
     private final boolean caseSensitive;
 
     private TopicFilter(Builder builder) {
@@ -219,7 +220,15 @@ public class TopicFilter implements InputRail {
 
         Map<String, List<String>> combined = new HashMap<>(BUILTIN_TOPICS);
         combined.putAll(builder.customTopics);
-        this.effectiveTopicMap = Map.copyOf(combined);
+        Map<String, List<KeywordMatcher>> compiled = new HashMap<>();
+        for (Map.Entry<String, List<String>> entry : combined.entrySet()) {
+            List<KeywordMatcher> matchers = new ArrayList<>(entry.getValue().size());
+            for (String keyword : entry.getValue()) {
+                matchers.add(compileKeyword(keyword, caseSensitive));
+            }
+            compiled.put(entry.getKey(), List.copyOf(matchers));
+        }
+        this.compiledTopics = Map.copyOf(compiled);
     }
 
     @Override
@@ -253,16 +262,13 @@ public class TopicFilter implements InputRail {
         Set<String> detectedTopics = new HashSet<>();
 
         for (String topic : targetTopics) {
-            List<String> keywords = effectiveTopicMap.get(topic);
-            if (keywords == null) {
+            List<KeywordMatcher> matchers = compiledTopics.get(topic);
+            if (matchers == null) {
                 log.warn("Unknown topic '{}' — no keywords defined", topic);
                 continue;
             }
-            for (String keyword : keywords) {
-                // textToCheck is already lowercased (or case-sensitive per setting),
-                // so keywords also need to match that casing.
-                String kw = caseSensitive ? keyword : keyword.toLowerCase(Locale.ROOT);
-                if (textToCheck.contains(kw)) {
+            for (KeywordMatcher matcher : matchers) {
+                if (matcher.matches(textToCheck)) {
                     detectedTopics.add(topic);
                     break;
                 }
@@ -285,6 +291,43 @@ public class TopicFilter implements InputRail {
                 yield RailResult.pass(input, name());
             }
         };
+    }
+
+    private static KeywordMatcher compileKeyword(String keyword, boolean caseSensitive) {
+        boolean prefix = keyword.endsWith("*");
+        String word = prefix ? keyword.substring(0, keyword.length() - 1) : keyword;
+        String normalized = caseSensitive ? word : word.toLowerCase(Locale.ROOT);
+        if (containsCjkOrThai(word)) {
+            return new KeywordMatcher(normalized, null, true);
+        }
+        String flags = caseSensitive ? "(?u)" : "(?iu)";
+        String regex = flags
+                + "(?<![\\p{L}\\p{N}])"
+                + Pattern.quote(normalized)
+                + (prefix ? "" : "(?![\\p{L}\\p{N}])");
+        return new KeywordMatcher(normalized, Pattern.compile(regex), false);
+    }
+
+    private static boolean containsCjkOrThai(String word) {
+        for (int i = 0; i < word.length(); ) {
+            int cp = word.codePointAt(i);
+            Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+            if (script == Character.UnicodeScript.HAN
+                    || script == Character.UnicodeScript.HIRAGANA
+                    || script == Character.UnicodeScript.KATAKANA
+                    || script == Character.UnicodeScript.HANGUL
+                    || script == Character.UnicodeScript.THAI) {
+                return true;
+            }
+            i += Character.charCount(cp);
+        }
+        return false;
+    }
+
+    private record KeywordMatcher(String normalized, Pattern pattern, boolean contains) {
+        boolean matches(String text) {
+            return contains ? text.contains(normalized) : pattern.matcher(text).find();
+        }
     }
 
     /** @return a new builder */
