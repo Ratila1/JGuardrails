@@ -37,6 +37,13 @@ All notable changes are documented here. The project follows semantic versioning
   guards only string values (preserving numbers/booleans/null and structure), and fails closed
   on invalid JSON or any finding on a numeric value. Spring AI and LangChain4j adapters use it
   for input and output tool calls, including nested arrays and objects.
+- `EscalationConfig` adds `maxConcurrency` (default `8`) and `queueCapacity` (default `32`)
+  with builder methods; `JudgeOrchestrator` uses a fixed core/max pool with a bounded queue and
+  core thread timeout. `JudgeOrchestrator` and `GuardrailPipeline` are `AutoCloseable`;
+  Spring's pipeline bean uses `destroyMethod = "close"`.
+- `OpenAiClient.Builder.jsonObjectResponseFormat(boolean)` (default `true`) sends
+  `response_format: {"type":"json_object"}`; `LlmJudge` unwraps a single whole-response
+  ```` ```json ... ``` ```` fence while still rejecting prose or multiple fences.
 
 ### Changed
 

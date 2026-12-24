@@ -24,11 +24,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * decision: a successful verdict becomes one additional {@link Signal}, and failures become
  * the configured fallback signal or nothing at all.</p>
  */
-public final class JudgeOrchestrator {
+public final class JudgeOrchestrator implements AutoCloseable {
 
     /** Signal category used for judge derived signals. */
     public static final String SIGNAL_CATEGORY = "llm-judge";
@@ -70,7 +70,8 @@ public final class JudgeOrchestrator {
     public JudgeOrchestrator(EscalationJudge judge, EscalationConfig config) {
         this.judge = Objects.requireNonNull(judge, "judge must not be null");
         this.config = config == null ? EscalationConfig.defaults() : config;
-        this.executor = createExecutor();
+        this.executor = createExecutor(
+                this.config.maxConcurrency(), this.config.queueCapacity());
         this.circuitBreaker = new CircuitBreaker(
                 this.config.failureThreshold(), this.config.cooldownMs());
         this.rateLimiter = new SlidingWindowRateLimiter(this.config.maxCallsPerMinute());
@@ -355,15 +356,31 @@ public final class JudgeOrchestrator {
         }
     }
 
-    private static ExecutorService createExecutor() {
+    @Override
+    public void close() {
+        executor.shutdownNow();
+        if (judge instanceof AutoCloseable closeable) {
+            try {
+                closeable.close();
+            } catch (Exception ignored) {
+                // Closing is best-effort; the orchestrator executor is already stopped.
+            }
+        }
+    }
+
+    private static ExecutorService createExecutor(int maxConcurrency, int queueCapacity) {
         ThreadFactory factory = runnable -> {
             Thread thread = new Thread(runnable,
                     "jguardrails-judge-" + THREAD_SEQUENCE.getAndIncrement());
             thread.setDaemon(true);
             return thread;
         };
-        return new ThreadPoolExecutor(0, 4, 60, TimeUnit.SECONDS,
-                new SynchronousQueue<>(), factory, new ThreadPoolExecutor.AbortPolicy());
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+                maxConcurrency, maxConcurrency, 60, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(queueCapacity), factory,
+                new ThreadPoolExecutor.AbortPolicy());
+        executor.allowCoreThreadTimeOut(true);
+        return executor;
     }
 
     private static final class CircuitBreaker {

@@ -7,8 +7,14 @@ import io.jguardrails.stage.StagePhase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -48,6 +54,61 @@ class JudgeOrchestratorTest {
         assertThat(policy.escalated()).isTrue();
         assertThat(policy.trigger()).isEqualTo("policy");
         assertThat(calls).hasValue(2);
+    }
+
+    @Test
+    @DisplayName("20 parallel judge calls are not rejected as busy")
+    void parallelCallsAreQueuedWithoutBusy() throws Exception {
+        EscalationJudge judge = judge(false, request -> {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return SAFE_VERDICT;
+        });
+        EscalationConfig config = EscalationConfig.builder()
+                .timeoutMs(3_000)
+                .cacheTtlMs(0)
+                .maxCallsPerMinute(100)
+                .build();
+        JudgeOrchestrator orchestrator = new JudgeOrchestrator(judge, config);
+        ExecutorService pool = Executors.newFixedThreadPool(20);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<JudgeEvaluation>> futures = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                int index = i;
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return orchestrator.evaluate(StagePhase.INPUT, "text-" + index,
+                            0.40, List.of(), RailContext.empty(), false);
+                }));
+            }
+            start.countDown();
+            for (Future<JudgeEvaluation> future : futures) {
+                JudgeEvaluation evaluation = future.get(10, TimeUnit.SECONDS);
+                assertThat(evaluation.called()).isTrue();
+                assertThat(evaluation.fallbackReason()).isNotEqualTo("busy");
+                assertThat(evaluation.verdict()).isNotNull();
+            }
+        } finally {
+            pool.shutdownNow();
+            orchestrator.close();
+        }
+    }
+
+    @Test
+    @DisplayName("orchestrator is closeable and rejects subsequent work without hanging")
+    void orchestratorIsCloseable() {
+        EscalationJudge judge = judge(false, request -> SAFE_VERDICT);
+        JudgeOrchestrator orchestrator = new JudgeOrchestrator(judge,
+                EscalationConfig.builder().cacheTtlMs(0).build());
+        assertThat(orchestrator).isInstanceOf(AutoCloseable.class);
+        orchestrator.close();
+        JudgeEvaluation evaluation = orchestrator.evaluate(StagePhase.INPUT, "after-close",
+                0.40, List.of(), RailContext.empty(), false);
+        assertThat(evaluation.fallbackReason()).isEqualTo("busy");
     }
 
     @Test

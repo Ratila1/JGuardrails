@@ -80,7 +80,7 @@ import java.util.function.Function;
  *
  * <p>This class is immutable and thread-safe.</p>
  */
-public final class GuardrailPipeline {
+public final class GuardrailPipeline implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(GuardrailPipeline.class);
 
@@ -145,6 +145,17 @@ public final class GuardrailPipeline {
     // -------------------------------------------------------------------------
     // Pipeline execution
     // -------------------------------------------------------------------------
+
+    /**
+     * Releases runtime resources owned by this pipeline, including the escalation judge thread
+     * pool.
+     */
+    @Override
+    public void close() {
+        if (judgeOrchestrator != null) {
+            judgeOrchestrator.close();
+        }
+    }
 
     /**
      * Returns the configured safe blocked-response message for the supplied context.

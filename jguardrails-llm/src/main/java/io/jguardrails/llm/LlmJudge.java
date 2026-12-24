@@ -157,6 +157,10 @@ public final class LlmJudge implements EscalationJudge {
             throw new JudgeException("invalid-response", "LLM judge response exceeds size limit");
         }
         String trimmed = content.trim();
+        String unwrapped = unwrapSingleJsonFence(trimmed);
+        if (unwrapped != null) {
+            trimmed = unwrapped;
+        }
         if (!trimmed.startsWith("{")) {
             String lower = trimmed.toLowerCase(Locale.ROOT);
             for (String prefix : REFUSAL_PREFIXES) {
@@ -255,6 +259,30 @@ public final class LlmJudge implements EscalationJudge {
             throw new JudgeException("invalid-response",
                     "LLM judge response failed validation", e);
         }
+    }
+
+    /**
+     * Removes a single outer {@code ```json ... ```} fence only when the whole response is that
+     * fence. Surrounding prose, trailing text or multiple fences are rejected by returning null.
+     */
+    private static String unwrapSingleJsonFence(String trimmed) {
+        int firstLineEnd = trimmed.indexOf('\n');
+        if (firstLineEnd < 0 || !trimmed.endsWith("```")) {
+            return null;
+        }
+        String opening = trimmed.substring(0, firstLineEnd).trim();
+        if (!opening.equalsIgnoreCase("```json")) {
+            return null;
+        }
+        int closingStart = trimmed.length() - 3;
+        if (closingStart <= firstLineEnd + 1) {
+            return null;
+        }
+        String inner = trimmed.substring(firstLineEnd + 1, closingStart).trim();
+        if (inner.isEmpty() || inner.contains("```")) {
+            return null;
+        }
+        return inner;
     }
 
     private static String truncate(String text, int maxChars) {

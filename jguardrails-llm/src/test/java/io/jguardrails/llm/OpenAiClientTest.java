@@ -59,7 +59,8 @@ class OpenAiClientTest {
             assertThat(requestBody.get())
                     .contains("\"model\":\"request-model\"")
                     .contains("\"temperature\":0.2")
-                    .contains("\"max_tokens\":123");
+                    .contains("\"max_tokens\":123")
+                    .contains("\"response_format\":{\"type\":\"json_object\"}");
         } finally {
             server.stop(0);
         }

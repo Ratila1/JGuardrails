@@ -80,7 +80,7 @@ public class GuardrailAutoConfiguration {
      * @param metricsProvider     optional custom metrics collector
      * @return configured pipeline
      */
-    @Bean
+    @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
     public GuardrailPipeline guardrailPipeline(
             GuardrailProperties properties,

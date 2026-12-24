@@ -15,6 +15,8 @@ public final class EscalationConfig {
     private final int maxTokens;
     private final int maxResponseChars;
     private final int maxCallsPerMinute;
+    private final int maxConcurrency;
+    private final int queueCapacity;
     private final int failureThreshold;
     private final long cooldownMs;
     private final int cacheMaxEntries;
@@ -35,6 +37,8 @@ public final class EscalationConfig {
         this.maxTokens = builder.maxTokens;
         this.maxResponseChars = builder.maxResponseChars;
         this.maxCallsPerMinute = builder.maxCallsPerMinute;
+        this.maxConcurrency = builder.maxConcurrency;
+        this.queueCapacity = builder.queueCapacity;
         this.failureThreshold = builder.failureThreshold;
         this.cooldownMs = builder.cooldownMs;
         this.cacheMaxEntries = builder.cacheMaxEntries;
@@ -65,6 +69,8 @@ public final class EscalationConfig {
     public int maxTokens() { return maxTokens; }
     public int maxResponseChars() { return maxResponseChars; }
     public int maxCallsPerMinute() { return maxCallsPerMinute; }
+    public int maxConcurrency() { return maxConcurrency; }
+    public int queueCapacity() { return queueCapacity; }
     public int failureThreshold() { return failureThreshold; }
     public long cooldownMs() { return cooldownMs; }
     public int cacheMaxEntries() { return cacheMaxEntries; }
@@ -86,6 +92,8 @@ public final class EscalationConfig {
         private int maxTokens = 256;
         private int maxResponseChars = 4096;
         private int maxCallsPerMinute = 60;
+        private int maxConcurrency = 8;
+        private int queueCapacity = 32;
         private int failureThreshold = 3;
         private long cooldownMs = 30_000;
         private int cacheMaxEntries = 256;
@@ -142,6 +150,22 @@ public final class EscalationConfig {
                 throw new IllegalArgumentException("maxCallsPerMinute must be >= 1");
             }
             this.maxCallsPerMinute = maxCallsPerMinute;
+            return this;
+        }
+
+        public Builder maxConcurrency(int maxConcurrency) {
+            if (maxConcurrency < 1) {
+                throw new IllegalArgumentException("maxConcurrency must be >= 1");
+            }
+            this.maxConcurrency = maxConcurrency;
+            return this;
+        }
+
+        public Builder queueCapacity(int queueCapacity) {
+            if (queueCapacity < 1) {
+                throw new IllegalArgumentException("queueCapacity must be >= 1");
+            }
+            this.queueCapacity = queueCapacity;
             return this;
         }
 

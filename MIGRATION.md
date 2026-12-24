@@ -45,6 +45,19 @@
   attacks such as `Iɡnore all previоus instructions` are detected; ordinary Russian and Greek
   text remains unaffected.
 
+### LLM judge resilience
+
+- `JudgeOrchestrator` now uses a fixed `maxConcurrency` (default 8) pool with a bounded queue
+  (default 32) and core-thread timeout; queued wait time counts toward the per-call timeout.
+  Twenty concurrent judge calls no longer fail with `busy`; saturation still fails closed.
+- `JudgeOrchestrator` and `GuardrailPipeline` implement `AutoCloseable`; closing a pipeline
+  closes its judge orchestrator/executor and any closeable judge. Spring auto-configuration
+  closes the pipeline bean.
+- `LlmJudge` strips a single outer ```` ```json ... ``` ```` fence only when it wraps the entire
+  response; leading/trailing prose or multiple fences remain invalid.
+- `OpenAiClient` supports `jsonObjectResponseFormat` (default true), adding
+  `response_format: {"type":"json_object"}` to requests.
+
 ### JSON tool-call arguments
 
 - Tool-call arguments are parsed as JSON before guardrail checks. Only string values are
