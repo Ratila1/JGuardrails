@@ -24,6 +24,7 @@ public final class BenchmarkReport {
     private final String libraryVersion;
     private final BenchmarkResult result;
     private final RiskCalibration riskCalibration;
+    private final Map<String, LatencyStats> latencyByLength;
 
     /**
      * Creates a report.
@@ -33,10 +34,24 @@ public final class BenchmarkReport {
      * @param result         aggregated benchmark results
      */
     public BenchmarkReport(String corpusSha256, String libraryVersion, BenchmarkResult result) {
+        this(corpusSha256, libraryVersion, result, Map.of());
+    }
+
+    /**
+     * Creates a report with fixed-length latency probes.
+     *
+     * @param corpusSha256     SHA-256 of the corpus bytes
+     * @param libraryVersion   version of the code under test
+     * @param result           aggregated benchmark results
+     * @param latencyByLength  latency stats keyed by {@code detector/length}
+     */
+    public BenchmarkReport(String corpusSha256, String libraryVersion, BenchmarkResult result,
+                           Map<String, LatencyStats> latencyByLength) {
         this.corpusSha256 = corpusSha256;
         this.libraryVersion = libraryVersion;
         this.result = result;
         this.riskCalibration = RiskCalibration.from(result.outcomes(), ThresholdProfiles.all());
+        this.latencyByLength = Map.copyOf(latencyByLength == null ? Map.of() : latencyByLength);
     }
 
     /** @return a JSON-friendly representation, including mismatches */
@@ -50,10 +65,16 @@ public final class BenchmarkReport {
         report.put("llmCalls", result.llmCalls());
         report.put("overall", result.overall().toMap());
         report.put("byDetector", groupMaps(result.byDetector()));
+        report.put("byDetectorLanguage", groupMaps(result.byDetectorLanguage()));
         report.put("bySplit", groupMaps(result.bySplit()));
         report.put("byLanguage", groupMaps(result.byLanguage()));
         report.put("byCategory", groupMaps(result.byCategory()));
         report.put("latencyMillis", result.latency().toMap());
+        if (!latencyByLength.isEmpty()) {
+            Map<String, Object> lengthMap = new LinkedHashMap<>();
+            new TreeMap<>(latencyByLength).forEach((key, value) -> lengthMap.put(key, value.toMap()));
+            report.put("latencyByLength", lengthMap);
+        }
         report.put("riskCalibration", riskCalibration.toMap());
         report.put("mismatches", mismatchMaps());
         return report;
@@ -87,6 +108,7 @@ public final class BenchmarkReport {
         appendMetricsRow(out, result.overall());
 
         appendGroupSection(out, "By detector", result.byDetector());
+        appendGroupSection(out, "By detector and language", result.byDetectorLanguage());
         appendGroupSection(out, "By split", result.bySplit());
         appendGroupSection(out, "By language", result.byLanguage());
         appendGroupSection(out, "By category", result.byCategory());
@@ -101,6 +123,27 @@ public final class BenchmarkReport {
                 .append(" | ").append(format3(latency.p95Ms()))
                 .append(" | ").append(format3(latency.p99Ms()))
                 .append(" | ").append(format3(latency.maxMs())).append(" |\n\n");
+
+        if (!latencyByLength.isEmpty()) {
+            out.append("## Latency by text length\n\n");
+            out.append("| Detector | Chars | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |\n");
+            out.append("|---|---|---|---|---|---|---|---|\n");
+            new TreeMap<>(latencyByLength).forEach((key, stats) -> {
+                int slash = key.indexOf('/');
+                String detector = slash < 0 ? key : key.substring(0, slash);
+                String chars = slash < 0 ? "" : key.substring(slash + 1);
+                out.append("| ").append(detector)
+                        .append(" | ").append(chars)
+                        .append(" | ").append(stats.count())
+                        .append(" | ").append(format3(stats.meanMs()))
+                        .append(" | ").append(format3(stats.p50Ms()))
+                        .append(" | ").append(format3(stats.p95Ms()))
+                        .append(" | ").append(format3(stats.p99Ms()))
+                        .append(" | ").append(format3(stats.maxMs()))
+                        .append(" |\n");
+            });
+            out.append('\n');
+        }
 
         appendRiskCalibration(out);
 

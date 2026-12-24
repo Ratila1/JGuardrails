@@ -1769,14 +1769,15 @@ cd JGuardrails
 
 ### Benchmarks
 
-JGuardrails includes a reproducible seed benchmark in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices) and a separate hard-negative FPR gate over 1,350 benign cases (450 each for jailbreak, PII and toxicity):
+JGuardrails includes a reproducible seed benchmark in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices), a separate hard-negative FPR gate over 1,350 benign cases (450 each for jailbreak, PII and toxicity), and an external report-only holdout ([`benchmarks/corpus/holdout/`](../benchmarks/corpus/holdout/)) whose report is [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.md):
 
 ```bash
 ./gradlew :jguardrails-benchmarks:run
+./gradlew :jguardrails-benchmarks:holdoutReport
 ./gradlew :jguardrails-benchmarks:test --tests "*FprRegressionGateTest"
 ```
 
-The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy and latency. The hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`). The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite and reports zero mismatches for 1.1.1; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
+The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. The hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`). The external holdout is report-only until three releases have been measured (no gate thresholds); do not tune detectors against it. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
 
 To measure the normalization opt-out path, run the same seed benchmark with an identity-only view:
 

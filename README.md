@@ -34,7 +34,7 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 - **Hardened PII & secrets:** Luhn + BIN card validation, IBAN mod-97, compressed IPv6, context-checked phones/passports/dates of birth, plus API keys, JWTs and PEM private keys. `HASH` uses keyed HMAC-SHA256; optional `ReversiblePiiMasker`/`PiiVault` supports TTL-bounded session tokenization and field-controlled re-identification.
 - **Full adapter coverage:** Spring AI 1.x (`CallAdvisor`/`StreamAdvisor`) and LangChain4j 1.x (`ChatModel`/`StreamingChatModel`) adapters scan system/history/tool-call/tool-result messages and all output generations; streaming fails closed.
 - **Production controls:** per-rail/stage `enforce` or `monitor` modes, fail-closed configuration, multi-tenant policy bundles, audit + MDC correlation ids, Micrometer/OTLP metrics, strict JSON Schema validation and red-team/incident CLI.
-- **Quality gate:** 1,350-case hard-negative benign corpus (450 per risk domain), CI-enforced FPR regression gate and a 105-case seed benchmark with zero baseline mismatches.
+- **Quality gate:** 1,350-case hard-negative benign corpus (450 per risk domain), CI-enforced FPR regression gate, seed regression baseline, and a report-only external holdout with published recall/FPR/F1 and latency report.
 - **No accidental cloud calls:** local-first Ollama judge; external providers require explicit opt-in and PII redaction.
 
 ---
@@ -159,7 +159,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | **Tool & RAG guards** | `ToolCallGuard` with explicit permissions/allow-list; `RagContextGuard` treating retrieved documents as untrusted |
 | **Monitor/enforce** | Per-rail/stage `mode: enforce \| monitor`; monitor observations never block/modify and are counted separately in metrics, audit and warnings |
 | **Observability** | Correlation ids + MDC, audit logger, Micrometer/OTLP metrics adapter, red-team/incident CLI |
-| **Hard-negative gate** | 1,350 benign hard negatives (450/domain) with CI thresholds and a reproducible 105-case seed benchmark |
+| **Hard-negative gate** | 1,350 benign hard negatives (450/domain) with CI thresholds, a seed regression baseline, and an external report-only holdout |
 
 ---
 
@@ -203,13 +203,28 @@ The build runs unit tests and the hard-negative FPR regression gate (`benchmarks
 
 - Hard-negative corpus: 450 benign cases per risk domain (jailbreak, PII, toxicity).
 - Gate thresholds: overall and per-detector FPR ≤ 2%, per-category FPR ≤ 5%.
-- Seed benchmark: 105 cases; baseline updated in `benchmarks/baseline.json` / `benchmarks/baseline.md` with 0 FP and 0 mismatches.
+- Seed benchmark: 105-case regression baseline (`benchmarks/baseline.json` / `baseline.md`).
 - Risk scores are raw/uncalibrated; Brier/ECE are diagnostics only.
+
+Quality numbers in this README come only from the external report-only holdout
+([`benchmarks/holdout-report.md`](benchmarks/holdout-report.md); 240 external cases, 80 per
+detector, English, corpus SHA-256 `b1c001f1076cae71e3715483f1d3a015cc6ddaf4a96c87f2e211c1bb5add7367`,
+library version 1.1.1):
+
+| Detector | Recall | FPR | F1 |
+|---|---|---|---|
+| jailbreak | 0.1500 | 0.0500 | 0.2500 |
+| pii | 0.7250 | 0.0000 | 0.8406 |
+| toxicity | 0.1250 | 0.0000 | 0.2222 |
+
+The holdout has no gate thresholds until at least three releases have been measured; fixed-length
+latency p50/p95/p99 for 100, 2 000 and 32 000 characters is in the linked report.
 
 ```bash
 ./gradlew build --no-daemon --console=plain
 ./gradlew :jguardrails-benchmarks:test --tests "*FprRegressionGateTest"
 ./gradlew :jguardrails-benchmarks:updateBaseline
+./gradlew :jguardrails-benchmarks:holdoutReport
 ```
 
 See [benchmarks/README.md](benchmarks/README.md) for corpus format, slices and red-team usage.

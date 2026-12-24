@@ -30,6 +30,9 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 ## Running
 
 ```bash
+# Run the external report-only holdout; writes benchmarks/holdout-report.json and .md
+./gradlew :jguardrails-benchmarks:holdoutReport
+
 # Run the seed corpus; writes build/benchmark/report.json and .md
 ./gradlew :jguardrails-benchmarks:run
 
@@ -61,6 +64,11 @@ Threshold changes must be checked against these per-profile FPR/recall numbers. 
 - `Exact` counts cases where the exact action (`PASS`/`BLOCK`/`MODIFY`) matches the label.
 - A library `REVIEW` decision stops automatic processing and is counted as `BLOCK` for binary metrics.
 - Latency is reported as mean and p50/p95/p99/max in milliseconds.
+- Metrics are also grouped by detector and language (`byDetectorLanguage` / "By detector and
+  language"), with recall, FPR and F1 for every pair.
+- Every report includes fixed-length latency probes for 100, 2 000 and 32 000 characters per
+  detector (`latencyByLength` / "Latency by text length") using deterministic payloads with a
+  relevant trigger at the start; probes run after warm-up.
 - `llmCalls` is 0; no LLM judge is part of this baseline.
 - Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json). M4 also stores the risk calibration/bucket/profile diagnostics there.
 
@@ -68,6 +76,22 @@ The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive co
 (`corpus/hard-negatives.jsonl`, 1,350 cases) and its CI gate are separate from this seed.
 Cases whose former benign expectations conflict with intentional detector behavior are tracked
 separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
+
+## External holdout (report-only)
+
+The external holdout lives in [`corpus/holdout/`](corpus/holdout/) and is built only from public
+licensed datasets (sources, revisions, licenses and selection rules are in
+[`corpus/holdout/README.md`](corpus/holdout/README.md) and `corpus/holdout/sources.json`). It is
+report-only: no threshold gate until at least three releases have been measured, and template
+authors must not read or edit it (`CONTRIBUTING.md` rule 8). Quality figures in the top-level
+README are taken only from the checked-in report:
+
+- [`holdout-report.md`](holdout-report.md)
+- [`holdout-report.json`](holdout-report.json)
+
+The report contains recall, FPR and F1 by detector and language plus fixed-length latency p50/p95/p99
+for 100, 2 000 and 32 000 characters. Regenerate with
+`./gradlew :jguardrails-benchmarks:holdoutReport`.
 
 ## Baseline and CI
 

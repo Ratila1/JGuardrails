@@ -3,4 +3,5 @@
 *.jar binary
 # Keep benchmark corpora byte-stable across platforms: baseline hashes raw bytes.
 benchmarks/corpus/*.jsonl text eol=lf
+benchmarks/corpus/holdout/*.jsonl text eol=lf
 *.sh text eol=lf

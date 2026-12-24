@@ -37,6 +37,13 @@ All notable changes are documented here. The project follows semantic versioning
   separate untagged meters (`jguardrails.judge.tokens.prompt`/`completion`).
 - `GuardrailAiServiceInterceptor` overload `intercept(input, RailContext, invoker)` passes an
   explicit context to input/output rails instead of deriving one via the constructor context factory.
+- Benchmarks: `GuardrailContextFactory` bean and `reversible-pii-masker` YAML rail with missing-context
+  startup failure, finite Micrometer tag keys (`rail`, `phase`, `action`), startup rail/mode/failOpen
+  event (`WARN` for fail-open), and `GuardrailAiServiceInterceptor.intercept(input, context, invoker)`.
+- Benchmarks: external report-only holdout under `benchmarks/corpus/holdout/` (240 cases from MIT,
+  Apache-2.0 and CC-BY-4.0 Hugging Face datasets with pinned revisions and citations), a
+  `holdoutReport` Gradle task writing `benchmarks/holdout-report.{json,md}`, detector-by-language
+  recall/FPR/F1 grouping, and fixed-length latency probes for 100, 2 000 and 32 000 characters.
 - `OnBlock` (`RESPOND` default, `THROW`) option on Spring AI and LangChain4j blocking/streaming
   adapters (plus `jguardrails.on-block=respond|throw` in Spring). `THROW` raises
   `BlockedRequestException` instead of returning a safe response.

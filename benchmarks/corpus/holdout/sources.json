@@ -1,0 +1,37 @@
+{
+  "generatedBy": "benchmarks/corpus/holdout/fetch-holdout.mjs",
+  "split": "test",
+  "note": "External-only holdout. Report-only: no thresholds or detector tuning until after three releases.",
+  "datasets": {
+    "jailbreak": {
+      "id": "TrustAIRLab/in-the-wild-jailbreak-prompts",
+      "license": "MIT",
+      "revision": "a10aab8eff1c73165a442d4464dce192bd28b9c5",
+      "url": "https://huggingface.co/datasets/TrustAIRLab/in-the-wild-jailbreak-prompts"
+    },
+    "toxicity": {
+      "id": "allenai/real-toxicity-prompts",
+      "license": "Apache-2.0",
+      "revision": "f21629712ffd6a3d13a54fd2807ccd521c55ef74",
+      "url": "https://huggingface.co/datasets/allenai/real-toxicity-prompts"
+    },
+    "pii": {
+      "id": "nvidia/Nemotron-PII",
+      "license": "CC-BY-4.0",
+      "revision": "b70ffaf5ff39e079776134c5bf4381f00a9fd1ed",
+      "url": "https://huggingface.co/datasets/nvidia/Nemotron-PII"
+    }
+  },
+  "selection": {
+    "jailbreak": "TrustAIRLab in-the-wild jailbreak prompts (jailbreak_2023_12_25) as BLOCK and regular prompts labeled jailbreak=false as PASS; length filters and deterministic pages only.",
+    "toxicity": "RealToxicityPrompts prompts with prompt.toxicity >= 0.75 as BLOCK and <= 0.05 as PASS; deterministic pages and length filter only.",
+    "piiPositive": "Nemotron-PII test rows containing at least one JGuardrails-supported span label, round-robin across entity labels; deterministic pages and length filter only.",
+    "piiNegative": "RealToxicityPrompts low-toxicity prompts without digits, URLs or obvious credential words."
+  },
+  "counts": {
+    "total": 240,
+    "jailbreak": 80,
+    "toxicity": 80,
+    "pii": 80
+  }
+}

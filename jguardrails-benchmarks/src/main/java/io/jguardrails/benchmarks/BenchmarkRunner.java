@@ -41,6 +41,7 @@ public final class BenchmarkRunner {
         long[] latencies = new long[cases.size()];
         Accumulator overall = new Accumulator();
         Map<String, Accumulator> byDetector = new TreeMap<>();
+        Map<String, Accumulator> byDetectorLanguage = new TreeMap<>();
         Map<String, Accumulator> bySplit = new TreeMap<>();
         Map<String, Accumulator> byLanguage = new TreeMap<>();
         Map<String, Accumulator> byCategory = new TreeMap<>();
@@ -72,6 +73,9 @@ public final class BenchmarkRunner {
 
             overall.record(benchmarkCase, actual);
             record(byDetector, benchmarkCase.detector(), benchmarkCase, actual);
+            record(byDetectorLanguage,
+                    benchmarkCase.detector() + "/" + benchmarkCase.language(),
+                    benchmarkCase, actual);
             record(bySplit, benchmarkCase.split(), benchmarkCase, actual);
             record(byLanguage, benchmarkCase.language(), benchmarkCase, actual);
             record(byCategory, benchmarkCase.category(), benchmarkCase, actual);
@@ -81,6 +85,7 @@ public final class BenchmarkRunner {
                 outcomes,
                 overall.metrics(),
                 metricsMap(byDetector),
+                metricsMap(byDetectorLanguage),
                 metricsMap(bySplit),
                 metricsMap(byLanguage),
                 metricsMap(byCategory),

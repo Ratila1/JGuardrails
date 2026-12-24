@@ -38,6 +38,13 @@ Thank you for improving JGuardrails.
 6. **Streaming stays fail-closed** unless a complete buffered design with cancellation/timeout
    tests is provided.
 7. **Do not commit secrets or real PII.** Use synthetic fixtures.
+8. **Never read or edit the holdout when changing templates.** Anyone changing detector
+   templates, patterns or heuristics must not read or edit `benchmarks/corpus/holdout/`. The
+   external holdout is report-only for at least three releases; it has no gate thresholds and must
+   not be used to tune detector behavior. Holdout maintenance is a separate change that cites
+   verified external sources and compatible licenses, and selects rows without looking at current
+   detector outputs. Quality numbers quoted in `README.md` must come only from the checked-in
+   holdout report (`benchmarks/holdout-report.md`).
 
 ## Pull requests
 
