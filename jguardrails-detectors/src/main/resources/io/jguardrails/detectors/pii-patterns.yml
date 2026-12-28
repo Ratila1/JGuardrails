@@ -77,8 +77,8 @@ PRIVATE_KEY:
 SECRET_ASSIGNMENT:
   flags: NONE
   # password=hunter2, api_key: value, db_password=value, access_token=value,
-  # пароль=значение, and JSON {"password": "secret"}; maskers preserve quoted
-  # key/value delimiters and mask only the assigned value. The secret keyword must
-  # end the identifier so token_count, max_tokens, password_policy and secretary
-  # are ignored.
-  pattern: "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)((?:[\\p{L}\\p{N}]+[_-])*(?:password|passwd|pwd|secret|token|api[_-]?key|пароль))(?![\\p{L}\\p{N}_])\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}(?<!})))"
+  # apiToken=value, dbPassword=value, пароль=значение, and JSON secrets; maskers
+  # preserve quoted key/value delimiters and mask only the assigned value. The
+  # secret keyword must end the identifier so token_count, max_tokens,
+  # maxTokens, password_policy, passwordPolicy and secretary are ignored.
+  pattern: "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)((?:(?:[\\p{L}\\p{N}]+[_-])*(?:password|passwd|pwd|secret|token|api[_-]?key|пароль)|(?-i:[A-Za-z][A-Za-z0-9]*(?:Password|Passwd|Pwd|Secret|Token|ApiKey))))(?![\\p{L}\\p{N}_])\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}(?<!})))"

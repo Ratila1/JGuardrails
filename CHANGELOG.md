@@ -32,9 +32,11 @@ All notable changes are documented here. The project follows semantic versioning
 - `PiiVault` overloads taking `RailContext`, `maxSessions` bounding (default 10,000) and
   `ReversiblePiiMasker.Builder.maxSessions(int)`.
 - `PiiEntity.SECRET_ASSIGNMENT` and `PiiPattern.SECRET_ASSIGNMENT` for `password: value`,
-  `api_key=value` and Russian `пароль: value` assignments; maskers preserve the key/separator
-  and mask only the assigned value (including reversible masking). `PiiEntity.values()` now
-  has 12 entries.
+  `api_key=value`, Russian `пароль: value` and camelCase assignments (`apiToken`, `accessToken`,
+  `clientSecret`, `dbPassword`) across `PiiMasker`, `ReversiblePiiMasker`, `PiiRedactor` and
+  `JsonArgumentsGuard`; maskers preserve the key/separator and mask only the assigned value
+  (including reversible masking). Non-secret names such as `maxTokens`, `tokenCount`,
+  `passwordPolicy` and `secretary` are ignored. `PiiEntity.values()` now has 12 entries.
 - `GuardrailAdvisor` and `GuardrailChatModelFilter` constructor overloads accepting
   `guardSystemMessages(boolean)` (default `false`) to opt into guarding system messages and
   prompt content.

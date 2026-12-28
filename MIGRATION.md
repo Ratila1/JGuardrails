@@ -6,6 +6,13 @@
 
 ## Behavior changes in Unreleased (1.2.0)
 
+### Secret assignments: camelCase keys
+
+- `SECRET_ASSIGNMENT` now matches camelCase secret names (`apiToken`, `accessToken`,
+  `clientSecret`, `dbPassword`) consistently in `PiiMasker`, `ReversiblePiiMasker`,
+  `PiiRedactor` and `JsonArgumentsGuard`, masking only the assigned value. Non-secret names
+  such as `maxTokens`, `tokenCount`, `passwordPolicy` and `secretary` remain untouched.
+
 ### Toxicity lexicon: lone kill/убить words are no longer REVIEW
 
 - `ToxicityChecker` no longer returns REVIEW for ambiguous single-word `kill`/`убить` forms
