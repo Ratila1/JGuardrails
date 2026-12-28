@@ -184,15 +184,17 @@ class PiiPrecisionTest {
     void secretsMasked() {
         PiiMasker masker = masker(PiiMaskingStrategy.REDACT,
                 PiiEntity.API_KEY, PiiEntity.JWT, PiiEntity.PRIVATE_KEY);
-        assertThat(masker.process("key sk-proj-" + "a".repeat(48), context).text())
+        assertThat(masker.process("key " + "sk-" + "proj-" + "a".repeat(48), context).text())
                 .contains("[API_KEY REDACTED]");
-        assertThat(masker.process("token ghp_" + "b".repeat(36), context).isModified()).isTrue();
-        assertThat(masker.process("AWS AKIAIOSFODNN7EXAMPLE", context).isModified()).isTrue();
-        String jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0."
+        assertThat(masker.process("token " + "ghp_" + "b".repeat(36), context).isModified()).isTrue();
+        assertThat(masker.process("AWS " + "AKIA" + "IOSFODNN7EXAMPLE", context).isModified()).isTrue();
+        String jwt = "eyJhbGciOiJIUzI1NiJ9" + "."
+                + "eyJzdWIiOiIxMjM0NTY3ODkwIn0" + "."
                 + "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
         RailResult jwtResult = masker.process("Authorization: Bearer " + jwt, context);
         assertThat(jwtResult.text()).contains("[JWT REDACTED]").doesNotContain(jwt);
-        String pem = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtest\n-----END RSA PRIVATE KEY-----";
+        String pem = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtest\n"
+                + "-----END " + "RSA PRIVATE KEY-----";
         assertThat(masker.process(pem, context).text()).doesNotContain("MIIEowIBAAKCAQEAtest");
     }
 

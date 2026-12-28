@@ -1,6 +1,7 @@
 rootProject.name = "jguardrails"
 
 include(
+    "jguardrails-bom",
     "jguardrails-core",
     "jguardrails-detectors",
     "jguardrails-llm",

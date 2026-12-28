@@ -18,11 +18,16 @@ must equal the project version printed by `./gradlew -q printVersion`.
 ## What the release workflow does
 
 1. Verifies the tag matches the Gradle version.
-2. Runs `./gradlew build` (tests, hard-negative FPR gate and `checkNoJackson2`).
+2. Runs `./gradlew build` (tests, hard-negative FPR gate, `checkNoJackson2` and
+   `verifyBinaryCompatibility` via japicmp against the pinned v2.0.0 baseline under
+   `gradle/binary-compatibility/v2.0.0`).
 3. Fails if any signing or publishing secret is missing.
 4. Runs `publishAllToStaging bundleCentralPortal generateCycloneDxSbom`:
+   - publication group is `io.github.ratila1`;
    - all library modules get sources, javadoc and full POM metadata (SCM, developers,
      license, URL);
+   - the `jguardrails-bom` platform POM and Gradle metadata are published with the same
+     metadata and signing;
    - every artifact is GPG-signed when `SIGNING_KEY`/`SIGNING_PASSWORD` are present;
    - `build/distributions/jguardrails-<version>-central-portal.zip` contains the Maven
      repository layout for Central Portal;

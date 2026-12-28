@@ -1,6 +1,6 @@
 # JGuardrails - User Guide
 
-> **v1.1.1 · Detailed guide.** New here? Start with the [README](../README.md). See also [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md).
+> **v2.0.0 · Detailed guide.** New here? Start with the [README](../README.md). See also [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md).
 
 ---
 
@@ -519,7 +519,7 @@ jguardrails:
 - Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry. Metric tags use only the finite keys `rail`, `phase` (`input`/`output`/`additional`) and `action`; ids, user text, view ids, rules, profiles, buckets, failure reasons and limits are never tags. Judge token counts are reported by separate untagged counters `jguardrails.judge.tokens.prompt` and `jguardrails.judge.tokens.completion`.
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.1")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v2.0.0")
 ```
 
 ```java
@@ -542,7 +542,12 @@ JSONL case fields: `id`, `text`, `expectedAction` (`ALLOW|MODIFY|REVIEW|BLOCK`, 
 
 ## Installation
 
-### Option 1 — JitPack (recommended, no local build needed)
+> **Publication coordinates:** new Maven Central releases use group `io.github.ratila1` and the
+> `jguardrails-bom` platform (`implementation(platform("io.github.ratila1:jguardrails-bom:2.0.0"))`);
+> see the [README](../README.md#installation) for the current snippet. JitPack coordinates below
+> remain available for existing tags.
+
+### Option 1 — JitPack (existing tags, no local build needed)
 
 **Gradle (Kotlin DSL):**
 
@@ -563,19 +568,19 @@ Step 2 — add dependencies to `build.gradle.kts`:
 ```kotlin
 dependencies {
     // Core + built-in detectors (required)
-    implementation("com.github.Ratila1:JGuardrails:v1.1.1")
+    implementation("com.github.Ratila1:JGuardrails:v2.0.0")
 
     // Spring AI adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.1.1")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v2.0.0")
 
     // LangChain4j adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.1")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v2.0.0")
 
     // LLM clients + hybrid LlmJudge (optional; local-first, external opt-in)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.1.1")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v2.0.0")
 
     // Micrometer/OpenTelemetry metrics adapter (optional)
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.1")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v2.0.0")
 }
 ```
 
@@ -595,7 +600,7 @@ dependencyResolutionManagement {
 ```groovy
 // build.gradle
 dependencies {
-    implementation 'com.github.Ratila1:JGuardrails:v1.1.1'
+    implementation 'com.github.Ratila1:JGuardrails:v2.0.0'
 }
 ```
 
@@ -614,17 +619,17 @@ dependencies {
     <dependency>
         <groupId>com.github.Ratila1.JGuardrails</groupId>
         <artifactId>jguardrails-core</artifactId>
-        <version>v1.1.1</version>
+        <version>v2.0.0</version>
     </dependency>
     <dependency>
         <groupId>com.github.Ratila1.JGuardrails</groupId>
         <artifactId>jguardrails-detectors</artifactId>
-        <version>v1.1.1</version>
+        <version>v2.0.0</version>
     </dependency>
 </dependencies>
 ```
 
-> **Tip:** replace `v1.1.1` with `dev-SNAPSHOT` to always get the latest build from the `dev` branch.
+> **Tip:** replace `v2.0.0` with `dev-SNAPSHOT` to always get the latest build from the `dev` branch.
 
 ### Option 2 — Build from source
 
@@ -643,14 +648,15 @@ repositories {
 }
 
 dependencies {
-    implementation("io.jguardrails:jguardrails-core:1.1.1")
-    implementation("io.jguardrails:jguardrails-detectors:1.1.1")
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.0.0"))
+    implementation("io.github.ratila1:jguardrails-core")
+    implementation("io.github.ratila1:jguardrails-detectors")
 }
 ```
 
 ### Dependency and API compatibility
 
-The repository targets Java 17 (`options.release = 17`; CI runs JDK 17, 21 and 25), Jackson 3.1.4 (`tools.jackson.*`), Micrometer 1.14.3, Spring Boot 3.2.5, Spring AI **1.1.8** and LangChain4j **1.25.0** (see [`docs/COMPATIBILITY.md`](COMPATIBILITY.md) and [`gradle/libs.versions.toml`](../gradle/libs.versions.toml)).
+The repository targets Java 17 (`options.release = 17`; CI runs JDK 17, 21 and 25), Jackson 3.1.4 (`tools.jackson.*`), Micrometer 1.14.3, Spring Boot 3.5.15, Spring AI **1.1.8** and LangChain4j **1.25.0** (see [`docs/COMPATIBILITY.md`](COMPATIBILITY.md) and [`gradle/libs.versions.toml`](../gradle/libs.versions.toml)).
 
 | Integration | Adapter API | Tested version | Old line |
 |---|---|---|---|
@@ -756,9 +762,9 @@ PiiMasker masker = PiiMasker.builder()
         PiiEntity.IP_ADDRESS,    // 192.168.1.1, fe80::1     → [IP_ADDRESS REDACTED]
         PiiEntity.PASSPORT,      // AB1234567                → [PASSPORT REDACTED]
         PiiEntity.DATE_OF_BIRTH, // 01/01/1990               → [DATE_OF_BIRTH REDACTED]
-        PiiEntity.API_KEY,       // sk-...                   → [API_KEY REDACTED]
-        PiiEntity.JWT,           // eyJ...                   → [JWT REDACTED]
-        PiiEntity.PRIVATE_KEY    // -----BEGIN PRIVATE KEY----- → [PRIVATE_KEY REDACTED]
+        PiiEntity.API_KEY,       // provider API key         → [API_KEY REDACTED]
+        PiiEntity.JWT,           // JSON Web Token           → [JWT REDACTED]
+        PiiEntity.PRIVATE_KEY    // PEM private key block    → [PRIVATE_KEY REDACTED]
     )
     .strategy(PiiMaskingStrategy.REDACT)        // Full replacement (default)
     // .strategy(PiiMaskingStrategy.MASK_PARTIAL) // j***@g***.com  |  +1***1234
@@ -1380,7 +1386,7 @@ RegexPatternEngine fromFile = PatternLoader.buildRegexEngineFromFile(path, "sect
 Tested against Spring AI **1.1.8** (Spring AI 1.x API). Spring AI `1.0.0-M6` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.1.1")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v2.0.0")
 ```
 
 ### Option 1 — Auto-configuration (recommended)
@@ -1472,7 +1478,7 @@ public class ChatService {
 Tested against LangChain4j **1.25.0** (LangChain4j 1.x API). LangChain4j `0.32.0` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.1")
+implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v2.0.0")
 ```
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
@@ -1767,7 +1773,15 @@ All examples are in the `jguardrails-examples` module and require **no LLM API k
 
 # Custom rails: language restriction + disclaimer appender
 ./gradlew :jguardrails-examples:run -PmainClass=io.jguardrails.examples.CustomRailExample
+
+# Spring Boot app with the starter, local fake model and REST endpoints:
+# POST /api/chat and POST /api/chat/stream
+./gradlew :jguardrails-examples:run -PmainClass=io.jguardrails.examples.SpringBootExampleApplication
 ```
+
+The Spring Boot example uses `jguardrails-spring-ai` auto-configuration, `spring-ai-autoconfigure-model-chat-client`
+and a deterministic local `ChatModel` behind `/api/chat` (JSON `{"message": "...", "history": [...]}`)
+and `/api/chat/stream` (SSE), so it runs without an LLM key or network access.
 
 ---
 

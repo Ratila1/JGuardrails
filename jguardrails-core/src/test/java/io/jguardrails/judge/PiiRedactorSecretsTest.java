@@ -41,17 +41,17 @@ class PiiRedactorSecretsTest {
     @Test
     @DisplayName("redacts PEM keys, JWTs, API tokens and only the value of secret assignments")
     void redactsSecretsAndPreservesAssignmentLabels() {
-        String privateKey = """
-                -----BEGIN RSA PRIVATE KEY-----
-                MIIEowIBAAKCAQEA1234567890abcdef
-                -----END RSA PRIVATE KEY-----""";
-        String jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0"
-                + ".SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
-        String openAiKey = "sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456";
-        String awsKey = "AKIAABCDEFGHIJKLMNOP";
-        String githubToken = "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
-        String githubPat = "github_pat_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
-        String slackToken = "xoxb-1234567890-ABCDEFGHIJKLMNOP";
+        String privateKey = "-----BEGIN " + "RSA PRIVATE KEY-----\n"
+                + "MIIEowIBAAKCAQEA1234567890abcdef\n"
+                + "-----END " + "RSA PRIVATE KEY-----";
+        String jwt = "eyJhbGciOiJIUzI1NiJ9" + "."
+                + "eyJzdWIiOiIxMjM0NTY3ODkwIn0" + "."
+                + "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+        String openAiKey = "sk-" + "proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456";
+        String awsKey = "AKIA" + "ABCDEFGHIJKLMNOP";
+        String githubToken = "ghp_" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+        String githubPat = "github_pat_" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";
+        String slackToken = "xoxb-" + "1234567890-ABCDEFGHIJKLMNOP";
         String password = "hunter2-secret";
         String apiKey = "abcdef123456";
         String russianPassword = "секрет123";

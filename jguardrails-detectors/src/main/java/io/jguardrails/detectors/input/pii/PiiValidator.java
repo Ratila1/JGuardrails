@@ -29,23 +29,38 @@ public final class PiiValidator {
             "(?iu)(?<!\\p{L})(?:" + PHONE_CONTEXT_WORDS + ")(?!\\p{L})");
     private static final Pattern VERSION_ANYWHERE =
             Pattern.compile("(?i).*\\b(?:version|release|runtime|app|build|firmware|driver|kernel|library|api)\\b.*");
+    private static final Pattern PLACEHOLDER_SECRET = Pattern.compile(
+            "(?iu)^(?:<[^>]*>?|\\$\\{[^}]*\\}?|\\{\\{[^}]*\\}?|%[^%]*%?|\\[[^\\]]*\\]?|"
+                    + "your[ _-]?(?:api[ _-]?key|key|pass(?:word)?|token|secret|credential|value)[\\w .-]*|"
+                    + "(?:change|replace)[ _-]?me|replace[ _-]?with[\\w .-]*|"
+                    + "example[\\w .-]*|sample[\\w .-]*|placeholder[\\w .-]*|"
+                    + "dummy[\\w .-]*|fake[\\w .-]*|redacted|masked|todo|tbd|none|null|n/a|"
+                    + "password|passwd|pwd|secret|token|key|value|required|"
+                    + "not[ _-]?set|not[ _-]?configured|changeme|x{3,}|\\*{3,}|\\.{3,})$");
+
+    private static final Pattern STANDALONE_PASSWORD_TOKEN =
+            Pattern.compile("[A-Za-z]{3,}[!@#$%^&*+?~][0-9]{2,}[A-Za-z0-9]{2,}");
 
     private PiiValidator() {
     }
 
     public static boolean isValid(PiiEntity entity, String value, String text, int start, int end) {
         return switch (entity) {
-            case CREDIT_CARD -> isCreditCard(value);
+            case CREDIT_CARD -> isCreditCard(value, text, start);
             case IBAN -> isIban(value);
             case IP_ADDRESS -> isIpAddress(value, text, start);
             case PHONE -> isPhone(value, text);
             case DATE_OF_BIRTH -> hasBirthContext(text, start);
             case PASSPORT -> hasPassportContext(text, start);
+            case SECRET_ASSIGNMENT -> isValidSecretAssignment(value);
             default -> true;
         };
     }
 
-    private static boolean isCreditCard(String value) {
+    private static boolean isCreditCard(String value, String text, int start) {
+        if (hasIbanPrefix(text, start)) {
+            return false;
+        }
         String trimmed = value.trim();
         if (CARD_ENDING.matcher(trimmed).matches()) {
             return true;
@@ -55,6 +70,50 @@ public final class PiiValidator {
             return false;
         }
         return luhnValid(digits);
+    }
+
+    private static boolean hasIbanPrefix(String text, int start) {
+        if (text == null || start <= 0) {
+            return false;
+        }
+        int i = start;
+        while (i > 0 && Character.isWhitespace(text.charAt(i - 1))) {
+            i--;
+        }
+        if (i < 4) {
+            return false;
+        }
+        if (!Character.isDigit(text.charAt(i - 1)) || !Character.isDigit(text.charAt(i - 2))
+                || !isAsciiLetter(text.charAt(i - 3)) || !isAsciiLetter(text.charAt(i - 4))) {
+            return false;
+        }
+        int beforeCountryPrefix = i - 4;
+        if (beforeCountryPrefix > 0
+                && Character.isLetterOrDigit(text.charAt(beforeCountryPrefix - 1))) {
+            return false;
+        }
+        int k = beforeCountryPrefix;
+        while (k > 0 && Character.isWhitespace(text.charAt(k - 1))) {
+            k--;
+        }
+        if (k > 0 && text.charAt(k - 1) == ':') {
+            k--;
+            while (k > 0 && Character.isWhitespace(text.charAt(k - 1))) {
+                k--;
+            }
+        }
+        if (k < 4 || !text.regionMatches(true, k - 4, "IBAN", 0, 4)) {
+            return false;
+        }
+        if (k > 4) {
+            char beforeIban = text.charAt(k - 5);
+            return !Character.isLetterOrDigit(beforeIban) && beforeIban != '_';
+        }
+        return true;
+    }
+
+    private static boolean isAsciiLetter(char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
     }
 
     private static boolean luhnValid(String digits) {
@@ -182,7 +241,105 @@ public final class PiiValidator {
                 return offset < matched.length() ? offset : -1;
             }
         }
-        return -1;
+        // Free-text form such as "password VALUE", "Password - VALUE",
+        // "password is VALUE" or "пароль временный VALUE".
+        int offset = 0;
+        if (offset < matched.length()
+                && (matched.charAt(offset) == '"' || matched.charAt(offset) == '\'')) {
+            offset++;
+        }
+        while (offset < matched.length()
+                && !Character.isWhitespace(matched.charAt(offset))) {
+            offset++;
+        }
+        offset = skipWhitespace(matched, offset);
+        if (offset < matched.length()
+                && (matched.charAt(offset) == '-' || matched.charAt(offset) == '–'
+                || matched.charAt(offset) == '—')) {
+            offset = skipWhitespace(matched, offset + 1);
+        }
+        if (startsWithWordIgnoreCase(matched, offset, "is")) {
+            offset = skipWhitespace(matched, offset + 2);
+        }
+        for (String modifier : new String[]{"временный", "новый", "старый", "текущий",
+                "temporary", "temp", "new", "current"}) {
+            if (startsWithWordIgnoreCase(matched, offset, modifier)) {
+                offset = skipWhitespace(matched, offset + modifier.length());
+                break;
+            }
+        }
+        if (offset < matched.length()
+                && (matched.charAt(offset) == '"' || matched.charAt(offset) == '\'')) {
+            offset++;
+        }
+        return offset < matched.length() ? offset : -1;
+    }
+
+    private static int skipWhitespace(String value, int offset) {
+        while (offset < value.length() && Character.isWhitespace(value.charAt(offset))) {
+            offset++;
+        }
+        return offset;
+    }
+
+    private static boolean startsWithWordIgnoreCase(String value, int offset, String word) {
+        if (offset + word.length() > value.length()
+                || !value.regionMatches(true, offset, word, 0, word.length())) {
+            return false;
+        }
+        int end = offset + word.length();
+        return end == value.length()
+                || !Character.isLetterOrDigit(value.charAt(end)) && value.charAt(end) != '_';
+    }
+
+    static String secretAssignmentValue(String matched) {
+        int start = secretAssignmentValueOffset(matched);
+        int end = secretAssignmentValueEnd(matched);
+        if (start <= 0 || end <= start || end > matched.length()) {
+            return "";
+        }
+        return matched.substring(start, end);
+    }
+
+    private static boolean isValidSecretAssignment(String matched) {
+        String value = secretAssignmentValue(matched);
+        if (value.isEmpty()) {
+            return STANDALONE_PASSWORD_TOKEN.matcher(matched.trim()).matches();
+        }
+        String trimmed = value.trim();
+        if (PLACEHOLDER_SECRET.matcher(trimmed).matches()) {
+            return false;
+        }
+        int start = secretAssignmentValueOffset(matched);
+        boolean hasExplicitSeparator = false;
+        for (int i = 0; i < start && i < matched.length(); i++) {
+            char c = matched.charAt(i);
+            if (c == ':' || c == '=') {
+                hasExplicitSeparator = true;
+                break;
+            }
+        }
+        if (!hasExplicitSeparator) {
+            boolean quoted = start > 0
+                    && (matched.charAt(start - 1) == '"' || matched.charAt(start - 1) == '\'');
+            if (!quoted) {
+                if (trimmed.length() < 6) {
+                    return false;
+                }
+                boolean hasDigitOrSymbol = false;
+                for (int i = 0; i < trimmed.length(); i++) {
+                    char c = trimmed.charAt(i);
+                    if (Character.isDigit(c) || !Character.isLetterOrDigit(c)) {
+                        hasDigitOrSymbol = true;
+                        break;
+                    }
+                }
+                if (!hasDigitOrSymbol) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**

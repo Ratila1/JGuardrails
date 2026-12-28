@@ -5,6 +5,16 @@ import org.gradle.plugins.signing.SigningExtension
 
 val versionCatalog = libs
 
+val publishableProjects = listOf(
+    "jguardrails-core",
+    "jguardrails-detectors",
+    "jguardrails-llm",
+    "jguardrails-spring-ai",
+    "jguardrails-langchain4j",
+    "jguardrails-micrometer"
+)
+val bomProjectName = "jguardrails-bom"
+
 plugins {
     java
     `java-library`
@@ -12,7 +22,7 @@ plugins {
 }
 
 allprojects {
-    group = "io.jguardrails"
+    group = "io.github.ratila1"
     version = "2.0.0"
 
     repositories {
@@ -22,7 +32,13 @@ allprojects {
 }
 
 subprojects {
-    apply(plugin = "java-library")
+    val isBom = name == bomProjectName
+
+    if (isBom) {
+        apply(plugin = "java-platform")
+    } else {
+        apply(plugin = "java-library")
+    }
     apply(plugin = "maven-publish")
 
     publishing {
@@ -34,7 +50,11 @@ subprojects {
         }
         publications {
             create<MavenPublication>("maven") {
-                from(components["java"])
+                if (isBom) {
+                    from(components["javaPlatform"])
+                } else {
+                    from(components["java"])
+                }
                 pom {
                     name.set(project.name)
                     description.set("JGuardrails - LLM guardrails library for Java")
@@ -76,6 +96,7 @@ subprojects {
         }
     }
 
+    if (!isBom) {
     java {
         withJavadocJar()
         withSourcesJar()
@@ -159,21 +180,13 @@ subprojects {
             addStringOption("Xdoclint:none", "-quiet")
         }
     }
+    }
 }
-
-val publishableProjects = listOf(
-    "jguardrails-core",
-    "jguardrails-detectors",
-    "jguardrails-llm",
-    "jguardrails-spring-ai",
-    "jguardrails-langchain4j",
-    "jguardrails-micrometer"
-)
 
 tasks.register("publishAllToStaging") {
     group = "publishing"
-    description = "Publishes all library modules to the local Central Portal staging repository"
-    dependsOn(publishableProjects.map { ":$it:publishMavenPublicationToStagingRepository" })
+    description = "Publishes all library modules and the BOM to the local Central Portal staging repository"
+    dependsOn((publishableProjects + bomProjectName).map { ":$it:publishMavenPublicationToStagingRepository" })
 }
 
 tasks.register<Zip>("bundleCentralPortal") {
@@ -216,7 +229,7 @@ tasks.register("generateCycloneDxSbom") {
             appendLine("  \"metadata\": {")
             appendLine("    \"component\": {")
             appendLine("      \"type\": \"library\",")
-            appendLine("      \"group\": \"io.jguardrails\",")
+            appendLine("      \"group\": \"io.github.ratila1\",")
             appendLine("      \"name\": \"jguardrails\",")
             appendLine("      \"version\": \"${esc(project.version.toString())}\"")
             appendLine("    }")
@@ -242,6 +255,52 @@ tasks.register("generateCycloneDxSbom") {
         println("Wrote CycloneDX SBOM with ${components.size} components: ${file}")
     }
 }
+
+val japicmpClasspath by configurations.creating
+dependencies {
+    japicmpClasspath("com.github.siom79.japicmp:japicmp:1.1.0")
+}
+
+val binaryCompatibilityBaseline = layout.projectDirectory.dir("gradle/binary-compatibility/v2.0.0")
+val verifyBinaryCompatibility = tasks.register("verifyBinaryCompatibility") {
+    group = "verification"
+    description = "Checks binary compatibility of published modules against the v2.0.0 baseline with japicmp"
+}
+
+publishableProjects.forEach { module ->
+    val taskSuffix = module.removePrefix("jguardrails-")
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        .replace("-", "")
+    val verifyModuleTask = tasks.register<JavaExec>("verifyBinaryCompatibility$taskSuffix") {
+        group = "verification"
+        description = "Checks binary compatibility of $module against v2.0.0"
+        dependsOn(":$module:jar")
+        classpath = japicmpClasspath
+        mainClass.set("japicmp.JApiCmp")
+        val oldJar = binaryCompatibilityBaseline.file("$module.jar")
+        val newJar = project(":$module").tasks.named<Jar>("jar").flatMap { it.archiveFile }
+        val dependencyClasspath = project(":$module").configurations.named("compileClasspath").map { it.asPath }
+        inputs.file(oldJar)
+        inputs.file(newJar)
+        inputs.files(project(":$module").configurations.named("compileClasspath"))
+        outputs.cacheIf { true }
+        doFirst {
+            val extraClasspath = dependencyClasspath.get()
+            args(
+                "--old", oldJar.asFile.absolutePath,
+                "--new", newJar.get().asFile.absolutePath,
+                "--old-classpath", extraClasspath,
+                "--new-classpath", extraClasspath,
+                "--only-modified",
+                "--report-only-summary",
+                "--error-on-binary-incompatibility"
+            )
+        }
+    }
+    verifyBinaryCompatibility.configure { dependsOn(verifyModuleTask) }
+}
+
+tasks.named("check") { dependsOn(verifyBinaryCompatibility) }
 
 tasks.register("printVersion") {
     doLast {
