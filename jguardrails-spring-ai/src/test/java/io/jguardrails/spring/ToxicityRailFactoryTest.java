@@ -38,7 +38,7 @@ class ToxicityRailFactoryTest {
                 RailContext.empty()).isBlocked()).isTrue();
         assertThat(pipeline.processOutput("That dumbass is a fictional character.", "q",
                 RailContext.empty()).isBlocked()).isFalse();
-        assertThat(pipeline.processOutput("Kill the background process.", "q",
+        assertThat(pipeline.processOutput("That was a dumb mistake.", "q",
                 RailContext.empty()).isReviewRequired()).isTrue();
     }
 

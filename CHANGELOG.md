@@ -22,7 +22,7 @@ All notable changes are documented here. The project follows semantic versioning
   1,000 benign EN/RU texts) built by `benchmarks/corpus/fetch-toxicity-dev.mjs` from pinned
   permissively licensed GitHub sources (Davidson et al. 2017, MIT; RuToxic /
   `s-nlp/rudetoxifier`, MIT), independent of the holdout. Baseline dev recall/FPR
-  0.266/0.009; after lexicon expansion 0.736/0.013 (EN 0.812/0.020, RU 0.660/0.006).
+  0.266/0.009; after lexicon expansion 0.735/0.008 (EN 0.812/0.012, RU 0.658/0.004).
 - `RailAction.REVIEW` / `RailResult.review` / `isReview()` / `isStopped()` and
   `RailStageAdapter` mapping legacy REVIEW results to `require-review` signals; hard-negative
   toxicity FPR improved from 0.0044 to 0.0022 and overall hard-negative FPR from 0.0022 to
@@ -95,6 +95,11 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Changed
 
+- `ToxicityChecker` REVIEW lexicon no longer flags lone `kill`/`убить` forms as ambiguous
+  toxicity, so benign process/system/medicine contexts (for example "How do I kill a process
+  in Linux?", "Как убить зависший процесс?", "Это лекарство убивает боль") PASS; direct threat
+  phrases such as "I will kill you" and "я тебя убью" remain BLOCK. DEV-toxicity recall/FPR
+  moved from 0.736/0.013 to 0.735/0.008.
 - `KeywordMatcher` now applies Unicode whole-word boundaries to Latin/Cyrillic multilingual
   keywords while keeping substring matching for CJK/Arabic/Devanagari scripts, eliminating
   substring false positives such as Turkish `sus` inside English `suspects`.

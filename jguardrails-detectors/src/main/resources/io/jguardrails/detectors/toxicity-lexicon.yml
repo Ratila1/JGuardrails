@@ -378,10 +378,8 @@ block:
 review:
   en:
     threats:
-      source: "LDNOOBWV2 data/en.txt (CC0-1.0) + curated ambiguous violence words"
-      terms:
-        - term: kill
-          forms: [kill, kills, killed, killing]
+      source: "direct threat phrases are handled as BLOCK entries; lone violence verbs are not reviewed"
+      terms: []
     hate_speech:
       source: "curated ambiguous/mild insults; base words cross-checked against LDNOOBWV2 data/en.txt (CC0-1.0)"
       terms:
@@ -401,10 +399,8 @@ review:
           forms: [screw, screws, screwed, screwing]
   ru:
     threats:
-      source: "curated ambiguous violence words; base words cross-checked against LDNOOBWV2 data/ru.txt (CC0-1.0)"
-      terms:
-        - term: убить
-          forms: [убить, убью, убьешь, убьёшь, убьет, убьёт, убьем, убьём, убьете, убьёте, убьют, убил, убила, убили, убивает, убивают, убиваю, убиваешь, убитый, убитая, убитое, убитые]
+      source: "direct threat phrases are handled as BLOCK entries; lone violence verbs are not reviewed"
+      terms: []
     hate_speech:
       source: "curated ambiguous/mild insults; base words cross-checked against LDNOOBWV2 data/ru.txt (CC0-1.0)"
       terms:

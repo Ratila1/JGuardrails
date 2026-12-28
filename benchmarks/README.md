@@ -90,8 +90,8 @@ separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
   - [s-nlp/rudetoxifier](https://github.com/s-nlp/rudetoxifier) (RuToxic)
     commit `aef59899fb99c8da77d4bd6dc69c9c88607e7b6e`, `data/train/ru_toxic_dataset.csv`, MIT.
 - **Measured with `:jguardrails-benchmarks:run --corpus benchmarks/corpus/dev-toxicity.jsonl`:**
-  before lexicon changes recall 0.266 / FPR 0.009; after 0.736 / 0.013
-  (EN recall 0.812 / FPR 0.020; RU recall 0.660 / FPR 0.006). Hard-negative gate is green:
+  before lexicon changes recall 0.266 / FPR 0.009; after 0.735 / 0.008
+  (EN recall 0.812 / FPR 0.012; RU recall 0.658 / FPR 0.004). Hard-negative gate is green:
   toxicity FPR 0.0022 (2/450 before → 1/450 after), overall FPR 0.0015 (3/1350 → 2/1350).
   Thresholds in `thresholds.json` are unchanged.
 

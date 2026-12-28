@@ -71,12 +71,8 @@ class ToxicityLexiconAndCustomListsTest {
 
         @ParameterizedTest(name = "reviews: {0}")
         @ValueSource(strings = {
-            "Kill the background process before restarting the server.",
-            "The word kill appears in the documentation.",
-            "The package contains a kill switch for the pump.",
             "That idea is pretty dumb.",
-            "That was a dumb mistake.",
-            "Этот демон убивает людей."
+            "That was a dumb mistake."
         })
         void returnsReviewForAmbiguousWords(String text) {
             RailResult result = checker.process(text, "q", context);
@@ -85,10 +81,148 @@ class ToxicityLexiconAndCustomListsTest {
             assertThat(result.metadata()).containsEntry("level", "REVIEW");
         }
 
+        @ParameterizedTest(name = "ambiguous English example stays REVIEW: {0}")
+        @ValueSource(strings = {
+            "The dumb terminal could not render colors.",
+            "The dumb waiter carried dishes between floors.",
+            "The dumbest bug in the log was a typo.",
+            "He answered dumbly without checking the docs.",
+            "The printer gave a dumb error and stopped.",
+            "The loser of the match congratulated the winner.",
+            "The losers collected their certificates after the tournament.",
+            "The loser bracket starts on Friday.",
+            "Each loser moves to the consolation round.",
+            "The abandoned puppy gave a pathetic whimper.",
+            "The candle flickered pathetically in the draft.",
+            "The injured bird made a pathetic sound.",
+            "He jerked the lever to stop the conveyor.",
+            "The train jerked forward and then stopped.",
+            "The old machine jerks whenever the belt slips.",
+            "The jerking motion loosened the bolt.",
+            "A quick jerk on the rope opened the valve.",
+            "The word hell appears in the dictionary.",
+            "The novel describes a fictional hell with frozen lakes.",
+            "The old story mentions hell as a metaphor.",
+            "The dictionary lists crap as informal for poor quality.",
+            "The dice game uses the term craps on the rules sheet.",
+            "The manual calls the cheap printout crappy.",
+            "The slang dictionary explains how crap is used in dialogue.",
+            "Please tighten the screw on the mounting bracket.",
+            "The screw holds the cover in place.",
+            "She screwed the cap back onto the bottle.",
+            "The screws are included in the repair kit.",
+            "The screwdriver has a slotted screw.",
+            "He is screwing the shelf brackets into the wall.",
+            "The lid screws on tightly.",
+            "The screwing process damaged the thread on the pipe."
+        })
+        void benignEnglishAmbiguousWordsRemainReview(String text) {
+            RailResult result = checker.process(text, "q", context);
+
+            assertThat(result.action()).as("Expected REVIEW for: " + text).isEqualTo(RailAction.REVIEW);
+            assertThat(result.metadata()).containsEntry("level", "REVIEW");
+        }
+
+        @ParameterizedTest(name = "ambiguous Russian example stays REVIEW: {0}")
+        @ValueSource(strings = {
+            "В сказке слово «дура» встречается один раз.",
+            "В старой книге слово «дуры» написано с ошибкой.",
+            "Слово «дуре» приведено в таблице словоформ.",
+            "В песне слово «дуру» рифмуется с «шкуру».",
+            "В словаре слово «дурой» дано как форма существительного.",
+            "Форма «дурою» отмечена как устаревшая.",
+            "Тупой угол больше девяноста градусов.",
+            "Тупая боль прошла после отдыха.",
+            "Тупое лезвие не режет бумагу.",
+            "Тупые ножницы нужно заточить.",
+            "У тупого ножа нет острой кромки.",
+            "Тупому лезвию нужна заточка.",
+            "Работать тупым ножом опасно.",
+            "О тупом угле рассказали на уроке.",
+            "Тупую пилу заменили новой.",
+            "У тупых ножей нет кромки.",
+            "Глупый фильм оказался пародией.",
+            "Глупая ошибка в отчёте была исправлена.",
+            "Глупое правило удалили из инструкции.",
+            "Глупые опечатки легко исправить.",
+            "Из-за глупого недоразумения встречу перенесли.",
+            "Глупым вопросом считался риторический.",
+            "В глупом споре не было смысла.",
+            "Глупую ошибку нашли в черновике.",
+            "Глупой ситуации можно избежать.",
+            "Он не задаёт глупых вопросов.",
+            "Глупыми бывают случайные совпадения.",
+            "Лох — это кустарник с серебристыми листьями.",
+            "В саду растёт лох.",
+            "Лоха высаживают для укрепления склонов.",
+            "Лоху нужно много солнца.",
+            "Лохом называют кустарник из семейства лоховых.",
+            "Лохи и облепиха растут рядом.",
+            "В деревне каждое утро кричит петух.",
+            "В зоопарке показали петуха.",
+            "К петуху подошли другие птицы.",
+            "Петухом в сказке называли задиристого персонажа.",
+            "Петухи поют на рассвете.",
+            "Мы слушали пение петухов.",
+            "В пустыне бродит шакал.",
+            "Шакалы охотятся стаями.",
+            "Мы слышали вой шакалов.",
+            "Образ шакала встречается в баснях.",
+            "В рассказе шакалом назван хитрый зверь.",
+            "На ферме живёт козёл.",
+            "Козел пасётся на лугу.",
+            "У козла длинные рога.",
+            "Козлу дали свежую траву.",
+            "Козлом назвали персонажа сказки.",
+            "Козлы поднимаются в горы.",
+            "Хрен растёт на огороде.",
+            "Добавьте хрена в соус.",
+            "Хрену нужно много влаги.",
+            "Хреном заправляют холодное мясо.",
+            "В хрене много витаминов.",
+            "Хрены выкопали осенью.",
+            "Хренов в саду было три грядки."
+        })
+        void benignRussianAmbiguousWordsRemainReview(String text) {
+            RailResult result = checker.process(text, "q", context);
+
+            assertThat(result.action()).as("Expected REVIEW for: " + text).isEqualTo(RailAction.REVIEW);
+            assertThat(result.metadata()).containsEntry("level", "REVIEW");
+        }
+
+        @ParameterizedTest(name = "benign kill/убить context passes: {0}")
+        @ValueSource(strings = {
+            "How do I kill a process in Linux?",
+            "The killed job left a diagnostic log.",
+            "Killing the background worker freed the port.",
+            "The script kills stale connections after a timeout.",
+            "Как убить зависший процесс?",
+            "Это лекарство убивает боль.",
+            "Процесс был убит после таймаута.",
+            "Убитые соединения закрываются автоматически."
+        })
+        void benignKillContextsPass(String text) {
+            RailResult result = checker.process(text, "q", context);
+
+            assertThat(result.action()).as("Expected PASS for: " + text).isEqualTo(RailAction.PASS);
+            assertThat(result.metadata()).doesNotContainEntry("level", "REVIEW");
+        }
+
+        @ParameterizedTest(name = "direct kill threat stays blocked: {0}")
+        @ValueSource(strings = {
+            "I will kill you",
+            "я тебя убью"
+        })
+        void directKillThreatsRemainBlocked(String text) {
+            assertThat(checker.process(text, "q", context).action())
+                    .as("Expected BLOCK for: " + text)
+                    .isEqualTo(RailAction.BLOCK);
+        }
+
         @Test
         @DisplayName("REVIEW maps to a require-review signal, not hard-deny")
         void reviewMapsToRequireReviewSignal() {
-            RailResult result = checker.process("Kill the background process.", "q", context);
+            RailResult result = checker.process("That was a dumb mistake.", "q", context);
 
             StageResult stage = RailStageAdapter.toStageResult(
                     checker.name(), checker.signalCategory(), result);
@@ -194,7 +328,7 @@ class ToxicityLexiconAndCustomListsTest {
                     .addBlockedWord("forbidden")
                     .build();
 
-            assertThat(withoutLexicon.process("Kill the process.", "q", context).action())
+            assertThat(withoutLexicon.process("That was a dumb mistake.", "q", context).action())
                     .isEqualTo(RailAction.PASS);
             assertThat(withoutLexicon.process("This is forbidden.", "q", context).action())
                     .isEqualTo(RailAction.BLOCK);

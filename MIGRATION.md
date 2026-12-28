@@ -6,6 +6,13 @@
 
 ## Behavior changes in Unreleased (1.2.0)
 
+### Toxicity lexicon: lone kill/убить words are no longer REVIEW
+
+- `ToxicityChecker` no longer returns REVIEW for ambiguous single-word `kill`/`убить` forms
+  (`kill`, `kills`, `killed`, `killing`, Russian forms of `убить`). Benign technical and medical
+  contexts pass. Direct threat phrases (`I will kill you`, `я тебя убью`) remain BLOCK.
+  DEV-toxicity recall/FPR: 0.736/0.013 before, 0.735/0.008 after (EN 0.812/0.012, RU 0.658/0.004).
+
 ### Blocking adapters: current turn, history and system prompts
 
 - `GuardrailAdvisor` (Spring AI) and `GuardrailChatModelFilter` (LangChain4j) treat messages
