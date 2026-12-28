@@ -64,8 +64,9 @@ public final class PiiPattern {
     public static final Pattern IBAN          = YAML.get("IBAN");
 
     /**
-     * US Social Security Number (XXX-XX-XXXX or XXX XX XXXX).
-     * Excludes invalid groups: 000, 666, 9xx (ITIN), and all-zero components.
+     * US Social Security Number (XXX-XX-XXXX or XXX XX XXXX), plus contextual
+     * national insurance/tax identifiers (SNILS and Ukrainian social-insurance numbers).
+     * US invalid groups 000, 666, 9xx (ITIN), and all-zero components are excluded.
      */
     public static final Pattern SSN           = YAML.get("SSN");
 
@@ -73,16 +74,19 @@ public final class PiiPattern {
     public static final Pattern IP_ADDRESS    = YAML.get("IP_ADDRESS");
 
     /**
-     * Phone numbers — international, separated and labeled formats, 7–15 digits.
-     * Bare 8–10 digit identifiers are not treated as phones.
+     * Phone numbers — international, separated and labeled formats, 7–15 digits,
+     * including Russian 8-prefix and Ukrainian local grouped formats. Bare 8–10 digit
+     * identifiers are not treated as phones.
      */
     public static final Pattern PHONE         = YAML.get("PHONE");
 
-    /** Passport numbers — common cross-country format (1–2 letters + 6–9 digits)
-     *  and Russian internal passport (2 digits + space + 7 digits). */
+    /** Passport numbers — common cross-country format (1–2 letters + 6–9 digits),
+     *  Russian internal passport (4+6 digits with optional spaces/dashes) and
+     *  2+7 digit numeric formats (all subject to context validation). */
     public static final Pattern PASSPORT      = YAML.get("PASSPORT");
 
-    /** Date of birth in common formats: DD.MM.YYYY, MM/DD/YYYY, YYYY-MM-DD. */
+    /** Date of birth in numeric formats (DD.MM.YYYY, MM/DD/YYYY, YYYY-MM-DD) and
+     *  English textual month formats (D Month YYYY, Month D, YYYY), with birth context. */
     public static final Pattern DATE_OF_BIRTH = YAML.get("DATE_OF_BIRTH");
 
     /** API keys and cloud/provider tokens. */
