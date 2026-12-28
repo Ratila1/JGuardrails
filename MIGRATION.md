@@ -6,6 +6,28 @@
 
 ## Behavior changes in Unreleased (1.2.0)
 
+### Integration notes (DOC-1)
+
+- **Custom context factories must add dialogue history.** A user-supplied Spring AI
+  `GuardrailContextFactory` (or `Function<ChatClientRequest, RailContext>`) and LangChain4j
+  context factory (`Function<List<ChatMessage>, RailContext>`) replaces automatic
+  `ConversationContext` derivation. Populate the history yourself on the returned `RailContext`
+  (for example via a `ConversationContext`), otherwise context-aware stages such as
+  `ContextualProvenanceStage` see no earlier turns.
+- **`reversible-pii-mask`/`reversible-pii-masker` does not restore values in adapters yet.**
+  Both Spring AI and LangChain4j adapters tokenize matching input values but currently return
+  model responses without re-identifying `<ENTITY_n>` tokens. Call
+  `ReversiblePiiMasker.reidentify(text, context)` yourself if needed, or use `PiiMasker`.
+- **Disabling `response_format: {"type":"json_object"}`.** `OpenAiClient` enables JSON object
+  mode by default. Build the client manually with
+  `OpenAiClient.builder()...jsonObjectResponseFormat(false).build()` and pass it to
+  `LlmJudge.builder(client)` when an endpoint rejects `response_format`; the YAML/Spring
+  `llm-judge` configuration has no toggle for this yet.
+- **`REVIEW` stops the request.** `isStopped()` is true for both `BLOCK` and `REVIEW`,
+  `isReviewRequired()` distinguishes `REVIEW`, and the pipeline returns the blocked-response
+  text without forwarding input to the model. Adapters return that safe response (or throw
+  under `OnBlock.THROW` / `streaming=reject`); there is no human-review queue.
+
 ### Secret assignments: camelCase keys
 
 - `SECRET_ASSIGNMENT` now matches camelCase secret names (`apiToken`, `accessToken`,
@@ -47,7 +69,10 @@
   `new GuardrailChatModelFilter(delegate, pipeline, true)`) when the system prompt embeds
   untrusted text such as RAG context or a user profile.
 - Existing constructor and context-factory overloads keep their signatures and default to
-  `guardSystemMessages = false`.
+  `guardSystemMessages = false`. A custom context factory must add dialogue history itself;
+  otherwise context-aware stages cannot see earlier turns. Current-turn `REVIEW` stops the
+  request before the model is called and returns the safe blocked response (or throws under
+  `OnBlock.THROW`).
 
 ### TopicFilter: word boundaries and prefix stems
 
@@ -93,7 +118,9 @@
 - `LlmJudge` strips a single outer ```` ```json ... ``` ```` fence only when it wraps the entire
   response; leading/trailing prose or multiple fences remain invalid.
 - `OpenAiClient` supports `jsonObjectResponseFormat` (default true), adding
-  `response_format: {"type":"json_object"}` to requests.
+  `response_format: {"type":"json_object"}` to requests. To disable it, build
+  `OpenAiClient.builder()...jsonObjectResponseFormat(false).build()` and pass it to
+  `LlmJudge.builder(client)`; YAML/Spring configuration does not expose this option yet.
 
 ### JSON tool-call arguments
 
@@ -195,6 +222,9 @@
 - `PiiVault` bounds retained scopes with `maxSessions` (default 10,000, oldest eviction),
   removes empty sessions during `cleanupExpired()`, and throttles cleanup triggered by
   `tokenize` to at most once per minute. `ReversiblePiiMasker.Builder` exposes `maxSessions(int)`.
+- `reversible-pii-mask`/`reversible-pii-masker` tokenizes values in Spring AI and LangChain4j
+  pipelines, but the adapters do not currently restore tokens in model responses. Restore
+  explicitly with `ReversiblePiiMasker.reidentify(text, context)` or use `PiiMasker`.
 
 ## Breaking changes in 1.1.1 (from 1.1.0)
 
