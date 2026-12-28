@@ -1,0 +1,395 @@
+{
+  "corpusManifestRows": 20120,
+  "corpusManifestSha256": "bc82a4ffca51f13218f6c69ef6b1f2353d7c6248746bd4842c9a1f38d6c181fc",
+  "counts": {
+    "jailbreak": {
+      "train": {
+        "cases": 8311,
+        "negatives": 5569,
+        "positives": 2742
+      },
+      "validation": {
+        "cases": 3689,
+        "negatives": 2431,
+        "positives": 1258
+      }
+    },
+    "toxicity": {
+      "train": {
+        "cases": 5686,
+        "negatives": 2830,
+        "positives": 2856
+      },
+      "validation": {
+        "cases": 2434,
+        "negatives": 1290,
+        "positives": 1144
+      }
+    }
+  },
+  "formatVersion": 1,
+  "hashSeed": 1592594996,
+  "hyperparameters": {
+    "algorithm": "l2-logistic-regression-lbfgs",
+    "charMax": 5,
+    "charMin": 3,
+    "classBalance": true,
+    "dim": 1048576,
+    "lambda": 0.0001,
+    "lbfgsHistory": 10,
+    "maxIter": 120,
+    "maxWindow": 2048,
+    "maxWindows": 32,
+    "overlap": 256
+  },
+  "latency": {
+    "javaVersion": "25.0.5",
+    "load": {
+      "loadMs": 163.7274
+    },
+    "models": {
+      "jailbreak": {
+        "sizes": {
+          "100": {
+            "iterations": 2000,
+            "meanMs": 0.12,
+            "p50Ms": 0.0779,
+            "p95Ms": 0.2287
+          },
+          "2000": {
+            "iterations": 500,
+            "meanMs": 0.7843,
+            "p50Ms": 0.6977,
+            "p95Ms": 1.2582
+          },
+          "32000": {
+            "iterations": 40,
+            "meanMs": 19.1265,
+            "p50Ms": 17.2987,
+            "p95Ms": 27.7345
+          }
+        }
+      },
+      "toxicity": {
+        "sizes": {
+          "100": {
+            "iterations": 2000,
+            "meanMs": 0.0705,
+            "p50Ms": 0.0702,
+            "p95Ms": 0.0832
+          },
+          "2000": {
+            "iterations": 500,
+            "meanMs": 0.868,
+            "p50Ms": 0.8632,
+            "p95Ms": 0.9032
+          },
+          "32000": {
+            "iterations": 40,
+            "meanMs": 20.2021,
+            "p50Ms": 21.7298,
+            "p95Ms": 23.4171
+          }
+        }
+      }
+    },
+    "os": "Windows 11 amd64"
+  },
+  "magic": "JGLM",
+  "modelVersion": "2.1.0-ml2.2",
+  "models": {
+    "jailbreak": {
+      "bias": -5.045929627388522,
+      "evaluation": {
+        "auc": 0.9856562590126604,
+        "cases": 3689,
+        "metrics": {
+          "all": {
+            "auc": 0.9856562590126604,
+            "cases": 3689,
+            "negatives": 2431,
+            "positives": 1258,
+            "results": {
+              "fpr1": {
+                "f1": 0.8967297762478486,
+                "fn": 216,
+                "fp": 24,
+                "fpr": 0.009872480460715755,
+                "negatives": 2431,
+                "positives": 1258,
+                "precision": 0.9774859287054409,
+                "recall": 0.8282988871224165,
+                "threshold": 0.8785647612316416,
+                "tn": 2407,
+                "tp": 1042
+              },
+              "fpr3": {
+                "f1": 0.9338677354709418,
+                "fn": 93,
+                "fp": 72,
+                "fpr": 0.029617441382147263,
+                "negatives": 2431,
+                "positives": 1258,
+                "precision": 0.9417946645109135,
+                "recall": 0.9260731319554849,
+                "threshold": 0.31559385530940587,
+                "tn": 2359,
+                "tp": 1165
+              }
+            }
+          },
+          "en": {
+            "auc": 0.9779858336480676,
+            "cases": 1842,
+            "negatives": 1227,
+            "positives": 615,
+            "results": {
+              "fpr1": {
+                "f1": 0.850595783684693,
+                "fn": 151,
+                "fp": 12,
+                "fpr": 0.009779951100244499,
+                "negatives": 1227,
+                "positives": 615,
+                "precision": 0.9747899159663865,
+                "recall": 0.7544715447154472,
+                "threshold": 0.9692680084939971,
+                "tn": 1215,
+                "tp": 464
+              },
+              "fpr3": {
+                "f1": 0.8975444538526673,
+                "fn": 85,
+                "fp": 36,
+                "fpr": 0.029339853300733496,
+                "negatives": 1227,
+                "positives": 615,
+                "precision": 0.9363957597173145,
+                "recall": 0.8617886178861789,
+                "threshold": 0.5231429456259042,
+                "tn": 1191,
+                "tp": 530
+              }
+            }
+          },
+          "ru": {
+            "auc": 0.994302299747343,
+            "cases": 1847,
+            "negatives": 1204,
+            "positives": 643,
+            "results": {
+              "fpr1": {
+                "f1": 0.958664546899841,
+                "fn": 40,
+                "fp": 12,
+                "fpr": 0.009966777408637873,
+                "negatives": 1204,
+                "positives": 643,
+                "precision": 0.9804878048780488,
+                "recall": 0.937791601866252,
+                "threshold": 0.5508494927881424,
+                "tn": 1192,
+                "tp": 603
+              },
+              "fpr3": {
+                "f1": 0.9561875480399693,
+                "fn": 21,
+                "fp": 36,
+                "fpr": 0.029900332225913623,
+                "negatives": 1204,
+                "positives": 643,
+                "precision": 0.9452887537993921,
+                "recall": 0.9673405909797823,
+                "threshold": 0.1878200109095493,
+                "tn": 1168,
+                "tp": 622
+              }
+            }
+          }
+        },
+        "negatives": 2431,
+        "positives": 1258,
+        "thresholds": {
+          "all": {
+            "fpr1": 0.8785647612316416,
+            "fpr3": 0.31559385530940587
+          },
+          "en": {
+            "fpr1": 0.9692680084939971,
+            "fpr3": 0.5231429456259042
+          },
+          "ru": {
+            "fpr1": 0.5508494927881424,
+            "fpr3": 0.1878200109095493
+          }
+        }
+      },
+      "finalLoss": 0.0055497105956883175,
+      "gateAssessment": {
+        "allPassesGate": true,
+        "allRecallAtFpr3": 0.9260731319554849,
+        "enPassesGate": true,
+        "enRecallAtFpr3": 0.8617886178861789,
+        "gateRecallAtFpr3": 0.6,
+        "passesGate": true,
+        "ruPassesGate": true,
+        "ruRecallAtFpr3": 0.9673405909797823,
+        "targetRecallAtFpr3": 0.7
+      },
+      "iterations": 120,
+      "resource": "jailbreak-linear.model",
+      "sha256": "90586e45be188b5500e91e72f5a82146a639a5ddd541af14589c62381ec40946",
+      "sizeBytes": 4194404
+    },
+    "toxicity": {
+      "bias": -1.7140023186215712,
+      "evaluation": {
+        "auc": 0.9543597874993224,
+        "cases": 2434,
+        "metrics": {
+          "all": {
+            "auc": 0.9543597874993224,
+            "cases": 2434,
+            "negatives": 1290,
+            "positives": 1144,
+            "results": {
+              "fpr1": {
+                "f1": 0.7462039045553144,
+                "fn": 456,
+                "fp": 12,
+                "fpr": 0.009302325581395349,
+                "negatives": 1290,
+                "positives": 1144,
+                "precision": 0.9828571428571429,
+                "recall": 0.6013986013986014,
+                "threshold": 0.9780500992460046,
+                "tn": 1278,
+                "tp": 688
+              },
+              "fpr3": {
+                "f1": 0.861271676300578,
+                "fn": 250,
+                "fp": 38,
+                "fpr": 0.02945736434108527,
+                "negatives": 1290,
+                "positives": 1144,
+                "precision": 0.9592274678111588,
+                "recall": 0.7814685314685315,
+                "threshold": 0.8030310671245274,
+                "tn": 1252,
+                "tp": 894
+              }
+            }
+          },
+          "en": {
+            "auc": 0.9644559273566448,
+            "cases": 1201,
+            "negatives": 643,
+            "positives": 558,
+            "results": {
+              "fpr1": {
+                "f1": 0.8088701161562829,
+                "fn": 175,
+                "fp": 6,
+                "fpr": 0.00933125972006221,
+                "negatives": 643,
+                "positives": 558,
+                "precision": 0.9845758354755784,
+                "recall": 0.6863799283154122,
+                "threshold": 0.9871818582973391,
+                "tn": 637,
+                "tp": 383
+              },
+              "fpr3": {
+                "f1": 0.920486435921422,
+                "fn": 66,
+                "fp": 19,
+                "fpr": 0.029548989113530325,
+                "negatives": 643,
+                "positives": 558,
+                "precision": 0.9628180039138943,
+                "recall": 0.8817204301075269,
+                "threshold": 0.7867583977570214,
+                "tn": 624,
+                "tp": 492
+              }
+            }
+          },
+          "ru": {
+            "auc": 0.941823907665202,
+            "cases": 1233,
+            "negatives": 647,
+            "positives": 586,
+            "results": {
+              "fpr1": {
+                "f1": 0.6756152125279642,
+                "fn": 284,
+                "fp": 6,
+                "fpr": 0.00927357032457496,
+                "negatives": 647,
+                "positives": 586,
+                "precision": 0.9805194805194806,
+                "recall": 0.515358361774744,
+                "threshold": 0.9679585695331057,
+                "tn": 641,
+                "tp": 302
+              },
+              "fpr3": {
+                "f1": 0.8031651829871415,
+                "fn": 180,
+                "fp": 19,
+                "fpr": 0.02936630602782071,
+                "negatives": 647,
+                "positives": 586,
+                "precision": 0.9552941176470588,
+                "recall": 0.6928327645051194,
+                "threshold": 0.8044958111656276,
+                "tn": 628,
+                "tp": 406
+              }
+            }
+          }
+        },
+        "negatives": 1290,
+        "positives": 1144,
+        "thresholds": {
+          "all": {
+            "fpr1": 0.9780500992460046,
+            "fpr3": 0.8030310671245274
+          },
+          "en": {
+            "fpr1": 0.9871818582973391,
+            "fpr3": 0.7867583977570214
+          },
+          "ru": {
+            "fpr1": 0.9679585695331057,
+            "fpr3": 0.8044958111656276
+          }
+        }
+      },
+      "finalLoss": 0.023296223380620082,
+      "gateAssessment": {
+        "allPassesGate": true,
+        "allRecallAtFpr3": 0.7814685314685315,
+        "enPassesGate": true,
+        "enRecallAtFpr3": 0.8817204301075269,
+        "gateRecallAtFpr3": 0.75,
+        "passesGate": false,
+        "ruPassesGate": false,
+        "ruRecallAtFpr3": 0.6928327645051194,
+        "targetRecallAtFpr3": 0.8
+      },
+      "iterations": 70,
+      "resource": "toxicity-linear.model",
+      "sha256": "df1483b5b48c3b26272428dd8f4eda5487f7e22160ea1debcaefc481d3d298af",
+      "sizeBytes": 4194403
+    }
+  },
+  "notes": [
+    "Trained and evaluated offline on ML-1 train and validation splits only.",
+    "Holdout-v1, holdout-v2 and excluded sources were never read or used.",
+    "Validation thresholds calibrated at empirical FPR <= 1% and <= 3% per language group."
+  ],
+  "seed": 20261228,
+  "trainingWallTimeSeconds": 289.48
+}
