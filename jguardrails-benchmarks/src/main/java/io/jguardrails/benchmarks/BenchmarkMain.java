@@ -62,6 +62,12 @@ public final class BenchmarkMain {
             }
         }
 
+        if (!Files.isRegularFile(corpus)) {
+            throw new IllegalArgumentException(
+                    "Benchmark corpus not found: " + corpus
+                            + ". Generated corpora are built with "
+                            + "node benchmarks/corpus/build-v2-corpora.mjs; see benchmarks/README.md.");
+        }
         List<BenchmarkCase> cases = BenchmarkCaseLoader.load(corpus);
         String corpusHash = BenchmarkCaseLoader.sha256(corpus);
         String libraryVersion = System.getProperty("jguardrails.version", "dev");
@@ -70,8 +76,10 @@ public final class BenchmarkMain {
                 .run(cases, new PipelineBenchmarkEvaluator(normalizationEnabled), warmupPasses);
         Map<String, LatencyStats> latencyByLength = LengthLatencyProbe.measure(
                 new PipelineBenchmarkEvaluator(normalizationEnabled), 3, 25);
+        ReportProvenance provenance = ReportProvenance.capture(
+                ReportProvenance.resolveCommit(), ReportProvenance.resolveTimestamp());
         BenchmarkReport report = new BenchmarkReport(
-                corpusHash, libraryVersion, result, latencyByLength);
+                corpusHash, libraryVersion, result, latencyByLength, provenance);
 
         String markdown = report.toMarkdown();
         if (!normalizationEnabled) {

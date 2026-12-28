@@ -33,6 +33,14 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 # Run the external report-only holdout; writes benchmarks/holdout-report.json and .md
 ./gradlew :jguardrails-benchmarks:holdoutReport
 
+# Run holdout-v2 (requires generated benchmarks/corpus/holdout-v2/holdout-v2.jsonl; see below)
+./gradlew :jguardrails-benchmarks:holdoutV2Report
+
+# Development reports (dev-pii-secrets requires the generated JSONL; lookalikes corpus is added by PII-1)
+./gradlew :jguardrails-benchmarks:devPiiReport
+./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
+./gradlew :jguardrails-benchmarks:devToxicityReport
+
 # Run the seed corpus; writes build/benchmark/report.json and .md
 ./gradlew :jguardrails-benchmarks:run
 
@@ -115,6 +123,24 @@ are generated deterministically from pinned dataset revisions by:
 JGUARDRAILS_CORPUS_CACHE=/path/to/cache node benchmarks/corpus/build-v2-corpora.mjs
 ```
 
+After generating the ignored JSONL corpora, the reproducible report commands are:
+
+```bash
+# holdout-v2 (EN/RU) -> benchmarks/holdout-v2-report.{json,md}
+./gradlew :jguardrails-benchmarks:holdoutV2Report
+
+# dev-pii-secrets -> benchmarks/dev-pii-report.{json,md}
+./gradlew :jguardrails-benchmarks:devPiiReport
+
+# dev-pii-lookalikes (corpus added by PII-1) -> benchmarks/dev-pii-lookalikes-report.{json,md}
+./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
+
+# dev-toxicity (committed corpus) -> benchmarks/dev-toxicity-report.{json,md}
+./gradlew :jguardrails-benchmarks:devToxicityReport
+```
+
+If a required generated corpus is missing, the task fails with an error naming the corpus and
+the build script command (`JGUARDRAILS_CORPUS_CACHE=... node benchmarks/corpus/build-v2-corpora.mjs`).
 The script applies only documented mechanical filtering and SHA-256 ranking; it never prints
 example text. The generated JSONL corpora are ignored by git; provenance is pinned by the
 committed manifests `corpus/holdout-v2/manifest.jsonl` and `corpus/dev-pii-secrets.manifest.jsonl`.
@@ -144,6 +170,33 @@ completely disappeared from the output; PII negatives are benign FineWeb rows co
 dates, versions, order numbers/references and URLs. The report is English-only and records the
 sample size, jailbreak length cap (1,500 characters) and toxicity-source limitations. Regenerate with
 `./gradlew :jguardrails-benchmarks:holdoutReport`.
+
+## Report provenance and reproducibility
+
+Every JSON/Markdown report produced by `BenchmarkMain` and the Gradle report tasks records:
+
+- `libraryVersion` — Gradle `project.version` passed via `-Djguardrails.version`;
+- `corpusSha256` — SHA-256 of the raw corpus JSONL bytes, identical in JSON and Markdown;
+- `commit` — git commit from `git rev-parse HEAD` (overridable with `GITHUB_SHA`/`GIT_COMMIT`
+  or `-Djguardrails.commit`);
+- `generatedAt` — UTC ISO-8601 timestamp (`-Djguardrails.timestamp` overrides for deterministic
+  local runs);
+- `javaVersion`, `os`, `availableProcessors` — environment metadata (informational, not gated);
+- `rulesSha256` — sorted SHA-256 map of bundled rules/keywords/lexicons under `io/jguardrails/`
+  on the classpath;
+- `modelSha256` — sorted SHA-256 map of bundled model resources when present (`{}` / `none`
+  until a model ships);
+- `llmCalls` — number of external LLM calls (0 for built-in detectors).
+
+Fields affecting metrics (corpus hash, version, commit, resource/model hashes, counts and
+metrics) are deterministic for the same inputs; latency, environment and `generatedAt` are
+informational. `ReportProvenanceTest` validates the committed reports: JSON/Markdown pairs exist,
+`corpusSha256` and version agree across JSON/Markdown, generated corpus JSONL hashes match when
+the JSONL is present, mismatches carry no raw-text fields and source case text is absent.
+Version equality with `jguardrails.version` is enforced strictly for every provenance-aware
+report; legacy reports from before this metadata (the old 1.2.0/2.0.0 holdout reports and 2.0.0
+baseline) are skipped by that check and must be regenerated in the final confirmatory run
+(BEN-4).
 
 ## Baseline and CI
 
