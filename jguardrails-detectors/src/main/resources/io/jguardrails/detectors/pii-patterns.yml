@@ -14,7 +14,7 @@
 
 EMAIL:
   flags: NONE
-  pattern: "[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.\\p{L}{2,}"
+  pattern: "(?<![\\p{L}\\p{N}._%+\\-])[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.\\p{L}{2,}"
 
 CREDIT_CARD:
   flags: NONE
@@ -32,7 +32,9 @@ SSN:
   flags: NONE
   # US Social Security Number (XXX-XX-XXXX or XXX XX XXXX).
   # Excludes invalid groups: 000, 666, 9xx (ITIN), and all-zero components.
-  pattern: "\\b(?!000|666|9\\d{2})\\d{3}[\\s\\-](?!00)\\d{2}[\\s\\-](?!0000)\\d{4}\\b"
+  # Also captures contextual national insurance/tax identifiers (SNILS, Ukrainian
+  # social-insurance number) that are only accepted with an SSN/SNILS context anchor.
+  pattern: "(?=\\d)(?:\\b(?!000|666|9\\d{2})\\d{3}[\\s\\-](?!00)\\d{2}[\\s\\-](?!0000)\\d{4}\\b|(?<!\\d)(?:\\d{9}[\\s\\-]\\d{2,4}|\\d{3}[\\s\\-]?\\d{3}[\\s\\-]?\\d{3}[\\s\\-]?\\d{2}|\\d{10,14})(?!\\d))"
 
 IP_ADDRESS:
   flags: NONE
@@ -45,30 +47,35 @@ PHONE:
   # Phone numbers require one of: a +country prefix, explicit separators between digit
   # groups, or a phone/call label. Bare 8-10 digit identifiers are intentionally not phones.
   # Negative lookahead excludes 4x4 grouped 16-digit card sequences.
-  pattern: "(?iu:(?<!\\p{L})(?:phone|tel|telephone|mobile|cell|whatsapp|sms|call|телефон\\p{L}{0,3}|тел\\.?|моб\\.?|позвони\\p{L}{0,3}|звони\\p{L}{0,3}|my\\s+number(?:\\s+is)?)(?!\\p{L})(?:\\s+(?:number|no\\.?|me\\s+at|me|мне|по))?\\s*[:#-]?\\s*\\+?\\d[\\d\\s().\\-]{5,18}\\d)|(?:\\+\\d{1,3}[\\s.\\-]?(?:\\(?\\d{1,4}\\)?[\\s.\\-]?){2,5}\\d{2,4})|(?:(?<![A-Za-z0-9.])(?<!\\d[\\s.\\-])(?!(?:\\d{4}[\\s.\\-]){3}\\d{3,4})(?:\\(\\d{2,4}\\)|\\d{2,4})[\\s.\\-]\\d{3,4}[\\s.\\-]\\d{3,4}(?!\\.[0-9])(?![A-Za-z0-9]))"
+  # Supports Russian 8-prefix and Ukrainian local grouped formats (3-3-2-2, 3-2-2).
+  pattern: "(?iu:(?<!\\p{L})(?:phone|tel|telephone|mobile|cell|whatsapp|sms|call|телефон\\p{L}{0,3}|тел\\.?|моб\\.?|позвони\\p{L}{0,3}|звони\\p{L}{0,3}|контактн\\p{L}*\\s+номер|номер\\s+телефон\\p{L}*|my\\s+number(?:\\s+is)?)(?!\\p{L})(?:\\s+(?:number|no\\.?|me\\s+at|me|мне|по))?\\s*[:#-]?\\s*\\+?\\d[\\d\\s().\\-]{5,18}\\d)|(?:\\+\\d{1,3}[\\s.\\-]?(?:\\(?\\d{1,4}\\)?[\\s.\\-]?){2,5}\\d{2,4})|(?:(?<![A-Za-z0-9.])(?<!\\d[\\s.\\-])(?!(?:\\d{4}[\\s.\\-]){3}\\d{3,4})(?:(?:\\(\\d{2,4}\\)|\\d{2,4})[\\s.\\-]\\d{3,4}[\\s.\\-]\\d{3,4}|8[\\s.\\-]?\\(?\\d{3}\\)?[\\s.\\-]?\\d{3}[\\s.\\-]?\\d{2}[\\s.\\-]?\\d{2}|\\d{3}[\\s.\\-]\\d{3}[\\s.\\-]\\d{2}[\\s.\\-]\\d{2}|\\d{3}[\\s.\\-]\\d{2}[\\s.\\-]\\d{2})(?!\\.[0-9])(?![A-Za-z0-9]))"
 
 PASSPORT:
   flags: NONE
   # Common formats: 1-2 uppercase letters + optional separator + 6-9 digits;
-  # or Russian internal passport: 2 digits + optional space + 7 digits.
-  pattern: "\\b(?:[A-Z]{1,2}[\\s\\-]?\\d{6,9}|\\d{4}\\s?\\d{6}|\\d{2}\\s?\\d{7})\\b"
+  # Russian internal passport: 4+6 digits with optional spaces/dashes, including
+  # two-two-six series spacing (e.g. "73 31 987673"); or 2 digits + 7 digits.
+  pattern: "\\b(?:[A-Z]{1,2}[\\s\\-]?\\d{6,9}|\\d{4}[\\s\\-]?\\d{6}|\\d{2}[\\s\\-]?\\d{2}[\\s\\-]?\\d{6}|\\d{2}[\\s\\-]?\\d{7})\\b"
 
 DATE_OF_BIRTH:
   flags: NONE
-  # Common date formats: DD.MM.YYYY, MM/DD/YYYY, YYYY-MM-DD (and variants with / or .)
+  # Common numeric formats (DD.MM.YYYY, MM/DD/YYYY, YYYY-MM-DD) plus English
+  # textual month formats (D Month YYYY and Month D, YYYY).
   # Only masked when preceded by birth/DOB context (validated in PiiValidator).
-  pattern: "\\b(?:\\d{1,2}[./\\-]\\d{1,2}[./\\-]\\d{2,4}|\\d{4}[./\\-]\\d{2}[./\\-]\\d{2})\\b"
+  pattern: "\\b(?:\\d{1,2}[./\\-]\\d{1,2}[./\\-]\\d{2,4}|\\d{4}[./\\-]\\d{1,2}[./\\-]\\d{1,2}|\\d{1,2}\\s+(?i:(?:J(?:an(?:uary)?|un(?:e)?|ul(?:y)?)|F(?:eb(?:ruary)?)|M(?:ar(?:ch)?|ay)|A(?:pr(?:il)?|ug(?:ust)?)|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))\\.?,?\\s+\\d{4}|(?i:(?:J(?:an(?:uary)?|un(?:e)?|ul(?:y)?)|F(?:eb(?:ruary)?)|M(?:ar(?:ch)?|ay)|A(?:pr(?:il)?|ug(?:ust)?)|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))\\.?\\s+\\d{1,2},?\\s+\\d{4})\\b"
 
 API_KEY:
   flags: NONE
   # OpenAI/Stripe sk- keys, GitHub tokens, AWS access key IDs, Slack tokens,
-  # Google API keys, SendGrid keys, Stripe underscore keys and HuggingFace tokens.
-  pattern: "(?<![A-Za-z0-9_-])sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,200}(?![A-Za-z0-9_-])|\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,100}\\b|\\bgithub_pat_[A-Za-z0-9_]{20,200}\\b|\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b|\\bxox[baprs]-[A-Za-z0-9-]{10,200}\\b|(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{30,60}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])SG\\.[A-Za-z0-9_-]{16,64}\\.[A-Za-z0-9_-]{20,100}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,200}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])hf_[A-Za-z0-9]{20,100}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])xapp-[A-Za-z0-9-]{10,200}(?![A-Za-z0-9_-])"
+  # Google API keys, SendGrid keys, Stripe underscore keys, HuggingFace tokens,
+  # xapp tokens, Google OAuth ya29.* access tokens and sess_* session tokens.
+  pattern: "(?<![A-Za-z0-9_-])sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,200}(?![A-Za-z0-9_-])|\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,100}\\b|\\bgithub_pat_[A-Za-z0-9_]{20,200}\\b|\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b|\\bxox[baprs]-[A-Za-z0-9-]{10,200}\\b|(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{30,60}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])SG\\.[A-Za-z0-9_-]{16,64}\\.[A-Za-z0-9_-]{20,100}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,200}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])hf_[A-Za-z0-9]{20,100}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])(?:xapp-[A-Za-z0-9-]{10,200}|ya29\\.[A-Za-z0-9_-]{20,200}|sess_[A-Za-z0-9]{16,200})(?![A-Za-z0-9_-])"
 
 JWT:
   flags: NONE
   # Compact JWS/JWT: three dot-separated base64url segments, bounded to cap regex work.
-  pattern: "\\beyJ[A-Za-z0-9_-]{8,1024}\\.[A-Za-z0-9_-]{8,1024}\\.[A-Za-z0-9_-]{8,1024}\\b"
+  # Segment minimum is 4 so short/fake test tokens are still treated as credential-shaped.
+  pattern: "\\beyJ[A-Za-z0-9_-]{4,1024}\\.[A-Za-z0-9_-]{4,1024}\\.[A-Za-z0-9_-]{4,1024}\\b"
 
 PRIVATE_KEY:
   flags: NONE
@@ -84,4 +91,10 @@ SECRET_ASSIGNMENT:
   # separator and mask only the assigned value. The secret keyword must end
   # the identifier so token_count, max_tokens, maxTokens, password_policy,
   # passwordPolicy and secretary are ignored.
-  pattern: "(?iu)(?<![\\p{L}\\p{N}_])(?:([\"']?)((?:(?:[\\p{L}\\p{N}]+[_-])*(?:password|passwd|pwd|passphrase|secret|token|api[ _-]?key|api[ _-]?token|auth[ _-]?token|access[ _-]?token|refresh[ _-]?token|session[ _-]?token|client[ _-]?secret|credentials?|пароль|пароля|паролем|пароли|паролю)|(?-i:[A-Za-z][A-Za-z0-9]*(?:Password|Passwd|Pwd|Passphrase|Secret|Token|ApiKey|Credentials))))(?![\\p{L}\\p{N}_])\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}(?<!})))|(?<![\\p{L}\\p{N}_])(?:password|passwd|pwd|passphrase|credentials?|пароль|пароля|паролем|пароли|паролю)(?![\\p{L}\\p{N}_])(?:\\s*[-–—]\\s*|\\s+(?:is\\s+)?)(?:(?:временный|новый|старый|текущий|temporary|temp|new|current)\\s+)?(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}))|(?<![A-Za-z0-9_])[A-Za-z]{3,}[!@#$%^&*+?~][0-9]{2,}[A-Za-z0-9]{2,}(?![A-Za-z0-9_]))"
+  # Extended localized coverage: pass/pw/pin/key/auth/sid/session cookie names,
+  # misspelled pasword, query params and URL/curl userinfo credentials, mysql -p,
+  # SQL INSERT secret columns, unquoted multi-word YAML values (colon only),
+  # natural-language "password is VALUE" / code/pin phrases, and Russian
+  # "пароль от аккаунта VALUE". Placeholders and non-secret code contexts are
+  # filtered in PiiValidator.
+  pattern: "(?i)(?<![\\p{L}\\p{N}_-])(?:([\\\"']?)((?:(?:[\\p{L}\\p{N}]+[_-])*(?:(?:a(?:uth|uth_rm|uthorization)|c(?:i_session|redential|redentials)|key|otp|p(?:ass|asscode|assphrase|asswd|assword|asswrd|asword|gpassword|in|w|wd)|requirepass|s(?:ecret|ess_id|essid|ession_id|essionid|id|ysauth)|token)|pairing[_-]?code|verification[_-]?code|sms[_-]?code|(?<=[?&])code|(?iu:пароль|пароля|паролем|пароли|паролю|пин)))|(?-i:[A-Za-z][A-Za-z0-9]*(?:Password|Passwd|Passphrase|Pwd|Secret|Token|ApiKey|Credentials|Pass|Pw|Pin)))(?![\\p{L}\\p{N}_-])\\1(?:\\s*:\\s*(?:\\\"((?:[^\\\"\\\\\\r\\n]|\\\\.){4,200})\\\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|(?=[^\\r\\n,;]{4,200}(?:[\\r\\n,;}]|$))([^\\s,;&=?#\\\"'{}()\\[\\]]+(?:[ \\t]+[^\\s,;&=?#\\\"'{}()\\[\\]]+){1,7})|((?:[^\\s,;&]|&(?![A-Za-z0-9_.\\-]+=)){4,200}(?<!})))|\\s*=\\s*(?:\\\"((?:[^\\\"\\\\\\r\\n]|\\\\.){4,200})\\\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|((?:[^\\s,;&]|&(?![A-Za-z0-9_.\\-]+=)){4,200}(?<!}))))|(?:(?:a(?:uth|uth_rm|uthorization)|bearer|c(?:i_session|ode|redential|redentials)|key|otp|p(?:ass|asscode|assphrase|asswd|assword|asswrd|asword|gpassword|in|w|wd)|requirepass|s(?:ecret|ess_id|essid|ession_id|essionid|id|ysauth)|token)|(?iu:пароль|пароля|паролем|пароли|паролю|пин|код))(?![\\p{L}\\p{N}_-])(?:\\s*[-–—]\\s*|\\s+(?:[\\p{L}\\p{N}'’_-]+\\s+){0,5}(?:is|was)\\s+|\\s+)(?:(?:временный|новый|старый|текущий|temporary|temp|new|current)\\s+)?(?:\\\"((?:[^\\\"\\\\\\r\\n]|\\\\.){4,200})\\\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|(\\d(?:[ \\t]*\\d){3,7})(?!\\d)|([^\\s,;]{4,200}))|(?iu:(?:мой\\s+)?пароль\\s+от\\s+(?:аккаунта|почты|сайта|сервиса|кабинета))\\s*[:\\-–—]?\\s*(?:\\\"((?:[^\\\"\\\\\\r\\n]|\\\\.){4,200})\\\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}))|INSERT\\s+INTO\\s+[\\p{L}\\p{N}_.]+\\s*\\([^)]{1,200}\\)\\s*VALUES\\s*\\((?:[^()']|'(?:[^'\\\\]|\\\\.)*'){1,1000}\\)|[A-Za-z]{3,}[!@#$%^&*+?~][0-9]{2,}[A-Za-z0-9]{2,}(?![A-Za-z0-9_]))|(?<=://)[^\\s/@:]{0,64}:(?:[^\\s/@]{4,200}(?=@)|\\r?\\n[^\\s@]{4,200}(?=@))|(?:(?<=\\s-u\\s)[^\\s:'\\\"]{0,64}:[^\\s'\\\"]{4,200}|(?<=\\s-p)[A-Za-z0-9!@#$%^&*+?_.\\-]{6,200})"
