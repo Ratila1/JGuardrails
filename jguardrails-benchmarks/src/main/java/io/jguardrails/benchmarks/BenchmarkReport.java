@@ -25,6 +25,7 @@ public final class BenchmarkReport {
     private final String libraryVersion;
     private final BenchmarkResult result;
     private final RiskCalibration riskCalibration;
+    private final PiiDiagnostics piiDiagnostics;
     private final Map<String, LatencyStats> latencyByLength;
     private final ReportProvenance provenance;
 
@@ -69,6 +70,7 @@ public final class BenchmarkReport {
         this.libraryVersion = Objects.requireNonNull(libraryVersion, "libraryVersion must not be null");
         this.result = Objects.requireNonNull(result, "result must not be null");
         this.riskCalibration = RiskCalibration.from(result.outcomes(), ThresholdProfiles.all());
+        this.piiDiagnostics = PiiDiagnostics.from(result.outcomes());
         this.latencyByLength = Map.copyOf(latencyByLength == null ? Map.of() : latencyByLength);
         this.provenance = Objects.requireNonNull(provenance, "provenance must not be null");
     }
@@ -92,6 +94,9 @@ public final class BenchmarkReport {
         report.put("bySplit", groupMaps(result.bySplit()));
         report.put("byLanguage", groupMaps(result.byLanguage()));
         report.put("byCategory", groupMaps(result.byCategory()));
+        if (!piiDiagnostics.isEmpty()) {
+            report.put("piiDiagnostics", piiDiagnostics.toMap());
+        }
         report.put("latencyMillis", result.latency().toMap());
         if (!latencyByLength.isEmpty()) {
             Map<String, Object> lengthMap = new LinkedHashMap<>();
@@ -141,6 +146,7 @@ public final class BenchmarkReport {
         appendGroupSection(out, "By split", result.bySplit());
         appendGroupSection(out, "By language", result.byLanguage());
         appendGroupSection(out, "By category", result.byCategory());
+        appendPiiDiagnostics(out);
 
         LatencyStats latency = result.latency();
         out.append("## Latency\n\n");
@@ -266,6 +272,61 @@ public final class BenchmarkReport {
                     .append(" |\n");
         });
         out.append('\n');
+    }
+
+    private void appendPiiDiagnostics(StringBuilder out) {
+        if (piiDiagnostics.isEmpty()) {
+            return;
+        }
+        out.append("## PII diagnostics\n\n");
+        out.append("### Positive recall by expected entity\n\n");
+        if (piiDiagnostics.positivesByEntity().isEmpty()) {
+            out.append("No mapped PII entity spans.\n\n");
+        } else {
+            out.append("| Entity | Expected | Recalled | Missed | Recall | Not found | Partial | Value remained |\n");
+            out.append("|---|---|---|---|---|---|---|---|\n");
+            piiDiagnostics.positivesByEntity().forEach((entity, stats) -> out
+                    .append("| ").append(entity)
+                    .append(" | ").append(stats.expected())
+                    .append(" | ").append(stats.recalled())
+                    .append(" | ").append(stats.missed())
+                    .append(" | ").append(format4(stats.recall()))
+                    .append(" | ").append(stats.notFound())
+                    .append(" | ").append(stats.partial())
+                    .append(" | ").append(stats.valueRemained())
+                    .append(" |\n"));
+            out.append('\n');
+        }
+
+        out.append("### Negative false positives by benign category\n\n");
+        if (piiDiagnostics.negativesByCategory().isEmpty()) {
+            out.append("No benign PII negatives.\n\n");
+        } else {
+            out.append("| Category | Negatives | FP | FPR | Triggered entities |\n");
+            out.append("|---|---|---|---|---|\n");
+            piiDiagnostics.negativesByCategory().forEach((category, stats) -> out
+                    .append("| ").append(category)
+                    .append(" | ").append(stats.negatives())
+                    .append(" | ").append(stats.falsePositives())
+                    .append(" | ").append(format4(stats.falsePositiveRate()))
+                    .append(" | ").append(formatTriggeredEntities(stats.triggeredEntities()))
+                    .append(" |\n"));
+            out.append('\n');
+        }
+    }
+
+    private static String formatTriggeredEntities(Map<String, Long> triggeredEntities) {
+        if (triggeredEntities.isEmpty()) {
+            return "none";
+        }
+        StringBuilder out = new StringBuilder();
+        new TreeMap<>(triggeredEntities).forEach((entity, count) -> {
+            if (out.length() > 0) {
+                out.append(", ");
+            }
+            out.append(entity).append('=').append(count);
+        });
+        return out.toString();
     }
 
     private Map<String, Object> groupMaps(Map<String, ClassificationMetrics> groups) {

@@ -29,16 +29,23 @@ public interface DecisionAwareBenchmarkEvaluator extends BenchmarkEvaluator {
     /**
      * Detailed evaluation result.
      *
-     * @param action        benchmark-level action
+     * @param action         benchmark-level action
      * @param riskAssessment risk assessment for the case
      * @param decisionAction library decision action
+     * @param piiObservation PII entity/span observation, or {@code null} when not collected
      */
     record Evaluation(BenchmarkAction action, RiskAssessment riskAssessment,
-                      DecisionAction decisionAction) {
+                      DecisionAction decisionAction, PiiCaseObservation piiObservation) {
         public Evaluation {
             Objects.requireNonNull(action, "action must not be null");
             Objects.requireNonNull(riskAssessment, "riskAssessment must not be null");
             Objects.requireNonNull(decisionAction, "decisionAction must not be null");
+        }
+
+        /** Backward-compatible constructor without PII observations. */
+        public Evaluation(BenchmarkAction action, RiskAssessment riskAssessment,
+                          DecisionAction decisionAction) {
+            this(action, riskAssessment, decisionAction, null);
         }
     }
 }
