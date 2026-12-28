@@ -59,6 +59,14 @@ import java.util.regex.Pattern;
  *       normalization destroys.</li>
  * </ul>
  *
+ * <h2>Confidence classes and benign spans</h2>
+ * <p>{@link PiiEntity#confidence()} distinguishes strong entities (validated checksum or
+ * credential shape, masked wherever they appear) from weak entities that require a context or
+ * anchor. Weak matches are not reported inside protected benign spans (URLs/URIs, e-mail tokens,
+ * versions, unlabeled dates and order/invoice/ticket references); inside URLs only userinfo
+ * credentials and strong entities/tokens remain detectable. The pinned IP-in-URL behavior is
+ * documented in {@link PiiValidator}.</p>
+ *
  * <p>Example usage:</p>
  * <pre>{@code
  * PiiMasker masker = PiiMasker.builder()
