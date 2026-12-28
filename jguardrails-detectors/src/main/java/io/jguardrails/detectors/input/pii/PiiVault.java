@@ -113,7 +113,7 @@ public final class PiiVault {
      * @return placeholder token such as {@code <EMAIL_1>}
      * @deprecated pass a {@link RailContext} so values are isolated by both user and session id
      */
-    @Deprecated(since = "1.2.0", forRemoval = false)
+    @Deprecated(since = "2.0.0", forRemoval = false)
     public String tokenize(String sessionId, PiiEntity entity, String value) {
         return tokenizeInternal(scope("", sessionId), entity, value);
     }
@@ -172,7 +172,7 @@ public final class PiiVault {
      *
      * @deprecated pass a {@link RailContext} so lookups are isolated by user and session id
      */
-    @Deprecated(since = "1.2.0", forRemoval = false)
+    @Deprecated(since = "2.0.0", forRemoval = false)
     public Optional<String> restore(String sessionId, String token,
                                     Set<PiiEntity> allowedEntities) {
         return restoreInternal(scope("", sessionId), token, allowedEntities);
@@ -216,7 +216,7 @@ public final class PiiVault {
      *
      * @deprecated pass a {@link RailContext} so lookups are isolated by user and session id
      */
-    @Deprecated(since = "1.2.0", forRemoval = false)
+    @Deprecated(since = "2.0.0", forRemoval = false)
     public String restoreAll(String sessionId, String text, Set<PiiEntity> allowedEntities) {
         return restoreAllInternal(scope("", sessionId), text, allowedEntities);
     }
@@ -286,7 +286,7 @@ public final class PiiVault {
      * @param sessionId session scope
      * @deprecated pass a {@link RailContext} so clears are scoped by user and session id
      */
-    @Deprecated(since = "1.2.0", forRemoval = false)
+    @Deprecated(since = "2.0.0", forRemoval = false)
     public void clearSession(String sessionId) {
         clearSessionInternal(scope("", sessionId));
     }
@@ -312,7 +312,7 @@ public final class PiiVault {
      * @return entry count
      * @deprecated pass a {@link RailContext} so sizes are scoped by user and session id
      */
-    @Deprecated(since = "1.2.0", forRemoval = false)
+    @Deprecated(since = "2.0.0", forRemoval = false)
     public int size(String sessionId) {
         return sizeInternal(scope("", sessionId));
     }
