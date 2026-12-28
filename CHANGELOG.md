@@ -2,18 +2,21 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
-## [Unreleased] - post-`v2.1.0`-tag source changes (next version pending REL-0)
+## [2.1.1] - 2026-12-28 (post-`v2.1.0`-tag source changes)
 
 This section documents changes merged into the 2.1.x source tree after the `v2.1.0` tag
-(`623f69c`). The `2.1.0` artifacts already published to Maven Central under `io.github.ratila1`
-were built from that tag and are **immutable**; they were not modified and do not contain these
-changes. The next publication version (`2.1.1` proposed if Central cannot replace `2.1.0`) and
-the Central publication itself are the open owner decision **REL-0**.
+(`623f69c`). The owner decision **REL-0** (2026-12-28) selected **2.1.1** as the corrected
+release in the 2.1 line. The `2.1.0` artifacts already published to Maven Central under
+`io.github.ratila1` were built from the `v2.1.0` tag and are **immutable**; they were not
+modified, are **superseded with errata**, and do not contain these changes. Publication of
+`2.1.1` is performed from tag `v2.1.1` by the release workflow; the `v2.1.0` GitHub Release is
+to be marked superseded/errata as a release step.
 
 ### Added
 
 - **Embedded pure-Java ML classifiers (ML-1/2/3):** two linear models for jailbreak and
-  toxicity (EN/RU), model version `2.1.0-ml2.2`, Apache-2.0, total 8,388,807 bytes (~8.4 MB),
+  toxicity (EN/RU), model artifact version `2.1.0-ml2.2` (the `2.1.0-ml...` string identifies
+  the model artifact, not the library release version 2.1.1), Apache-2.0, total 8,388,807 bytes (~8.4 MB),
   SHA-256 pinned in `io/jguardrails/detectors/ml/ml-models.properties` and verified on load
   (`ModelLoadException` on missing/corrupt/mismatch). Inference is deterministic, offline and
   thread-safe; model card in `tools/ml/MODEL_CARD.md`; validation reports in
@@ -84,16 +87,17 @@ the Central publication itself are the open owner decision **REL-0**.
   verifies the direction at runtime and the `holdout-v2` manifest/corpus were rebuilt. The old
   `2.0.0`-era `holdout-v2-report.{md,json}` is **errata/superseded** and must not be cited.
 - **Old report versions:** the old `holdout-report` recorded version `1.2.0`; it was
-  regenerated at `2.1.0` with provenance. All final reports now match `jguardrails.version`
-  (enforced by `ReportProvenanceTest` and `DocumentationConsistencyTest`).
+  regenerated in BEN-4 at `2.1.0` with provenance and re-run at `2.1.1` for release metadata
+  only (same corpus, same classification metrics). All final reports now match
+  `jguardrails.version` (enforced by `ReportProvenanceTest` and `DocumentationConsistencyTest`).
 - **Maven Central `2.1.0` errata:** published Central `2.1.0` artifacts were built from
-  `v2.1.0` and were not changed; do not claim they contain the post-tag work above.
+  `v2.1.0`, were not changed, and are superseded by `2.1.1`; do not claim they contain the
+  post-tag work above.
 
-### Open owner decisions (not resolved by this changelog)
+### Owner decisions
 
-- **REL-0:** next release version (`2.1.1` proposed, or `2.1.0` replacement only if Central
-  permits) and Central publication of the post-tag changes; published artifacts were not
-  changed.
+- **REL-0 (resolved 2026-12-28):** release is **2.1.1**; Central `2.1.0` stays immutable and
+  superseded with errata; publication uses tag `v2.1.1` and the release workflow.
 - **H-2:** whether the toxicity classifier (opt-in, `classifierEnabled=false` by default)
   becomes default-enabled; classifier-only RU validation gate remains unmet while the opt-in
   combined pipeline passes the dev validation target.
@@ -110,7 +114,7 @@ the Central publication itself are the open owner decision **REL-0**.
   toxicity tuning) are detailed in `MIGRATION.md`. Existing callers can restore pattern-only
   jailbreak behavior with `.classifierEnabled(false)` and keep toxicity classifier off (default).
 
-## [2.1.0] - 2026-12-28
+## [2.1.0] - 2026-12-28 (superseded by 2.1.1; Central artifacts immutable)
 
 ### Added
 
@@ -161,7 +165,7 @@ the Central publication itself are the open owner decision **REL-0**.
   1/1350 overall, 1/450 PII (FPR 0.0022), thresholds green. The original 2.1.0-era
   `holdout-v2` report was later found to use inverted `Mnwa/russian-toxic` labels and is
   **errata/superseded** by the final corrected report and PII-2/3/4 metrics; see the
-  `[Unreleased]` errata above and `docs/QUALITY.md`.
+  `[2.1.1]` errata above and `docs/QUALITY.md`.
 
 ## [2.0.0] - 2026-12-28
 

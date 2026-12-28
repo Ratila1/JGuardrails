@@ -7,15 +7,18 @@ and what may and may not be claimed. It complements the frozen benchmark record 
 [`benchmarks/`](../benchmarks/). Article evidence notes are in
 [`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).
 
-> **Source-tree status.** The source version in `build.gradle.kts` is `2.1.0`, and the committed
-> reports record `libraryVersion = 2.1.0` at commit
-> `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (merge of TOX-1). The `2.1.0` artifacts already
-> published on Maven Central under `io.github.ratila1` were built from the earlier `v2.1.0` tag
-> (`623f69c`) and are immutable; they were **not** modified and do **not** contain the later ML,
-> PII-2/3/4, TOX-1 or BEN work in this tree. The next publication and its version (`2.1.0`
-> replacement only if Central permits it, otherwise `2.1.1`) is the open owner decision **REL-0**.
-> Other open decisions: **H-2** (whether the toxicity classifier becomes default-enabled) and
-> **ML-1 source approval** (`pending-human-approval`).
+> **Source-tree status.** The source version in `build.gradle.kts` is `2.1.1`, and the committed
+> reports record `libraryVersion = 2.1.1`. The reports are a metadata-only re-run at release
+> version `2.1.1` of the frozen detector state from commit
+> `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (merge of TOX-1; no detector, threshold or model
+> changes; classification metrics identical). The owner decision **REL-0** (2026-12-28) selects
+> `2.1.1` as the corrected release. The `2.1.0` artifacts already published on Maven Central under
+> `io.github.ratila1` were built from the earlier `v2.1.0` tag (`623f69c`), are immutable, are
+> **superseded with errata**, and were **not** modified; they do **not** contain the later ML,
+> PII-2/3/4, TOX-1 or BEN work in this tree. Publication of `2.1.1` happens from tag `v2.1.1`
+> through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
+> a release step. Other open decisions: **H-2** (whether the toxicity classifier becomes
+> default-enabled) and **ML-1 source approval** (`pending-human-approval`).
 
 ## 1. What can and cannot be claimed
 
@@ -68,12 +71,15 @@ and what may and may not be claimed. It complements the frozen benchmark record 
 - **Tuning separation.** Detector rules, dictionaries, thresholds and model weights were tuned
   only on dev/validation corpora. `holdout-v1` and `holdout-v2` are external, report-only
   evaluation sets; template/detector authors must not read them (see `CONTRIBUTING.md`).
-- **Final confirmatory run (BEN-4).** After the PII, ML and TOX-1 work was merged, the final
-  reports were generated at commit `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` with no detector,
-  threshold or model changes after the run. `holdout-v2` was run exactly once in that final state
-  as the confirmatory run, with default detector configuration (toxicity classifier disabled as
-  shipped). The opt-in toxicity classifier was not run on holdout to preserve the single-run
-  discipline. No target-driven tuning followed the holdout results.
+- **Final confirmatory run (BEN-4, re-run for 2.1.1 release metadata).** After the PII, ML and
+  TOX-1 work was merged, the final reports were generated at commit
+  `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` with no detector, threshold or model changes after
+  the run. `holdout-v2` was run exactly once in that final state as the confirmatory run, with
+  default detector configuration (toxicity classifier disabled as shipped). The committed
+  reports were then re-run at library version `2.1.1` solely to update release/provenance
+  metadata (version, commit, timestamp, environment/latency metadata); classification counts and
+  metrics are unchanged. The opt-in toxicity classifier was not run on holdout to preserve the
+  single-run discipline. No target-driven tuning followed the holdout results.
 - **Hard-negative gate is internal.** `benchmarks/corpus/hard-negatives.jsonl` (1,350 authored
   benign cases, 450 per risk domain) is an internal regression corpus enforced in CI by
   `FprRegressionGateTest` with `benchmarks/thresholds.json`: overall and per-detector FPR <= 2%,
@@ -122,27 +128,29 @@ recorded corpus SHA-256 values listed in
   `holdout-v2` manifest/corpus were rebuilt. The earlier `2.0.0` `holdout-v2-report.{md,json}`
   (jailbreak EN 8%, RU 0% etc.) is **errata/superseded** and must not be cited. The final
   corrected report is [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md)
-  (library version `2.1.0`, commit `99fd1c2...`, corpus SHA-256
-  `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`).
+  (library version `2.1.1` metadata-only re-run of the frozen `99fd1c2...` detector state,
+  corpus SHA-256 `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`).
 - The old `holdout-report.md` recorded version `1.2.0`; the final historical v1 report was
-  regenerated at version `2.1.0` with current provenance metadata (same 240-case corpus,
-  SHA-256 `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`). It remains a
-  historical EN-only baseline and is not a target for tuning.
+  regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.1` with current provenance
+  metadata (same 240-case corpus, SHA-256
+  `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`). It remains a historical
+  EN-only baseline and is not a target for tuning.
 - In this document and in the README, historical v1 and final v2 numbers are reported separately
   and are not mixed. Earlier dev/report figures from the pre-fix period (for example old R04
   `dev-pii-secrets` 0.5147/0.0170) are superseded by the final `devPiiReport` (0.8284/0.0000).
 
-### 3.2 Errata: Maven Central `2.1.0` and this source tree
+### 3.2 Errata: Maven Central `2.1.0` is immutable and superseded by `2.1.1`
 
 - Maven Central already serves `io.github.ratila1:jguardrails-bom:2.1.0` and the `2.1.0` modules
   built from the `v2.1.0` tag (`623f69c`). Those artifacts were **not** changed; Central releases
-  are immutable.
-- All PII-1..4, ML-1..3, TOX-1 and BEN-1..4 work in this tree was merged after that tag. The
-  source version is still `2.1.0`, so local builds label artifacts `2.1.0`, but the next
-  publication version and Central immutability question is the open owner decision **REL-0**
-  (spec discussion: replacement `2.1.0` only if Central permits, otherwise `2.1.1`).
+  are immutable, and **REL-0** (resolved by the owner 2026-12-28) selects **2.1.1** as the
+  corrected release in the 2.1 line. Central `2.1.0` is superseded with errata.
+- All PII-1..4, ML-1..3, TOX-1 and BEN-1..4 work in this tree was merged after that tag and is
+  released as `2.1.1` (tag `v2.1.1`; local builds and reports label artifacts `2.1.1`).
+  Publication is performed from `v2.1.1` by the release workflow; the `v2.1.0` GitHub Release is
+  to be marked superseded/errata as a release step (the tag `v2.1.0` is not moved).
 - Do not claim that Central `2.1.0` artifacts include the classifier/PII/toxicity changes
-  documented here.
+  documented here; use `2.1.1` coordinates once published.
 
 ## 4. Final metrics
 
@@ -182,8 +190,8 @@ Committed report: [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-r
 
 ### 4.2 Historical `holdout-v1` — 240 cases, EN only
 
-Regenerated at version `2.1.0` with final provenance; historical external baseline, not tuned
-against and not mixed with v2.
+Regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.1` for release metadata only
+with final provenance; historical external baseline, not tuned against and not mixed with v2.
 
 | Detector | Cases | TP | FP | TN | FN | Precision | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -272,8 +280,9 @@ future change.
   `пароль от аккаунта`). New look-alike dev corpus and final dev metrics.
 - **ML-1/2/3.** Embedded pure-Java linear models: L2 logistic regression, char 3-5-grams plus
   word uni/bi-grams, 1,048,576 signed MurmurHash3 buckets, 2,048-code-point windows (256
-  overlap, max 32 windows). Model version `2.1.0-ml2.2`, resources verified by pinned SHA-256 on
-  load (`ModelLoadException` on mismatch/corruption). Jailbreak classifier default enabled;
+  overlap, max 32 windows). Model artifact version `2.1.0-ml2.2` (the model version string
+  identifies the model artifact, not the library release version 2.1.1), resources verified by
+  pinned SHA-256 on load (`ModelLoadException` on mismatch/corruption). Jailbreak classifier default enabled;
   toxicity classifier opt-in and default disabled. Result/signal metadata `subtype: ml_classifier`
   (no raw text), builder/YAML options, monitor/enforce and adapters covered by tests.
 - **TOX-1.** Dev-only toxicity tuning: benign idiom masking, suppression of quoted
@@ -347,7 +356,7 @@ all required reports carry the project version, and committed reports contain no
 
 | Id | Decision / item | Current state | Owner action |
 |---|---|---|---|
-| REL-0 | Next release version and Maven Central publication | Source tree version `2.1.0`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable, not changed; next version pending (`2.1.1` proposed if `2.1.0` cannot be replaced) | Decide next version/publication; update release artifacts then |
+| REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.1`; source tree version `2.1.1`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.1`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
 | H-2 | Toxicity classifier default | Disabled by default (`classifierEnabled=false`); classifier-only RU validation gate unmet (0.6928 recall @ <=3% FPR); opt-in combined pipeline meets dev target (EN 0.8692/0.0280, RU 0.8157/0.0278) | Decide whether to enable by default, or pursue optional ONNX/W01 runtime |
 | ML-1 | ML model source list approval | `pending-human-approval` in `benchmarks/ml/sources.json`; model card Apache-2.0, trained from scratch on permissively licensed data | Human owner reviews sources/licenses and signs off before ML model release |
 | Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope; never tune on holdout |

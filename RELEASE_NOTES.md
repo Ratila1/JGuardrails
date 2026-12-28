@@ -1,17 +1,19 @@
-# JGuardrails 2.1.x — Release Notes
+# JGuardrails 2.1.1 — Release Notes
 
-Date: 2026-12-28 · Previous released tag: `v2.0.0` · License: Apache-2.0
+Date: 2026-12-28 · Release: `2.1.1` (tag `v2.1.1`) · Previous released tag: `v2.0.0` · License: Apache-2.0
 
-> **Status and open decisions.** The `2.1.0` artifacts already published to Maven Central under
-> `io.github.ratila1` were built from tag `v2.1.0` (`623f69c`) and are immutable. They were
-> **not** changed and do **not** contain the post-tag ML, PII, TOX and evaluation work described
-> below. The next publication version and Central publication are the open owner decision
-> **REL-0** (`2.1.1` is proposed if Central cannot replace `2.1.0`). Other open decisions:
-> **H-2** (toxicity classifier default remains disabled/opt-in), **ML-1 source approval**
+> **Release status (REL-0 resolved).** The owner decision REL-0 (2026-12-28) selects **2.1.1**
+> as the corrected release in the 2.1 line. The `2.1.0` artifacts already published to Maven
+> Central under `io.github.ratila1` were built from tag `v2.1.0` (`623f69c`), are immutable, were
+> **not** changed, and are **superseded with errata**: they do **not** contain the ML, PII, TOX
+> and evaluation work described below. Publication of `2.1.1` happens from tag `v2.1.1` through
+> the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as a
+> release step (the tag `v2.1.0` is not moved). Other open decisions: **H-2** (toxicity
+> classifier default remains disabled/opt-in), **ML-1 source approval**
 > (`pending-human-approval` in `benchmarks/ml/sources.json`), and missed external holdout
 > targets reported as-is. There are **no breaking public Java API changes vs 2.0.0**.
 
-## Original 2.1.0 release (tag `v2.1.0`, published to Maven Central)
+## Original 2.1.0 release (tag `v2.1.0`, published to Maven Central; superseded by 2.1.1)
 
 JGuardrails 2.1.0 is the first release of this project published to Maven Central under the
 `io.github.ratila1` group. It adds a version-aligned BOM, a runnable Spring Boot example,
@@ -43,14 +45,15 @@ Central publication before creating the GitHub release.
   Bearer user token, records the upload deployment UUID, polls its status and only creates the
   GitHub release after `deploymentState=PUBLISHED`. Failed publication or timeout fails the job.
 
-## Post-`v2.1.0`-tag source changes (in this tree; not in Central `2.1.0`)
+## JGuardrails 2.1.1 release (tag `v2.1.1`) — changes since `v2.1.0`
 
-These changes are merged in the 2.1.x source tree and measured in the final confirmatory reports,
-but are **not** in the already-published immutable Central `2.1.0` artifacts.
+These changes are released in **2.1.1** and measured in the final confirmatory reports, but are
+**not** in the already-published immutable Central `2.1.0` artifacts (superseded with errata).
 
 ### New behavior and features
 
-- **Embedded ML layer (~8.4 MB, model version `2.1.0-ml2.2`):** pure-Java linear classifiers
+- **Embedded ML layer (~8.4 MB, model artifact version `2.1.0-ml2.2` — the model version string
+  is an artifact identifier, not the library release version 2.1.1):** pure-Java linear classifiers
   for jailbreak and toxicity (EN/RU), offline/deterministic, Apache-2.0, SHA-256 pinned and
   verified on load (`ModelLoadException` fail-fast). Model card: `tools/ml/MODEL_CARD.md`.
   - **Jailbreak classifier is enabled by default** (`classifierEnabled=true`; YAML
@@ -102,12 +105,17 @@ but are **not** in the already-published immutable Central `2.1.0` artifacts.
   report is `benchmarks/holdout-v2-report.md` (corpus SHA-256
   `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`, commit `99fd1c2`).
 - **Holdout-v1 report version:** the old report recorded version `1.2.0`; it was regenerated
-  at `2.1.0` with final provenance (same 240-case corpus, same SHA-256
-  `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`). It remains historical
-  and EN-only.
+  in BEN-4 at `2.1.0` and re-run at library version `2.1.1` for release metadata only (same
+  240-case corpus, same SHA-256
+  `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, same numbers). It remains
+  historical and EN-only.
 - **Central `2.1.0` artifacts were not changed.** Do not claim that published Maven Central
-  `2.1.0` jars contain the post-tag changes; current-tree local builds still label `2.1.0`
-  until REL-0 chooses the next publication version.
+  `2.1.0` jars contain the post-tag changes; Central `2.1.0` is immutable and superseded by
+  `2.1.1` (REL-0 resolved: release `2.1.1` from tag `v2.1.1`). The `v2.1.0` GitHub Release is to
+  be marked superseded/errata; the tag `v2.1.0` is not moved.
+- **Report version `2.1.1`:** all committed reports were re-run from the frozen detector state
+  at library version `2.1.1`; this was a metadata/provenance re-run only (same detector rules,
+  thresholds, models and classification metrics).
 - **PII/secrets snapshots:** earlier R04 dev figures (0.5147/0.0170, hard-negative 1/1,350) are
   historical; final reports are `dev-pii-report` 0.8284/0.0000 and hard-negative 3/1,350.
 - **Risk score is not calibrated:** Brier/ECE are diagnostics only; the raw score is not a
@@ -128,10 +136,11 @@ but are **not** in the already-published immutable Central `2.1.0` artifacts.
   PII 1.742 / 20.815 / 242.820 ms, toxicity 0.556 / 8.405 / 333.402 ms. Latency is
   environment-dependent and not a CI gate.
 
-### Open owner decisions / warnings before upgrade
+### Owner decisions / warnings before upgrade
 
-- **REL-0:** choose next publication version and whether/how to publish post-tag changes to
-  Maven Central; published `2.1.0` artifacts remain unchanged.
+- **REL-0 (resolved 2026-12-28):** release is `2.1.1`; Central `2.1.0` artifacts remain
+  immutable and are superseded with errata; publication is from tag `v2.1.1` via the release
+  workflow. Mark the `v2.1.0` GitHub Release superseded/errata as a release step.
 - **H-2:** decide whether the toxicity classifier becomes default-enabled (currently opt-in
   because the classifier-only RU validation gate is unmet, though opt-in combined dev metrics
   meet the target).
@@ -151,7 +160,7 @@ but are **not** in the already-published immutable Central `2.1.0` artifacts.
   projects should use Maven Central and the 2.1.x BOM:
 
   ```kotlin
-  implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
+  implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
   ```
 
 - Behavior changes in this source tree (default jailbreak classifier, PII rules, toxicity
@@ -175,3 +184,16 @@ but are **not** in the already-published immutable Central `2.1.0` artifacts.
   raw case text in reports.
 - Release publication requires `SIGNING_KEY`, `SIGNING_PASSWORD`, `MAVEN_CENTRAL_USERNAME` and
   `MAVEN_CENTRAL_PASSWORD`; see `docs/RELEASING.md`.
+- Local release dry run for `2.1.1`: `./gradlew publishAllToStaging bundleCentralPortal
+  generateCycloneDxSbom --no-daemon --console=plain` produces the unsigned Central Portal bundle
+  and CycloneDX SBOM when no signing key is configured.
+
+### Remaining human release steps for 2.1.1
+
+1. Tag `v2.1.1` on the merged release commit and push the tag (do not move `v2.1.0`).
+2. Let the `Release` workflow build/tests, sign and upload the Central Portal bundle, wait for
+   `deploymentState=PUBLISHED`, and create the GitHub Release `v2.1.1`.
+3. Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.1.1` (BOM, modules,
+   sources, javadoc, signatures, POM metadata) and the GitHub Release assets/checksums/SBOM.
+4. Mark the `v2.1.0` GitHub Release as superseded/errata and point to `2.1.1`.
+5. Verify a clean consumer build/install from Maven Central with BOM `2.1.1` on JDK 17 and 21.

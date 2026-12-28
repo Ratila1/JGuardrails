@@ -2,7 +2,7 @@
 
 License: **Apache-2.0** (model weights, training script, model card and the training data provenance metadata in this repository). These models were trained from scratch on permissively licensed data with no pretrained weights.
 
-- Model version: `2.1.0-ml2.2`
+- Model version: `2.1.0-ml2.2` (model artifact identifier; it does not track or denote the library release version, e.g. library `2.1.1` ships the `2.1.0-ml2.2` models unchanged)
 - Format version: `1` (`magic=JGLM`, big-endian binary resource, trailing SHA-256)
 - Algorithm: L2-regularized logistic regression (lambda=0.0001, class-balanced=True) fitted with deterministic full-batch L-BFGS (history=10, maxIter=120)
 - Features: NFKC-normalized, lower-cased text; character 3-5-grams plus word unigrams and word bigrams; signed MurmurHash3 (seed=0x5eed1234) feature hashing into 1048576 buckets
