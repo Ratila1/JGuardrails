@@ -1,10 +1,10 @@
-# JGuardrails 1.1.1 / Unreleased Migration
+# JGuardrails 1.2.0 Migration
 
-> English summary of breaking changes in 1.1.1 relative to 1.1.0, followed by the Unreleased
-> 1.2.0 behavior change. The detailed Russian notes below cover the 1.0.0 → 1.1.0 upgrade and
-> remain for historical context.
+> English summary of behavior changes in 1.2.0 relative to 1.1.1, followed by the breaking
+> changes in 1.1.1 relative to 1.1.0. The detailed Russian notes below cover the 1.0.0 → 1.1.0
+> upgrade and remain for historical context.
 
-## Behavior changes in Unreleased (1.2.0)
+## Behavior changes in 1.2.0 (from 1.1.1)
 
 ### Integration notes (DOC-1)
 
@@ -27,6 +27,35 @@
   `isReviewRequired()` distinguishes `REVIEW`, and the pipeline returns the blocked-response
   text without forwarding input to the model. Adapters return that safe response (or throw
   under `OnBlock.THROW` / `streaming=reject`); there is no human-review queue.
+
+### Toxicity lexicon, custom lists and `REVIEW`
+
+- `ToxicityChecker` now has a curated EN/RU whole-word/phrase lexicon with two levels:
+  unambiguous insults/profanity/slurs/direct threat phrases return `BLOCK`; ambiguous words
+  return `REVIEW` (`RailAction.REVIEW` / `RailResult.review`). `RailStageAdapter` maps legacy
+  `REVIEW` results to a `require-review` signal (not hard-deny), and `RailResult.isStopped()` is
+  true for both `BLOCK` and `REVIEW`. `isReviewRequired()` distinguishes `REVIEW`.
+- Custom lists are available through `blocklist`/`blockList`/`addBlockedPhrase`/
+  `addAllowedWord`/`addAllowedPhrase`/`allowlist`/`allowList` and
+  `lexiconEnabled(boolean)`. Spring YAML `toxicity-check` supports `blocklist`/`allowlist`
+  (aliases `custom-block-list`/`custom-allow-list`) and `lexicon-enabled`. Allow-list matches
+  suppress all phases; block-list matches are whole-word/phrase.
+- A development toxicity corpus (`benchmarks/corpus/dev-toxicity.jsonl`) is included for
+  local iteration; it is separate from the report-only external holdout.
+
+### Startup observability and interceptor context
+
+- Spring auto-configuration logs one startup event with active rails, modes and `failOpen`
+  (`WARN` when fail-open is enabled, `INFO` otherwise). Micrometer tags are limited to the finite
+  `rail`, `phase` and `action` keys; judge token counters are separate untagged meters
+  (`jguardrails.judge.tokens.prompt`/`completion`).
+- `GuardrailAiServiceInterceptor` has an overload
+  `intercept(input, RailContext, invoker)` that passes an explicit context to input/output
+  rails instead of deriving one from the constructor context factory.
+- YAML supports `reversible-pii-masker`/`reversible-pii-mask`; startup fails with an actionable
+  message when that rail is active without a `GuardrailContextFactory` bean. The
+  `GuardrailContextFactory` bean supplies `sessionId`, `userId` and `tenant` for both advisors;
+  the legacy `Function<ChatClientRequest, RailContext>` bean remains supported.
 
 ### Secret assignments: camelCase keys
 
@@ -85,6 +114,9 @@
   CJK and Thai keywords retain substring matching.
 - Generic built-in keywords (`nu`, `action`, `actions`, `party`, `trade`, `handel`, `handeln`,
   `cure`, `trouble`) were removed to reduce false positives.
+- Multilingual `KeywordMatcher` applies Unicode whole-word boundaries to Latin/Cyrillic
+  keywords while keeping substring matching for CJK/Arabic/Devanagari scripts, so Turkish
+  `sus` no longer matches inside English `suspects`.
 
 ### Homoglyph normalization
 
@@ -196,6 +228,14 @@
 - `PiiRedactor` sent to external LLM judges now redacts PEM private keys, JWTs, OpenAI/AWS/
   GitHub/Slack tokens and secret assignments, including quoted JSON keys/values with escaped
   quotes or spaces; only the value is replaced and the surrounding quotes remain valid JSON.
+- `SECRET_ASSIGNMENT` also recognizes prefixed/suffixed key names (`db_password`,
+  `DB_PASSWORD`, `client_secret`, `access_token`, `auth_token`, `token`) and camelCase names
+  (`apiToken`, `accessToken`, `clientSecret`, `dbPassword`) in `PiiMasker`, `ReversiblePiiMasker`,
+  `PiiRedactor` and `JsonArgumentsGuard`; `maxTokens`, `tokenCount`, `passwordPolicy`,
+  `max_tokens`, `token_count`, `password_policy` and `secretary` are ignored.
+- PII detection now supports Cyrillic contexts for phone, birth date and passport numbers and
+  Unicode email addresses; phone masking preserves the context label before the number in both
+  `PiiMasker` and `ReversiblePiiMasker`.
 - Custom code switching exhaustively over `PiiEntity` must handle the new enum constant.
 
 ### Jailbreak detection: quoted attacks

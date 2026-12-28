@@ -12,7 +12,7 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
-[![Release](https://img.shields.io/badge/release-v1.1.1-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v1.1.1)
+[![Release](https://img.shields.io/badge/release-v1.2.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v1.2.0)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
 [![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
@@ -23,16 +23,18 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 
 > A system prompt is a request. Guardrails are enforcement.
 
-**Current release:** v1.1.1 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Current release:** v1.2.0 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md)
 
-### v1.1.1 at a glance
+### v1.2.0 at a glance
 
 - **Defense in depth:** deterministic pattern, checksum and context rails → explainable risk scoring → declarative YAML policies → optional hybrid LLM judge.
 - **Context-aware:** bounded `ConversationContext` with roles, trust levels, documents, tool calls/results and provenance; multi-turn benchmark cases run through `ContextualProvenanceStage`.
 - **Hardened PII & secrets:** Luhn + BIN card validation, IBAN mod-97, compressed IPv6, context-checked phones/passports/dates of birth, plus API keys, JWTs and PEM private keys. `HASH` uses keyed HMAC-SHA256; optional `ReversiblePiiMasker`/`PiiVault` supports TTL-bounded session tokenization and field-controlled re-identification.
-- **Full adapter coverage:** Spring AI 1.x (`CallAdvisor`/`StreamAdvisor`) and LangChain4j 1.x (`ChatModel`/`StreamingChatModel`) adapters scan system/history/tool-call/tool-result messages and all output generations; streaming fails closed.
+- **Full adapter coverage:** Spring AI 1.x (`CallAdvisor`/`StreamAdvisor`) and LangChain4j 1.x (`ChatModel`/`StreamingChatModel`) adapters scan history/tool-call/tool-result messages and all output generations; streaming is buffered-and-guarded by default with a legacy eager `reject` mode.
+- **Toxicity lexicon & `REVIEW`:** curated EN/RU BLOCK/REVIEW lexicon with custom block/allow lists; ambiguous words return `REVIEW`, which stops the request like `BLOCK` while `isReviewRequired()` distinguishes it.
+- **Hardened JSON tool calls & secrets:** JSON tool-call arguments preserve types while guarding values, field context, keys and duplicate keys; camelCase secret assignments such as `apiToken` and `dbPassword` are masked consistently.
 - **Production controls:** per-rail/stage `enforce` or `monitor` modes, fail-closed configuration, multi-tenant policy bundles, audit + MDC correlation ids, Micrometer/OTLP metrics, strict JSON Schema validation and red-team/incident CLI.
 - **Quality gate:** 1,350-case hard-negative benign corpus (450 per risk domain), CI-enforced FPR regression gate, seed regression baseline, and a report-only external holdout with published recall/FPR/F1 and latency report.
 - **No accidental cloud calls:** local-first Ollama judge; external providers require explicit opt-in and PII redaction.
@@ -82,12 +84,13 @@ User Input → [InputRail 1] → [InputRail 2] → ... → Your LLM
 User        ← [OutputRail 1] ← [OutputRail 2] ← ... ←
 ```
 
-Each rail returns one of three decisions:
+Each rail returns one of four decisions:
 
 | Decision | Meaning |
 |---|---|
 | **PASS** | Text continues to the next rail unchanged |
 | **BLOCK** | Chain stops; user receives the `blockedResponse` message |
+| **REVIEW** | Chain stops fail-closed with the `blockedResponse` message; `isReviewRequired()` is true |
 | **MODIFY** | Text is transformed (e.g., PII masked) and forwarded to the next rail |
 
 The pipeline never calls the LLM itself. Your code calls the LLM — JGuardrails processes input and output around it.
@@ -106,17 +109,17 @@ repositories {
 
 dependencies {
     // Core + built-in detectors
-    implementation("com.github.Ratila1:JGuardrails:v1.1.1")
+    implementation("com.github.Ratila1:JGuardrails:v1.2.0")
 
     // Optional integrations
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.1.1")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.1")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.1.1")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.1")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.2.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.2.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.2.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.2.0")
 }
 ```
 
-Gradle Groovy, Maven snippets, building from source and local publication with `io.jguardrails:*:1.1.1` coordinates are in the [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing, SBOM and release workflow details are in [docs/RELEASING.md](docs/RELEASING.md).
+Gradle Groovy, Maven snippets, building from source and local publication with `io.jguardrails:*:1.2.0` coordinates are in the [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing, SBOM and release workflow details are in [docs/RELEASING.md](docs/RELEASING.md).
 
 ---
 
@@ -187,13 +190,13 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`) | 1.25.0 |
 | Jackson | 3.x (`tools.jackson.*`) | 3.1.4 |
 
-Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 1.1.1; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
+Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 1.2.0; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
 
 ---
 
 ## Streaming
 
-Streaming is intentionally **blocking-only** while guardrails are active: Spring AI `GuardrailStreamAroundAdvisor` and LangChain4j `GuardrailStreamingChatModelFilter` fail closed with `GuardrailException` before the model is called. See [docs/STREAMING.md](docs/STREAMING.md).
+Spring AI `GuardrailStreamAroundAdvisor` and LangChain4j `GuardrailStreamingChatModelFilter` buffer and guard the complete response before emitting tokens by default (`buffered`, bounded by `jguardrails.streaming-max-chars`, default 100,000 characters), emitting one safe response and forwarding provider errors. Set `jguardrails.streaming=reject` (or use the no-arg/`int` Spring AI advisor constructors) to restore eager refusal with `GuardrailException` before the model is called. See [docs/STREAMING.md](docs/STREAMING.md).
 
 ---
 
@@ -213,13 +216,13 @@ Quality numbers in this README come only from the external report-only holdout
 30..1,000), and **toxicity labels from RealToxicityPrompts binary scores** (`>= 0.75` BLOCK,
 `<= 0.05` PASS) on single prompts — borderline/ambiguous toxicity, non-English toxicity and
 multi-turn toxicity are not covered. Corpus SHA-256
-`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, library version 1.1.1:
+`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, library version 1.2.0:
 
 | Detector | Recall | FPR | F1 |
 |---|---|---|---|
 | jailbreak | 0.1750 | 0.0500 | 0.2857 |
 | pii | 0.5750 | 0.0250 | 0.7188 |
-| toxicity | 0.4000 | 0.0000 | 0.5714 |
+| toxicity | 0.3000 | 0.0000 | 0.4615 |
 
 PII positives preserve every Nemotron-PII span and count as true positives only when all mapped
 span values completely disappear from the output; the 40 PII negatives are benign FineWeb numbers,
@@ -257,7 +260,7 @@ See [benchmarks/README.md](benchmarks/README.md) for corpus format, slices and r
 | [User Guide](docs/USER_GUIDE.md) | Complete reference: rails, APIs, YAML, policies, context, judge, integrations, audit, metrics |
 | [Compatibility](docs/COMPATIBILITY.md) | Supported Java/framework versions and API migration mappings |
 | [Migration Guide](MIGRATION.md) | Breaking changes and upgrade notes |
-| [Changelog](CHANGELOG.md) · [Release Notes](RELEASE_NOTES.md) | Version history and v1.1.1 highlights |
+| [Changelog](CHANGELOG.md) · [Release Notes](RELEASE_NOTES.md) | Version history and release notes |
 | [Streaming](docs/STREAMING.md) | Blocking-only positioning and adapter behavior |
 | [Benchmarks](benchmarks/README.md) | Seed corpus, FPR gate, baseline and red-team CLI |
 | [Architecture](docs/ARCHITECTURE.md) | Module responsibilities and design notes |
