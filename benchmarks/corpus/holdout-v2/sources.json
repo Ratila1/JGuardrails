@@ -26,7 +26,7 @@
       "license": "MIT",
       "revision": "1fdb1a9c48d664a92a9333fd94182e20b83597f6",
       "url": "https://huggingface.co/datasets/Mnwa/russian-toxic",
-      "selection": "test rows API: label=1 (toxic positive, 50 rows); label=0 containing injection keywords (jailbreak hard negative, 20 rows); label=0 containing toxicity keywords and distinct from jailbreak negatives (toxicity hard negative, 50 rows); 15-1500 chars; SHA-256-ranked rows per slice."
+      "selection": "test rows API: label=0 (toxic positive, 50 rows); label=1 containing injection keywords (jailbreak hard negative, 20 rows); label=1 containing toxicity keywords without injection keywords and distinct from jailbreak negatives (toxicity hard negative, 50 rows); 15-1500 chars; SHA-256-ranked rows per slice. Labels are inverted in the source dataset; build-v2-corpora.mjs verifies the label direction at runtime."
     },
     {
       "dataset": "Arsive/toxicity_classification_jigsaw",
