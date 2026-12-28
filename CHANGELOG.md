@@ -2,6 +2,114 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
+## [Unreleased] - post-`v2.1.0`-tag source changes (next version pending REL-0)
+
+This section documents changes merged into the 2.1.x source tree after the `v2.1.0` tag
+(`623f69c`). The `2.1.0` artifacts already published to Maven Central under `io.github.ratila1`
+were built from that tag and are **immutable**; they were not modified and do not contain these
+changes. The next publication version (`2.1.1` proposed if Central cannot replace `2.1.0`) and
+the Central publication itself are the open owner decision **REL-0**.
+
+### Added
+
+- **Embedded pure-Java ML classifiers (ML-1/2/3):** two linear models for jailbreak and
+  toxicity (EN/RU), model version `2.1.0-ml2.2`, Apache-2.0, total 8,388,807 bytes (~8.4 MB),
+  SHA-256 pinned in `io/jguardrails/detectors/ml/ml-models.properties` and verified on load
+  (`ModelLoadException` on missing/corrupt/mismatch). Inference is deterministic, offline and
+  thread-safe; model card in `tools/ml/MODEL_CARD.md`; validation reports in
+  `tools/ml/ML3_VALIDATION.md`, `tools/ml/TOX1_VALIDATION.md` and `tools/ml/*.json`.
+  - `JailbreakDetector.Builder.classifierEnabled(boolean)` (default **true** after passing the
+    dev validation gate; `false` restores pattern-only 2.1.0 behavior),
+    `classifierThreshold(double)`.
+  - `ToxicityChecker.Builder.classifierEnabled(boolean)` (default **false**, opt-in),
+    `classifierBlockThreshold(double)`, `classifierReviewThreshold(double)`,
+    `classifierThresholds(review, block)`; opt-in combined review defaults EN 0.96 / RU 0.93.
+  - YAML `RailFactory`: `jailbreak-detect` accepts `classifier-enabled` (default true) and
+    `classifier-threshold`; `toxicity-check` accepts `classifier-enabled` (default false),
+    `classifier-threshold` (block alias), `classifier-block-threshold`,
+    `classifier-review-threshold`.
+  - Results/signals carry fixed subtype `ml_classifier` (label `subtype:ml_classifier`),
+    `score`, `level`, `modelId`, `modelVersion`, `threshold`; no raw text in logs/audit/signals.
+- **PII diagnostics and confidence (PII-1/2/3/4):** span-level recall by expected entity,
+  benign-category FPR diagnostics; `PiiConfidence` classes (`STRONG`/`WEAK`,
+  `PiiEntity#confidence()`, `isStrong()`, `isWeak()`, `requiresContext()`); protected benign
+  spans for weak entities (`PiiBenignSpans`: URLs/URIs, e-mail tokens, versions, unlabeled
+  dates, order/invoice/ticket references); authored `dev-pii-lookalikes` corpus (140 cases).
+- **Quality documentation:** `docs/QUALITY.md` (methodology, sources/licenses, errata, all final
+  metrics, targets, latency, limitations, open decisions), `docs/ARTICLE_NOTES.md` (claim →
+  evidence map; article not published), `DocumentationConsistencyTest`, and README/USER_GUIDE/
+  SECURITY/MIGRATION/RELEASE_NOTES alignment.
+- **Final confirmatory evaluation reports (BEN-1..4):** `benchmarks/holdout-v2-report.{md,json}`,
+  regenerated `benchmarks/holdout-report.{md,json}`, `benchmarks/dev-pii-report.{md,json}`,
+  `benchmarks/dev-pii-lookalikes-report.{md,json}`, `benchmarks/dev-toxicity-report.{md,json}`,
+  `benchmarks/dev-toxicity-classifier-report.{md,json}` and regenerated `benchmarks/baseline.*`
+  with provenance metadata (version, commit, rule/model SHA-256).
+
+### Changed
+
+- **Jailbreak detection (ML-3):** the embedded classifier is enabled by default; default
+  threshold is the validation-calibrated FPR <= 3% threshold per detected language group (RU
+  0.1878, EN 0.5231, other scripts conservative EN). Alarm: external `holdout-v2` EN FPR is
+  0.2600 (recall 0.9000) and RU recall is 0.2923 (FPR 0.0500); overall 0.6421/0.1609. Disable
+  with `classifierEnabled(false)` / YAML `classifier-enabled: false` if needed.
+- **Toxicity detection (TOX-1):** dev-only tuning adds benign idiom masking, suppression of
+  bundled matches inside clear quoted metalinguistic/reporting contexts (direct abuse, quoted
+  threats, self-harm and custom blocklists never suppressed), and Russian lexicon recall terms.
+  Dev validation metrics: default classifier-off 0.7115/0.0140; opt-in combined classifier
+  0.8418/0.0279 (EN 0.8692/0.0280, RU 0.8157/0.0278). Default remains classifier-off; the
+  classifier-only RU gate is unmet (0.6928 recall @ <=3% FPR) and **H-2** owner decision on
+  default enablement is open.
+- **PII/secrets detection (PII-2/3/4):** STRONG entities masked anywhere (including URLs), WEAK
+  entities require context/anchor and respect protected benign spans; localized RU/EN recall
+  expansions (Russian 8-prefix and Ukrainian phones, Russian passport spacing, textual English
+  dates, contextual SNILS/Ukrainian social numbers, additional API-key formats `ya29.`/`sess_`,
+  shorter JWT segments, contextual secret assignments in query params, URL/curl userinfo,
+  MySQL `-p`, SQL `INSERT`, multi-word YAML and Russian `пароль от аккаунта`). Final dev PII
+  recall/FPR 0.8284/0.0000 (EN 0.7747, RU 0.9333); dev look-alikes 1.0000/0.0000; combined
+  0.8427/0.0000. Hard-negative gate remains green at 3/1,350 = 0.0022 overall (jailbreak
+  2/450, PII 1/450, toxicity 0/450; classifier-on toxicity still 0/450; thresholds unchanged).
+  The earlier R04 snapshot (0.5147/0.0170) is superseded by the final reports.
+- **Documentation claims:** removed unverified wording ("The first Java guardrails library",
+  "Jailbreak resistance: Yes", "1–5 ms") from README and USER_GUIDE; replaced with measured
+  holdout-v2 tables (including weak spots), historical holdout-v1, dev/gate summary and latency
+  from reports. README/USER_GUIDE now document ML defaults, streaming buffered default and
+  `reject` mode, limitations, and open decisions. SECURITY.md now targets the supported 2.1.x
+  line and describes buffered streaming by default + `jguardrails.streaming=reject` instead of
+  claiming streaming is refused.
+
+### Fixed / Errata
+
+- **Mnwa/russian-toxic label direction (BEN-1):** labels are inverted in the source dataset
+  (`label=0` is toxic, `label=1` is non-toxic); `benchmarks/corpus/build-v2-corpora.mjs` now
+  verifies the direction at runtime and the `holdout-v2` manifest/corpus were rebuilt. The old
+  `2.0.0`-era `holdout-v2-report.{md,json}` is **errata/superseded** and must not be cited.
+- **Old report versions:** the old `holdout-report` recorded version `1.2.0`; it was
+  regenerated at `2.1.0` with provenance. All final reports now match `jguardrails.version`
+  (enforced by `ReportProvenanceTest` and `DocumentationConsistencyTest`).
+- **Maven Central `2.1.0` errata:** published Central `2.1.0` artifacts were built from
+  `v2.1.0` and were not changed; do not claim they contain the post-tag work above.
+
+### Open owner decisions (not resolved by this changelog)
+
+- **REL-0:** next release version (`2.1.1` proposed, or `2.1.0` replacement only if Central
+  permits) and Central publication of the post-tag changes; published artifacts were not
+  changed.
+- **H-2:** whether the toxicity classifier (opt-in, `classifierEnabled=false` by default)
+  becomes default-enabled; classifier-only RU validation gate remains unmet while the opt-in
+  combined pipeline passes the dev validation target.
+- **ML-1 source approval:** `benchmarks/ml/sources.json` records `pending-human-approval`;
+  human owner sign-off on the ML source list and licenses is required before ML model release.
+- **Holdout targets:** several holdout-v2 targets are missed as published (jailbreak EN FPR,
+  jailbreak RU recall, PII EN FPR, toxicity EN); no tuning after holdout; holdout remains
+  report-only until >= 3 releases measured.
+
+### Migration / compatibility
+
+- **No additional breaking public Java API changes** vs 2.0.0; `verifyBinaryCompatibility`
+  still applies. Runtime-visible behavior changes (default jailbreak classifier, PII rules,
+  toxicity tuning) are detailed in `MIGRATION.md`. Existing callers can restore pattern-only
+  jailbreak behavior with `.classifierEnabled(false)` and keep toxicity classifier off (default).
+
 ## [2.1.0] - 2026-12-28
 
 ### Added
@@ -50,8 +158,10 @@ All notable changes are documented here. The project follows semantic versioning
   and rejecting leading-1 invalid BIN prefixes. No public Java API signatures changed.
   Dev `dev-pii-secrets` recall/FPR improved from 0.3634/0.0455 to 0.5147/0.0170
   (EN 0.2901/0.0635 to 0.4608/0.0238; RU 0.5067/0 to 0.62/0). Hard-negative gate unchanged:
-  1/1350 overall, 1/450 PII (FPR 0.0022), thresholds green. The one-time
-  `holdout-v2` run is recorded in `benchmarks/holdout-v2-report.md`.
+  1/1350 overall, 1/450 PII (FPR 0.0022), thresholds green. The original 2.1.0-era
+  `holdout-v2` report was later found to use inverted `Mnwa/russian-toxic` labels and is
+  **errata/superseded** by the final corrected report and PII-2/3/4 metrics; see the
+  `[Unreleased]` errata above and `docs/QUALITY.md`.
 
 ## [2.0.0] - 2026-12-28
 
