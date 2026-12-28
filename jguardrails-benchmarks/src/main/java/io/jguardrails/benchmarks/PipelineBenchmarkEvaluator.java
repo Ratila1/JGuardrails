@@ -35,11 +35,23 @@ public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkE
     }
 
     /**
-     * Creates an evaluator with default or disabled normalization.
+     * Creates an evaluator with default or disabled normalization and the default
+     * (classifier-disabled) toxicity checker.
      *
      * @param normalizationEnabled {@code false} to skip normalization and view generation
      */
     public PipelineBenchmarkEvaluator(boolean normalizationEnabled) {
+        this(normalizationEnabled, false);
+    }
+
+    /**
+     * Creates an evaluator with optional opt-in toxicity ML classifier.
+     *
+     * @param normalizationEnabled      {@code false} to skip normalization and view generation
+     * @param toxicityClassifierEnabled whether the toxicity checker classifier is enabled
+     */
+    public PipelineBenchmarkEvaluator(boolean normalizationEnabled,
+                                      boolean toxicityClassifierEnabled) {
         this.jailbreakPipeline = GuardrailPipeline.builder()
                 .addInputRail(JailbreakDetector.builder().build())
                 .addInputStage(ContextualProvenanceStage.builder().build())
@@ -48,7 +60,9 @@ public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkE
                 .metrics(new NoOpMetrics())
                 .build();
         this.toxicityPipeline = GuardrailPipeline.builder()
-                .addOutputRail(ToxicityChecker.builder().build())
+                .addOutputRail(ToxicityChecker.builder()
+                        .classifierEnabled(toxicityClassifierEnabled)
+                        .build())
                 .normalizationEnabled(normalizationEnabled)
                 .auditEnabled(false)
                 .metrics(new NoOpMetrics())

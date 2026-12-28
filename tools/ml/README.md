@@ -117,6 +117,14 @@ before ML model release per the spec, and this tooling does not claim that appro
 - Training and validation corpora are generated from external data and are not committed;
   provenance is pinned by `benchmarks/ml/manifest.jsonl` and `benchmarks/ml/sources.json`.
 - ML-3 integration decision: jailbreak classifier passes the validation gate and is enabled
-  by default; toxicity classifier fails the RU gate (classifier-only RU recall 0.6928 and
-  best combined RU recall at FPR <= 3% 0.7389, both below 0.75) and remains opt-in only,
-  escalated to the owner per H-2. See [`ML3_VALIDATION.md`](ML3_VALIDATION.md).
+  by default; toxicity classifier fails the classifier-only RU gate (RU recall 0.6928 at
+  FPR <= 3%) and remains opt-in only, escalated to the owner per H-2. See
+  [`ML3_VALIDATION.md`](ML3_VALIDATION.md).
+- TOX-1 follow-up (dev validation split only): lexicon/context precision and Russian lexicon
+  recall improvements plus combined-pipeline review thresholds (EN 0.96 / RU 0.93) bring the
+  opt-in toxicity combined pipeline to EN recall 0.8692 / FPR 0.0280 and RU 0.8157 / FPR
+  0.0278 (overall 0.8418 / 0.0279), meeting the minimum and recall goal at FPR <= 3%; the
+  hard-negative gate is green (0/450 toxicity FPs). The toxicity classifier default remains
+  disabled per ML-3/H-2 (`classifierEnabled(false)`); the owner can consider enabling it by
+  default now that the combined pipeline passes. See
+  [`TOX1_VALIDATION.md`](TOX1_VALIDATION.md).

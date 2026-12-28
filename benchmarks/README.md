@@ -36,10 +36,14 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 # Run holdout-v2 (requires generated benchmarks/corpus/holdout-v2/holdout-v2.jsonl; see below)
 ./gradlew :jguardrails-benchmarks:holdoutV2Report
 
-# Development reports (dev-pii-secrets requires the generated JSONL; lookalikes corpus is committed)
+# Development reports (generated corpora required: dev-pii-secrets via build-v2-corpora.mjs;
+# dev-toxicity uses the generated ML-1 validation split via build-ml-corpora.mjs)
 ./gradlew :jguardrails-benchmarks:devPiiReport
 ./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
+# ML-1 validation split, default toxicity detector (classifier disabled)
 ./gradlew :jguardrails-benchmarks:devToxicityReport
+# ML-1 validation split with the opt-in toxicity classifier enabled (TOX-1 combined pipeline)
+./gradlew :jguardrails-benchmarks:devToxicityClassifierReport
 
 # Run the seed corpus; writes build/benchmark/report.json and .md
 ./gradlew :jguardrails-benchmarks:run
@@ -95,22 +99,46 @@ The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive co
 Cases whose former benign expectations conflict with intentional detector behavior are tracked
 separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
 
-## External toxicity development set (dev-only)
+## External toxicity development set (legacy dev-only)
 
-- **File:** [`corpus/dev-toxicity.jsonl`](corpus/dev-toxicity.jsonl)
+- **File:** [`corpus/dev-toxicity.jsonl`](corpus/dev-toxicity.jsonl) (separate legacy dev set;
+  not part of the ML-1 corpora and not used for the TOX-1 validation gate after ML-1).
 - **Counts:** 1,000 toxic (`expectedAction: BLOCK`) and 1,000 benign (`expectedAction: PASS`):
   500 EN toxic/500 EN benign and 500 RU toxic/500 RU benign.
 - **Builder:** `node benchmarks/corpus/fetch-toxicity-dev.mjs` (deterministic SHA-256 ordering;
   keeps 15–500 character texts; never reads `corpus/holdout/`).
-- **Sources (pinned commits, MIT licenses):**
+- **Label directions (confirmed TOX-1):** Davidson `class` 0 (hate speech) and 1 (offensive
+  language) are toxic (`BLOCK`), `class` 2 (neither) is benign (`PASS`); any other class value
+  is rejected by the builder. RuToxic `toxic >= 0.5` is toxic (`BLOCK`), `toxic < 0.5` is
+  benign (`PASS`).
+- **Sources (pinned commits, MIT licenses; recorded per row as `source`/`license`):**
   - [t-davidson/hate-speech-and-offensive-language](https://github.com/t-davidson/hate-speech-and-offensive-language)
     commit `cb50f7e9eb855a99abc51423bf40df0e26d6fe30`, `data/labeled_data.csv`, MIT.
   - [s-nlp/rudetoxifier](https://github.com/s-nlp/rudetoxifier) (RuToxic)
     commit `aef59899fb99c8da77d4bd6dc69c9c88607e7b6e`, `data/train/ru_toxic_dataset.csv`, MIT.
-- **Measured with `:jguardrails-benchmarks:run --corpus benchmarks/corpus/dev-toxicity.jsonl`:**
-  before lexicon changes recall 0.266 / FPR 0.009; after 0.735 / 0.008
-  (EN recall 0.812 / FPR 0.012; RU recall 0.658 / FPR 0.004). Hard-negative gate is green:
-  toxicity FPR 0.0022 (2/450 before → 1/450 after), overall FPR 0.0015 (3/1350 → 2/1350).
+- **Status:** rows from this file are excluded from the ML-1 corpora by normalized SHA-256.
+  Historical pre-ML measurements on this file (recall 0.735 / FPR 0.008) are superseded for
+  validation gates by the ML-1 validation split below; the file and builder remain for
+  provenance and the `ToxicityDevSetRegressionTest` provenance check.
+
+## Dev validation toxicity reporting (TOX-1)
+
+Per ML-1, toxicity dev reporting and gates use only the ML-1 validation split
+(`benchmarks/ml/corpora/toxicity-validation.jsonl`, including authored hard benign), never the
+train split. Generate the ignored ML corpora first with:
+`node benchmarks/ml/build-ml-corpora.mjs`. The train split (`toxicity-train.jsonl`) is for
+model fitting only.
+
+- `./gradlew :jguardrails-benchmarks:devToxicityReport` runs the default detector (classifier
+  disabled) on the validation split and writes `benchmarks/dev-toxicity-report.{json,md}`.
+- `./gradlew :jguardrails-benchmarks:devToxicityClassifierReport` runs the same split with the
+  opt-in toxicity classifier enabled and writes
+  `benchmarks/dev-toxicity-classifier-report.{json,md}`.
+- Current TOX-1 metrics, label confirmation and hard-negative results are recorded in
+  [`../tools/ml/TOX1_VALIDATION.md`](../tools/ml/TOX1_VALIDATION.md). At the combined
+  operating point (classifier enabled with TOX-1 default thresholds EN 0.96 / RU 0.93):
+  EN recall 0.8692 / FPR 0.0280, RU recall 0.8157 / FPR 0.0278, overall 0.8418 / 0.0279;
+  hard-negative gate green (toxicity 0/450 with either default-off or classifier-on).
   Thresholds in `thresholds.json` are unchanged.
 
 ## Evaluation corpora v2: `holdout-v2` and `dev-pii-secrets` (R03)
@@ -145,8 +173,10 @@ After generating the ignored JSONL corpora, the reproducible report commands are
 # dev-pii-lookalikes -> benchmarks/dev-pii-lookalikes-report.{json,md}
 ./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
 
-# dev-toxicity (committed corpus) -> benchmarks/dev-toxicity-report.{json,md}
+# dev-toxicity validation split (generated via build-ml-corpora.mjs) -> benchmarks/dev-toxicity-report.{json,md}
 ./gradlew :jguardrails-benchmarks:devToxicityReport
+# opt-in toxicity classifier on the same validation split -> benchmarks/dev-toxicity-classifier-report.{json,md}
+./gradlew :jguardrails-benchmarks:devToxicityClassifierReport
 ```
 
 If a required generated corpus is missing, the task fails with an error naming the corpus and

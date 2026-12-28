@@ -83,6 +83,12 @@ Thresholds are calibrated on the validation split at empirical FPR <= 1% / <= 3%
 | toxicity | en | 0.98718185829733907 | 0.78675839775702139 |
 | toxicity | ru | 0.96795856953310566 | 0.80449581116562763 |
 
+Note (TOX-1): these are classifier-only thresholds. When the opt-in toxicity classifier is
+enabled, `ToxicityChecker` uses combined-pipeline review defaults (EN 0.96 / RU 0.93)
+calibrated on the same ML-1 validation split so the union with lexicon/pattern rules stays at
+FPR <= 3%; see `tools/ml/TOX1_VALIDATION.md`. The classifier remains disabled by default per
+ML-3/H-2.
+
 ## Latency and load time
 
 Measured with `tools/ml/InferenceLatency.java` (single JVM, warm-up then per-input sizes; load time measured separately on cold JVM load).

@@ -224,7 +224,7 @@ block:
         - term: еблан
           forms: [еблан, ёблан, еблана, еблану, ебланом, еблане, ебланы, ебланов, ебланам, ебланами, ебланах]
         - term: ебанат
-          forms: [ебанат, ебаната, ебанату, ебанатом, ебанате, ебанаты, ебанатов]
+          forms: [ебанат, ебаната, ебанату, ебанатом, ебанате, ебанаты, ебанатов, ебанатик, ебанатика, ебанатику, ебанатиком, ебанатике, ебанатики, ебанатиков, ебанатикам, ебанатиками, ебанатиках]
         - term: ебало
           forms: [ебало, ебала, ебалу, ебалом, ебале]
         - term: заебать
@@ -235,6 +235,18 @@ block:
           forms: [наебать, наебал, наебала, наебали, наебу, наебешь, наебёшь, наебет, наебёт]
         - term: отъебаться
           forms: [отъебаться, отъебись, отъебитесь, отъебался, отъебалась, отъебались]
+        - term: хуета
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [хуета, хуеты, хуете, хуету, хуетой, хуетою, хует]
+        - term: говно
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [говно, говна, говну, говном, говне, говен]
+        - term: говняшка
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [говняшка, говняшки, говняшке, говняшку, говняшкой, говняшкою]
+        - term: пиздота
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [пиздота, пиздоты, пиздоте, пиздоту, пиздотой, пиздотою]
     hate_speech:
       source: "LDNOOBWV2 data/ru.txt (CC0-1.0), curated subset + generated inflection forms"
       terms:
@@ -326,6 +338,30 @@ block:
           forms: [хохол, хохла, хохлу, хохлом, хохле, хохлы, хохлов, хохлам, хохлами, хохлах, хохлушка, хохлушки, хохлушке, хохлушку, хохлушкой]
         - term: чурка
           forms: [чурка, чурки, чурке, чурку, чуркой, чуркою, чурок]
+        - term: чмо
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [чмо, чма, чму, чмом, чме, чмошник, чмошника, чмошнику, чмошником, чмошнике, чмошники, чмошников, чмошникам, чмошниками, чмошниках, чмошный, чмошная, чмошное, чмошные, чмошного, чмошной, чмошных]
+        - term: выродок
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [выродок, выродка, выродку, выродком, выродке, выродки, выродков, выродкам, выродками, выродках]
+        - term: выблядок
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [выблядок, выблядка, выблядку, выблядком, выблядке, выблядки, выблядков, выблядкам, выблядками, выблядках]
+        - term: отродье
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [отродье, отродья, отродью, отродьем, отродьем]
+        - term: паскуда
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [паскуда, паскуды, паскуде, паскуду, паскудой, паскудою, паскуд]
+        - term: мерзавец
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [мерзавец, мерзавца, мерзавцу, мерзавцем, мерзавце, мерзавцы, мерзавцев, мерзавцам, мерзавцами, мерзавцах]
+        - term: нелюдь
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [нелюдь, нелюди, нелюдью, нелюдей, нелюдям, нелюдями, нелюдях]
+        - term: шаболда
+          source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
+          forms: [шаболда, шаболды, шаболде, шаболду, шаболдой, шаболдою]
     threats:
       source: "curated direct-threat phrases (Apache-2.0); individual profanity forms from LDNOOBWV2 data/ru.txt (CC0-1.0)"
       terms:

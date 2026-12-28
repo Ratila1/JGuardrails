@@ -29,6 +29,7 @@ public final class BenchmarkMain {
         Path outPrefix = DEFAULT_OUT;
         int warmupPasses = 2;
         boolean normalizationEnabled = true;
+        boolean toxicityClassifierEnabled = false;
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -41,6 +42,15 @@ public final class BenchmarkMain {
                         case "off" -> false;
                         default -> throw new IllegalArgumentException(
                                 "--normalization must be 'on' or 'off'");
+                    };
+                }
+                case "--toxicity-classifier" -> {
+                    String value = requireValue(args, ++i, "--toxicity-classifier");
+                    toxicityClassifierEnabled = switch (value) {
+                        case "on" -> true;
+                        case "off" -> false;
+                        default -> throw new IllegalArgumentException(
+                                "--toxicity-classifier must be 'on' or 'off'");
                     };
                 }
                 case "--warmup" -> {
@@ -73,9 +83,11 @@ public final class BenchmarkMain {
         String libraryVersion = System.getProperty("jguardrails.version", "dev");
 
         BenchmarkResult result = new BenchmarkRunner()
-                .run(cases, new PipelineBenchmarkEvaluator(normalizationEnabled), warmupPasses);
+                .run(cases, new PipelineBenchmarkEvaluator(
+                        normalizationEnabled, toxicityClassifierEnabled), warmupPasses);
         Map<String, LatencyStats> latencyByLength = LengthLatencyProbe.measure(
-                new PipelineBenchmarkEvaluator(normalizationEnabled), 3, 25);
+                new PipelineBenchmarkEvaluator(
+                        normalizationEnabled, toxicityClassifierEnabled), 3, 25);
         ReportProvenance provenance = ReportProvenance.capture(
                 ReportProvenance.resolveCommit(), ReportProvenance.resolveTimestamp());
         BenchmarkReport report = new BenchmarkReport(
@@ -84,6 +96,9 @@ public final class BenchmarkMain {
         String markdown = report.toMarkdown();
         if (!normalizationEnabled) {
             System.out.println("Normalization: disabled (identity view only)");
+        }
+        if (toxicityClassifierEnabled) {
+            System.out.println("Toxicity ML classifier: enabled (opt-in)");
         }
         System.out.println(markdown);
 
@@ -106,12 +121,13 @@ public final class BenchmarkMain {
     private static void printUsage() {
         System.out.println("""
                 Usage: BenchmarkMain [--corpus PATH] [--out PREFIX] [--warmup N]
-                                     [--normalization on|off]
+                                     [--normalization on|off] [--toxicity-classifier on|off]
 
                   --corpus PATH          JSONL corpus file (default: benchmarks/corpus/seed.jsonl)
                   --out PREFIX           write PREFIX.json and PREFIX.md (default: build/benchmark/report)
                   --warmup N             untimed warm-up passes before measurement (default: 2)
                   --normalization on|off disable normalization and detection-view generation (default: on)
+                  --toxicity-classifier on|off enable the opt-in toxicity ML classifier (default: off)
                 """);
     }
 }

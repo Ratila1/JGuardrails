@@ -128,3 +128,10 @@ metadata expected by `ReportProvenanceTest` (`commit`, `generatedAt`,
 the new environment/latency measurements (jailbreak 2000 p95 15.37 ms, 32000 p95
 112.24 ms). Hard-negative FPR gate and dev toxicity gates remain green with unchanged
 thresholds.
+
+> **TOX-1 follow-up:** dev-validation toxicity tuning and combined-pipeline metrics are in
+> [`TOX1_VALIDATION.md`](TOX1_VALIDATION.md). The toxicity classifier model and classifier-only
+> gate above are unchanged; the combined opt-in pipeline now meets the dev-validation target
+> (EN 0.8692 / FPR 0.0280, RU 0.8157 / FPR 0.0278) with TOX-1 lexicon/context improvements and
+> combined review defaults EN 0.96 / RU 0.93. Default `classifierEnabled=false` is preserved
+> pending the H-2 owner decision.
