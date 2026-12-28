@@ -1,6 +1,6 @@
 # JGuardrails - User Guide
 
-> **v2.0.0 · Detailed guide.** New here? Start with the [README](../README.md). See also [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md).
+> **v2.1.0 · Detailed guide.** New here? Start with the [README](../README.md). See also [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md).
 
 ---
 
@@ -29,7 +29,8 @@
 - [Running Examples](#running-examples)
 - [Building from Source](#building-from-source)
 - [Benchmarks](#benchmarks)
-- [What's New in 1.1.1](#whats-new-in-111)
+- [What's New in 2.1.0](#whats-new-in-210)
+- [Historical: What's New in 1.1.1](#historical-whats-new-in-111)
 - [Historical: What's New in 1.1.0](#historical-whats-new-in-110)
 - [Historical: What's New in 1.0.0](#historical-whats-new-in-100)
 
@@ -519,7 +520,7 @@ jguardrails:
 - Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry. Metric tags use only the finite keys `rail`, `phase` (`input`/`output`/`additional`) and `action`; ids, user text, view ids, rules, profiles, buckets, failure reasons and limits are never tags. Judge token counts are reported by separate untagged counters `jguardrails.judge.tokens.prompt` and `jguardrails.judge.tokens.completion`.
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v2.0.0")
+implementation("io.github.ratila1:jguardrails-micrometer:2.1.0")
 ```
 
 ```java
@@ -542,12 +543,76 @@ JSONL case fields: `id`, `text`, `expectedAction` (`ALLOW|MODIFY|REVIEW|BLOCK`, 
 
 ## Installation
 
-> **Publication coordinates:** new Maven Central releases use group `io.github.ratila1` and the
-> `jguardrails-bom` platform (`implementation(platform("io.github.ratila1:jguardrails-bom:2.0.0"))`);
-> see the [README](../README.md#installation) for the current snippet. JitPack coordinates below
-> remain available for existing tags.
+> **Publication coordinates:** 2.1.0 is published to Maven Central under group
+> `io.github.ratila1` with the `jguardrails-bom` platform. Java package names remain
+> `io.jguardrails.*`. JitPack coordinates below remain available for existing tags such as `v2.0.0`.
 
-### Option 1 — JitPack (existing tags, no local build needed)
+### Option 1 — Maven Central (recommended for 2.1.0+)
+
+**Gradle (Kotlin DSL):**
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
+
+    // Core + built-in detectors
+    implementation("io.github.ratila1:jguardrails-core")
+    implementation("io.github.ratila1:jguardrails-detectors")
+
+    // Optional modules; versions are managed by the BOM
+    implementation("io.github.ratila1:jguardrails-spring-ai")
+    implementation("io.github.ratila1:jguardrails-langchain4j")
+    implementation("io.github.ratila1:jguardrails-llm")
+    implementation("io.github.ratila1:jguardrails-micrometer")
+}
+```
+
+**Gradle (Groovy DSL):**
+
+```groovy
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform('io.github.ratila1:jguardrails-bom:2.1.0')
+    implementation 'io.github.ratila1:jguardrails-core'
+    implementation 'io.github.ratila1:jguardrails-detectors'
+}
+```
+
+**Maven:**
+
+```xml
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>io.github.ratila1</groupId>
+            <artifactId>jguardrails-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
+<dependencies>
+    <dependency>
+        <groupId>io.github.ratila1</groupId>
+        <artifactId>jguardrails-core</artifactId>
+    </dependency>
+    <dependency>
+        <groupId>io.github.ratila1</groupId>
+        <artifactId>jguardrails-detectors</artifactId>
+    </dependency>
+</dependencies>
+```
+
+### Option 2 — JitPack (legacy existing tags, no local build needed)
 
 **Gradle (Kotlin DSL):**
 
@@ -631,7 +696,7 @@ dependencies {
 
 > **Tip:** replace `v2.0.0` with `dev-SNAPSHOT` to always get the latest build from the `dev` branch.
 
-### Option 2 — Build from source
+### Option 3 — Build from source
 
 ```bash
 git clone https://github.com/Ratila1/JGuardrails.git
@@ -648,7 +713,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.0.0"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
 }
@@ -1386,7 +1451,7 @@ RegexPatternEngine fromFile = PatternLoader.buildRegexEngineFromFile(path, "sect
 Tested against Spring AI **1.1.8** (Spring AI 1.x API). Spring AI `1.0.0-M6` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v2.0.0")
+implementation("io.github.ratila1:jguardrails-spring-ai:2.1.0")
 ```
 
 ### Option 1 — Auto-configuration (recommended)
@@ -1478,7 +1543,7 @@ public class ChatService {
 Tested against LangChain4j **1.25.0** (LangChain4j 1.x API). LangChain4j `0.32.0` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
 
 ```kotlin
-implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v2.0.0")
+implementation("io.github.ratila1:jguardrails-langchain4j:2.1.0")
 ```
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
@@ -1851,7 +1916,29 @@ JGuardrails/
 
 ---
 
-## What's New in 1.1.1
+## What's New in 2.1.0
+
+JGuardrails **2.1.0** is the first release published to Maven Central under `io.github.ratila1` and includes the Spring AI/LangChain4j 1.x, policy, context and hybrid-judge work introduced in 2.0.0:
+
+### Added
+- **Maven Central and BOM:** `jguardrails-bom` aligns versions of `jguardrails-core`, `jguardrails-detectors`, `jguardrails-llm`, `jguardrails-spring-ai`, `jguardrails-langchain4j` and `jguardrails-micrometer`; signed Central Portal bundle, sources, javadoc and CycloneDX 1.5 SBOM.
+- **Spring Boot example:** `jguardrails-examples` provides a runnable Spring AI app with a deterministic local fake `ChatModel`, blocking `/api/chat` and SSE `/api/chat/stream` endpoints, and smoke coverage for blocking, PII masking, history and tool calls.
+- **Binary compatibility gate:** `verifyBinaryCompatibility` runs japicmp against pinned v2.0.0 module JARs during `build`.
+- **Manifest-pinned evaluation corpora:** bilingual EN/RU `holdout-v2` and `dev-pii-secrets` corpora are reproduced from committed manifests with source, revision, line and text SHA-256 provenance; the one-time holdout report is in `benchmarks/holdout-v2-report.md`.
+
+### Changed
+- **PII/secrets detection (R04):** additional API-key formats (Google, SendGrid, Stripe, HuggingFace, Slack `xapp-`), free-text and Russian password assignments, secret-value propagation, placeholder exclusions and broader Luhn-valid card formats. Dev `dev-pii-secrets` recall/FPR improved from 0.3634/0.0455 to 0.5147/0.0170; the hard-negative gate remains 1/1350 overall (1/450 PII).
+- **Build and release:** Spring Boot test platform updated to 3.5.15; Gradle Wrapper pins the Gradle 9.3.0 SHA-256; release workflow authenticates to Maven Central Portal with a Bearer user token, polls the deployment UUID until `PUBLISHED` and only then creates the GitHub release.
+
+### Migration
+- No breaking public Java API changes vs 2.0.0. Use `platform("io.github.ratila1:jguardrails-bom:2.1.0")`; existing v2.0.0 JitPack coordinates remain legacy.
+- If upgrading from 1.1.x, also follow the 2.0.0 migration notes in [MIGRATION.md](../MIGRATION.md).
+
+See [RELEASE_NOTES.md](../RELEASE_NOTES.md), [CHANGELOG.md](../CHANGELOG.md) and [MIGRATION.md](../MIGRATION.md) for details.
+
+---
+
+## Historical: What's New in 1.1.1
 
 JGuardrails **1.1.1** hardens deterministic guardrails for production use and brings the integrations to their current 1.x lines:
 

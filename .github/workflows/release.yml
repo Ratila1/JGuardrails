@@ -91,16 +91,63 @@ jobs:
         with:
           subject-path: build/release-assets/*
 
-      - name: Upload bundle to Maven Central Central Portal
+      - name: Upload bundle to Maven Central and wait for publication
+        id: central
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          curl --fail-with-body --silent --show-error --retry 3 \
-            -u "${MAVEN_CENTRAL_USERNAME}:${MAVEN_CENTRAL_PASSWORD}" \
+          set -euo pipefail
+          AUTH="$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 -w0)"
+          UPLOAD_RESPONSE="$(curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer ${AUTH}" \
             -F "bundle=@build/distributions/jguardrails-${VERSION}-central-portal.zip" \
-            "https://central.sonatype.com/api/v1/publisher/upload?name=jguardrails-${VERSION}&publishingType=AUTOMATIC"
+            "https://central.sonatype.com/api/v1/publisher/upload?name=jguardrails-${VERSION}&publishingType=AUTOMATIC")"
+          DEPLOYMENT_ID="$(printf '%s' "$UPLOAD_RESPONSE" | tr -d '[:space:]')"
+          if ! printf '%s' "$DEPLOYMENT_ID" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+            echo "Central Portal upload did not return a deployment UUID: ${UPLOAD_RESPONSE}"
+            exit 1
+          fi
+          echo "Central Portal deployment ID: ${DEPLOYMENT_ID}"
+          echo "deployment-id=${DEPLOYMENT_ID}" >> "$GITHUB_OUTPUT"
+
+          for attempt in $(seq 1 60); do
+            STATUS_JSON="$(curl --fail-with-body --silent --show-error --retry 3 --retry-delay 2 \
+              -X POST \
+              -H "Authorization: Bearer ${AUTH}" \
+              "https://central.sonatype.com/api/v1/publisher/status?id=${DEPLOYMENT_ID}")"
+            STATE="$(printf '%s' "$STATUS_JSON" | jq -r '.deploymentState // empty')"
+            echo "Attempt ${attempt}/60: Central Portal state=${STATE:-<unknown>}"
+            case "$STATE" in
+              PUBLISHED)
+                echo "Central Portal publication verified."
+                {
+                  echo "### Maven Central release"
+                  echo ""
+                  echo "- Deployment ID: \`${DEPLOYMENT_ID}\`"
+                  echo "- State: \`PUBLISHED\`"
+                } >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              FAILED)
+                echo "Central Portal publication failed:"
+                printf '%s' "$STATUS_JSON" | jq '.errors // .'
+                exit 1
+                ;;
+              PENDING|VALIDATING|VALIDATED|PUBLISHING)
+                sleep 15
+                ;;
+              *)
+                echo "Unexpected Central Portal deployment state: ${STATE:-<empty>}"
+                printf '%s' "$STATUS_JSON"
+                exit 1
+                ;;
+            esac
+          done
+
+          echo "Timed out waiting for Central Portal deployment ${DEPLOYMENT_ID} to reach PUBLISHED"
+          exit 1
 
       - name: Create GitHub release
         env:

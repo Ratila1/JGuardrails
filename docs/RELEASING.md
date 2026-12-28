@@ -1,6 +1,6 @@
 # Releasing
 
-Releases are published from CI on tags matching `v<version>` (for example `v1.1.1`). The tag
+Releases are published from CI on tags matching `v<version>` (for example `v2.1.0`). The tag
 must equal the project version printed by `./gradlew -q printVersion`.
 
 ## Required GitHub secrets
@@ -35,8 +35,13 @@ must equal the project version printed by `./gradlew -q printVersion`.
 5. Collects module jars, SBOM, Central Portal bundle and `checksums.txt` (SHA-256).
 6. Attests build provenance with GitHub's artifact attestation action.
 7. Uploads the bundle to `https://central.sonatype.com/api/v1/publisher/upload`
-   with automatic publishing.
-8. Creates the GitHub release with all assets and checksums.
+   with automatic publishing, authenticating with the Central Portal user token as a Bearer
+   credential. It records the returned deployment UUID and polls
+   `POST /api/v1/publisher/status?id=<deploymentId>` until `deploymentState` is `PUBLISHED`.
+   A `FAILED` state or timeout fails the job; the job does not treat a successful upload as a
+   completed publication.
+8. Creates the GitHub release with all assets and checksums only after Central Portal reports
+   `PUBLISHED`.
 
 ## Local dry run
 
