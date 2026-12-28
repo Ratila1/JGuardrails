@@ -12,7 +12,7 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
-[![Release line](https://img.shields.io/badge/release-2.1.x-blue.svg)](https://github.com/Ratila1/JGuardrails/releases)
+[![Release](https://img.shields.io/badge/release-2.1.1-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.1.1)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
 [![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
@@ -23,25 +23,30 @@ vendor lock-in.
 
 > A system prompt is a request. Guardrails are enforcement.
 
-**Line in this tree:** 2.1.x (source version `2.1.0`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Line in this tree:** 2.1.x (release version `2.1.1`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Quality & evaluation](docs/QUALITY.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md) · [Article evidence notes](docs/ARTICLE_NOTES.md)
 
-> **Release status (open decision REL-0).** The `io.github.ratila1` `2.1.0` artifacts already on
-> Maven Central were built from the earlier `v2.1.0` tag (`623f69c`) and are immutable. They were
-> **not** changed and do **not** include the later ML classifier integration, PII confidence/recall
-> work or toxicity tuning present in this source tree. The next publication version (a `2.1.0`
-> replacement only if Central permits it, otherwise `2.1.1`) is an open owner decision. Other
-> open decisions: **H-2** (whether the opt-in toxicity classifier becomes default-enabled) and
-> **ML-1 source approval** (`pending-human-approval`). See [docs/QUALITY.md](docs/QUALITY.md).
+> **Release status (REL-0 resolved).** The owner decision REL-0 selects **2.1.1** as the corrected
+> release in the 2.1 line. The `io.github.ratila1` `2.1.0` artifacts on Maven Central were built
+> from the earlier `v2.1.0` tag (`623f69c`), are immutable, and are **superseded with errata**:
+> they were not changed and do **not** include the ML classifier integration, PII confidence/
+> recall work or toxicity tuning present in this tree. The `v2.1.0` GitHub Release is to be
+> marked superseded/errata as a release step; publication of `2.1.1` happens from tag `v2.1.1`
+> through the release workflow.
+> Other open decisions: **H-2** (whether the opt-in toxicity classifier becomes default-enabled)
+> and **ML-1 source approval** (`pending-human-approval`). See [docs/QUALITY.md](docs/QUALITY.md)
+> and [docs/RELEASING.md](docs/RELEASING.md).
 
-### 2.1.x at a glance (source version 2.1.0)
+### 2.1.x at a glance (release version 2.1.1)
 
 - **Maven Central and BOM:** `io.github.ratila1` coordinates with `jguardrails-bom` aligning all
   module versions, signed Central Portal bundles, SBOM and verified publication before the GitHub
-  release. The published `2.1.0` artifacts predate the changes below and remain unchanged.
-- **Embedded ML layer:** two pure-Java linear text classifiers (Apache-2.0, model version
-  `2.1.0-ml2.2`, about 8.4 MB total / 8,388,807 bytes, SHA-256 pinned and verified on load) for
+  release. Central `2.1.0` artifacts are immutable and superseded; `2.1.1` is the release prepared
+  from this tree and is published from tag `v2.1.1`.
+- **Embedded ML layer:** two pure-Java linear text classifiers (Apache-2.0, model artifact
+  version `2.1.0-ml2.2` — the model identifier is not the library release version; about 8.4 MB
+  total / 8,388,807 bytes, SHA-256 pinned and verified on load) for
   jailbreak and toxicity in EN/RU. **The jailbreak classifier is enabled by default** (passed
   the dev validation gate; EN holdout-v2 FPR is a known weak spot). **The toxicity classifier is
   opt-in and disabled by default** (classifier-only RU validation gate unmet; H-2 owner decision
@@ -103,7 +108,7 @@ vendor lock-in.
 | PII masking | Not reliable | Built-in detection/masking; holdout-v2 EN recall 1.0000 at FPR 0.6000, RU recall 0.8000 at FPR 0.0000 — read the weak spots |
 | Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800 / FPR 0.0600, RU 0.7400 / FPR 0.0400); opt-in ML classifier |
 | Audit trail | None | Audit log and metrics for blocks, modifications and monitor observations (raw text excluded by default) |
-| Added latency | No guardrail compute, no inspection | Measured, length- and host-dependent: overall holdout-v2 p95 32.9 ms; fixed-length p95 up to 333.4 ms at 32,000 characters. See [latency table](#latency) |
+| Added latency | No guardrail compute, no inspection | Measured, length- and host-dependent: overall holdout-v2 p95 31.4 ms; fixed-length p95 up to 205.4 ms at 32,000 characters. See [latency table](#latency) |
 | Framework dependency | LLM-specific | Framework-agnostic (Spring AI, LangChain4j, custom clients) |
 
 - User tries to jailbreak the LLM → request may be blocked before it reaches the model; coverage
@@ -148,7 +153,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
 
     // Core + built-in detectors
     implementation("io.github.ratila1:jguardrails-core")
@@ -162,11 +167,12 @@ dependencies {
 ```
 
 > **Important:** Central `2.1.0` was published from tag `v2.1.0` (`623f69c`) before the ML, PII,
-> TOX-1 and BEN changes in this source tree. Those published artifacts were not modified. To use
-> the behavior documented in this README before the next release decision (REL-0), build this
-> tree locally (`./gradlew publishToMavenLocal`; see the [User Guide](docs/USER_GUIDE.md#installation))
-> or pin the released artifacts and accept that they lack the newer classifiers/PII rules. Do
-> not assume Central `2.1.0` contains these changes.
+> TOX-1 and BEN changes in this source tree. Those immutable artifacts were not modified and are
+> **superseded with errata**; do not assume Central `2.1.0` contains these changes. Release
+> `2.1.1` (REL-0 decision) is prepared from this tree and published from tag `v2.1.1` by the
+> release workflow. Until the `2.1.1` artifacts are visible on Central, build this tree locally
+> (`./gradlew publishToMavenLocal`; see the [User Guide](docs/USER_GUIDE.md#installation)) or pin
+> the released `2.1.0` artifacts and accept that they lack the newer classifiers/PII rules.
 
 ### Gradle via JitPack (legacy v2.0.0 tag)
 
@@ -185,7 +191,7 @@ dependencies {
 ```
 
 Gradle Groovy, Maven snippets, building from source and local publication with
-`io.github.ratila1:*:2.1.0` coordinates and the BOM are in the
+`io.github.ratila1:*:2.1.1` coordinates and the BOM are in the
 [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing,
 SBOM, binary compatibility checks and release workflow details are in
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -278,10 +284,11 @@ Final confirmatory evaluation reports are committed in [`benchmarks/`](benchmark
 [`benchmarks/holdout-report.md`](benchmarks/holdout-report.md) (JSON twins alongside). Full
 methodology, sources/licenses, errata and the honest target scorecard are in
 [`docs/QUALITY.md`](docs/QUALITY.md). All numbers below are copied from the committed reports at
-library version `2.1.0`, commit `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149`; detector rules,
-thresholds and model weights were not changed after the final run, and `holdout-v2` was run
-exactly once in that state. Latency was measured on Java 21.0.9, Windows 11 amd64, 18 processors
-and is environment-dependent; no LLM judge was called (`llmCalls = 0`).
+library version `2.1.1`; those reports are a metadata-only re-run of the frozen detector state
+from commit `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (no detector rules, thresholds or model
+weights were changed), and `holdout-v2` was measured exactly once in that final state. Latency
+was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-dependent; no LLM
+judge was called (`llmCalls = 0`).
 
 ### `holdout-v2` — 610 external cases, EN + RU (final, corrected labels)
 
@@ -348,18 +355,18 @@ Measured on the report host (Java 21.0.9, Windows 11 amd64, 18 processors); dete
 audit and metrics disabled, warm-up excluded. Latency is environment-dependent and is not a CI
 gate.
 
-- `holdout-v2` overall (610 mixed cases): mean 8.936 ms, p50 3.011 ms, **p95 32.938 ms**,
-  p99 80.982 ms, max 169.231 ms.
-- `holdout-v1` overall p95 24.483 ms; dev PII p95 13.047 ms; dev toxicity p95 17.075 ms
-  (classifier off) / 14.946 ms (classifier on).
+- `holdout-v2` overall (610 mixed cases): mean 8.814 ms, p50 3.113 ms, **p95 31.373 ms**,
+  p99 76.552 ms, max 178.415 ms.
+- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms
+  (classifier off) / 17.004 ms (classifier on).
 
 Fixed-length p95 latency per detector (milliseconds):
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
-| jailbreak (default, classifier on) | 0.348 | 3.897 | 64.344 |
-| PII | 1.742 | 20.815 | 242.820 |
-| toxicity (default, classifier off) | 0.556 | 8.405 | 333.402 |
+| jailbreak (default, classifier on) | 0.379 | 4.219 | 87.474 |
+| PII | 0.643 | 8.247 | 125.093 |
+| toxicity (default, classifier off) | 0.820 | 13.439 | 205.372 |
 
 The embedded ML model itself adds roughly 0.1–1.5 ms p95 at <= 2,000 code points and about
 22–33 ms p95 at 32,000 code points on the separate JDK 25 latency probe; model load is

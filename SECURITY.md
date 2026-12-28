@@ -9,10 +9,12 @@
 | 1.0.x | No (upgrade to 2.1.x) |
 | < 1.0 | No |
 
-The source tree is on the 2.1.x line (source version `2.1.0`). The `2.1.0` artifacts already on
-Maven Central were built from tag `v2.1.0` and are immutable; they were not changed by the
-later source work in this tree (see [docs/QUALITY.md](docs/QUALITY.md)). The next publication
-version is the open owner decision REL-0.
+The source tree is on the 2.1.x line (release version `2.1.1`). The owner decision REL-0
+(2026-12-28) selects `2.1.1` as the corrected release. The `2.1.0` artifacts already on Maven
+Central were built from tag `v2.1.0`, are immutable, were not changed by the later source work
+in this tree, and are superseded with errata (see [docs/QUALITY.md](docs/QUALITY.md)).
+Publication of `2.1.1` happens from tag `v2.1.1` through the release workflow; the `v2.1.0`
+GitHub Release is to be marked superseded/errata as a release step.
 
 ## Reporting a vulnerability
 
@@ -77,7 +79,7 @@ You can expect an acknowledgement within 5 business days and a remediation plan 
 - Audit logging excludes raw text by default (`audit.include-original-text=false`).
 - Generated SBOMs and release checksums are attached to GitHub releases; published artifacts
   are GPG-signed and uploaded to Maven Central through the Central Portal. Maven Central
-  `2.1.0` artifacts come from tag `v2.1.0` and were not modified by later source changes in this
-  tree.
+  `2.1.0` artifacts come from tag `v2.1.0`, were not modified by later source changes in this
+  tree, and are superseded by `2.1.1` (REL-0 resolved).
 - Release dependencies are checked by `checkNoJackson2` and tests; report any vulnerable
   dependency privately if it is not yet covered by an advisory.

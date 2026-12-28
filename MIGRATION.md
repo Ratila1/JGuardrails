@@ -1,18 +1,21 @@
-# JGuardrails 2.1.x Migration (source version 2.1.0)
+# JGuardrails 2.1.1 Migration (source version 2.1.1)
 
-> **Status / open decisions.** The `2.1.0` artifacts already on Maven Central were built from
-> tag `v2.1.0` (`623f69c`) and are immutable; they were **not** changed and lack the post-tag
-> ML/PII/TOX work described below. The next publication version is the open owner decision
-> **REL-0** (`2.1.1` proposed if Central cannot replace `2.1.0`). See
-> [docs/QUALITY.md](docs/QUALITY.md) for final metrics, errata and limitations.
+> **Status / decision.** The owner decision **REL-0** (2026-12-28) selected **2.1.1** as the
+> corrected release in the 2.1 line. The `2.1.0` artifacts already on Maven Central were built
+> from tag `v2.1.0` (`623f69c`), are immutable, were **not** changed, and are **superseded with
+> errata**: they lack the ML/PII/TOX work described below. Publication of `2.1.1` happens from
+> tag `v2.1.1` through the release workflow; the `v2.1.0` GitHub Release is to be marked
+> superseded/errata as a release step. See [docs/QUALITY.md](docs/QUALITY.md) for final metrics,
+> errata and limitations.
 
-## Post-`v2.1.0`-tag source changes (no additional breaking Java API changes)
+## JGuardrails 2.1.1 changes (no additional breaking Java API changes)
 
 The source tree still has **no breaking public Java API changes vs 2.0.0**, but there are
-runtime-visible behavior changes to review before upgrading/building this tree:
+runtime-visible behavior changes in 2.1.1 to review before upgrading/building this tree:
 
 1. **Jailbreak classifier is enabled by default.** `JailbreakDetector` now runs the embedded
-   linear ML classifier (model version `2.1.0-ml2.2`, ~8.4 MB total, SHA-256 verified on load)
+   linear ML classifier (model artifact version `2.1.0-ml2.2` — this string names the model
+   artifact, not the library release version 2.1.1; ~8.4 MB total, SHA-256 verified on load)
    after the pattern/keyword phases. Default threshold is the validation-calibrated FPR <= 3%
    threshold per detected language group (RU `0.1878`, EN `0.5231`, other scripts use EN).
    Alerts can increase on benign English text: external `holdout-v2` jailbreak EN FPR is 0.2600
@@ -60,14 +63,15 @@ runtime-visible behavior changes to review before upgrading/building this tree:
    should be handled by consumers that enumerate subtypes.
 7. **Errata you may have seen in earlier docs/reports.** `Mnwa/russian-toxic` labels are
    inverted (`label=0` toxic, `label=1` non-toxic); the old `2.0.0`-era `holdout-v2-report` is
-   superseded/errata and the old `holdout-report` version `1.2.0` was regenerated at `2.1.0`.
-   Earlier R04 dev figures (0.5147/0.0170) are superseded by the final reports above. Central
-   `2.1.0` artifacts were not changed.
-8. **Open owner decisions:** **REL-0** (next release version/Central publication),
-   **H-2** (toxicity classifier default), **ML-1 source approval**
-   (`pending-human-approval` in `benchmarks/ml/sources.json`; human owner sign-off required
-   before ML model release). Do not enable defaults or publish ML artifacts assuming these are
-   resolved.
+   superseded/errata and the old `holdout-report` version `1.2.0` was regenerated in BEN-4 at
+   `2.1.0` and re-run at `2.1.1` for release metadata only. Earlier R04 dev figures
+   (0.5147/0.0170) are superseded by the final reports above. Central `2.1.0` artifacts were
+   not changed and are superseded by `2.1.1`.
+8. **Owner decisions:** **REL-0 is resolved** (release `2.1.1`, Central `2.1.0` immutable and
+   superseded with errata; publish from tag `v2.1.1`). Still open: **H-2** (toxicity classifier
+   default), **ML-1 source approval** (`pending-human-approval` in
+   `benchmarks/ml/sources.json`; human owner sign-off required before ML model release). Do not
+   enable defaults or publish ML artifacts assuming these are resolved.
 
 See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md) for full details.
@@ -76,12 +80,13 @@ See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 
 JGuardrails 2.1.x has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
 checks against the pinned v2.0.0 modules. Use Maven Central under group `io.github.ratila1` and
-import the BOM to align all module versions (the published `2.1.0` artifacts were built from
-tag `v2.1.0`; see the release status note above):
+import the BOM to align all module versions. Use BOM `2.1.1` for this release (the published
+`2.1.0` artifacts were built from tag `v2.1.0`, are immutable, and are superseded with errata;
+see the decision note above):
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
     // Optional modules omit their version when the BOM is imported:

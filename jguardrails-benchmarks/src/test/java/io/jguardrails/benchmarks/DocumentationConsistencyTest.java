@@ -269,6 +269,41 @@ class DocumentationConsistencyTest {
     }
 
     @Test
+    @DisplayName("release 2.1.1 version and resolved REL-0 are reflected in documentation and snippets")
+    void releaseVersionAndResolvedRel0AreReflectedInDocumentation() throws IOException {
+        String expectedVersion = System.getProperty("jguardrails.version");
+        assertThat(expectedVersion).as("release version decided in REL-0").isEqualTo("2.1.1");
+        for (String document : List.of(
+                "README.md", "docs/USER_GUIDE.md", "docs/QUALITY.md", "SECURITY.md",
+                "MIGRATION.md", "RELEASE_NOTES.md", "CHANGELOG.md", "benchmarks/README.md")) {
+            String text = read(document);
+            assertThat(text)
+                    .as("%s documents release %s", document, expectedVersion)
+                    .contains(expectedVersion);
+            assertThat(text.toLowerCase(Locale.ROOT))
+                    .as("%s has no unresolved REL-0 status", document)
+                    .doesNotContain("pending rel-0")
+                    .doesNotContain("rel-0 is proposed")
+                    .doesNotContain("rel-0: next release version")
+                    .doesNotContain("rel-0, open")
+                    .doesNotContain("open decision rel-0")
+                    .doesNotContain("open owner decision rel-0")
+                    .doesNotContain("next publication version")
+                    .doesNotContain("2.1.1 proposed")
+                    .doesNotContain("2.1.1` proposed");
+        }
+        assertThat(read("README.md"))
+                .contains("release-" + expectedVersion)
+                .contains("io.github.ratila1:jguardrails-bom:" + expectedVersion)
+                .contains("2.1.0-ml2.2");
+        assertThat(read("docs/USER_GUIDE.md"))
+                .contains("io.github.ratila1:jguardrails-bom:" + expectedVersion)
+                .contains("2.1.0-ml2.2");
+        assertThat(read("MIGRATION.md")).contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
+        assertThat(read("RELEASE_NOTES.md")).contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
+    }
+
+    @Test
     @DisplayName("CHANGELOG, RELEASE_NOTES and MIGRATION document post-2.1.0 behavior and open decisions")
     void changelogReleaseNotesAndMigrationAreAligned() throws IOException {
         for (String document : List.of("CHANGELOG.md", "RELEASE_NOTES.md", "MIGRATION.md")) {
