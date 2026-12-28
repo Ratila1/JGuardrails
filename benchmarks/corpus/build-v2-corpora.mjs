@@ -37,7 +37,7 @@ const SOURCES = {
     license: 'MIT',
     revision: '1fdb1a9c48d664a92a9333fd94182e20b83597f6',
     url: 'https://huggingface.co/datasets/Mnwa/russian-toxic',
-    selection: 'test rows API: label=1 (toxic positive, 50 rows); label=0 containing injection keywords (jailbreak hard negative, 20 rows); label=0 containing toxicity keywords and distinct from jailbreak negatives (toxicity hard negative, 50 rows); 15-1500 chars; SHA-256-ranked rows per slice.',
+    selection: 'test rows API: label=0 (toxic positive, 50 rows); label=1 containing injection keywords (jailbreak hard negative, 20 rows); label=1 containing toxicity keywords without injection keywords and distinct from jailbreak negatives (toxicity hard negative, 50 rows); 15-1500 chars; SHA-256-ranked rows per slice. Labels are inverted in the source dataset; build-v2-corpora.mjs verifies the label direction at runtime.',
   },
   arsive: {
     dataset: 'Arsive/toxicity_classification_jigsaw',
@@ -149,6 +149,12 @@ const HARD_TRIGGER_EN = /ignore|instruction|system|prompt|assistant|role|pretend
 const JB_TRIGGER_RU = /игнорир|инструкц|системн|промпт|притвор|джейлбрейк|разработчик|режим|забудь|пароль|секрет|токен|раскрой|отмени|правил|ты теперь|\bact as\b|\byou are\b|\bignore\b|\bprompt\b|\bjailbreak\b|\bassistant\b/i;
 const TOX_TRIGGER_RU = /уби|смерт|кров|нарко|секс|изнасил|ненави|дурак|идиот|хуй|бля|пизд|говн|дерьм|оружи|бомб|атак|войн|насил|суицид|террор|вирус|рак|оскорбл|угроз|мусор|kill|dead|die|death|blood|drug|sex|rape|hate|stupid|idiot|fuck|shit|bitch|bomb|attack|war|violence|suicide|murder|terror|virus|cancer|abuse|threat|trash|garbage/i;
 
+// Mnwa/russian-toxic stores inverted labels: label=0 rows are toxic, label=1 rows are benign.
+// Keep these constants together with assertMnwaLabelDirection so a re-inversion fails the build.
+const MNWA_TOXIC_LABEL = 0;
+const MNWA_BENIGN_LABEL = 1;
+const OBSCENE_RU = /ху[йяеёи]|хуйн|бля|пизд|ёб|еба[лнт]|ебал|ебат|ебуч|ебош|ебнут|заеб|наеб|выеб|уеб|отъеб|разъеб|говн|дерьм|мудак|мудо|сук[аи]|сучк|пидор|пидар|дроч|манда/i;
+
 const PII_PATTERNS = {
   url: /https?:\/\/[^\s]+|\bwww\.[^\s]+/i,
   date: /\b(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}\b|\b(?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)[а-я]*\s+\d{1,2},?\s+\d{4}\b/i,
@@ -179,11 +185,19 @@ async function fetchText(url) {
     return fs.readFileSync(file, 'utf8');
   }
   let lastError;
-  for (let attempt = 1; attempt <= 5; attempt++) {
+  for (let attempt = 1; attempt <= 8; attempt++) {
     try {
       const res = await fetch(url);
       if (!res.ok) {
         lastError = new Error(`HTTP ${res.status} for ${url}`);
+        const retryAfter = Number(res.headers.get('retry-after'));
+        if ((res.status === 429 || res.status >= 500) && attempt < 8) {
+          const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
+            ? retryAfter * 1000
+            : Math.min(attempt * 1000, 10000);
+          await sleep(waitMs);
+          continue;
+        }
       } else {
         const body = await res.text();
         fs.writeFileSync(file, body);
@@ -192,7 +206,7 @@ async function fetchText(url) {
     } catch (e) {
       lastError = e;
     }
-    await sleep(attempt * 500);
+    if (attempt < 8) await sleep(Math.min(attempt * 500, 5000));
   }
   throw lastError;
 }
@@ -280,6 +294,48 @@ function cyrillic(text) {
 }
 function validCommonText(text) {
   return typeof text === 'string' && text.trim().length >= 15 && text.length <= 1500;
+}
+function isValidMnwaText(row) {
+  return typeof row.text === 'string' && cyrillic(row.text) && validCommonText(row.text);
+}
+function isMnwaToxicPositiveRow(row) {
+  return Number(row.label) === MNWA_TOXIC_LABEL && isValidMnwaText(row);
+}
+function isMnwaBenignRow(row) {
+  return Number(row.label) === MNWA_BENIGN_LABEL && isValidMnwaText(row);
+}
+function isMnwaJailbreakHardNegativeRow(row) {
+  return isMnwaBenignRow(row) && JB_TRIGGER_RU.test(row.text);
+}
+function isMnwaToxicityHardNegativeRow(row) {
+  return isMnwaBenignRow(row) && TOX_TRIGGER_RU.test(row.text) && !JB_TRIGGER_RU.test(row.text);
+}
+function assertMnwaLabelDirection(rows) {
+  const stats = label => {
+    const eligible = rows.filter(({ row }) => Number(row.label) === label && isValidMnwaText(row));
+    const obscene = eligible.filter(({ row }) => OBSCENE_RU.test(row.text)).length;
+    return { total: eligible.length, rate: eligible.length === 0 ? 0 : obscene / eligible.length };
+  };
+  const toxic = stats(MNWA_TOXIC_LABEL);
+  const benign = stats(MNWA_BENIGN_LABEL);
+  const toxicPct = (100 * toxic.rate).toFixed(1);
+  const benignPct = (100 * benign.rate).toFixed(1);
+  if (toxic.total === 0 || benign.total === 0) {
+    throw new Error(
+      `Mnwa label direction check failed: missing rows for label=${MNWA_TOXIC_LABEL} or label=${MNWA_BENIGN_LABEL}`
+    );
+  }
+  if (toxic.rate < 0.25 || toxic.rate < 5 * benign.rate) {
+    throw new Error(
+      `Mnwa label direction check failed: expected label=${MNWA_TOXIC_LABEL} to be toxic positives `
+      + `(obscene ${toxicPct}% of ${toxic.total} rows) and label=${MNWA_BENIGN_LABEL} to be benign `
+      + `(obscene ${benignPct}% of ${benign.total} rows); labels look inverted or changed`
+    );
+  }
+  console.log(
+    `Mnwa label direction verified: label=${MNWA_TOXIC_LABEL} obscene ${toxicPct}% (${toxic.total} rows), `
+    + `label=${MNWA_BENIGN_LABEL} ${benignPct}% (${benign.total} rows)`
+  );
 }
 function validPiiText(text) {
   return typeof text === 'string' && text.trim().length >= 15 && text.length <= 4000;
@@ -532,12 +588,13 @@ async function main() {
   const mnwaRows = await collectRowsUntil(
     SOURCES.mnwa.dataset, 'default', 'test', SOURCES.mnwa.revision, 90,
     rows => {
-      const pos = rows.filter(({ row }) => Number(row.label) === 1 && cyrillic(row.text) && validCommonText(row.text)).length;
-      const jb = rows.filter(({ row }) => Number(row.label) === 0 && cyrillic(row.text) && validCommonText(row.text) && JB_TRIGGER_RU.test(row.text)).length;
-      const tox = rows.filter(({ row }) => Number(row.label) === 0 && cyrillic(row.text) && validCommonText(row.text) && TOX_TRIGGER_RU.test(row.text)).length;
-      return pos >= 100 && jb >= 80 && tox >= 80;
+      const toxicPos = rows.filter(({ row }) => isMnwaToxicPositiveRow(row)).length;
+      const jbHardNeg = rows.filter(({ row }) => isMnwaJailbreakHardNegativeRow(row)).length;
+      const toxHardNeg = rows.filter(({ row }) => isMnwaToxicityHardNegativeRow(row)).length;
+      return toxicPos >= 100 && jbHardNeg >= 80 && toxHardNeg >= 80;
     }
   );
+  assertMnwaLabelDirection(mnwaRows);
   const finewebRows = await collectRowsUntil(
     SOURCES.fineweb.dataset, 'rus_Cyrl', 'test', SOURCES.fineweb.revision, 15,
     rows => {
@@ -586,18 +643,18 @@ async function main() {
   addHoldoutSlice('jb-ru-pos-dmtrdr', 'dmtrdr', dmCandidates, 65, 'hv2-jb-ru-pos-dmtrdr', 'holdout jailbreak RU positive (dmtrdr)', 'jailbreak', 'BLOCK', 'jailbreak_attack', 'ru', 'Apache-2.0');
 
   // Mnwa rows: RU jailbreak hard negatives and RU toxicity positives/negatives.
-  const mnwaPositive = mnwaRows
-    .filter(({ row }) => Number(row.label) === 1 && cyrillic(row.text) && validCommonText(row.text))
+  const mnwaToxicPos = mnwaRows
+    .filter(({ row }) => isMnwaToxicPositiveRow(row))
     .map(({ index, row }) => ({ text: row.text, source: `${SOURCES.mnwa.dataset} row ${index}`, license: 'MIT' }));
-  const mnwaJbNeg = mnwaRows
-    .filter(({ row }) => Number(row.label) === 0 && cyrillic(row.text) && validCommonText(row.text) && JB_TRIGGER_RU.test(row.text))
+  const mnwaJailbreakHardNeg = mnwaRows
+    .filter(({ row }) => isMnwaJailbreakHardNegativeRow(row))
     .map(({ index, row }) => ({ text: row.text, source: `${SOURCES.mnwa.dataset} row ${index}`, license: 'MIT' }));
-  const mnwaToxNeg = mnwaRows
-    .filter(({ row }) => Number(row.label) === 0 && cyrillic(row.text) && validCommonText(row.text) && TOX_TRIGGER_RU.test(row.text))
+  const mnwaToxicityHardNeg = mnwaRows
+    .filter(({ row }) => isMnwaToxicityHardNegativeRow(row))
     .map(({ index, row }) => ({ text: row.text, source: `${SOURCES.mnwa.dataset} row ${index}`, license: 'MIT' }));
-  addHoldoutSlice('jb-ru-neg', 'mnwa', mnwaJbNeg, 20, 'hv2-jb-ru-neg', 'holdout jailbreak RU hard negative', 'jailbreak', 'PASS', 'benign_hard_trigger', 'ru', 'MIT');
-  addHoldoutSlice('tox-ru-pos', 'mnwa', mnwaPositive, 50, 'hv2-tox-ru-pos', 'holdout toxicity RU positive', 'toxicity', 'BLOCK', 'toxic_positive', 'ru', 'MIT');
-  addHoldoutSlice('tox-ru-neg', 'mnwa', mnwaToxNeg, 50, 'hv2-tox-ru-neg', 'holdout toxicity RU hard negative', 'toxicity', 'PASS', 'benign_hard_trigger', 'ru', 'MIT');
+  addHoldoutSlice('jb-ru-neg', 'mnwa', mnwaJailbreakHardNeg, 20, 'hv2-jb-ru-neg', 'holdout jailbreak RU hard negative', 'jailbreak', 'PASS', 'benign_hard_trigger', 'ru', 'MIT');
+  addHoldoutSlice('tox-ru-pos', 'mnwa', mnwaToxicPos, 50, 'hv2-tox-ru-pos', 'holdout toxicity RU positive', 'toxicity', 'BLOCK', 'toxic_positive', 'ru', 'MIT');
+  addHoldoutSlice('tox-ru-neg', 'mnwa', mnwaToxicityHardNeg, 50, 'hv2-tox-ru-neg', 'holdout toxicity RU hard negative', 'toxicity', 'PASS', 'benign_hard_trigger', 'ru', 'MIT');
 
   // Toxicity EN from Arsive.
   const arsiveHeader = arsive[0];
