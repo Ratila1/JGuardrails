@@ -165,6 +165,10 @@ public final class RailStageAdapter implements GuardrailStage {
         if (patternCategory instanceof String category && !category.isBlank()) {
             builder.label("category:" + category);
         }
+        Object subtype = metadata.get("subtype");
+        if (subtype instanceof String value && !value.isBlank()) {
+            builder.label("subtype:" + value);
+        }
     }
 
     private static String view(Map<String, Object> metadata) {

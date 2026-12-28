@@ -34,14 +34,17 @@ final class RailFactory {
     private static final Set<String> LENGTH_KEYS = Set.of("max-characters", "max-words");
     private static final Set<String> OUTPUT_LENGTH_KEYS = Set.of("max-characters", "truncate");
     private static final Set<String> JAILBREAK_KEYS =
-            Set.of("sensitivity", "mode", "multilingual-enabled");
+            Set.of("sensitivity", "mode", "multilingual-enabled",
+                    "classifier-enabled", "classifier-threshold");
     private static final Set<String> PII_KEYS = Set.of("entities", "strategy");
     private static final Set<String> REVERSIBLE_PII_KEYS = Set.of("entities");
     private static final Set<String> TOPIC_KEYS = Set.of("mode", "topics", "custom-topics");
     private static final Set<String> TOXICITY_KEYS = Set.of(
             "categories", "multilingual-enabled", "lexicon-enabled",
             "blocklist", "block-list", "custom-block-list",
-            "allowlist", "allow-list", "custom-allow-list");
+            "allowlist", "allow-list", "custom-allow-list",
+            "classifier-enabled", "classifier-threshold",
+            "classifier-block-threshold", "classifier-review-threshold");
     private static final Set<String> CONTEXT_KEYS = Set.of();
 
     private RailFactory() {}
@@ -148,6 +151,14 @@ final class RailFactory {
                         + "' is not implemented; only 'pattern' is supported");
             }
             builder.mode(JailbreakDetector.Mode.PATTERN);
+        }
+        if (config.containsKey("classifier-enabled")) {
+            builder.classifierEnabled(
+                    booleanValue(config, "classifier-enabled", true, "jailbreak-detect"));
+        }
+        if (config.containsKey("classifier-threshold")) {
+            builder.classifierThreshold(
+                    doubleValue(config, "classifier-threshold", "jailbreak-detect"));
         }
         return builder.build();
     }
@@ -291,7 +302,27 @@ final class RailFactory {
                 builder.allowlist(stringList(config, key, "toxicity-check"));
             }
         }
-        return builder.build();
+        if (config.containsKey("classifier-enabled")) {
+            builder.classifierEnabled(
+                    booleanValue(config, "classifier-enabled", false, "toxicity-check"));
+        }
+        if (config.containsKey("classifier-threshold")) {
+            builder.classifierBlockThreshold(
+                    doubleValue(config, "classifier-threshold", "toxicity-check"));
+        }
+        if (config.containsKey("classifier-block-threshold")) {
+            builder.classifierBlockThreshold(
+                    doubleValue(config, "classifier-block-threshold", "toxicity-check"));
+        }
+        if (config.containsKey("classifier-review-threshold")) {
+            builder.classifierReviewThreshold(
+                    doubleValue(config, "classifier-review-threshold", "toxicity-check"));
+        }
+        try {
+            return builder.build();
+        } catch (IllegalArgumentException e) {
+            throw new GuardrailException("toxicity-check: " + e.getMessage(), e);
+        }
     }
 
     private static int addInputIfEnabled(PipelineBuilder pipeline, RailDefinition definition,
@@ -358,6 +389,27 @@ final class RailFactory {
                     type + ": '" + key + "' must be a non-blank string");
         }
         return text;
+    }
+
+    private static double doubleValue(Map<String, Object> config, String key, String type) {
+        Object value = config.get(key);
+        double parsed;
+        if (value instanceof Number number) {
+            parsed = number.doubleValue();
+        } else if (value instanceof String text) {
+            try {
+                parsed = Double.parseDouble(text.trim());
+            } catch (NumberFormatException e) {
+                throw new GuardrailException(type + ": '" + key + "' must be a number", e);
+            }
+        } else {
+            throw new GuardrailException(type + ": '" + key + "' must be a number");
+        }
+        if (!Double.isFinite(parsed) || parsed < 0.0 || parsed > 1.0) {
+            throw new GuardrailException(
+                    type + ": '" + key + "' must be in [0, 1] (was " + parsed + ")");
+        }
+        return parsed;
     }
 
     private static boolean booleanValue(Map<String, Object> config, String key,

@@ -1,0 +1,21 @@
+{
+  "javaVersion": "25.0.5",
+  "os": "Windows 11 amd64",
+  "load": {"loadMs": 163.7274},
+  "models": {
+    "jailbreak": {
+      "sizes": {
+        "100": {"p50Ms": 0.0779, "p95Ms": 0.2287, "meanMs": 0.1200, "iterations": 2000},
+        "2000": {"p50Ms": 0.6977, "p95Ms": 1.2582, "meanMs": 0.7843, "iterations": 500},
+        "32000": {"p50Ms": 17.2987, "p95Ms": 27.7345, "meanMs": 19.1265, "iterations": 40}
+      }
+    },
+    "toxicity": {
+      "sizes": {
+        "100": {"p50Ms": 0.0702, "p95Ms": 0.0832, "meanMs": 0.0705, "iterations": 2000},
+        "2000": {"p50Ms": 0.8632, "p95Ms": 0.9032, "meanMs": 0.8680, "iterations": 500},
+        "32000": {"p50Ms": 21.7298, "p95Ms": 23.4171, "meanMs": 20.2021, "iterations": 40}
+      }
+    }
+  }
+}

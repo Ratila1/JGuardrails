@@ -16,8 +16,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("JailbreakDetector — shared normalization views")
 class JailbreakDetectorNormalizationTest {
 
+    // Legacy normalization-view behavior (2.1.0): pin classifierEnabled(false) so a 3%-FPR
+    // ML false positive on a benign hard negative cannot mask normalization regressions.
     private final JailbreakDetector detector = JailbreakDetector.builder()
             .sensitivity(JailbreakDetector.Sensitivity.HIGH)
+            .classifierEnabled(false)
             .build();
 
     @ParameterizedTest(name = "blocks obfuscated: {0}")
