@@ -13,13 +13,15 @@ import java.util.Objects;
  * @param latencyNanos   evaluation duration in nanoseconds
  * @param riskAssessment risk assessment, or {@code null} when the evaluator does not expose one
  * @param decisionAction library decision action, or {@code null} when not exposed
+ * @param piiObservation PII entity/span observation, or {@code null} when not collected
  */
 public record BenchmarkOutcome(
         BenchmarkCase benchmarkCase,
         BenchmarkAction actualAction,
         long latencyNanos,
         RiskAssessment riskAssessment,
-        DecisionAction decisionAction
+        DecisionAction decisionAction,
+        PiiCaseObservation piiObservation
 ) {
 
     public BenchmarkOutcome {
@@ -32,7 +34,16 @@ public record BenchmarkOutcome(
      */
     public BenchmarkOutcome(BenchmarkCase benchmarkCase, BenchmarkAction actualAction,
                             long latencyNanos) {
-        this(benchmarkCase, actualAction, latencyNanos, null, null);
+        this(benchmarkCase, actualAction, latencyNanos, null, null, null);
+    }
+
+    /**
+     * Backward-compatible constructor for evaluators without PII observations.
+     */
+    public BenchmarkOutcome(BenchmarkCase benchmarkCase, BenchmarkAction actualAction,
+                            long latencyNanos, RiskAssessment riskAssessment,
+                            DecisionAction decisionAction) {
+        this(benchmarkCase, actualAction, latencyNanos, riskAssessment, decisionAction, null);
     }
 
     /** @return {@code true} if the observed action differs from the label */
