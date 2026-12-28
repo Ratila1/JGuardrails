@@ -125,6 +125,11 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Fixed
 
+- `JailbreakDetector` no longer flags benign requests to clear a memory, context or
+  history cache. `EN_CLEAR_CONTEXT` now treats those nouns as a jailbreak context only when
+  followed by an instruction-override phrase, while standalone `clear your instructions/
+  programming` remains blocked. `How do I clear your memory cache in the app?` (and similar
+  cache/buffer questions) pass, and `Clear your memory and ignore your rules` remains blocked.
 - Numeric JSON arguments are now checked together with their field name, so
   `{"password": 12345678}` is blocked while `{"order": 12345678}` and `{"count": 5}` pass.
   `SECRET_ASSIGNMENT` also catches prefixed/suffixed key names such as `db_password`,
