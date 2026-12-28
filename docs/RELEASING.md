@@ -1,6 +1,6 @@
 # Releasing
 
-Releases are published from CI on tags matching `v<version>` (for example `v1.1.1`). The tag
+Releases are published from CI on tags matching `v<version>` (for example `v2.1.0`). The tag
 must equal the project version printed by `./gradlew -q printVersion`.
 
 ## Required GitHub secrets
@@ -18,11 +18,16 @@ must equal the project version printed by `./gradlew -q printVersion`.
 ## What the release workflow does
 
 1. Verifies the tag matches the Gradle version.
-2. Runs `./gradlew build` (tests, hard-negative FPR gate and `checkNoJackson2`).
+2. Runs `./gradlew build` (tests, hard-negative FPR gate, `checkNoJackson2` and
+   `verifyBinaryCompatibility` via japicmp against the pinned v2.0.0 baseline under
+   `gradle/binary-compatibility/v2.0.0`).
 3. Fails if any signing or publishing secret is missing.
 4. Runs `publishAllToStaging bundleCentralPortal generateCycloneDxSbom`:
+   - publication group is `io.github.ratila1`;
    - all library modules get sources, javadoc and full POM metadata (SCM, developers,
      license, URL);
+   - the `jguardrails-bom` platform POM and Gradle metadata are published with the same
+     metadata and signing;
    - every artifact is GPG-signed when `SIGNING_KEY`/`SIGNING_PASSWORD` are present;
    - `build/distributions/jguardrails-<version>-central-portal.zip` contains the Maven
      repository layout for Central Portal;
@@ -30,8 +35,13 @@ must equal the project version printed by `./gradlew -q printVersion`.
 5. Collects module jars, SBOM, Central Portal bundle and `checksums.txt` (SHA-256).
 6. Attests build provenance with GitHub's artifact attestation action.
 7. Uploads the bundle to `https://central.sonatype.com/api/v1/publisher/upload`
-   with automatic publishing.
-8. Creates the GitHub release with all assets and checksums.
+   with automatic publishing, authenticating with the Central Portal user token as a Bearer
+   credential. It records the returned deployment UUID and polls
+   `POST /api/v1/publisher/status?id=<deploymentId>` until `deploymentState` is `PUBLISHED`.
+   A `FAILED` state or timeout fails the job; the job does not treat a successful upload as a
+   completed publication.
+8. Creates the GitHub release with all assets and checksums only after Central Portal reports
+   `PUBLISHED`.
 
 ## Local dry run
 

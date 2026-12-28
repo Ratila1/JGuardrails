@@ -22,6 +22,8 @@ hs_err_pid*
 
 # Keep Gradle wrapper jar
 !gradle/wrapper/gradle-wrapper.jar
+# Keep pinned binary compatibility baseline jars
+!gradle/binary-compatibility/v2.0.0/*.jar
 
 # OS
 .DS_Store
@@ -49,6 +51,10 @@ logs/
 .codex/
 .roo/
 .cline/
+# Generated evaluation corpora (not committed; reproducibility is pinned by committed manifests)
+/benchmarks/corpus/holdout-v2/holdout-v2.jsonl
+/benchmarks/corpus/dev-pii-secrets.jsonl
+
 # Internal development docs (not part of the repository)
 /ROADMAP.md
 /review.md

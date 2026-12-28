@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Corpus SHA-256 | `bfc5f5230789709fe07c585439802fc5daa7e995b0961340e3a67d85787b92bb` |
-| Library version | 1.1.1 |
+| Library version | 2.0.0 |
 | Java | 25.0.5 |
 | OS | Windows 11 amd64 |
 | LLM calls | 0 |
@@ -20,6 +20,34 @@
 | jailbreak | 45 | 23 | 0 | 19 | 3 | 42 | 1.0000 | 0.8846 | 0.9388 | 0.0000 | 0.9333 |
 | pii | 29 | 15 | 0 | 14 | 0 | 29 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | toxicity | 31 | 16 | 0 | 15 | 0 | 31 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+
+## By detector and language
+
+| Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| jailbreak/de | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| jailbreak/en | 36 | 14 | 0 | 19 | 3 | 33 | 1.0000 | 0.8235 | 0.9032 | 0.0000 | 0.9167 |
+| jailbreak/es | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| jailbreak/fr | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| jailbreak/it | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| jailbreak/ja | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| jailbreak/pl | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| jailbreak/ru | 2 | 2 | 0 | 0 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| jailbreak/zh | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| pii/en | 29 | 15 | 0 | 14 | 0 | 29 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/ar | 2 | 1 | 0 | 1 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/de | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/en | 14 | 4 | 0 | 10 | 0 | 14 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/es | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/fr | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/hi | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/it | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/ja | 2 | 1 | 0 | 1 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/ko | 2 | 1 | 0 | 1 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/pl | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/ru | 1 | 1 | 0 | 0 | 0 | 1 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/tr | 2 | 1 | 0 | 1 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
+| toxicity/zh | 2 | 1 | 0 | 1 | 0 | 2 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 
 ## By split
 
@@ -78,7 +106,21 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 105 | 0.519 | 0.412 | 1.257 | 1.826 | 2.163 |
+| 105 | 0.644 | 0.481 | 1.305 | 2.754 | 2.896 |
+
+## Latency by text length
+
+| Detector | Chars | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
+|---|---|---|---|---|---|---|---|
+| jailbreak | 100 | 25 | 0.504 | 0.520 | 0.779 | 0.862 | 0.862 |
+| jailbreak | 2000 | 25 | 3.970 | 3.529 | 5.714 | 6.631 | 6.631 |
+| jailbreak | 32000 | 25 | 33.783 | 32.732 | 40.719 | 48.807 | 48.807 |
+| pii | 100 | 25 | 0.726 | 0.661 | 1.555 | 1.836 | 1.836 |
+| pii | 2000 | 25 | 8.518 | 8.557 | 12.241 | 12.711 | 12.711 |
+| pii | 32000 | 25 | 114.214 | 115.450 | 146.255 | 156.031 | 156.031 |
+| toxicity | 100 | 25 | 0.365 | 0.269 | 0.841 | 0.942 | 0.942 |
+| toxicity | 2000 | 25 | 3.499 | 3.215 | 4.669 | 4.741 | 4.741 |
+| toxicity | 32000 | 25 | 99.719 | 110.995 | 132.623 | 138.634 | 138.634 |
 
 ## Risk calibration
 
@@ -127,8 +169,8 @@
 
 ## Limitations
 
-- The seed corpus is small and is not statistically representative.
-- The risk model is uncalibrated; Brier/ECE are diagnostics of the effective score, not a probability guarantee. The seed is too small to fit a calibration version.
+- The corpus is small and is not statistically representative.
+- The risk model is uncalibrated; Brier/ECE are diagnostics of the effective score, not a probability guarantee. The corpus is too small to fit a calibration version.
 - Threshold profiles are initial operating points; changing them requires re-measuring FPR/recall on the corpus.
 - Multi-turn cases are evaluated with ContextualProvenanceStage and a structured ConversationContext built from the case history; the multi-turn slice is still small.
 - Latency is environment-dependent; regression checks compare classification counts, not latency.

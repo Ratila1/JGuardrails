@@ -1,4 +1,56 @@
-# JGuardrails 2.0.0 Migration
+# JGuardrails 2.1.0 Migration
+
+## Upgrading from 2.0.0
+
+JGuardrails 2.1.0 has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
+checks against the pinned v2.0.0 modules. Use Maven Central under group `io.github.ratila1` and
+import the BOM to align all module versions:
+
+```kotlin
+dependencies {
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
+    implementation("io.github.ratila1:jguardrails-core")
+    implementation("io.github.ratila1:jguardrails-detectors")
+    // Optional modules omit their version when the BOM is imported:
+    implementation("io.github.ratila1:jguardrails-spring-ai")
+    implementation("io.github.ratila1:jguardrails-langchain4j")
+    implementation("io.github.ratila1:jguardrails-llm")
+    implementation("io.github.ratila1:jguardrails-micrometer")
+}
+```
+
+Java package names did **not** change and remain `io.jguardrails.*`. The already released v2.0.0
+JitPack tag keeps its legacy `com.github.Ratila1*` coordinates. The pre-release
+`io.jguardrails` namespace was not confirmed in the Central Portal; if you used those coordinates,
+replace them with `io.github.ratila1:*` (or drop the version when using the BOM). See the
+[README](README.md#installation) for the full snippet.
+
+The main runtime-visible change in 2.1.0 is the R04 PII/secrets detection update below: new key
+formats, free-text/Russian password assignments, secret-value propagation, placeholder exclusions
+and broader Luhn-valid card formats. Review those changes before enabling `enforce` in
+production. If upgrading from 1.1.x, also follow the 2.0.0 behavior and API migration notes below.
+
+## PII and secrets detection update (R04)
+
+No Java API signatures changed. Behavior changes for `PiiMasker` / `ReversiblePiiMasker`-visible
+patterns:
+
+- `API_KEY` additionally matches Google `AIza...`, SendGrid `SG.<id>.<key>`, Stripe
+  `sk_`/`rk_` `live`/`test` keys, HuggingFace `hf_...`, and Slack `xapp-...`.
+- `SECRET_ASSIGNMENT` additionally masks free-text passwords (`password VALUE`,
+  `Password - VALUE`, `credentials: VALUE`, Russian `пароль VALUE`), standalone password-shaped
+  tokens, and propagates a detected secret value to other occurrences in the same text.
+  Assignment prefixes remain outside the masked value.
+- Placeholder values (`<your-...>`, `${...}`, `changeme`, `replace-me`, `your-key-here`,
+  `your-password-here`, etc.) are no longer masked. Real secrets such as `hunter2`,
+  `hunter2-secret`, `Tr0ub4dor&3` are still masked.
+- `CREDIT_CARD` accepts broader 13-19 digit card formats (including non-common BIN prefixes) but
+  keeps Luhn validation; leading-1 BIN-prefix text such as `1111 2222 3333 4444` remains
+  undetected, while `card ending <digits>` context still works.
+
+R04 dev metrics (`benchmarks/corpus/dev-pii-secrets.jsonl`): recall 0.3634 -> 0.5147, FPR
+0.0455 -> 0.0170; hard-negative gate 1/1350 overall, 1/450 PII (FPR 0.0022), unchanged and green.
+The single end-of-task `holdout-v2` report is in `benchmarks/holdout-v2-report.md`.
 
 ## Проверьте перед обновлением
 

@@ -12,7 +12,7 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
-[![Release](https://img.shields.io/badge/release-v2.0.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.0.0)
+[![Release](https://img.shields.io/badge/release-v2.1.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.1.0)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
 [![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
@@ -23,12 +23,15 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 
 > A system prompt is a request. Guardrails are enforcement.
 
-**Current release:** v2.0.0 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Current release:** v2.1.0 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md)
 
-### v2.0.0 at a glance
+### v2.1.0 at a glance
 
+- **Maven Central and BOM:** published under `io.github.ratila1` with `jguardrails-bom` aligning all module versions, signed Central Portal bundles, SBOM and verified publication before the GitHub release.
+- **Spring Boot example:** runnable `jguardrails-examples` app using Spring AI auto-configuration, blocking and SSE streaming endpoints, history/PII/tool-call smoke coverage, and a deterministic local model requiring no API key.
+- **Release confidence:** `verifyBinaryCompatibility` (japicmp against pinned v2.0.0 modules), manifest-pinned bilingual `holdout-v2` corpora, and expanded PII/secrets detection for more API-key formats, free-text/Russian passwords and broader Luhn-valid cards.
 - **Defense in depth:** deterministic pattern, checksum and context rails → explainable risk scoring → declarative YAML policies → optional hybrid LLM judge.
 - **Context-aware:** bounded `ConversationContext` with roles, trust levels, documents, tool calls/results and provenance; multi-turn benchmark cases run through `ContextualProvenanceStage`.
 - **Hardened PII & secrets:** Luhn + BIN card validation, IBAN mod-97, compressed IPv6, context-checked phones/passports/dates of birth, plus API keys, JWTs and PEM private keys. `HASH` uses keyed HMAC-SHA256; optional `ReversiblePiiMasker`/`PiiVault` supports TTL-bounded session tokenization and field-controlled re-identification.
@@ -99,7 +102,33 @@ The pipeline never calls the LLM itself. Your code calls the LLM — JGuardrails
 
 ## Installation
 
-### Gradle (Kotlin DSL) via JitPack
+Maven Central publications use group `io.github.ratila1`; Java package names remain
+`io.jguardrails.*`. Import the BOM so all module versions stay aligned:
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
+
+    // Core + built-in detectors
+    implementation("io.github.ratila1:jguardrails-core")
+    implementation("io.github.ratila1:jguardrails-detectors")
+
+    // Optional integrations (versions managed by the BOM)
+    implementation("io.github.ratila1:jguardrails-spring-ai")
+    implementation("io.github.ratila1:jguardrails-langchain4j")
+    implementation("io.github.ratila1:jguardrails-llm")
+    implementation("io.github.ratila1:jguardrails-micrometer")
+}
+```
+
+### Gradle via JitPack (legacy v2.0.0 tag)
+
+The already published v2.0.0 JitPack coordinates remain available under the legacy group; use
+Maven Central for 2.1.0:
 
 ```kotlin
 repositories {
@@ -108,18 +137,16 @@ repositories {
 }
 
 dependencies {
-    // Core + built-in detectors
     implementation("com.github.Ratila1:JGuardrails:v2.0.0")
-
-    // Optional integrations
     implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v2.0.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v2.0.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v2.0.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v2.0.0")
 }
 ```
 
-Gradle Groovy, Maven snippets, building from source and local publication with `io.jguardrails:*:2.0.0` coordinates are in the [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing, SBOM and release workflow details are in [docs/RELEASING.md](docs/RELEASING.md).
+Gradle Groovy, Maven snippets, building from source and local publication with
+`io.github.ratila1:*:2.1.0` coordinates and the BOM are in the
+[User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing,
+SBOM, binary compatibility checks and release workflow details are in
+[docs/RELEASING.md](docs/RELEASING.md).
 
 ---
 
@@ -170,6 +197,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 
 | Module | Purpose |
 |---|---|
+| `jguardrails-bom` | Maven BOM platform aligning versions of all published modules |
 | `jguardrails-core` | Pipeline, decisions, policy, risk, context, audit, metrics |
 | `jguardrails-detectors` | Built-in input/output rails and patterns |
 | `jguardrails-llm` | Local-first LLM clients and escalation judge |
@@ -190,7 +218,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`) | 1.25.0 |
 | Jackson | 3.x (`tools.jackson.*`) | 3.1.4 |
 
-Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 2.0.0; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
+Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 2.1.0; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
 
 ---
 
@@ -216,7 +244,7 @@ Quality numbers in this README come only from the external report-only holdout
 30..1,000), and **toxicity labels from RealToxicityPrompts binary scores** (`>= 0.75` BLOCK,
 `<= 0.05` PASS) on single prompts — borderline/ambiguous toxicity, non-English toxicity and
 multi-turn toxicity are not covered. Corpus SHA-256
-`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, library version 2.0.0:
+`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, library version recorded at run time 2.0.0 (released as 2.1.0):
 
 | Detector | Recall | FPR | F1 |
 |---|---|---|---|

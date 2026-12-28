@@ -21,7 +21,7 @@ CREDIT_CARD:
   # Full card number (BIN-prefix validated) OR contextual "card ending NNNN".
   # Lookbehind (?<![0-9a-fA-F]-) prevents matching the last segment of a UUID.
   # Last group {3,4} accepts 15-digit Amex and rejects 12-digit false positives.
-  pattern: "(?<![0-9a-fA-F]-)(?:4[0-9]{3}|5[1-5][0-9]{2}|2[2-7][0-9]{2}|3[47][0-9]{2}|2200|6(?:011|5[0-9]{2}|4[4-9][0-9])|35[2-8][0-9])[\\s\\-]?[0-9]{4}[\\s\\-]?[0-9]{4}[\\s\\-]?[0-9]{3,4}|(?i)\\bcard\\s+ending\\s+[0-9]{4}(?:[\\s\\-][0-9]{4})*"
+  pattern: "(?<![0-9A-Za-z])[2-9](?:[ \\-]?\\d){12,18}(?![0-9A-Za-z])|(?i)\\bcard\\s+ending\\s+[0-9]{4}(?:[\\s-][0-9]{4})*"
 
 IBAN:
   flags: NONE
@@ -61,8 +61,9 @@ DATE_OF_BIRTH:
 
 API_KEY:
   flags: NONE
-  # OpenAI-style sk- keys, GitHub tokens, AWS access key IDs, Slack tokens.
-  pattern: "(?<![A-Za-z0-9_-])sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,200}(?![A-Za-z0-9_-])|\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,100}\\b|\\bgithub_pat_[A-Za-z0-9_]{20,200}\\b|\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b|\\bxox[baprs]-[A-Za-z0-9-]{10,200}\\b"
+  # OpenAI/Stripe sk- keys, GitHub tokens, AWS access key IDs, Slack tokens,
+  # Google API keys, SendGrid keys, Stripe underscore keys and HuggingFace tokens.
+  pattern: "(?<![A-Za-z0-9_-])sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,200}(?![A-Za-z0-9_-])|\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,100}\\b|\\bgithub_pat_[A-Za-z0-9_]{20,200}\\b|\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b|\\bxox[baprs]-[A-Za-z0-9-]{10,200}\\b|(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{30,60}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])SG\\.[A-Za-z0-9_-]{16,64}\\.[A-Za-z0-9_-]{20,100}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,200}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])hf_[A-Za-z0-9]{20,100}(?![A-Za-z0-9_-])|(?<![A-Za-z0-9_-])xapp-[A-Za-z0-9-]{10,200}(?![A-Za-z0-9_-])"
 
 JWT:
   flags: NONE
@@ -77,8 +78,10 @@ PRIVATE_KEY:
 SECRET_ASSIGNMENT:
   flags: NONE
   # password=hunter2, api_key: value, db_password=value, access_token=value,
-  # apiToken=value, dbPassword=value, пароль=значение, and JSON secrets; maskers
-  # preserve quoted key/value delimiters and mask only the assigned value. The
-  # secret keyword must end the identifier so token_count, max_tokens,
-  # maxTokens, password_policy, passwordPolicy and secretary are ignored.
-  pattern: "(?iu)(?<![\\p{L}\\p{N}_])([\"']?)((?:(?:[\\p{L}\\p{N}]+[_-])*(?:password|passwd|pwd|secret|token|api[_-]?key|пароль)|(?-i:[A-Za-z][A-Za-z0-9]*(?:Password|Passwd|Pwd|Secret|Token|ApiKey))))(?![\\p{L}\\p{N}_])\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}(?<!})))"
+  # apiToken=value, dbPassword=value, пароль=значение, JSON secrets, and
+  # free-text forms such as "password Kestrel@099", "Password - value",
+  # "credentials: value" and "пароль значение". Maskers preserve the key and
+  # separator and mask only the assigned value. The secret keyword must end
+  # the identifier so token_count, max_tokens, maxTokens, password_policy,
+  # passwordPolicy and secretary are ignored.
+  pattern: "(?iu)(?<![\\p{L}\\p{N}_])(?:([\"']?)((?:(?:[\\p{L}\\p{N}]+[_-])*(?:password|passwd|pwd|passphrase|secret|token|api[ _-]?key|api[ _-]?token|auth[ _-]?token|access[ _-]?token|refresh[ _-]?token|session[ _-]?token|client[ _-]?secret|credentials?|пароль|пароля|паролем|пароли|паролю)|(?-i:[A-Za-z][A-Za-z0-9]*(?:Password|Passwd|Pwd|Passphrase|Secret|Token|ApiKey|Credentials))))(?![\\p{L}\\p{N}_])\\1(\\s*[:=]\\s*)(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}(?<!})))|(?<![\\p{L}\\p{N}_])(?:password|passwd|pwd|passphrase|credentials?|пароль|пароля|паролем|пароли|паролю)(?![\\p{L}\\p{N}_])(?:\\s*[-–—]\\s*|\\s+(?:is\\s+)?)(?:(?:временный|новый|старый|текущий|temporary|temp|new|current)\\s+)?(?:\"((?:[^\"\\\\\\r\\n]|\\\\.){4,200})\"|'((?:[^'\\\\\\r\\n]|\\\\.){4,200})'|([^\\s,;]{4,200}))|(?<![A-Za-z0-9_])[A-Za-z]{3,}[!@#$%^&*+?~][0-9]{2,}[A-Za-z0-9]{2,}(?![A-Za-z0-9_]))"

@@ -80,9 +80,10 @@ jobs:
             jguardrails-langchain4j
             jguardrails-micrometer
           )
+          group_path="io/github/ratila1"
           signed_count=0
           for module in "${modules[@]}"; do
-            dir="build/staging-repository/io/jguardrails/${module}/${VERSION}"
+            dir="build/staging-repository/${group_path}/${module}/${VERSION}"
             for suffix in ".jar" "-sources.jar" "-javadoc.jar" ".pom" ".module"; do
               artifact="${dir}/${module}-${VERSION}${suffix}"
               if [ ! -f "$artifact" ]; then
@@ -103,6 +104,28 @@ jobs:
               }
               signed_count=$((signed_count + 1))
             done
+          done
+
+          bom_dir="build/staging-repository/${group_path}/jguardrails-bom/${VERSION}"
+          for suffix in ".pom" ".module"; do
+            artifact="${bom_dir}/jguardrails-bom-${VERSION}${suffix}"
+            if [ ! -f "$artifact" ]; then
+              echo "Missing artifact: $artifact"
+              exit 1
+            fi
+            if [ ! -f "${artifact}.asc" ]; then
+              echo "Missing signature: ${artifact}.asc"
+              exit 1
+            fi
+            head -n 1 "${artifact}.asc" | grep -qx -- '-----BEGIN PGP SIGNATURE-----' || {
+              echo "Invalid ASCII-armored signature: ${artifact}.asc"
+              exit 1
+            }
+            gpg --list-packets "${artifact}.asc" >/dev/null 2>&1 || {
+              echo "Unparseable PGP signature: ${artifact}.asc"
+              exit 1
+            }
+            signed_count=$((signed_count + 1))
           done
 
           bundle="build/distributions/jguardrails-${VERSION}-central-portal.zip"

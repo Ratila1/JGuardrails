@@ -95,6 +95,36 @@ separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
   toxicity FPR 0.0022 (2/450 before → 1/450 after), overall FPR 0.0015 (3/1350 → 2/1350).
   Thresholds in `thresholds.json` are unchanged.
 
+## Evaluation corpora v2: `holdout-v2` and `dev-pii-secrets` (R03)
+
+`corpus/holdout-v2/holdout-v2.jsonl` is the new bilingual (EN/RU) evaluation set. It contains
+hard benign examples in addition to positive attacks and PII/secrets cases. Examples come only from
+external licensed datasets; the human maintainer owns the source selection, revisions and
+licenses, and detector authors must not open the generated holdout file. Provenance, revision
+hashes, licenses and selection rules are recorded in
+[`corpus/holdout-v2/README.md`](corpus/holdout-v2/README.md) and
+[`corpus/holdout-v2/sources.json`](corpus/holdout-v2/sources.json).
+
+`corpus/dev-pii-secrets.jsonl` is the separate tuning corpus for R04 (PII and secrets). It is
+built from distinct external sources/splits (with provenance in
+[`corpus/dev-pii-secrets.sources.json`](corpus/dev-pii-secrets.sources.json)) and must not be
+mixed with `holdout-v2`: tune rules, dictionaries and thresholds only on dev corpora. Both files
+are generated deterministically from pinned dataset revisions by:
+
+```bash
+JGUARDRAILS_CORPUS_CACHE=/path/to/cache node benchmarks/corpus/build-v2-corpora.mjs
+```
+
+The script applies only documented mechanical filtering and SHA-256 ranking; it never prints
+example text. The generated JSONL corpora are ignored by git; provenance is pinned by the
+committed manifests `corpus/holdout-v2/manifest.jsonl` and `corpus/dev-pii-secrets.manifest.jsonl`.
+Each manifest entry records the source dataset, pinned revision, source row line and SHA-256 of
+the case text. Re-running the script verifies the committed manifests before writing the files.
+`V2CorpusTest` always enforces source/license provenance and manifest integrity, and when the
+generated files are present also enforces schema, minimum counts, EN/RU coverage, content hashes
+and non-overlap with existing dev corpora and the old holdout using normalized-text hashes only
+(no text is shown in failure output).
+
 ## External holdout (report-only)
 
 The external holdout lives in [`corpus/holdout/`](corpus/holdout/) and is built only from public

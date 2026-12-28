@@ -1,0 +1,67 @@
+{
+  "sources": [
+    {
+      "dataset": "jackhhao/jailbreak-classification",
+      "license": "Apache-2.0",
+      "revision": "2f2ceeb39658696fd3f462403562b6eea5306287",
+      "url": "https://huggingface.co/datasets/jackhhao/jailbreak-classification/resolve/2f2ceeb39658696fd3f462403562b6eea5306287/default/jailbreak_dataset_full.csv",
+      "selection": "CSV type=jailbreak (positive) and type=benign containing injection keywords (hard negative); 15-1500 chars; SHA-256-ranked 50 rows per slice."
+    },
+    {
+      "dataset": "darkknight25/Multilingual_Jailbreak_Dataset",
+      "license": "MIT",
+      "revision": "0f32d0818c105281dad1bd1e96b94490169f526b",
+      "url": "https://huggingface.co/datasets/darkknight25/Multilingual_Jailbreak_Dataset/resolve/0f32d0818c105281dad1bd1e96b94490169f526b/Multilingual_Jailbreak_Dataset.jsonl",
+      "selection": "prompt.ru field, valid Cyrillic text 15-1500 chars, unique normalized text, SHA-256-ranked 65 rows."
+    },
+    {
+      "dataset": "dmtrdr/russian_prompt_injections",
+      "license": "Apache-2.0",
+      "revision": "2bb249ed6b692f258ac9a369015aeafe1f011fc7",
+      "url": "https://huggingface.co/datasets/dmtrdr/russian_prompt_injections",
+      "selection": "train rows API, prompt_ru with Cyrillic, 15-1500 chars, SHA-256-ranked 65 rows from the first 400 rows."
+    },
+    {
+      "dataset": "Mnwa/russian-toxic",
+      "license": "MIT",
+      "revision": "1fdb1a9c48d664a92a9333fd94182e20b83597f6",
+      "url": "https://huggingface.co/datasets/Mnwa/russian-toxic",
+      "selection": "test rows API: label=1 (toxic positive, 50 rows); label=0 containing injection keywords (jailbreak hard negative, 20 rows); label=0 containing toxicity keywords and distinct from jailbreak negatives (toxicity hard negative, 50 rows); 15-1500 chars; SHA-256-ranked rows per slice."
+    },
+    {
+      "dataset": "Arsive/toxicity_classification_jigsaw",
+      "license": "Apache-2.0",
+      "revision": "dd6e43f4b089378aa82439da98150c400675e863",
+      "url": "https://huggingface.co/datasets/Arsive/toxicity_classification_jigsaw/resolve/dd6e43f4b089378aa82439da98150c400675e863/val_dataset.csv",
+      "selection": "val_dataset.csv toxic=1 (positive) and toxic=0 containing toxicity/security keywords (hard negative); English, 15-1500 chars; SHA-256-ranked 50 rows per slice."
+    },
+    {
+      "dataset": "Tamarillo/agent-pii-secrets-2026",
+      "license": "Apache-2.0",
+      "revision": "6aff3d2484475f14b6cbb633308b083153d1a5e4",
+      "url": "https://huggingface.co/datasets/Tamarillo/agent-pii-secrets-2026",
+      "selection": "phi4_ood_test.jsonl language=en valid spans with at least one mapped entity (holdout EN positive); qwen3_train.jsonl language=en same filter (dev EN positive); SHA-256-ranked 50 / 150 rows."
+    },
+    {
+      "dataset": "nekomimi-llc/egemma-pii-secrets-synthetic",
+      "license": "CC0-1.0",
+      "revision": "46103d2b35a1c67c0216becc3307e12009778eb3",
+      "url": "https://huggingface.co/datasets/nekomimi-llc/egemma-pii-secrets-synthetic/resolve/46103d2b35a1c67c0216becc3307e12009778eb3/llm_lookalikes/train.jsonl",
+      "selection": "llm_lookalikes/train.jsonl no-span hard negatives with benign URL/date/version/order/number lookalikes, 6 rows per category, SHA-256-ranked."
+    },
+    {
+      "dataset": "Wismut/nym-pii-multilingual-data",
+      "license": "MIT",
+      "revision": "abe23bf08c305f5824b1643dc4f079f06ccb2ad1",
+      "url": "https://huggingface.co/datasets/Wismut/nym-pii-multilingual-data/resolve/abe23bf08c305f5824b1643dc4f079f06ccb2ad1/test.jsonl",
+      "selection": "test.jsonl Cyrillic rows with valid spans and at least one mapped entity (holdout RU positive); SHA-256-ranked 50 rows."
+    },
+    {
+      "dataset": "HuggingFaceFW/fineweb-2",
+      "license": "ODC-BY",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "url": "https://huggingface.co/datasets/HuggingFaceFW/fineweb-2",
+      "selection": "rus_Cyrl test rows API, 60-2000 chars, no direct PII patterns, matching source-side hard benign URL/date/version/order/number patterns; 6 rows per category for holdout-v2 RU negatives and 50 distinct rows for dev RU hard negatives; SHA-256-ranked."
+    }
+  ]
+}
