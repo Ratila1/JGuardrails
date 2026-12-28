@@ -41,7 +41,12 @@ fun registerBenchmarkReport(
     name: String,
     descriptionText: String,
     corpus: String,
-    outPrefix: String
+    outPrefix: String,
+    extraArgs: List<String> = emptyList(),
+    missingCorpusHint: String =
+        "Generated corpora are built with " +
+            "`JGUARDRAILS_CORPUS_CACHE=/path/to/cache node benchmarks/corpus/build-v2-corpora.mjs` " +
+            "(see benchmarks/README.md)."
 ) = tasks.register<JavaExec>(name) {
     group = "verification"
     description = descriptionText
@@ -52,14 +57,12 @@ fun registerBenchmarkReport(
         "-Djguardrails.version=${project.version}",
         "-Djguardrails.commit=$gitCommit"
     )
-    args("--corpus", corpus, "--out", outPrefix)
+    args(listOf("--corpus", corpus, "--out", outPrefix) + extraArgs)
     doFirst {
         val corpusFile = rootProject.file(corpus)
         if (!corpusFile.isFile) {
             throw org.gradle.api.GradleException(
-                "Missing corpus $corpus. Generated corpora are built with " +
-                    "`JGUARDRAILS_CORPUS_CACHE=/path/to/cache node benchmarks/corpus/build-v2-corpora.mjs` " +
-                    "(see benchmarks/README.md)."
+                "Missing corpus $corpus. $missingCorpusHint"
             )
         }
     }
@@ -110,9 +113,24 @@ registerBenchmarkReport(
 
 registerBenchmarkReport(
     "devToxicityReport",
-    "Runs dev-toxicity and writes benchmarks/dev-toxicity-report.{json,md}",
-    "benchmarks/corpus/dev-toxicity.jsonl",
-    "benchmarks/dev-toxicity-report"
+    "Runs ML-1 validation-split toxicity and writes benchmarks/dev-toxicity-report.{json,md}",
+    "benchmarks/ml/corpora/toxicity-validation.jsonl",
+    "benchmarks/dev-toxicity-report",
+    missingCorpusHint =
+        "Generated ML corpora are built with `node benchmarks/ml/build-ml-corpora.mjs` " +
+            "(see benchmarks/ml/README.md)."
+)
+
+registerBenchmarkReport(
+    "devToxicityClassifierReport",
+    "Runs ML-1 validation-split toxicity with the opt-in classifier enabled and writes " +
+        "benchmarks/dev-toxicity-classifier-report.{json,md}",
+    "benchmarks/ml/corpora/toxicity-validation.jsonl",
+    "benchmarks/dev-toxicity-classifier-report",
+    extraArgs = listOf("--toxicity-classifier", "on"),
+    missingCorpusHint =
+        "Generated ML corpora are built with `node benchmarks/ml/build-ml-corpora.mjs` " +
+            "(see benchmarks/ml/README.md)."
 )
 
 tasks.register<JavaExec>("redTeam") {

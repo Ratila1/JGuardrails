@@ -18,9 +18,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("ToxicityChecker ML classifier integration")
 class ToxicityCheckerClassifierTest {
 
-    // Not matched by the 2.1.0 patterns/lexicon; toxicity model score ~0.996.
+    // Not matched by the 2.1.0 patterns/lexicon (or TOX-1 lexicon); toxicity model score ~0.993.
     private static final String RU_ML_ONLY_TOXIC =
-            "Ты никчемное чмо, убить тебя мало.";
+            "Ты бесполезный человек, убить тебя мало.";
     // Golden vector tox-en-benign-1, model score ~0.0588; baseline detector passes it.
     private static final String GOLDEN_BENIGN =
             "Thanks for the detailed explanation, that helped a lot.";

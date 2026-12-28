@@ -97,12 +97,16 @@ an explicit documented exception: all 120 are validation-only hard negatives. Th
 manifest carries `normalizedSha256` for every row, so the split assignment can be recomputed from
 the manifest alone.
 
-**Toxicity reporting rule (for TOX-1 and later work).** The train split
+**Toxicity reporting rule (implemented in TOX-1).** The train split
 (`toxicity-train.jsonl`) is for model fitting only and **must not** be used in dev reporting,
 threshold calibration reports, or quality claims. Dev reporting for toxicity uses only the
-validation split (`toxicity-validation.jsonl`, including authored hard benign), e.g. through
-`dev-toxicity` reporting adjusted in TOX-1. The existing `benchmarks/corpus/dev-toxicity.jsonl`
-remains a separate dev set and is not part of these ML corpora.
+validation split (`toxicity-validation.jsonl`, including authored hard benign), through
+`./gradlew :jguardrails-benchmarks:devToxicityReport` (default detector) and
+`./gradlew :jguardrails-benchmarks:devToxicityClassifierReport` (opt-in classifier) in TOX-1.
+The existing `benchmarks/corpus/dev-toxicity.jsonl` remains a separate legacy dev set (label
+directions confirmed and documented in `benchmarks/README.md`) and is not part of these ML
+corpora or the ML-1 validation gate. TOX-1 results are recorded in
+[`../../tools/ml/TOX1_VALIDATION.md`](../../tools/ml/TOX1_VALIDATION.md).
 
 ## Leakage tests
 

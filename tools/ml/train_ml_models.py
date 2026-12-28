@@ -776,6 +776,14 @@ def render_model_card(report: dict, sources_doc: dict, latency: dict | None) -> 
                 f"| {task} | {group} | {thresholds[group]['fpr1']:.17g} | {thresholds[group]['fpr3']:.17g} |"
             )
     lines.append("")
+    lines.append(
+        "Note (TOX-1): these are classifier-only thresholds. When the opt-in toxicity "
+        "classifier is enabled, `ToxicityChecker` uses combined-pipeline review defaults "
+        "(EN 0.96 / RU 0.93) calibrated on the same ML-1 validation split so the union with "
+        "lexicon/pattern rules stays at FPR <= 3%; see `tools/ml/TOX1_VALIDATION.md`. "
+        "The classifier remains disabled by default per ML-3/H-2."
+    )
+    lines.append("")
     lines.append("## Latency and load time")
     lines.append("")
     if latency:
