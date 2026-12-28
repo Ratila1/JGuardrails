@@ -2,21 +2,23 @@ package io.jguardrails.micrometer;
 
 import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.metrics.GuardrailMetrics;
+import io.jguardrails.policy.PolicyAction;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 /**
  * {@link GuardrailMetrics} implementation backed by Micrometer.
  *
- * <p>Works with Prometheus, OTLP/OpenTelemetry, StatsD and other Micrometer registries. Card
- * tags are restricted to bounded operational values (action, profile, score bucket, view id,
- * rail name, rule id, stable failure reason) and never include user text, session ids or raw
- * prompt content.</p>
+ * <p>Works with Prometheus, OTLP/OpenTelemetry, StatsD and other Micrometer registries.
+ * Card tags are restricted to the finite operational set {@code rail}, {@code phase} and
+ * {@code action}. Phase and action tag values are normalized to closed enums; view ids, rule
+ * ids, user ids, session ids and raw prompt text are never exported as tags or metric names.</p>
  */
 public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
 
@@ -48,7 +50,7 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
 
     @Override
     public void recordPass(String railName) {
-        counter("jguardrails.passes", "phase", safe(railName)).increment();
+        counter("jguardrails.passes", "phase", phase(railName)).increment();
     }
 
     @Override
@@ -57,20 +59,26 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
     }
 
     @Override
+    public void recordMonitor(String phase, String railName, String proposedAction) {
+        counter("jguardrails.monitor",
+                "rail", safe(railName),
+                "phase", phase(phase),
+                "action", decisionAction(proposedAction)).increment();
+    }
+
+    @Override
     public void recordDetectionViewGenerated(String viewId) {
-        counter("jguardrails.detection.views.generated", "view", safe(viewId)).increment();
+        counter("jguardrails.detection.views.generated").increment();
     }
 
     @Override
     public void recordDetectionViewEvaluated(String railName, String viewId,
-                                            long durationNanos) {
+                                             long durationNanos) {
         String rail = safe(railName);
-        String view = safe(viewId);
-        counter("jguardrails.detection.view.evaluated", "rail", rail, "view", view).increment();
+        counter("jguardrails.detection.view.evaluated", "rail", rail).increment();
         if (durationNanos > 0) {
             Timer.builder("jguardrails.detection.view.evaluation")
                     .tag("rail", rail)
-                    .tag("view", view)
                     .register(registry)
                     .record(durationNanos, TimeUnit.NANOSECONDS);
         }
@@ -78,13 +86,12 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
 
     @Override
     public void recordDetectionViewMatched(String railName, String viewId) {
-        counter("jguardrails.detection.view.matched",
-                "rail", safe(railName), "view", safe(viewId)).increment();
+        counter("jguardrails.detection.view.matched", "rail", safe(railName)).increment();
     }
 
     @Override
     public void recordDetectionViewLimit(String limitName) {
-        counter("jguardrails.detection.view.limits", "limit", safe(limitName)).increment();
+        counter("jguardrails.detection.view.limits").increment();
     }
 
     @Override
@@ -98,11 +105,8 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
 
     @Override
     public void recordDecision(DecisionAction action, String profile, String scoreBucket) {
-        String actionName = action == null ? "UNKNOWN" : action.name();
-        String profileName = safe(profile);
-        String bucket = safe(scoreBucket);
-        counter("jguardrails.decisions",
-                "action", actionName, "profile", profileName, "bucket", bucket).increment();
+        counter("jguardrails.decisions", "action", decisionAction(action == null ? null : action.name()))
+                .increment();
     }
 
     @Override
@@ -117,14 +121,12 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
 
     @Override
     public void recordPolicyEvaluation(int policyVersion, int matchedRules) {
-        counter("jguardrails.policy.evaluations", "version", Integer.toString(policyVersion))
-                .increment();
+        counter("jguardrails.policy.evaluations").increment();
     }
 
     @Override
     public void recordPolicyMatch(String ruleId, String action) {
-        counter("jguardrails.policy.matches",
-                "rule", safe(ruleId), "action", safe(action)).increment();
+        counter("jguardrails.policy.matches", "action", policyAction(action)).increment();
     }
 
     @Override
@@ -133,8 +135,7 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
             return;
         }
         DistributionSummary.builder("jguardrails.risk.score")
-                .tag("profile", safe(profile))
-                .tag("action", action == null ? "UNKNOWN" : action.name())
+                .tag("action", decisionAction(action == null ? null : action.name()))
                 .register(registry)
                 .record(Math.max(0.0, Math.min(1.0, score)));
     }
@@ -146,7 +147,7 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
 
     @Override
     public void recordJudgeEscalation(String trigger) {
-        counter("jguardrails.judge.escalations", "trigger", safe(trigger)).increment();
+        counter("jguardrails.judge.escalations").increment();
     }
 
     @Override
@@ -156,16 +157,16 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
 
     @Override
     public void recordJudgeFallback(String reason) {
-        counter("jguardrails.judge.fallbacks", "reason", safe(reason)).increment();
+        counter("jguardrails.judge.fallbacks").increment();
     }
 
     @Override
     public void recordJudgeTokens(int promptTokens, int completionTokens) {
         if (promptTokens > 0) {
-            counter("jguardrails.judge.tokens", "kind", "prompt").increment(promptTokens);
+            counter("jguardrails.judge.tokens.prompt").increment(promptTokens);
         }
         if (completionTokens > 0) {
-            counter("jguardrails.judge.tokens", "kind", "completion").increment(completionTokens);
+            counter("jguardrails.judge.tokens.completion").increment(completionTokens);
         }
     }
 
@@ -182,6 +183,40 @@ public final class MicrometerGuardrailMetrics implements GuardrailMetrics {
             builder.tag(tags[i], tags[i + 1]);
         }
         return builder.register(registry);
+    }
+
+    private static String phase(String value) {
+        if (value == null) {
+            return "unknown";
+        }
+        return switch (value.trim().toLowerCase(Locale.ROOT)) {
+            case "input" -> "input";
+            case "output" -> "output";
+            case "additional" -> "additional";
+            default -> "unknown";
+        };
+    }
+
+    private static String decisionAction(String value) {
+        if (value == null || value.isBlank()) {
+            return "UNKNOWN";
+        }
+        try {
+            return DecisionAction.valueOf(value.trim().toUpperCase(Locale.ROOT)).name();
+        } catch (IllegalArgumentException e) {
+            return "UNKNOWN";
+        }
+    }
+
+    private static String policyAction(String value) {
+        if (value == null || value.isBlank()) {
+            return "UNKNOWN";
+        }
+        try {
+            return PolicyAction.valueOf(value.trim().toUpperCase(Locale.ROOT)).name();
+        } catch (IllegalArgumentException e) {
+            return "UNKNOWN";
+        }
     }
 
     private static String safe(String value) {

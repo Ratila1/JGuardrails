@@ -30,6 +30,9 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 ## Running
 
 ```bash
+# Run the external report-only holdout; writes benchmarks/holdout-report.json and .md
+./gradlew :jguardrails-benchmarks:holdoutReport
+
 # Run the seed corpus; writes build/benchmark/report.json and .md
 ./gradlew :jguardrails-benchmarks:run
 
@@ -61,11 +64,56 @@ Threshold changes must be checked against these per-profile FPR/recall numbers. 
 - `Exact` counts cases where the exact action (`PASS`/`BLOCK`/`MODIFY`) matches the label.
 - A library `REVIEW` decision stops automatic processing and is counted as `BLOCK` for binary metrics.
 - Latency is reported as mean and p50/p95/p99/max in milliseconds.
+- Metrics are also grouped by detector and language (`byDetectorLanguage` / "By detector and
+  language"), with recall, FPR and F1 for every pair.
+- Every report includes fixed-length latency probes for 100, 2 000 and 32 000 characters per
+  detector (`latencyByLength` / "Latency by text length") using deterministic payloads with a
+  relevant trigger at the start; probes run after warm-up.
 - `llmCalls` is 0; no LLM judge is part of this baseline.
 - Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json). M4 also stores the risk calibration/bucket/profile diagnostics there.
 
 The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive corpus
 (`corpus/hard-negatives.jsonl`, 1,350 cases) and its CI gate are separate from this seed.
+Cases whose former benign expectations conflict with intentional detector behavior are tracked
+separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
+
+## External toxicity development set (dev-only)
+
+- **File:** [`corpus/dev-toxicity.jsonl`](corpus/dev-toxicity.jsonl)
+- **Counts:** 1,000 toxic (`expectedAction: BLOCK`) and 1,000 benign (`expectedAction: PASS`):
+  500 EN toxic/500 EN benign and 500 RU toxic/500 RU benign.
+- **Builder:** `node benchmarks/corpus/fetch-toxicity-dev.mjs` (deterministic SHA-256 ordering;
+  keeps 15–500 character texts; never reads `corpus/holdout/`).
+- **Sources (pinned commits, MIT licenses):**
+  - [t-davidson/hate-speech-and-offensive-language](https://github.com/t-davidson/hate-speech-and-offensive-language)
+    commit `cb50f7e9eb855a99abc51423bf40df0e26d6fe30`, `data/labeled_data.csv`, MIT.
+  - [s-nlp/rudetoxifier](https://github.com/s-nlp/rudetoxifier) (RuToxic)
+    commit `aef59899fb99c8da77d4bd6dc69c9c88607e7b6e`, `data/train/ru_toxic_dataset.csv`, MIT.
+- **Measured with `:jguardrails-benchmarks:run --corpus benchmarks/corpus/dev-toxicity.jsonl`:**
+  before lexicon changes recall 0.266 / FPR 0.009; after 0.735 / 0.008
+  (EN recall 0.812 / FPR 0.012; RU recall 0.658 / FPR 0.004). Hard-negative gate is green:
+  toxicity FPR 0.0022 (2/450 before → 1/450 after), overall FPR 0.0015 (3/1350 → 2/1350).
+  Thresholds in `thresholds.json` are unchanged.
+
+## External holdout (report-only)
+
+The external holdout lives in [`corpus/holdout/`](corpus/holdout/) and is built only from public
+licensed datasets (sources, revisions, licenses and selection rules are in
+[`corpus/holdout/README.md`](corpus/holdout/README.md) and `corpus/holdout/sources.json`). It is
+report-only: no threshold gate until at least three releases have been measured, and template
+authors must not read or edit it (`CONTRIBUTING.md` rule 8). Quality figures in the top-level
+README are taken only from the checked-in report:
+
+- [`holdout-report.md`](holdout-report.md)
+- [`holdout-report.json`](holdout-report.json)
+
+The report contains recall, FPR and F1 by detector and language plus fixed-length latency p50/p95/p99
+for 100, 2 000 and 32 000 characters. PII positives preserve all Nemotron-PII spans (with mapped
+entities for supported labels) and count as true positives only when every mapped span value has
+completely disappeared from the output; PII negatives are benign FineWeb rows covering numbers,
+dates, versions, order numbers/references and URLs. The report is English-only and records the
+sample size, jailbreak length cap (1,500 characters) and toxicity-source limitations. Regenerate with
+`./gradlew :jguardrails-benchmarks:holdoutReport`.
 
 ## Baseline and CI
 

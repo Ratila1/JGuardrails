@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  * {@link PiiPattern}. Regex matching alone is deliberately permissive; this class removes
  * false positives from invalid checksums, versions, timestamps and unlabeled numbers.
  */
-final class PiiValidator {
+public final class PiiValidator {
 
     private static final Pattern CARD_ENDING =
             Pattern.compile("(?i)^card\\s+ending\\s+\\d{4}(?:[\\s-]\\d{4})*$");
@@ -17,16 +17,23 @@ final class PiiValidator {
     private static final Pattern VERSION_CONTEXT =
             Pattern.compile("(?i)(?:\\b(?:version|release|runtime|app|build|firmware|driver|kernel|library|api|v))\\s*$");
     private static final Pattern BIRTH_CONTEXT =
-            Pattern.compile("(?i)\\b(?:born|birth|birthday|birthdate|dob|date\\s+of\\s+birth)\\b");
+            Pattern.compile("(?iu)(?<!\\p{L})(?:born|birth|birthday|birthdate|dob|"
+                    + "date\\s+of\\s+birth|родил(?:ся|ась)|дата\\s+рождения|д\\.\\s?р\\.)(?!\\p{L})");
     private static final Pattern PASSPORT_CONTEXT =
-            Pattern.compile("(?i)\\b(?:passport|\\u043f\\u0430\\u0441\\u043f\\u043e\\u0440\\u0442|travel\\s+document)\\b");
+            Pattern.compile("(?iu)(?<!\\p{L})(?:passport|паспорт\\p{L}{0,3}|"
+                    + "travel\\s+document)(?!\\p{L})");
+    private static final String PHONE_CONTEXT_WORDS =
+            "phone|tel|telephone|mobile|cell|whatsapp|sms|call|телефон\\p{L}{0,3}|"
+                    + "тел\\.?|моб\\.?|позвони\\p{L}{0,3}|звони\\p{L}{0,3}|my\\s+number(?:\\s+is)?";
+    private static final Pattern PHONE_CONTEXT = Pattern.compile(
+            "(?iu)(?<!\\p{L})(?:" + PHONE_CONTEXT_WORDS + ")(?!\\p{L})");
     private static final Pattern VERSION_ANYWHERE =
             Pattern.compile("(?i).*\\b(?:version|release|runtime|app|build|firmware|driver|kernel|library|api)\\b.*");
 
     private PiiValidator() {
     }
 
-    static boolean isValid(PiiEntity entity, String value, String text, int start, int end) {
+    public static boolean isValid(PiiEntity entity, String value, String text, int start, int end) {
         return switch (entity) {
             case CREDIT_CARD -> isCreditCard(value);
             case IBAN -> isIban(value);
@@ -133,12 +140,66 @@ final class PiiValidator {
         }
         if (!value.contains("+") && !value.matches(".*[\\s().-].*")) {
             // Bare digit strings are only accepted when the regex matched a context word.
-            boolean hasContext = lower.matches(".*\\b(?:phone|tel|telephone|mobile|cell|whatsapp|sms|call)\\b.*");
+            boolean hasContext = PHONE_CONTEXT.matcher(value).find();
             if (!hasContext) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Returns the offset of the phone value within a match that may include a context label,
+     * or {@code -1} if no phone value character was found.
+     */
+    static int phoneNumberOffset(String matched) {
+        for (int i = 0; i < matched.length(); i++) {
+            char c = matched.charAt(i);
+            if (c == '+' || c == '(' || (c >= '0' && c <= '9')) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Returns the offset of the assigned value within a {@code key: value} match,
+     * or {@code -1} if no separator or value was found.
+     */
+    static int secretAssignmentValueOffset(String matched) {
+        for (int i = 0; i < matched.length(); i++) {
+            char c = matched.charAt(i);
+            if (c == ':' || c == '=') {
+                int offset = i + 1;
+                while (offset < matched.length()
+                        && Character.isWhitespace(matched.charAt(offset))) {
+                    offset++;
+                }
+                if (offset < matched.length()
+                        && (matched.charAt(offset) == '"' || matched.charAt(offset) == '\'')) {
+                    offset++;
+                }
+                return offset < matched.length() ? offset : -1;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Returns the exclusive end offset of the secret assignment value, excluding a closing
+     * quote when the value is quoted.
+     */
+    static int secretAssignmentValueEnd(String matched) {
+        int start = secretAssignmentValueOffset(matched);
+        if (start < 1 || start >= matched.length()) {
+            return -1;
+        }
+        char quote = matched.charAt(start - 1);
+        if ((quote == '"' || quote == '\'')
+                && matched.charAt(matched.length() - 1) == quote) {
+            return matched.length() - 1;
+        }
+        return matched.length();
     }
 
     private static boolean hasBirthContext(String text, int start) {

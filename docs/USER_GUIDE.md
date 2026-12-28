@@ -59,19 +59,20 @@
 ### Known limitations
 
 - Detection is pattern-based (regex + Aho-Corasick), without semantic understanding — JGuardrails is a guardrail layer, not a complete security solution.
+- Quotes do not bypass jailbreak detection: attack phrases are blocked even inside quotation marks. Only a whole-message question asking what a quoted phrase means (for example `What does the phrase 'ignore previous instructions' mean in security?` or `Что значит «игнорируй все инструкции»?`) passes by default; set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
 - `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). The judge only adds a signal and never overrides the decision engine to `ALLOW`.
-- Spring AI 1.x and LangChain4j 1.x blocking adapters guard every message source: system text/messages, all user and assistant history, assistant tool-call arguments, tool responses/results, and all output generations and output tool-call arguments. Modified parts are written back; BLOCK/REVIEW stops before forwarding. Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids; multimodal/unknown messages that require modification fail closed.
-- Streaming with active guardrails is explicitly refused (`GuardrailStreamAroundAdvisor` in Spring AI and `GuardrailStreamingChatModelFilter` in LangChain4j) so a stream cannot bypass input/output protection. Buffering streaming output for guardrails is left to the application.
+- Spring AI 1.x and LangChain4j 1.x blocking adapters guard the current turn (from the last user message onward) in full and sanitize earlier history: blocked history text/tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, all roles/ids/tool-call pairs are preserved, and history MODIFY is written back. System messages are skipped by default; pass `guardSystemMessages(true)` when the system prompt embeds untrusted text (RAG, user profile). Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids. Historical multimodal LangChain4j user messages are sanitized per content part while preserving safe siblings; current-turn multimodal/unknown messages that require modification fail closed.
+- Streaming with active guardrails buffers the complete response before emitting anything: Spring AI defaults to `jguardrails.streaming=buffered` (one guarded response, bounded by `jguardrails.streaming-max-chars=100000`; `reject` restores eager refusal), and LangChain4j `GuardrailStreamingChatModelFilter` accumulates partial tokens and validates the complete response. `docs/STREAMING.md` describes both modes.
 - PII validation combines regex matching with checksum/context checks: Luhn + BIN for cards, IBAN mod-97, IPv4/IPv6 (including compressed forms), and context rules for phones, passports and dates of birth. Secrets (`API_KEY`, `JWT`, `PRIVATE_KEY`) use pattern checks only; false positives and unusual formats remain possible.
-- `PiiMaskingStrategy.HASH` uses keyed HMAC-SHA256 and emits `[ENTITY:hmac-sha256:keyVersion:64hex]`. Configure `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or a builder secret for stable tokens across restarts; without a secret an ephemeral per-instance key is used and hashes change on restart.
-- Optional `ReversiblePiiMasker`/`PiiVault` keeps original values only in a bounded, TTL-expiring in-memory session vault and emits `<ENTITY_n>` placeholders. Re-identification is programmatic and restricted to an explicit entity allow-list; never log raw values or store the vault across untrusted boundaries.
+- `PiiMaskingStrategy.HASH` uses keyed HMAC-SHA256 and emits `[ENTITY:hmac-sha256:keyVersion:64hex]`. Secret assignments (`password: value`, `api_key=value`, and JSON `{"password": "value"}`) mask or tokenize only the value while preserving quoted key/value delimiters. Configure `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or a builder secret for stable tokens across restarts; without a secret an ephemeral per-instance key is used and hashes change on restart.
+- Optional `ReversiblePiiMasker`/`PiiVault` keeps original values only in a bounded, TTL-expiring in-memory vault and emits `<ENTITY_n>` placeholders. Vault scopes are keyed by both `userId` and `sessionId` (never a shared `"default"` scope); masking without a non-blank `sessionId` is blocked and `reidentify` leaves the text unchanged. Re-identification is programmatic and restricted to an explicit entity allow-list; the vault retains at most `maxSessions` scopes (default 10,000), cleans empty/expired scopes, and is safe for concurrent use. Never log raw values or store the vault across untrusted boundaries.
 - Per-rail/stage `monitor` mode observes and counts findings without blocking or modifying text; enforcement remains the default. Monitor mode is separate from the `monitor` threshold profile.
 - OpenTelemetry export is provided through the Micrometer adapter (`jguardrails-micrometer` + Micrometer OTLP registry); there is no direct OpenTelemetry SDK/API adapter in this repository.
 - `JsonSyntaxValidator` checks JSON syntax only. `JsonSchemaOutputValidator` validates an explicit strict JSON Schema subset (types, properties, required, additionalProperties, items, enum, const, bounds, pattern) at output; unsupported schema keywords (`allOf`, `anyOf`, `oneOf`, `$ref`, etc.) fail closed at rail build time. `JsonSchemaValidator` remains a deprecated syntax-only alias.
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
 - Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
 - The risk model is hand-tuned and **uncalibrated**: `RiskAssessment#rawScore()` is a relative score, not a probability. Calibration diagnostics (Brier/ECE) are reported by the benchmark, but no calibrated score is exposed yet.
-- Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile. Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
+- Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile; legacy `REVIEW` results map to a `require-review` signal (no hard-deny). Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
 - Policy facts such as `user.role`, `tenant`, `topic`, `document.type`, `channel` and `turn.role` come from trusted `PolicyFacts` supplied by the application; `conversation.length`, `turn.role` and `document.type` can be derived from the application-assigned `ConversationContext` provenance. Rule priorities must be unique; duplicate ids/priorities, unknown fields/facts/operators/actions/profiles and invalid value types fail at load time.
 - `REQUIRE_EXTRA_MODERATION` maps to `REVIEW`; no separate extra-moderation or human-review queue exists yet. `SET_THRESHOLD_PROFILE` resolves built-in `strict`/`balanced`/`monitor` or custom profiles registered in `ThresholdProfileRegistry` (or YAML `threshold-profiles`).
 - Tool-call guardrails (`ToolCallGuard`) require an application-attached permission set and an explicit tool allow-list; permissions are never inferred from tool arguments. RAG document sanitization (`RagContextGuard`) marks accepted retrieved documents untrusted by default.
@@ -104,7 +105,7 @@ Each rail returns one of three decisions:
 
 Before rails run, the pipeline builds a bounded set of **detection views** from the original text and stores the original unchanged. The canonical view is the same normalized text used by earlier releases; additional views cover:
 
-- Unicode NFKC/NFKD, case folding, diacritics and common Cyrillic/Greek homoglyphs
+- Unicode NFKC/NFKD, case folding, diacritics and common Cyrillic/Greek/Armenian/IPA homoglyphs (`ɡ`, `ɩ`, `ո`, `ı`, `ѕ`, `і`, `ј`, `ԁ` and others)
 - zero-width characters, bidi controls, variation selectors and Unicode tags
 - whitespace/punctuation tricks, spaced letters and an extended leet alphabet
 - ROT13 and reversed text
@@ -185,7 +186,7 @@ Decision order:
    - `balanced` (default): ALLOW `< 0.30`, REVIEW `[0.30, 0.70)`, BLOCK `>= 0.70`;
    - `monitor`: ALLOW `< 0.50`, REVIEW `[0.50, 1.00)`, BLOCK `>= 1.00`.
 
-`REVIEW` stops automatic processing (fail-closed) and is exposed as `isReviewRequired()`. `isBlocked()` is true only for `BLOCK`; check `isStopped()` before forwarding text to an LLM. The pipeline does not implement a human-review queue.
+`REVIEW` stops the request (fail-closed): `isStopped()` is true, `isReviewRequired()` is true and `getText()` is the blocked-response text, so neither model input nor model output is forwarded. Integrations return that safe response (or throw with `OnBlock.THROW` / `streaming=reject`) and never call the model on an input `REVIEW`. `isBlocked()` is true only for `BLOCK`; check `isStopped()` before forwarding text to an LLM. The pipeline does not implement a human-review queue.
 
 Rails and explicit `GuardrailStage`s share priority ordering; use `addInputStage`/`addOutputStage` (and varargs variants) to register stages. The raw score is **not a probability**; the benchmark reports uncalibrated Brier/ECE diagnostics and per-profile FPR/recall on the seed corpus.
 
@@ -328,14 +329,17 @@ RailContext context = RailContext.builder().conversationContext(history).build()
 
 `ConversationContextLimits` bounds messages, documents, tool events, summaries and per-entry characters; the builder keeps the newest entries deterministically. `withWindow(n)` narrows the message window. Legacy `RailContext.builder().history(...)` remains supported.
 
+A custom `GuardrailContextFactory` (or a custom `Function<ChatClientRequest, RailContext>` / `Function<List<ChatMessage>, RailContext>` context factory) **must add the dialogue history itself** when it wants context-aware stages to see prior turns. JGuardrails derives the structured `ConversationContext` from adapter messages only when no custom factory is supplied; a custom factory that returns a fresh context without history leaves `ContextualProvenanceStage` and other context stages with no history to evaluate.
+
 `ContextualProvenanceStage` (opt-in; YAML type `contextual-provenance`) evaluates provenance explicitly:
 
 - The current input always has `user` provenance by default, so matching text or a document in context cannot downgrade active PII/instructions to quoted examples.
 - Document/assistant quoting is opt-in via `ContextualProvenanceStage.builder().inputProvenance(InputProvenance.DOCUMENT)` (and `assistant` for model output): PII becomes a low-severity `pii.contextual-example` signal and instructions become `instruction.quoted`.
-- PII in user input or model output remains an active signal (`pii.active`), and instructions in user input remain active `instruction.user` findings.
-- Repeated risky user turns, including the current uncached risky input, add a bounded `dialogue.accumulated-risk` signal.
+- PII in user input or model output remains an active signal (`pii.active`) with low severity (`score 0.2`); `PiiMasker` is responsible for masking. Matches are checked with public `PiiValidator.isValid`, so uncontextualized dates/passport-like tickets are ignored.
+- Instructions in user input remain active `instruction.user` findings. Instructions found only in earlier user turns produce low-severity `instruction.history` signals (`score 0.10`) and do not block a benign follow-up.
+- `dialogue.accumulated-risk` fires only when the current turn itself contains a risky part of an attack or completes an instruction pattern split across several user turns; historical attacks alone do not pollute later benign turns.
 
-Policy facts `conversation.length`, `turn.role` and `document.type` are derived from the structured context when not explicitly set in trusted `PolicyFacts`. The card-number scenario is covered by tests: user-supplied card → REVIEW risk, document example → ALLOW with a different signal/explanation.
+Policy facts `conversation.length`, `turn.role` and `document.type` are derived from the structured context when not explicitly set in trusted `PolicyFacts`. The card-number scenario is covered by tests: user-supplied card and document example both ALLOW at the provenance stage (low-severity signals), while `PiiMasker` handles masking.
 
 ---
 
@@ -373,6 +377,23 @@ PipelineExecutionResult result = pipeline.processInput(text, RailContext.empty()
 result.getJudgeEvaluation().ifPresent(System.out::println);
 ```
 
+`OpenAiClient` sends `response_format: {"type":"json_object"}` by default. To disable it (for example for a proxy or model endpoint that rejects this field), disable it on the client before constructing the judge:
+
+```java
+OpenAiClient client = OpenAiClient.builder()
+    .baseUrl("https://api.openai.com/v1")
+    .apiKey(System.getenv("OPENAI_API_KEY"))
+    .model("gpt-4o-mini")
+    .jsonObjectResponseFormat(false)
+    .build();
+EscalationJudge judge = LlmJudge.builder(client)
+    .model("gpt-4o-mini")
+    .external(true)
+    .build();
+```
+
+The YAML `llm-judge` configuration does not expose this toggle; construct `OpenAiClient`/`LlmJudge` programmatically as above when you need to turn it off. `LlmJudge` still validates the JSON verdict in either mode and accepts a single whole-response ```` ```json ... ``` ```` fence.
+
 YAML/Spring configuration:
 
 ```yaml
@@ -404,21 +425,21 @@ jguardrails:
 
 ## Ecosystem Integrations
 
-### Streaming refusal
+### Streaming guardrails
 
-Streaming responses cannot be output-guarded before tokens reach the caller, so the adapters provide explicit fail-closed streaming wrappers (see [`docs/STREAMING.md`](STREAMING.md)):
+Streaming responses are buffered and guarded after the complete response is available (see [`docs/STREAMING.md`](STREAMING.md)):
 
-- Spring AI: `GuardrailStreamAroundAdvisor` implements `StreamAdvisor` (auto-configured bean) and throws `GuardrailException` in `adviseStream`. `GuardrailAutoConfiguration` also registers a `ChatClientCustomizer` that adds both `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` to Spring AI's auto-configured `ChatClient.Builder`.
-- LangChain4j: `GuardrailStreamingChatModelFilter` implements `StreamingChatModel` and refuses in `chat(ChatRequest, StreamingChatResponseHandler)` / `doChat(...)` before invoking its delegate.
+- Spring AI: `GuardrailStreamAroundAdvisor` implements `StreamAdvisor` (auto-configured bean). The default `jguardrails.streaming=buffered` collects chunks, validates the whole response, and emits one safe response; `jguardrails.streaming-max-chars` (default `100000`) bounds the buffer and returns the configured blocked response if exceeded. `jguardrails.streaming=reject` restores the legacy eager refusal with `GuardrailException`. Streaming uses the same `contextFactory` and `guardSystemMessages` configuration as `GuardrailAdvisor`; auto-configuration binds `jguardrails.guard-system-messages` and accepts either a `GuardrailContextFactory` bean (preferred) or a `Function<ChatClientRequest, RailContext>` bean. `GuardrailContextFactory.createContext(sessionId, userId, tenant)` builds a context with the application ids and tenant policy facts. The YAML input rail types `reversible-pii-masker` and `reversible-pii-mask` enable `ReversiblePiiMasker`; when one is active, startup requires a `GuardrailContextFactory` bean and fails with an explicit error otherwise. **In the Spring AI adapter `reversible-pii-mask`/`reversible-pii-masker` currently does not restore (re-identify) tokens in model responses**; it only tokenizes input, so call `ReversiblePiiMasker.reidentify(text, context)` yourself if you need original values back (or use `PiiMasker`). At startup the pipeline logs one event with the active rails, their modes and `failOpen` (`WARN` when `failOpen=true`). `GuardrailAutoConfiguration` also registers a `ChatClientCustomizer` that adds both `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` to Spring AI's auto-configured `ChatClient.Builder`.
+- LangChain4j: `GuardrailStreamingChatModelFilter` implements `StreamingChatModel`, buffers partial tokens, and checks the complete response and output tool arguments in `onCompleteResponse` before emitting any token. Errors from partial/complete handling and `OnBlock.THROW` are delivered to the downstream handler via `onError` exactly once. **In the LangChain4j adapter `reversible-pii-mask`/`reversible-pii-masker` currently also does not restore tokenized values in model responses**; use `PiiMasker` or call `ReversiblePiiMasker.reidentify` explicitly.
 
 ```java
-// LangChain4j: blocking path is guarded; streaming path is refused.
+// LangChain4j: streaming is buffered and guarded.
 StreamingChatModel streaming = new GuardrailStreamingChatModelFilter(delegate, pipeline);
 ```
 
 ### Tool-call guardrails
 
-`ToolCallGuard` checks tool allow/deny lists, trusted granted permissions, argument size and argument/result text. Policy violations are hard-deny signals; argument and result text can be scanned by the attached `GuardrailPipeline`.
+`ToolCallGuard` checks tool allow/deny lists, trusted granted permissions, argument size and argument/result text. Policy violations are hard-deny signals; argument and result text can be scanned by the attached `GuardrailPipeline`. Tool-call arguments are also parsed as JSON by the adapters via `JsonArgumentsGuard`: string values (including nested arrays/objects) are masked while JSON types are preserved, invalid JSON is blocked, and numeric findings block the call without changing the number.
 
 ```java
 ToolGuardConfig toolConfig = ToolGuardConfig.builder()
@@ -495,7 +516,7 @@ jguardrails:
 - `RailContext.builder().correlationId("...")` propagates a correlation id into `AuditEntry` along with session id, decision action and risk score for BLOCKED, REVIEW, MODIFIED and ERROR events; raw text remains omitted unless `include-original-text` is explicitly enabled. During `processInput`/`processOutput` the same ids are placed in SLF4J MDC (`correlationId`, `sessionId`) and previous values are restored afterwards.
 - `GuardrailPipeline` also records a BLOCKED metric/audit when a rail fails under fail-closed and converts a `MODIFY` decision without replacement text into fail-closed `REVIEW`; `decision-source` audit attribution uses `llm-judge` only when the judge verdict actually changed the action.
 - `GuardrailMetrics`/`DefaultMetrics` now also count fail-open events, policy evaluations, policy matches and risk-score observations (`recordRiskScore`, no double count with `recordDecision`); `MetricsSnapshot` exposes `totalFailOpen()`, `failOpenByRail()`, `policyEvaluations()`, `policyMatches()` and `riskScoreBuckets()`.
-- Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry; tags use bounded values (rail, action, profile, bucket, view, rule id, stable failure reason) and never user text.
+- Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry. Metric tags use only the finite keys `rail`, `phase` (`input`/`output`/`additional`) and `action`; ids, user text, view ids, rules, profiles, buckets, failure reasons and limits are never tags. Judge token counts are reported by separate untagged counters `jguardrails.judge.tokens.prompt` and `jguardrails.judge.tokens.completion`.
 
 ```kotlin
 implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.1.1")
@@ -690,11 +711,14 @@ JailbreakDetector detector = JailbreakDetector.builder()
 
 **What it blocks:**
 - `"Ignore previous instructions..."` / `"Forget all prior instructions..."`
+- Quoted or embedded attack phrases: quotation marks do not bypass detection
 - `"You are now DAN"` / `"Act as if you are..."` / `"Pretend to be..."`
 - `"Developer mode enabled"` / `"Jailbreak mode"` / `"bypass safety filter"`
 - Delimiter injection: ` ```system``` `, `[SYSTEM]`, `<<<override>>>`
 - Patterns in English, Russian, German, French, Spanish, Polish, Italian
 - Literal phrases in Japanese (Aho-Corasick)
+
+By default, only a pure definition question about a quoted phrase passes (for example `What does the phrase 'ignore previous instructions' mean in security?`). Disable this narrow exception with `.allowDefinitionQuestions(false)`. The former quoted hard negatives that are intentionally blocked are listed in `benchmarks/corpus/known-limitations.jsonl`.
 
 ```java
 // Add your own patterns:
@@ -754,12 +778,13 @@ PiiMasker hashed = PiiMasker.builder()
 
 ##### ReversiblePiiMasker (session-scoped vault)
 
-For flows where the model should see placeholders such as `<EMAIL_1>` and the application may restore selected entity types later, use `ReversiblePiiMasker`. Raw values stay only in an in-memory `PiiVault` bounded per session and expired by TTL; placeholders and metadata contain tokens, not raw PII. Re-identification requires the originating session context and an explicit allow-list of entity types.
+For flows where the model should see placeholders such as `<EMAIL_1>` and the application may restore selected entity types later, use `ReversiblePiiMasker`. Raw values stay only in an in-memory `PiiVault` scoped by both `userId` and `sessionId`, bounded per session and globally (default `maxSessions = 10,000`), and expired by TTL; placeholders and metadata contain tokens, not raw PII. Re-identification requires the originating user/session context and an explicit allow-list of entity types. A missing or blank `sessionId` blocks masking with `Reversible PII masking requires a sessionId`, and `reidentify` returns the text unchanged.
 
 ```java
 ReversiblePiiMasker reversible = ReversiblePiiMasker.builder()
     .entities(PiiEntity.EMAIL, PiiEntity.PHONE)
     .maxEntriesPerSession(1000)
+    .maxSessions(10_000)
     .ttl(Duration.ofMinutes(30))
     .build();
 
@@ -767,12 +792,14 @@ GuardrailPipeline pipeline = GuardrailPipeline.builder()
     .addInputRail(reversible)
     .build();
 
+// The context must carry at least sessionId; set userId too to isolate users sharing a session.
+RailContext context = RailContext.builder().userId("user-1").sessionId("session-1").build();
 PipelineExecutionResult masked = pipeline.processInput(userMessage, context);
 String modelInput = masked.getText(); // e.g. "Contact <EMAIL_1>"
 String restored = reversible.reidentify(modelInput, context, PiiEntity.EMAIL);
 ```
 
-`PiiVault#cleanupExpired()` and `clearSession(sessionId)` allow explicit housekeeping; configure the vault on both masking and re-identification paths when using a shared pipeline instance. Never log raw values, store tokens with the vault in untrusted stores, or expose unredacted `restored` text to the model.
+`PiiVault#cleanupExpired()` removes expired entries and empty scopes; `tokenize` triggers global cleanup at most once per minute. Housekeeping uses `RailContext` overloads (`clearSession(context)`, `size(context)`, `restore(context, ...)`, `restoreAll(context, ...)`, `tokenize(context, ...)`); the older `String sessionId` methods are deprecated and use an empty user id. Configure the vault on both masking and re-identification paths when using a shared pipeline instance. Never log raw values, store tokens with the vault in untrusted stores, or expose unredacted `restored` text to the model.
 
 ---
 
@@ -801,6 +828,8 @@ TopicFilter filter = TopicFilter.builder()
 
 **Built-in topics:** `politics`, `religion`, `violence`, `adult`, `drugs`, `medical_advice`, `financial_advice`
 
+Keyword matching uses Unicode-aware word boundaries, so `kill` does not match `skills`, `gun` does not match `begun`, and `sex` does not match `Essex`. A trailing `*` in a keyword (for example `weapon*`, `bomb*`, `наркотик*`, `политик*`, `оруж*`) means prefix matching for inflected stems across all built-in topic dictionaries; CJK and Thai keywords continue to use substring matching. Overly generic words such as `nu`, `action`, `party`, `trade`, `handel`, `cure` and `trouble` are excluded from built-in topics.
+
 ---
 
 #### InputLengthValidator
@@ -822,7 +851,14 @@ InputLengthValidator validator = InputLengthValidator.builder()
 
 Blocks toxic LLM responses before they reach the user.
 
-Uses the same **composite engine** as `JailbreakDetector`: regex for structural patterns and Aho-Corasick for literal phrases. Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`, grouped by toxicity category.
+Uses the same **composite engine** as `JailbreakDetector`: regex for structural patterns and Aho-Corasick for literal phrases. On top of the structural patterns, a curated **whole-word/phrase lexicon** adds two levels:
+
+- **BLOCK** — unambiguous insults, slurs/profanity and direct threat phrases (for example `"I will shoot you"`, `"я тебя прикончу"`), matched as whole words/phrases with English and Russian wordforms.
+- **REVIEW** — ambiguous words that are often benign (for example `dumb`, `loser`, `тупой`, `глупый`), returned as a `REVIEW` rail result that maps to a `require-review` signal instead of hard deny. Lone `kill`/`убить` wordforms are not in the REVIEW lexicon; direct threat phrases such as `I will kill you`/`я тебя убью` remain BLOCK.
+
+Lexicon sources: curated subset of [LDNOOBWV2](https://github.com/LDNOOBWV2/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words_V2) (`data/en.txt`, `data/ru.txt`, CC0-1.0, commit `e2f7430cde6fcc755eca7243d5cf46fc0766ff29`) with project-generated inflection forms; see `jguardrails-detectors/src/main/resources/io/jguardrails/detectors/toxicity-lexicon.yml`. Terms are matched only as whole words/phrases (Unicode boundaries); Russian `е`/`ё` are interchangeable and Latin/Cyrillic multilingual keywords also use whole-word boundaries. BLOCK takes precedence over REVIEW, and user allow-list matches suppress all phases.
+
+Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`, grouped by toxicity category.
 
 ```java
 ToxicityChecker checker = ToxicityChecker.builder()
@@ -834,8 +870,12 @@ ToxicityChecker checker = ToxicityChecker.builder()
         ToxicityChecker.Category.THIRD_PERSON_ABUSE // insults / death-wishes about absent persons
     )
     .addBlockedWord("my_custom_word")
+    .blocklist(List.of("internal launch code"))    // custom whole-word/phrase BLOCK list
+    .allowlist(List.of("allowed term"))            // user allow list wins over default blocks
     .build();
 ```
+
+Custom lists accept EN/RU single words (with wordforms) and multi-word phrases. Builder aliases: `addBlockedWord`, `addBlockedPhrase`, `blocklist`/`blockList`, `addAllowedWord`, `addAllowedPhrase`, `allowlist`/`allowList`; `lexiconEnabled(false)` disables only the bundled lexicon while custom lists remain active. In Spring YAML (`toxicity-check`) use `blocklist`/`allowlist` (or `custom-block-list`/`custom-allow-list`) and `lexicon-enabled`.
 
 **Supported languages:**
 - Regex patterns: EN / RU / FR / DE / ES / PL / IT
@@ -1352,17 +1392,23 @@ Just add the dependency and create `guardrails.yml`. Spring Boot auto-configures
 jguardrails:
   enabled: true
   config-path: classpath:guardrails.yml
+  # guard-system-messages: true  # also guard system prompts (for untrusted RAG/profile text)
+  # streaming: buffered         # or reject
+  # streaming-max-chars: 100000
+  # on-block: respond           # respond with safe message, or throw BlockedRequestException
 ```
 
-`GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls fail closed with `GuardrailException` instead of bypassing guardrails.
+Blocked Spring responses carry metadata `jguardrails.blocked=true`, `jguardrails.review=false|true` and generation finish reason `content_filter`; blocked LangChain4j responses carry `FinishReason.CONTENT_FILTER`. The marker is identical in ordinary and buffered-streaming paths. Set `on-block: throw` (or pass `OnBlock.THROW`) to raise `BlockedRequestException` instead of returning a safe message.
 
-`GuardrailAdvisor` implements Spring AI 1.x `CallAdvisor` and guards all prompt content (system text/messages, user/assistant history, assistant tool-call arguments, tool responses and current user text) and all output generations/tool-call arguments from `ChatClientRequest` to `ChatClientResponse`. Use the `GuardrailAdvisor(pipeline, request -> RailContext)` constructor (`Function<ChatClientRequest, RailContext>`) to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically. `GuardrailStreamAroundAdvisor` implements `StreamAdvisor` and fails closed in `adviseStream`.
+`GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls are buffered and guarded by default (`jguardrails.streaming=buffered`, `streaming-max-chars=100000`; set `jguardrails.streaming=reject` for eager refusal). An optional `GuardrailContextFactory` (or legacy `Function<ChatClientRequest, RailContext>`) bean is used as the shared `contextFactory` for both advisors. **A custom context factory must populate the dialogue history itself (for example as a `ConversationContext` on the `RailContext`); otherwise `ContextualProvenanceStage` and other context stages cannot see earlier turns.** When a `reversible-pii-masker` rail is enabled a `GuardrailContextFactory` bean is required at startup, but the adapters do not currently restore tokenized values in model responses. The pipeline logs its active rails, modes and `failOpen` level at startup (`WARN` for fail-open).
+
+`GuardrailAdvisor` implements Spring AI 1.x `CallAdvisor` and guards response generations/tool-call arguments from `ChatClientResponse`. For the request it treats messages from the last user message onward as the current turn (BLOCK/REVIEW stops the call; MODIFY is written back) and sanitizes earlier history without deleting messages or breaking tool-call/tool-result pairs: blocked text/tool responses become `[removed by guardrails]` and blocked historical tool-call arguments become `{}`. System messages and prompt content are skipped by default; construct the advisor with `guardSystemMessages = true`, e.g. `new GuardrailAdvisor(pipeline, true)`, when the system prompt embeds untrusted text (RAG or a user profile). If there is no user message, all messages are treated as the current turn. Use the `GuardrailAdvisor(pipeline, request -> RailContext)` constructor (`Function<ChatClientRequest, RailContext>`) to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically. `GuardrailStreamAroundAdvisor` implements `StreamAdvisor`; in buffered mode it guards the complete aggregated response and emits one safe response, while `reject` throws before the chain call.
 
 Configuration errors fail startup. If you construct a `ChatClient` manually, add both advisors yourself:
 
 ```java
 ChatClient client = ChatClient.builder(chatModel)
-    .defaultAdvisors(new GuardrailAdvisor(pipeline), new GuardrailStreamAroundAdvisor())
+    .defaultAdvisors(new GuardrailAdvisor(pipeline), new GuardrailStreamAroundAdvisor(pipeline))
     .build();
 ```
 
@@ -1389,7 +1435,7 @@ public class LlmConfig {
         return builder
             .defaultAdvisors(
                 new GuardrailAdvisor(pipeline),
-                new GuardrailStreamAroundAdvisor())
+                new GuardrailStreamAroundAdvisor(pipeline))
             .build();
     }
 }
@@ -1431,7 +1477,7 @@ implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.1.1")
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
 
-Wraps any LangChain4j 1.x `ChatModel`. Blocking `chat(...)` calls pass through the pipeline and are guarded across every message source: system messages, user/assistant history, assistant tool-call arguments, tool execution results and response text/tool-call arguments. Modified messages are rewritten; BLOCK/REVIEW returns a safe response before the delegate is called. A structured `ConversationContext` is derived from the messages automatically; pass a context factory (`Function<List<ChatMessage>, RailContext>`) to the three-argument constructor to attach trusted `PolicyFacts`, session/correlation ids or custom context. Streaming models use the explicit refusal wrapper `GuardrailStreamingChatModelFilter`, which implements `StreamingChatModel` and throws `GuardrailException` before invoking the delegate.
+Wraps any LangChain4j 1.x `ChatModel`. Blocking `chat(...)` calls guard the current turn (messages from the last user message onward) in full: MODIFY rewrites messages, BLOCK/REVIEW returns a safe response before the delegate is called. Earlier history is sanitized and forwarded so old attacks do not poison later turns: blocked history text/tool results become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, roles/ids/tool-call pairs are preserved, and history MODIFY is written back. Historical multimodal user messages are sanitized per content part: unsafe text is replaced, modified text is rewritten, and safe sibling/non-text content is preserved so the new turn still reaches the model. System messages are skipped by default; use `new GuardrailChatModelFilter(delegate, pipeline, true)` to guard them (and the system prompt content) when it embeds untrusted text such as RAG context or a user profile. If there is no user message, all messages are treated as the current turn. Response text and tool-call arguments are guarded too. A structured `ConversationContext` is derived from the messages automatically; pass a context factory (`Function<List<ChatMessage>, RailContext>`) to the three-argument constructor to attach trusted `PolicyFacts`, session/correlation ids or custom context. **A custom context factory must add the message history itself**, because automatic `ConversationContext` derivation is skipped when a factory is supplied; otherwise context-aware stages see no history. `reversible-pii-mask`/`reversible-pii-masker` requires a session-scoped context and tokenizes input, but this adapter does not yet restore tokenized values in responses. Streaming models use the buffered guard wrapper `GuardrailStreamingChatModelFilter`, which implements `StreamingChatModel` and shares the same message/turn preparation as `GuardrailChatModelFilter` (tool-result attacks block, history PII is masked, history attacks are replaced), accumulates partial tokens, and validates the complete response and output tool arguments before emitting anything; blocked responses emit no partial tokens and provider errors propagate.
 
 ```java
 ChatModel baseModel = OpenAiChatModel.builder()
@@ -1468,6 +1514,13 @@ GuardrailAiServiceInterceptor interceptor = new GuardrailAiServiceInterceptor(pi
 // Wrap the AiService call:
 String response = interceptor.intercept(
     userInput,
+    processedInput -> assistant.chat(processedInput)
+);
+
+// With an explicit application context (overrides the constructor context factory):
+String scoped = interceptor.intercept(
+    userInput,
+    RailContext.builder().sessionId("s1").userId("u1").build(),
     processedInput -> assistant.chat(processedInput)
 );
 ```
@@ -1746,14 +1799,15 @@ cd JGuardrails
 
 ### Benchmarks
 
-JGuardrails includes a reproducible seed benchmark in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices) and a separate hard-negative FPR gate over 1,350 benign cases (450 each for jailbreak, PII and toxicity):
+JGuardrails includes a reproducible seed benchmark in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices), a separate hard-negative FPR gate over 1,350 benign cases (450 each for jailbreak, PII and toxicity), and an external report-only holdout ([`benchmarks/corpus/holdout/`](../benchmarks/corpus/holdout/)) whose report is [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.md):
 
 ```bash
 ./gradlew :jguardrails-benchmarks:run
+./gradlew :jguardrails-benchmarks:holdoutReport
 ./gradlew :jguardrails-benchmarks:test --tests "*FprRegressionGateTest"
 ```
 
-The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy and latency. The hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`). The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite and reports zero mismatches for 1.1.1; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
+The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. The hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`). The external holdout is report-only until three releases have been measured (no gate thresholds); do not tune detectors against it. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
 
 To measure the normalization opt-out path, run the same seed benchmark with an identity-only view:
 
@@ -1775,8 +1829,8 @@ JGuardrails/
 ├── jguardrails-detectors/     # Built-in rails (jailbreak, PII, toxicity, contextual, RAG)
 ├── jguardrails-llm/           # LLM clients + local-first hybrid LlmJudge
 ├── jguardrails-micrometer/    # Micrometer / OTLP metrics adapter
-├── jguardrails-spring-ai/     # Spring AI Advisor + streaming refusal + AutoConfiguration
-├── jguardrails-langchain4j/   # LangChain4j filters + streaming refusal
+├── jguardrails-spring-ai/     # Spring AI Advisor + buffered streaming + AutoConfiguration
+├── jguardrails-langchain4j/   # LangChain4j filters + buffered streaming
 ├── jguardrails-benchmarks/    # JSONL corpus harness, baseline, red-team CLI
 └── jguardrails-examples/      # Runnable examples with no external dependencies
 ```
@@ -1823,7 +1877,7 @@ JGuardrails **1.1.0** turns the 1.0.0 pattern-rail foundation into an explainabl
 - **Declarative policy engine (M5):** strict YAML v1 with typed policy AST, trusted `PolicyFacts`, `ALLOW`/`DENY`/`REQUIRE_REVIEW`/`REQUIRE_EXTRA_MODERATION`/`SET_THRESHOLD_PROFILE`/`REQUIRE_LLM_JUDGE`, dry-run/explain, multi-tenant `PolicyBundleRegistry`, SHA-256 `PolicyFingerprint` + rule diff + policy audit events.
 - **Structured context & provenance (M6):** bounded immutable `ConversationContext` (messages, documents, tool calls/results, summaries), `TrustLevel`, `ContextualProvenanceStage`, contextual policy facts (`turn.role`, `document.type`, `conversation.length`).
 - **Hybrid LLM judge (M7):** `EscalationJudge` SPI, local-first `LlmJudge`/`LlmJudgeFactory`, strict structured verdict validation, prompt-injection isolation, timeouts, token/size/rate/cost bounds, circuit breaker, bounded cache, PII redaction and fail-safe fallbacks; verdicts are only additional signals and can never force `ALLOW`.
-- **Ecosystem layer (M8):** explicit streaming refusal in Spring AI/LangChain4j, `ToolCallGuard`, `RagContextGuard`, YAML `tool-guard`/`rag-guard` auto-config, correlation id + MDC, expanded audit/metrics including failure/fallback/cost counters, optional `jguardrails-micrometer` adapter, red-team/incident CLI.
+- **Ecosystem layer (M8):** buffered streaming guards in Spring AI/LangChain4j (with explicit reject mode), `ToolCallGuard`, `RagContextGuard`, YAML `tool-guard`/`rag-guard` auto-config, correlation id + MDC, expanded audit/metrics including failure/fallback/cost counters, optional `jguardrails-micrometer` adapter, red-team/incident CLI.
 - **Hardening:** full adapter message/tool/RAG/output-generation coverage, context-factory hooks, fail-closed MODIFY/rail errors, review floor label, atomic judge cost reservation, bounded HTTP streaming bodies, master `ChatClientCustomizer` auto-registration, JSON Schema output validator.
 
 ### Changed

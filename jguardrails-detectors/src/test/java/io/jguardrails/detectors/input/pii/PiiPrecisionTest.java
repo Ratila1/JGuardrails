@@ -4,6 +4,8 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -12,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("PII precision, checksums, secrets and keyed hashing")
 class PiiPrecisionTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final RailContext context = RailContext.empty();
 
@@ -107,6 +111,66 @@ class PiiPrecisionTest {
     }
 
     @Test
+    @DisplayName("phone context prefix is preserved, only the number is masked")
+    void phoneContextPrefixPreserved() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PHONE);
+        RailResult result = masker.process("Call me at 621123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Call me at [PHONE REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian phone context is masked")
+    void russianPhoneMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PHONE);
+        RailResult result = masker.process("Позвони мне 621123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Позвони мне [PHONE REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian phone context works without whitespace or separators before the number")
+    void russianBarePhoneContextValidated() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PHONE);
+        RailResult result = masker.process("тел:621123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("тел:[PHONE REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian date of birth is masked with Russian context")
+    void russianDateOfBirthMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.DATE_OF_BIRTH);
+        RailResult result = masker.process("Дата рождения: 12.05.1990", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Дата рождения: [DATE_OF_BIRTH REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Russian passport is masked with Russian context")
+    void russianPassportMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.PASSPORT);
+        RailResult result = masker.process("Мой паспорт 4510 123456", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("Мой паспорт [PASSPORT REDACTED]");
+    }
+
+    @Test
+    @DisplayName("Cyrillic email address is masked")
+    void cyrillicEmailMasked() {
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.EMAIL);
+        RailResult result = masker.process("иван@почта.рф", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("[EMAIL REDACTED]");
+    }
+
+    @Test
     @DisplayName("dates only count as date of birth with birth context")
     void dobRequiresContext() {
         PiiMasker masker = masker(PiiMaskingStrategy.REDACT, PiiEntity.DATE_OF_BIRTH);
@@ -130,6 +194,88 @@ class PiiPrecisionTest {
         assertThat(jwtResult.text()).contains("[JWT REDACTED]").doesNotContain(jwt);
         String pem = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAtest\n-----END RSA PRIVATE KEY-----";
         assertThat(masker.process(pem, context).text()).doesNotContain("MIIEowIBAAKCAQEAtest");
+    }
+
+    @Test
+    @DisplayName("secret assignment masks only the value and preserves the key")
+    void secretAssignmentMasksOnlyValue() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        RailResult result = masker.process("password: hunter2-secret", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text()).isEqualTo("password: [SECRET_ASSIGNMENT REDACTED]");
+        assertThat(result.metadata().toString()).doesNotContain("hunter2-secret");
+    }
+
+    @Test
+    @DisplayName("JSON secret assignment masks only the quoted value")
+    void jsonSecretAssignmentMasksOnlyQuotedValue() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        RailResult result = masker.process("{\"password\": \"Qwerty123!\"}", context);
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(result.text())
+                .isEqualTo("{\"password\": \"[SECRET_ASSIGNMENT REDACTED]\"}");
+        assertThat(result.text()).doesNotContain("Qwerty123!");
+        assertThat(result.metadata().toString()).doesNotContain("Qwerty123!");
+    }
+
+    @Test
+    @DisplayName("JSON secret with escaped quote is fully masked and remains valid JSON")
+    void jsonSecretWithEscapedQuoteIsFullyMasked() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        String input = "{\"password\": \"ab\\\"cd1234\"}";
+        RailResult result = masker.process(input, context);
+        JsonNode parsed = JSON.readTree(result.text());
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(parsed.get("password").asString())
+                .isEqualTo("[SECRET_ASSIGNMENT REDACTED]");
+        assertThat(result.text())
+                .doesNotContain("ab")
+                .doesNotContain("cd1234")
+                .doesNotContain("ab\\\"cd1234");
+    }
+
+    @Test
+    @DisplayName("JSON secret with spaces is fully masked and remains valid JSON")
+    void jsonSecretWithSpacesIsFullyMasked() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+        String input = "{\"password\": \"my secret pass\"}";
+        RailResult result = masker.process(input, context);
+        JsonNode parsed = JSON.readTree(result.text());
+
+        assertThat(result.isModified()).isTrue();
+        assertThat(parsed.get("password").asString())
+                .isEqualTo("[SECRET_ASSIGNMENT REDACTED]");
+        assertThat(result.text())
+                .doesNotContain("my")
+                .doesNotContain("secret")
+                .doesNotContain("my secret pass");
+    }
+
+    @Test
+    @DisplayName("JSON/bare secret values with braces are fully masked and closing brace stays")
+    void bareSecretValuesWithBracesAreFullyMasked() {
+        PiiEntity secretAssignment = PiiEntity.valueOf("SECRET_ASSIGNMENT");
+        PiiMasker masker = masker(PiiMaskingStrategy.REDACT, secretAssignment);
+
+        RailResult first = masker.process("password=Qw{erty123!", context);
+        assertThat(first.text())
+                .isEqualTo("password=[SECRET_ASSIGNMENT REDACTED]")
+                .doesNotContain("Qw{erty123!");
+        RailResult second = masker.process("password=abcd}efgh", context);
+        assertThat(second.text())
+                .isEqualTo("password=[SECRET_ASSIGNMENT REDACTED]")
+                .doesNotContain("abcd}efgh");
+        RailResult third = masker.process("{\"password\":abcd1234}", context);
+        assertThat(third.text())
+                .isEqualTo("{\"password\":[SECRET_ASSIGNMENT REDACTED]}")
+                .doesNotContain("abcd1234");
     }
 
     @Test

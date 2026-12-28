@@ -18,6 +18,11 @@ public enum RailAction {
     BLOCK,
 
     /**
+     * Stop automatic processing and require review (soft, policy-overridable stop).
+     */
+    REVIEW,
+
+    /**
      * Replace the text with a modified version (e.g., PII masking, content sanitisation).
      */
     MODIFY

@@ -68,7 +68,27 @@ public class GuardrailAiServiceInterceptor {
         Objects.requireNonNull(userInput, "userInput must not be null");
         Objects.requireNonNull(aiInvoker, "aiInvoker must not be null");
 
-        RailContext context = createContext(userInput);
+        return intercept(userInput, createContext(userInput), aiInvoker);
+    }
+
+    /**
+     * Intercepts a call to an AiService method using an explicit application-supplied
+     * {@link RailContext}.
+     *
+     * <p>Use this overload when the application already knows the trusted session, user and
+     * tenant identifiers (for example for reversible PII masking). The supplied context is used
+     * unchanged for both the input and output phases.</p>
+     *
+     * @param userInput the raw user input
+     * @param context   explicit execution context with trusted identifiers
+     * @param aiInvoker function that calls the AI service and returns its response
+     * @return the guardrail-processed response
+     */
+    public String intercept(String userInput, RailContext context,
+                            Function<String, String> aiInvoker) {
+        Objects.requireNonNull(userInput, "userInput must not be null");
+        Objects.requireNonNull(context, "context must not be null");
+        Objects.requireNonNull(aiInvoker, "aiInvoker must not be null");
 
         PipelineExecutionResult inputResult = pipeline.processInput(userInput, context);
         if (inputResult.isStopped()) {

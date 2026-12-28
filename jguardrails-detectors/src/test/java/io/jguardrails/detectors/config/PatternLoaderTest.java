@@ -113,9 +113,9 @@ class PatternLoaderTest {
     class PiiPatternsLoad {
 
         @Test
-        void loadsPiiPatterns_returnsElevenEntities() {
+        void loadsPiiPatterns_returnsTwelveEntities() {
             Map<String, Pattern> pii = PatternLoader.loadPiiPatterns(PatternLoader.PII_RESOURCE);
-            assertEquals(11, pii.size(), "PII map should contain 11 entities");
+            assertEquals(12, pii.size(), "PII map should contain 12 entities");
         }
 
         @Test
@@ -123,7 +123,7 @@ class PatternLoaderTest {
             Map<String, Pattern> pii = PatternLoader.loadPiiPatterns(PatternLoader.PII_RESOURCE);
             for (String key : List.of("EMAIL", "CREDIT_CARD", "IBAN", "SSN",
                                       "IP_ADDRESS", "PHONE", "PASSPORT", "DATE_OF_BIRTH",
-                                      "API_KEY", "JWT", "PRIVATE_KEY")) {
+                                      "API_KEY", "JWT", "PRIVATE_KEY", "SECRET_ASSIGNMENT")) {
                 assertTrue(pii.containsKey(key), "PII map should contain entity: " + key);
                 assertNotNull(pii.get(key), "Pattern for " + key + " must not be null");
             }
@@ -571,9 +571,9 @@ class PatternLoaderTest {
         }
 
         @Test
-        void loadPiiSpecs_returnsElevenSpecs() {
+        void loadPiiSpecs_returnsTwelveSpecs() {
             List<PatternSpec> specs = PatternLoader.loadPiiSpecs(PatternLoader.PII_RESOURCE);
-            assertEquals(11, specs.size());
+            assertEquals(12, specs.size());
         }
 
         @Test
@@ -614,10 +614,10 @@ class PatternLoaderTest {
         @Test
         void buildPiiRegexEngine_containsAllEntities() {
             RegexPatternEngine engine = PatternLoader.buildPiiRegexEngine(PatternLoader.PII_RESOURCE);
-            assertEquals(11, engine.size());
+            assertEquals(12, engine.size());
             for (String entity : List.of("EMAIL", "CREDIT_CARD", "IBAN", "SSN",
                                          "IP_ADDRESS", "PHONE", "PASSPORT", "DATE_OF_BIRTH",
-                                         "API_KEY", "JWT", "PRIVATE_KEY")) {
+                                         "API_KEY", "JWT", "PRIVATE_KEY", "SECRET_ASSIGNMENT")) {
                 assertTrue(engine.containsId(entity), "engine should contain: " + entity);
             }
         }

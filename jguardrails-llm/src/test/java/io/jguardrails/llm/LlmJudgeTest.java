@@ -95,6 +95,22 @@ class LlmJudgeTest {
     }
 
     @Test
+    @DisplayName("one fenced JSON block is unwrapped while surrounding prose or extra fences fail")
+    void fencedJsonResponse() {
+        LlmClient fenced = client(request -> new LlmResponse(
+                "```json\n" + VALID_JSON + "\n```", "llama3", 5, 5));
+        JudgeVerdict verdict = LlmJudge.builder(fenced).model("llama3").build()
+                .judge(JudgeRequest.of(StagePhase.INPUT, "text", 0.4, Set.of()));
+        assertThat(verdict.risk()).isEqualTo(0.82);
+
+        assertInvalid("Here is the result:\n```json\n" + VALID_JSON + "\n```",
+                "invalid-response");
+        assertInvalid("```json\n" + VALID_JSON + "\n```\nextra", "invalid-response");
+        assertInvalid("```json\n" + VALID_JSON + "\n```\n```json\n{}\n```",
+                "invalid-response");
+    }
+
+    @Test
     @DisplayName("reserved control labels from a provider response are rejected")
     void rejectsReservedControlLabels() {
         for (String label : List.of("sanitizer", "hard-deny", "legacy-block",

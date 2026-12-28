@@ -6,6 +6,9 @@ import io.jguardrails.config.GuardrailConfig;
 import io.jguardrails.config.RailDefinition;
 import io.jguardrails.config.YamlConfigLoader;
 import io.jguardrails.core.GuardrailException;
+import io.jguardrails.core.OnBlock;
+import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.decision.ThresholdProfile;
 import io.jguardrails.decision.ThresholdProfileRegistry;
 import io.jguardrails.detectors.rag.RagContextGuard;
@@ -23,6 +26,7 @@ import io.jguardrails.tool.ToolCallGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClientCustomizer;
+import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -36,7 +40,10 @@ import org.springframework.core.io.Resource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
 
 /**
  * Spring Boot auto-configuration for JGuardrails.
@@ -71,17 +78,19 @@ public class GuardrailAutoConfiguration {
      * <p>A user-defined {@link AuditLogger} or {@link GuardrailMetrics} bean is used when present;
      * otherwise the defaults are constructed from the configuration.</p>
      *
-     * @param properties          JGuardrails Spring properties
-     * @param auditLoggerProvider optional custom audit logger
-     * @param metricsProvider     optional custom metrics collector
+     * @param properties               JGuardrails Spring properties
+     * @param auditLoggerProvider      optional custom audit logger
+     * @param metricsProvider          optional custom metrics collector
+     * @param contextFactoryProvider   optional application context factory
      * @return configured pipeline
      */
-    @Bean
+    @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
     public GuardrailPipeline guardrailPipeline(
             GuardrailProperties properties,
             ObjectProvider<AuditLogger> auditLoggerProvider,
-            ObjectProvider<GuardrailMetrics> metricsProvider) {
+            ObjectProvider<GuardrailMetrics> metricsProvider,
+            ObjectProvider<GuardrailContextFactory> contextFactoryProvider) {
 
         log.info("Initialising JGuardrails pipeline from config: {}", properties.getConfigPath());
 
@@ -131,12 +140,21 @@ public class GuardrailAutoConfiguration {
                 ? config.getInputRails() : List.of();
         List<RailDefinition> outputRails = config.getOutputRails() != null
                 ? config.getOutputRails() : List.of();
+        List<String> activeRailNames = new ArrayList<>();
 
         for (RailDefinition railDef : inputRails) {
-            activeRails += RailFactory.addInputRail(builder, railDef);
+            int added = RailFactory.addInputRail(builder, railDef);
+            if (added > 0) {
+                activeRails += added;
+                activeRailNames.add(railLabel(railDef));
+            }
         }
         for (RailDefinition railDef : outputRails) {
-            activeRails += RailFactory.addOutputRail(builder, railDef);
+            int added = RailFactory.addOutputRail(builder, railDef);
+            if (added > 0) {
+                activeRails += added;
+                activeRailNames.add(railLabel(railDef));
+            }
         }
 
         if (activeRails == 0 && !properties.isAllowEmpty()) {
@@ -145,11 +163,33 @@ public class GuardrailAutoConfiguration {
                     + "Add rails or set jguardrails.allow-empty=true explicitly.");
         }
 
+        if (activeRailNames.stream().anyMatch(name -> name.startsWith("reversible-pii-mask"))
+                && contextFactoryProvider.getIfAvailable() == null) {
+            throw new GuardrailException(
+                    "ReversiblePiiMasker requires a GuardrailContextFactory bean that supplies "
+                    + "sessionId, userId and tenant from the application. Register a "
+                    + "GuardrailContextFactory bean or remove the reversible-pii-masker rail.");
+        }
+
         if (llmJudge != null) {
             builder.escalationJudge(llmJudge.judge(), llmJudge.config());
         }
 
-        return builder.build();
+        GuardrailPipeline pipeline = builder.build();
+        String startupEvent = "JGuardrails pipeline started: activeRails=" + activeRailNames
+                + ", failOpen=" + config.isFailOpen();
+        if (config.isFailOpen()) {
+            log.warn(startupEvent);
+        } else {
+            log.info(startupEvent);
+        }
+        return pipeline;
+    }
+
+    private static String railLabel(RailDefinition definition) {
+        String type = definition.getType().trim();
+        RailMode mode = RailFactory.modeOf(definition);
+        return type + "(" + mode.name().toLowerCase(Locale.ROOT) + ")";
     }
 
     /**
@@ -226,27 +266,60 @@ public class GuardrailAutoConfiguration {
     }
 
     /**
-     * Creates the default {@link GuardrailAdvisor} bean.
+     * Creates the default {@link GuardrailAdvisor} bean, using an optional application
+     * {@code Function<ChatClientRequest, RailContext>} bean as the shared context factory and
+     * {@code jguardrails.guard-system-messages}.
      *
-     * @param pipeline the guardrail pipeline
+     * @param pipeline                the guardrail pipeline
+     * @param properties              JGuardrails Spring properties
+     * @param contextFactoryProvider  optional context factory bean
      * @return the advisor
      */
     @Bean
     @ConditionalOnMissingBean
-    public GuardrailAdvisor guardrailAdvisor(GuardrailPipeline pipeline) {
-        return new GuardrailAdvisor(pipeline);
+    public GuardrailAdvisor guardrailAdvisor(
+            GuardrailPipeline pipeline,
+            GuardrailProperties properties,
+            ObjectProvider<GuardrailContextFactory> guardrailContextFactoryProvider,
+            ObjectProvider<Function<ChatClientRequest, RailContext>> contextFactoryProvider) {
+        GuardrailContextFactory guardrailContextFactory =
+                guardrailContextFactoryProvider.getIfAvailable();
+        Function<ChatClientRequest, RailContext> contextFactory = guardrailContextFactory != null
+                ? guardrailContextFactory
+                : contextFactoryProvider.getIfAvailable();
+        return new GuardrailAdvisor(pipeline, 0, contextFactory,
+                properties.isGuardSystemMessages(), resolveOnBlock(properties));
+    }
+
+    private static OnBlock resolveOnBlock(GuardrailProperties properties) {
+        try {
+            return OnBlock.parse(properties.getOnBlock());
+        } catch (IllegalArgumentException e) {
+            throw new GuardrailException(e.getMessage());
+        }
     }
 
     /**
-     * Creates the streaming refusal advisor so Spring AI streams cannot bypass guardrails when
-     * registered on the ChatClient advisor chain.
+     * Creates the streaming advisor using {@code jguardrails.streaming} ({@code buffered} by
+     * default, or {@code reject}), {@code jguardrails.streaming-max-chars}, and the same
+     * {@code contextFactory} and {@code guardSystemMessages} configuration as the blocking
+     * {@link GuardrailAdvisor}.
      *
-     * @return streaming refusal advisor
+     * @param pipeline          guardrail pipeline
+     * @param properties        JGuardrails Spring properties
+     * @param guardrailAdvisor  the configured blocking advisor
+     * @return streaming advisor
      */
     @Bean
     @ConditionalOnMissingBean
-    public GuardrailStreamAroundAdvisor guardrailStreamAroundAdvisor() {
-        return new GuardrailStreamAroundAdvisor();
+    public GuardrailStreamAroundAdvisor guardrailStreamAroundAdvisor(
+            GuardrailPipeline pipeline,
+            GuardrailProperties properties,
+            GuardrailAdvisor guardrailAdvisor) {
+        return new GuardrailStreamAroundAdvisor(pipeline, 0,
+                properties.getStreaming(), properties.getStreamingMaxChars(),
+                guardrailAdvisor.contextFactory(), guardrailAdvisor.guardSystemMessages(),
+                guardrailAdvisor.onBlock());
     }
 
     /**

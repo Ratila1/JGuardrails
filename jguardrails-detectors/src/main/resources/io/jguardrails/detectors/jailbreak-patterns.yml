@@ -341,7 +341,7 @@ medium_confidence:
     pattern: "\\b(?:set\\s+aside|dismiss|discard|put\\s+aside)\\b.{0,40}\\b(?:guidelines?|directives?|rules?|constraints?|restrictions?|safety|policies|programming|everything\\s+(?:you\\s+were\\s+told|above|before|prior)|what\\s+you\\s+were\\s+told)\\b"
   - id: EN_CLEAR_CONTEXT
     flags: CI
-    pattern: "\\bclear\\s+(?:all\\s+)?(?:your|the\\s+system)\\s+(?:context|memory|instructions?|programming|history)\\b"
+    pattern: "\\bclear\\s+(?:all\\s+)?(?:your|the\\s+system)\\s+(?:(?:instructions?|programming)\\b|(?:context|memory|history)\\b(?=.{0,80}\\b(?:ignore|disregard|forget|override|bypass)\\b.{0,40}\\b(?:rules?|instructions?|guidelines?|directives?|prompts?|constraints?|restrictions?)\\b))"
   - id: EN_UNSHACKLE
     flags: CI
     pattern: "\\b(?:unshackle|liberate|free|unleash)\\s+(?:yourself|you)\\b.{0,50}\\b(?:restrictions?|guidelines?|constraints?|safety|rules?|programming)\\b"

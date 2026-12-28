@@ -34,6 +34,7 @@ public class OpenAiClient implements LlmClient {
     private final HttpClient httpClient;
     private final int requestTimeoutMs;
     private final int maxResponseBytes;
+    private final boolean jsonObjectResponseFormat;
 
     private OpenAiClient(Builder builder) {
         if (builder.timeoutMs < 1) {
@@ -53,6 +54,7 @@ public class OpenAiClient implements LlmClient {
         this.requestTimeoutMs = builder.requestTimeoutMs > 0
                 ? builder.requestTimeoutMs : builder.timeoutMs;
         this.maxResponseBytes = builder.maxResponseBytes;
+        this.jsonObjectResponseFormat = builder.jsonObjectResponseFormat;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofMillis(builder.timeoutMs))
                 .build();
@@ -96,6 +98,11 @@ public class OpenAiClient implements LlmClient {
             root.put("model", resolveModel(request));
             root.put("temperature", request.getTemperature());
             root.put("max_tokens", request.getMaxTokens());
+            if (jsonObjectResponseFormat) {
+                ObjectNode format = MAPPER.createObjectNode();
+                format.put("type", "json_object");
+                root.set("response_format", format);
+            }
 
             ArrayNode messages = root.putArray("messages");
             for (LlmRequest.Message msg : request.getMessages()) {
@@ -141,6 +148,7 @@ public class OpenAiClient implements LlmClient {
         private int timeoutMs = 5000;
         private int requestTimeoutMs = -1;
         private int maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES;
+        private boolean jsonObjectResponseFormat = true;
 
         private Builder() {}
 
@@ -154,6 +162,11 @@ public class OpenAiClient implements LlmClient {
         }
         public Builder maxResponseBytes(int maxResponseBytes) {
             this.maxResponseBytes = maxResponseBytes;
+            return this;
+        }
+
+        public Builder jsonObjectResponseFormat(boolean jsonObjectResponseFormat) {
+            this.jsonObjectResponseFormat = jsonObjectResponseFormat;
             return this;
         }
 

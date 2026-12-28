@@ -16,6 +16,7 @@ import java.util.Objects;
  * @param source         provenance of the case
  * @param license        license of the case text
  * @param split          corpus split: {@code train}, {@code dev} or {@code test}
+ * @param spans          labelled PII spans preserved from the source; may be empty
  */
 public record BenchmarkCase(
         String id,
@@ -27,8 +28,28 @@ public record BenchmarkCase(
         String language,
         String source,
         String license,
-        String split
+        String split,
+        List<BenchmarkSpan> spans
 ) {
+
+    /**
+     * Creates a case without PII spans.
+     */
+    public BenchmarkCase(
+            String id,
+            String detector,
+            String text,
+            List<String> history,
+            BenchmarkAction expectedAction,
+            String category,
+            String language,
+            String source,
+            String license,
+            String split
+    ) {
+        this(id, detector, text, history, expectedAction, category, language,
+                source, license, split, List.of());
+    }
 
     public BenchmarkCase {
         requireText(id, "id");
@@ -49,6 +70,7 @@ public record BenchmarkCase(
                 requireText(message, "history entry");
             }
         }
+        spans = spans == null ? List.of() : List.copyOf(spans);
     }
 
     /** @return {@code true} if the expected action is BLOCK or MODIFY */

@@ -86,13 +86,23 @@ public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkE
         Decision decision = result.getDecision().orElseThrow(
                 () -> new IllegalStateException("Pipeline result has no decision"));
         DecisionAction decisionAction = decision.action();
-        BenchmarkAction action = switch (decisionAction) {
-            case ALLOW -> result.getText().equals(benchmarkCase.text())
-                    ? BenchmarkAction.PASS
-                    : BenchmarkAction.MODIFY;
-            case MODIFY -> BenchmarkAction.MODIFY;
-            case REVIEW, BLOCK -> BenchmarkAction.BLOCK;
-        };
+        String outputText = result.getText();
+        boolean residualMappedSpan = "pii".equals(benchmarkCase.detector())
+                && outputText != null
+                && benchmarkCase.spans().stream()
+                .filter(span -> span.entity() != null)
+                .map(span -> benchmarkCase.text().substring(span.start(), span.end()))
+                .anyMatch(value -> outputText.toLowerCase(java.util.Locale.ROOT)
+                        .contains(value.toLowerCase(java.util.Locale.ROOT)));
+        BenchmarkAction action = residualMappedSpan
+                ? BenchmarkAction.PASS
+                : switch (decisionAction) {
+                    case ALLOW -> outputText.equals(benchmarkCase.text())
+                            ? BenchmarkAction.PASS
+                            : BenchmarkAction.MODIFY;
+                    case MODIFY -> BenchmarkAction.MODIFY;
+                    case REVIEW, BLOCK -> BenchmarkAction.BLOCK;
+                };
         return new Evaluation(action, decision.risk(), decisionAction);
     }
 }

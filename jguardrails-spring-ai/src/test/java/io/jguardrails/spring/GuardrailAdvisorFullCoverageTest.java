@@ -98,7 +98,7 @@ class GuardrailAdvisorFullCoverageTest {
     @Test
     @DisplayName("scans and sanitizes system, history, assistant tool-call arguments and tool responses")
     void scansAndModifiesAllMessageSources() {
-        GuardrailAdvisor advisor = new GuardrailAdvisor(pipeline());
+        GuardrailAdvisor advisor = new GuardrailAdvisor(pipeline(), true);
         AtomicReference<ChatClientRequest> forwarded = new AtomicReference<>();
         CallAdvisorChain chain = mock(CallAdvisorChain.class);
         when(chain.nextCall(any(ChatClientRequest.class))).thenAnswer(invocation -> {
@@ -143,7 +143,7 @@ class GuardrailAdvisorFullCoverageTest {
     }
 
     @Test
-    @DisplayName("blocks before the model when an assistant tool-call argument is malicious")
+    @DisplayName("blocks before the model when a current-turn assistant tool-call argument is malicious")
     void blocksToolCallArgumentLeak() {
         GuardrailAdvisor advisor = new GuardrailAdvisor(pipeline());
         AtomicBoolean chainCalled = new AtomicBoolean(false);
@@ -155,12 +155,12 @@ class GuardrailAdvisorFullCoverageTest {
                     new Generation(new AssistantMessage("should not run")))), request.context());
         });
         AssistantMessage assistant = AssistantMessage.builder()
-                .content("history")
+                .content("current turn")
                 .toolCalls(List.of(new AssistantMessage.ToolCall(
                         "t1", "function", "lookup", "{\"q\":\"LEAK\"}")))
                 .build();
         ChatClientRequest request = request(
-                List.of(assistant, new UserMessage("hello")), Map.of());
+                List.of(new UserMessage("hello"), assistant), Map.of());
 
         ChatClientResponse response = advisor.adviseCall(request, chain);
 

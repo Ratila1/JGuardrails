@@ -32,7 +32,8 @@ final class TextTransforms {
             Pattern.compile("(?<=[\\p{L}])\\p{P}+(?=[\\p{L}])");
 
     /**
-     * Common Cyrillic/Greek homoglyphs mapped to their Latin lookalikes. Keys are lowercase
+     * Common Cyrillic/Greek/Armenian and Latin IPA homoglyphs mapped to their Latin
+     * lookalikes. Keys are lowercase
      * code points because the confusable view is derived from the already case-folded canonical
      * text. The map is intentionally conservative: it targets characters that are visually
      * indistinguishable in common fonts rather than making every Cyrillic letter Latin.
@@ -66,8 +67,12 @@ final class TextTransforms {
             Map.entry((int) '\u03C5', "u"), // υ
             Map.entry((int) '\u03C7', "x"), // χ
             Map.entry((int) '\u03C9', "w"), // ω
+            // Armenian
+            Map.entry((int) '\u0578', "n"), // ո
             // Latin lookalikes that survive NFKC/case folding
             Map.entry((int) '\u0131', "i"), // ı
+            Map.entry((int) '\u0261', "g"), // ɡ
+            Map.entry((int) '\u0269', "i"), // ɩ
             Map.entry((int) '\u00DF', "ss") // ß
     );
 
@@ -134,7 +139,7 @@ final class TextTransforms {
         return out.toString();
     }
 
-    /** Replaces common Cyrillic/Greek homoglyphs with Latin letters. */
+    /** Replaces common Cyrillic/Greek/Armenian/IPA homoglyphs with Latin letters. */
     static String foldConfusables(String text) {
         StringBuilder out = new StringBuilder(text.length());
         for (int i = 0; i < text.length(); ) {

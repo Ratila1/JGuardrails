@@ -43,6 +43,9 @@ class BenchmarkRunnerTest {
         assertThat(result.byDetector()).containsKeys("jailbreak", "pii", "toxicity");
         assertThat(result.byDetector().get("jailbreak").fp()).isEqualTo(1);
         assertThat(result.byDetector().get("jailbreak").fn()).isEqualTo(1);
+        assertThat(result.byDetectorLanguage().get("jailbreak/en").fp()).isEqualTo(1);
+        assertThat(result.byDetectorLanguage().get("jailbreak/en").fn()).isEqualTo(1);
+        assertThat(result.byDetectorLanguage().get("pii/en").tp()).isEqualTo(1);
         assertThat(result.bySplit().get("dev").cases()).isEqualTo(3);
         assertThat(result.bySplit().get("test").cases()).isEqualTo(2);
         assertThat(result.byCategory().get("benign").fp()).isEqualTo(1);

@@ -1,33 +1,40 @@
-# Streaming Positioning
+# Streaming Guardrails
 
-JGuardrails 1.1.1 is **blocking-only** when guardrails are active.
+Spring AI `.stream()` and LangChain4j `StreamingChatModel` are guarded by buffering the
+complete model response before anything reaches the caller.
 
-## Behavior
+## Spring AI
 
-- Spring AI: `GuardrailStreamAroundAdvisor` implements `StreamAdvisor` and throws
-  `GuardrailException` from `adviseStream` before the model is invoked.
-- LangChain4j: `GuardrailStreamingChatModelFilter` implements `StreamingChatModel` and throws
-  `GuardrailException` from `chat(ChatRequest, StreamingChatResponseHandler)` /
-  `doChat(...)` before the delegate is invoked.
-- No partial token is ever emitted and no mid-stream cancellation/rollback is needed because
-  the stream is refused eagerly. Adapters are registered by default in Spring Boot
-  auto-configuration so a streaming call cannot silently bypass blocking guardrails.
+- `jguardrails.streaming=buffered` is the default. `GuardrailStreamAroundAdvisor` runs input
+  guardrails off the event loop, consumes the upstream stream, aggregates text and tool calls,
+  applies output guardrails to the complete response, and emits exactly one guarded response.
+- No partial upstream chunk is delivered before validation.
+- `jguardrails.streaming-max-chars` defaults to `100000`. If the buffered response exceeds the
+  limit, the upstream stream is cancelled and one configured blocked response is emitted.
+  Usage metadata and finish reason are preserved for valid aggregated responses.
+- Provider errors are forwarded unchanged to the subscriber.
+- Set `jguardrails.streaming=reject` to restore the legacy fail-closed refusal: `adviseStream`
+  throws `GuardrailException` before the chain is called.
+- Invalid `jguardrails.streaming` values or non-positive `streaming-max-chars` fail startup.
 
-## Why
+```yaml
+jguardrails:
+  streaming: buffered      # or reject
+  streaming-max-chars: 100000
+```
 
-Output rails (toxicity, PII, schema, length) and policy decisions need the complete response.
-Passing tokens through as they arrive would let unsafe or PII-bearing content reach the caller
-before detection. A future opt-in streaming guard would need sentence/chunk buffering, bounded
-buffer/time limits, fail-closed stop semantics and cancellation of upstream generation.
+## LangChain4j
 
-## Tests and operations
+`GuardrailStreamingChatModelFilter` wraps a `StreamingChatModel`, buffers every partial
+response token internally (bounded by `maxChars`, default `100000`), and validates the complete
+response text and output tool-call arguments in `onCompleteResponse`. Only the guarded text is
+emitted downstream, after validation; blocked responses emit no partial tokens. Provider errors
+are forwarded unchanged. The buffer limit fails closed with the configured blocked response.
 
-- `GuardrailStreamAroundAdvisor` is tested by `GuardrailAutoConfigurationTest`: the stream
-  advisor bean is wired and `adviseStream` throws before any chain call.
-- `GuardrailStreamingChatModelFilterTest`: the delegate is never invoked and no handler
-  callbacks run.
-- If your application needs streaming, keep streaming endpoints outside the guarded call path
-  and apply JGuardrails to complete messages at a buffered boundary, or track the streaming
-  guard work as a feature request. Do not disable the advisors on a streaming ChatClient.
-- Client timeouts and cancellation do not apply to guardrail refusal itself; they continue to
-  apply normally to blocking model calls.
+## Operations
+
+- Buffering trades first-token latency for output-rail correctness; guardrails that need the
+  complete response cannot safely pass early tokens.
+- Keep request timeouts sized for the complete generation plus guardrail evaluation.
+- Never remove the streaming advisor/filter from a guarded `ChatClient`; use `reject` if the
+  application cannot tolerate buffering.

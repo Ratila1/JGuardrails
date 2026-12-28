@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Command-line entry point for the benchmark harness.
@@ -67,7 +68,10 @@ public final class BenchmarkMain {
 
         BenchmarkResult result = new BenchmarkRunner()
                 .run(cases, new PipelineBenchmarkEvaluator(normalizationEnabled), warmupPasses);
-        BenchmarkReport report = new BenchmarkReport(corpusHash, libraryVersion, result);
+        Map<String, LatencyStats> latencyByLength = LengthLatencyProbe.measure(
+                new PipelineBenchmarkEvaluator(normalizationEnabled), 3, 25);
+        BenchmarkReport report = new BenchmarkReport(
+                corpusHash, libraryVersion, result, latencyByLength);
 
         String markdown = report.toMarkdown();
         if (!normalizationEnabled) {

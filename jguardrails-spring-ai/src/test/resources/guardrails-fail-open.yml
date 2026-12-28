@@ -1,0 +1,8 @@
+jguardrails:
+  fail-strategy: open
+  blocked-response: "Blocked by open test configuration"
+  input-rails:
+    - type: input-length
+      mode: monitor
+      config:
+        max-characters: 100
