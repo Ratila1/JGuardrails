@@ -1,8 +1,9 @@
 # Embedded ML models (ML-2)
 
 Offline training tooling and the generated pure-Java linear classifiers for the jailbreak
-and toxicity detectors (EN/RU). This ticket adds the model resources, inference class, tests
-and documentation only; detector/YAML/adapter integration is ML-3.
+and toxicity detectors (EN/RU). ML-2 added the model resources, inference class, tests and
+documentation; ML-3 adds validation gate enforcement, detector/YAML/adapter integration and
+the validation report [`ML3_VALIDATION.md`](ML3_VALIDATION.md).
 
 - Training/evaluation script: [`train_ml_models.py`](train_ml_models.py)
 - Pinned offline Python dependency: [`requirements.txt`](requirements.txt) (`numpy==2.4.1`)
@@ -115,4 +116,7 @@ before ML model release per the spec, and this tooling does not claim that appro
   fixed-window linear design and is recorded in the model card.
 - Training and validation corpora are generated from external data and are not committed;
   provenance is pinned by `benchmarks/ml/manifest.jsonl` and `benchmarks/ml/sources.json`.
-- No detector/YAML/adapter integration is changed by ML-2; that is ML-3.
+- ML-3 integration decision: jailbreak classifier passes the validation gate and is enabled
+  by default; toxicity classifier fails the RU gate (classifier-only RU recall 0.6928 and
+  best combined RU recall at FPR <= 3% 0.7389, both below 0.75) and remains opt-in only,
+  escalated to the owner per H-2. See [`ML3_VALIDATION.md`](ML3_VALIDATION.md).

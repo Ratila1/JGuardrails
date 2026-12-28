@@ -55,7 +55,7 @@ Training/validation row counts:
 | ru | 1% | 0.550849492788 | 0.9378 | 0.0100 | 0.9805 | 0.9587 | 0.9943 |
 | ru | 3% | 0.18782001091 | 0.9673 | 0.0299 | 0.9453 | 0.9562 | 0.9943 |
 
-ML-3 gate reference (recall >= 0.6 at FPR <= 3% per EN/RU; target 0.7): **PASS** (EN=0.8618, RU=0.9673, all=0.9261). Gates are formally enforced in ML-3.
+ML-3 gate reference (recall >= 0.6 at FPR <= 3% per EN/RU; target 0.7): **PASS** (EN=0.8618, RU=0.9673, all=0.9261). Gates are formally enforced in ML-3: the jailbreak classifier is enabled by default (see [`ML3_VALIDATION.md`](ML3_VALIDATION.md)).
 
 ### toxicity
 
@@ -68,7 +68,7 @@ ML-3 gate reference (recall >= 0.6 at FPR <= 3% per EN/RU; target 0.7): **PASS**
 | ru | 1% | 0.967958569533 | 0.5154 | 0.0093 | 0.9805 | 0.6756 | 0.9418 |
 | ru | 3% | 0.804495811166 | 0.6928 | 0.0294 | 0.9553 | 0.8032 | 0.9418 |
 
-ML-3 gate reference (recall >= 0.75 at FPR <= 3% per EN/RU; target 0.8): **BELOW GATE** (EN=0.8817, RU=0.6928, all=0.7815). Gates are formally enforced in ML-3.
+ML-3 gate reference (recall >= 0.75 at FPR <= 3% per EN/RU; target 0.8): **BELOW GATE** (EN=0.8817, RU=0.6928, all=0.7815). Gates are formally enforced in ML-3: the toxicity classifier remains disabled by default and is escalated to the owner per H-2 (see [`ML3_VALIDATION.md`](ML3_VALIDATION.md)).
 
 ## Thresholds
 
