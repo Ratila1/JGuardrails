@@ -90,7 +90,7 @@ class PiiDiagnosticsTest {
     @Test
     @DisplayName("attributes negative false positives to triggered entity and benign category")
     void attributesNegativeFalsePositivesToEntityAndCategory() {
-        String url = "Visit http://192.168.1.1/status for details.";
+        String url = "Visit http://93.184.216.34/status with curl.";
         BenchmarkCase urlNegative = piiCase("pii-neg-url", url, BenchmarkAction.PASS,
                 "benign_url", "en", List.of());
         String number = "The server is 10.0.0.20 today.";

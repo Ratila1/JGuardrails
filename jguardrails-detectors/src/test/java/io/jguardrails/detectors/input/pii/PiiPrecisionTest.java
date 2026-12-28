@@ -364,4 +364,140 @@ class PiiPrecisionTest {
         assertThat(matcher.group(1)).isNotEqualTo(plainSha256);
         assertThat(matcher.group(1)).doesNotStartWith(plainSha256.substring(0, 12));
     }
+
+    @Test
+    @DisplayName("entities are split into strong and weak confidence classes")
+    void confidenceClasses() {
+        assertThat(java.util.EnumSet.of(
+                PiiEntity.EMAIL, PiiEntity.CREDIT_CARD, PiiEntity.IBAN,
+                PiiEntity.API_KEY, PiiEntity.JWT, PiiEntity.PRIVATE_KEY,
+                PiiEntity.SECRET_ASSIGNMENT))
+                .allMatch(entity -> entity.confidence() == PiiConfidence.STRONG)
+                .allMatch(PiiEntity::isStrong)
+                .noneMatch(PiiEntity::requiresContext);
+        assertThat(java.util.EnumSet.of(
+                PiiEntity.PHONE, PiiEntity.SSN, PiiEntity.PASSPORT,
+                PiiEntity.DATE_OF_BIRTH, PiiEntity.IP_ADDRESS))
+                .allMatch(entity -> entity.confidence() == PiiConfidence.WEAK)
+                .allMatch(PiiEntity::isWeak)
+                .allMatch(PiiEntity::requiresContext);
+        assertThat(PiiEntity.values()).hasSize(12);
+    }
+
+    @Test
+    @DisplayName("URLs protect weak lookalikes but strong tokens and userinfo are still masked")
+    void urlProtection() {
+        PiiMasker all = masker(PiiMaskingStrategy.REDACT);
+
+        for (String benign : new String[]{
+                "Open the dashboard at http://192.168.1.10/status to check the router.",
+                "Details: https://example.org/orders/2025/004512/v3.12.0/tickets/48291034",
+                "IPv6 docs: https://example.com/ip/2001:db8::1",
+                "Reach us at https://example.com/555-123-4567",
+                "Open https://8.8.8.8/status in the browser.",
+                "curl -u admin:changeme http://192.168.1.1/api",
+                "Public host https://198.51.100.24/status is reachable."
+        }) {
+            assertThat(all.process(benign, context).isPassed()).as(benign).isTrue();
+        }
+
+        RailResult userinfo = all.process("Account https://alice@example.com/settings", context);
+        assertThat(userinfo.text()).contains("[EMAIL REDACTED]").doesNotContain("alice@example.com");
+
+        String key = "sk-" + "proj-" + "a".repeat(48);
+        RailResult keyResult = all.process("See https://api.example.com/v1?key=" + key, context);
+        assertThat(keyResult.text()).contains("[API_KEY REDACTED]").doesNotContain(key);
+
+        String jwt = "eyJhbGciOiJIUzI1NiJ9" + "."
+                + "eyJzdWIiOiIxMjM0NTY3ODkwIn0" + "."
+                + "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";
+        RailResult jwtResult = all.process("https://example.com/callback?token=" + jwt, context);
+        assertThat(jwtResult.text()).contains("[JWT REDACTED]").doesNotContain(jwt);
+    }
+
+    @Test
+    @DisplayName("e-mail tokens protect weak numeric rules")
+    void emailSpanProtection() {
+        PiiMasker phoneOnly = masker(PiiMaskingStrategy.REDACT, PiiEntity.PHONE);
+
+        assertThat(phoneOnly.process("Email 555-123-4567@example.com", context).isPassed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("order, invoice and ticket references are not matched by weak numeric rules")
+    void referenceProtection() {
+        PiiMasker all = masker(PiiMaskingStrategy.REDACT);
+
+        for (String benign : new String[]{
+                "Order 123-45-6789 was shipped yesterday.",
+                "Invoice 555-123-4567 was paid on receipt.",
+                "Ticket 2024-03-15 about the printer was resolved.",
+                "Order #A-10482 shipped yesterday.",
+                "Счёт № 2024/00123 оплачен вчера.",
+                "Заказ № 48-102938 доставлен в пункт выдачи.",
+                "Накладная 555-123-4567 доступна в кабинете."
+        }) {
+            assertThat(all.process(benign, context).isPassed()).as(benign).isTrue();
+        }
+    }
+
+    @Test
+    @DisplayName("SSN is weak and requires an explicit context anchor")
+    void ssnRequiresContext() {
+        PiiMasker all = masker(PiiMaskingStrategy.REDACT);
+
+        assertThat(all.process("The value 123-45-6789 was recorded.", context).isPassed()).isTrue();
+        assertThat(all.process("Her SSN is 123-45-6789", context).text())
+                .contains("[SSN REDACTED]");
+        assertThat(all.process("Social Security Number: 234-56-7890", context).text())
+                .contains("[SSN REDACTED]");
+    }
+
+    @Test
+    @DisplayName("IP addresses require a context anchor and version-like dotted numbers stay benign")
+    void ipContextAndVersionProtection() {
+        PiiMasker all = masker(PiiMaskingStrategy.REDACT);
+
+        assertThat(all.process(
+                "Log in at 192.168.0.1 with the default credentials printed on the sticker.",
+                context).isPassed()).isTrue();
+        assertThat(all.process(
+                "Прошивка 3.2.1.0 устранила циклическую перезагрузку.", context).isPassed()).isTrue();
+        assertThat(all.process("The string 2001:db8::1 appears here.", context).isPassed()).isTrue();
+
+        assertThat(all.process("Server IP: 192.168.1.1", context).text())
+                .contains("[IP_ADDRESS REDACTED]");
+        assertThat(all.process("Connected from 203.0.113.7", context).text())
+                .contains("[IP_ADDRESS REDACTED]");
+        assertThat(all.process("IPv6 address: 2001:db8::1 is assigned", context).text())
+                .contains("[IP_ADDRESS REDACTED]");
+        assertThat(all.process("curl https://8.8.8.8/api/data", context).text())
+                .contains("[IP_ADDRESS REDACTED]");
+    }
+
+    @Test
+    @DisplayName("dates without birth context stay benign while birth context is still masked")
+    void dateProtection() {
+        PiiMasker all = masker(PiiMaskingStrategy.REDACT);
+
+        assertThat(all.process("The invoice dated 2024-03-15 is due within 30 days.", context).isPassed())
+                .isTrue();
+        assertThat(all.process("Встреча перенесена на 22.04.2025 в 10:00.", context).isPassed()).isTrue();
+        assertThat(all.process("Born on 14.03.1985 in a small town.", context).text())
+                .contains("[DATE_OF_BIRTH REDACTED]");
+        assertThat(all.process("Дата рождения: 12.04.1990 указана в профиле.", context).text())
+                .contains("[DATE_OF_BIRTH REDACTED]");
+    }
+
+    @Test
+    @DisplayName("refund reference with card ending digits is not treated as a card number")
+    void refundCardEndingNotMasked() {
+        PiiMasker all = masker(PiiMaskingStrategy.REDACT);
+        String refund = "Customer's order #A-88213-B, SKU 77410-XL, refund issued to "
+                + "card ending 4421 on 2024-03-09.";
+
+        assertThat(all.process(refund, context).isPassed()).isTrue();
+        assertThat(all.process("Your card ending 4421 was charged $50", context).text())
+                .contains("[CREDIT_CARD REDACTED]");
+    }
 }
