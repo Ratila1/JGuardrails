@@ -2,7 +2,7 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-28
 
 ### Added
 
@@ -31,6 +31,10 @@ All notable changes are documented here. The project follows semantic versioning
 
 - Spring Boot test platform in `gradle/libs.versions.toml` updated from 3.2.5 to 3.5.15 to match
   Spring AI 1.1.8 (`spring-ai-autoconfigure-model-chat-client`).
+- Release workflow now authenticates to Maven Central Portal with a Bearer user-token header,
+  records the deployment UUID and waits for `deploymentState=PUBLISHED` before creating the
+  GitHub release; a failed validation/publication or timeout fails the workflow. Gradle Wrapper
+  now pins `distributionSha256Sum` for Gradle 9.3.0.
 - Maven publication group changed from `io.jguardrails` to `io.github.ratila1` because the
   `io.jguardrails` namespace is not confirmed in the Maven Central Portal. Java package names
   remain `io.jguardrails.*`; README, User Guide local-publication snippet, `MIGRATION.md`,

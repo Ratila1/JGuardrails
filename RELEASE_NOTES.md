@@ -1,50 +1,61 @@
-# JGuardrails 1.1.1 — Release Notes
+# JGuardrails 2.1.0 — Release Notes
 
-Date: 2026-12-23 · Previous release: `v1.1.0` · License: Apache-2.0
+Date: 2026-12-28 · Previous release: `v2.0.0` · License: Apache-2.0
 
-JGuardrails 1.1.1 hardens deterministic guardrails for production use: fewer false positives,
-stronger PII validation, keyed hashing, monitor/enforce rollout modes, current Spring AI and
-LangChain4j 1.x integrations, Maven Central publication tooling and an automated FPR gate.
+JGuardrails 2.1.0 is the first release published to Maven Central under the `io.github.ratila1`
+group. It adds a version-aligned BOM, a runnable Spring Boot example, stronger PII/secrets
+detection, a manifest-pinned bilingual evaluation corpus, binary compatibility checks against
+v2.0.0, and a release pipeline that waits for verified Maven Central publication before creating
+the GitHub release.
 
 ## Highlights
 
-- **Hard-negative FPR gate:** 450 benign cases per risk domain (1,350 total) with CI
-  thresholds of <= 2% overall/per-detector and <= 5% per category. The seed baseline is
-  updated for 1.1.1.
-- **Jailbreak precision and recall:** confirmed false positives fixed (DAN, developer mode,
-  ESLint override, quoted discussion, legal/academic "without restrictions" wording), and
-  paraphrased/multilingual attacks added.
-- **PII precision:** Luhn/BIN card checks, IBAN mod-97, Discover/JCB cards, compressed IPv6,
-  API keys, JWTs and PEM private keys; phone/version/order-ID/timestamp disambiguation.
-- **Private keyed hashing:** `PiiMaskingStrategy.HASH` now emits
-  `[TYPE:hmac-sha256:keyVersion:64hex]` using HMAC-SHA256 with configurable secret or alias.
-- **Monitor mode:** `mode: monitor` per rail/stage observes findings with separate metrics,
-  audit entries and result warnings without blocking or modifying requests.
-- **Current integrations:** Spring AI 1.1.8 (`CallAdvisor`/`StreamAdvisor`,
-  `ChatClientRequest`/`ChatClientResponse`) and LangChain4j 1.25.0 (`ChatModel.chat`,
-  `StreamingChatModel.chat`). Streaming remains explicitly blocking-only/fail-closed.
-- **Release supply chain:** signed Maven Central Central Portal bundle, CycloneDX SBOM,
-  SHA-256 checksums, GitHub build provenance attestation and SHA-pinned Actions.
-- **Documentation:** concise README, detailed user guide under `docs/`, security policy,
-  contributing guide, changelog, compatibility matrix and migration notes.
+- **Maven Central and BOM:** `jguardrails-core`, `jguardrails-detectors`, `jguardrails-llm`,
+  `jguardrails-spring-ai`, `jguardrails-langchain4j`, `jguardrails-micrometer` and the
+  `jguardrails-bom` platform are published under `io.github.ratila1` with sources, javadoc,
+  GPG signatures, a Central Portal bundle and a CycloneDX 1.5 SBOM. Java package names remain
+  `io.jguardrails.*`.
+- **Spring Boot example:** `jguardrails-examples` contains a runnable Spring AI application with
+  a deterministic local fake `ChatModel` (no LLM key or network), blocking `/api/chat` and SSE
+  `/api/chat/stream` endpoints, plus smoke coverage for blocking, PII masking, history and tool
+  calls.
+- **PII and secrets detection:** additional API-key formats (Google, SendGrid, Stripe,
+  HuggingFace, Slack `xapp-`), free-text and Russian password assignments, propagation of a
+  detected secret value to other occurrences, placeholder exclusions, and broader Luhn-valid card
+  formats. Dev `dev-pii-secrets` recall/FPR improved from 0.3634/0.0455 to 0.5147/0.0170; the
+  hard-negative gate remains green at 1/1350 overall (1/450 PII).
+- **Evaluation provenance:** bilingual EN/RU `holdout-v2` and `dev-pii-secrets` corpora are
+  generated from committed manifests pinning source, revision, line and text SHA-256. The
+  one-time holdout report is recorded in `benchmarks/holdout-v2-report.md` and is a baseline, not
+  a claim of production coverage.
+- **Compatibility and build safety:** Spring Boot test platform updated to 3.5.15 for Spring AI
+  1.1.8; LangChain4j 1.25.0 and Jackson 3.1.4 remain tested. A new `verifyBinaryCompatibility`
+  check runs japicmp against pinned v2.0.0 module JARs as part of `build`, and the Gradle Wrapper
+  now pins the SHA-256 of Gradle 9.3.0.
+- **Release supply chain:** the release workflow authenticates to the Central Portal API with a
+  Bearer user token, records the upload deployment UUID, polls its status and only creates the
+  GitHub release after `deploymentState=PUBLISHED`. Failed publication or timeout fails the job.
 
-## Breaking changes and migration
+## Migration
 
-- Spring AI `1.0.0-M6` API (`CallAroundAdvisor`, `AdvisedRequest`, `AdvisedResponse`) and
-  LangChain4j `0.32.0` API (`ChatLanguageModel`, `StreamingChatLanguageModel`, `generate`)
-  are no longer supported. Upgrade to the 1.x APIs; see `MIGRATION.md`.
-- `GuardrailAdvisor` context factories now receive `ChatClientRequest` instead of
-  `AdvisedRequest`.
-- `PiiMasker` hash token format changed; configure an HMAC secret for stable pseudonyms.
-- `PiiEntity` adds `API_KEY`, `JWT`, `PRIVATE_KEY`; defaults include them.
-- PII detection is stricter: invalid checksums, unlabeled 8–10 digit numbers, version numbers
-  and dates without birth context are no longer masked.
+- **No breaking public Java API changes vs 2.0.0.** `verifyBinaryCompatibility` passes against
+  the v2.0.0 baseline. Existing v2.0.0 JitPack coordinates remain available as legacy; new
+  projects should use Maven Central and the 2.1.0 BOM:
+
+  ```kotlin
+  implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
+  ```
+
+- PII/secrets detection can now mask additional values (new key formats, free-text passwords,
+  additional card formats). Review affected prompts or outputs before enabling `enforce`; details
+  are in `MIGRATION.md`.
+- Upgrading from 1.1.x also requires the 2.0.0 migration steps (Spring AI 1.x /
+  LangChain4j 1.x APIs, keyed PII hashing, monitor mode and metric tags); see `MIGRATION.md`.
 
 ## Verification
 
-- Green build on JDK 17/21/25: `./gradlew build --no-daemon --console=plain`
-- Hard-negative FPR gate: `FprRegressionGateTest`
-- Seed benchmark: 105 cases, 0 false positives, 0 mismatches; multi-turn cases are covered
-  through `ContextualProvenanceStage` and structured conversation history.
-- Release publication requires `SIGNING_KEY`, `SIGNING_PASSWORD`,
-  `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD` secrets; see `docs/RELEASING.md`.
+- `./gradlew build --no-daemon --console=plain` runs unit tests, the hard-negative FPR gate,
+  `checkNoJackson2` and `verifyBinaryCompatibility`; CI runs the build on JDK 17, 21 and 25.
+- One-time bilingual `holdout-v2` report: `benchmarks/holdout-v2-report.md`.
+- Release publication requires `SIGNING_KEY`, `SIGNING_PASSWORD`, `MAVEN_CENTRAL_USERNAME` and
+  `MAVEN_CENTRAL_PASSWORD`; see `docs/RELEASING.md`.

@@ -1,17 +1,14 @@
-# JGuardrails 2.0.0 Migration
+# JGuardrails 2.1.0 Migration
 
-## Maven coordinates (publication update)
+## Upgrading from 2.0.0
 
-The Maven Central namespace `io.jguardrails` was not confirmed in the Central Portal, so
-published coordinates now use group `io.github.ratila1`. Java package names did **not** change
-and remain `io.jguardrails.*`. The already released JitPack tag keeps its legacy
-`com.github.Ratila1*` coordinates.
-
-Import the new BOM to align all module versions:
+JGuardrails 2.1.0 has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
+checks against the pinned v2.0.0 modules. Use Maven Central under group `io.github.ratila1` and
+import the BOM to align all module versions:
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.0.0"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.0"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
     // Optional modules omit their version when the BOM is imported:
@@ -22,9 +19,16 @@ dependencies {
 }
 ```
 
-Replace old `io.jguardrails:jguardrails-*:2.0.0` coordinates with `io.github.ratila1:*` (or
-drop the version when using the BOM). See the [README](README.md#installation) for the full
-snippet.
+Java package names did **not** change and remain `io.jguardrails.*`. The already released v2.0.0
+JitPack tag keeps its legacy `com.github.Ratila1*` coordinates. The pre-release
+`io.jguardrails` namespace was not confirmed in the Central Portal; if you used those coordinates,
+replace them with `io.github.ratila1:*` (or drop the version when using the BOM). See the
+[README](README.md#installation) for the full snippet.
+
+The main runtime-visible change in 2.1.0 is the R04 PII/secrets detection update below: new key
+formats, free-text/Russian password assignments, secret-value propagation, placeholder exclusions
+and broader Luhn-valid card formats. Review those changes before enabling `enforce` in
+production. If upgrading from 1.1.x, also follow the 2.0.0 behavior and API migration notes below.
 
 ## PII and secrets detection update (R04)
 
