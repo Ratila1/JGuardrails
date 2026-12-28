@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -25,6 +26,7 @@ public final class BenchmarkReport {
     private final BenchmarkResult result;
     private final RiskCalibration riskCalibration;
     private final Map<String, LatencyStats> latencyByLength;
+    private final ReportProvenance provenance;
 
     /**
      * Creates a report.
@@ -34,7 +36,7 @@ public final class BenchmarkReport {
      * @param result         aggregated benchmark results
      */
     public BenchmarkReport(String corpusSha256, String libraryVersion, BenchmarkResult result) {
-        this(corpusSha256, libraryVersion, result, Map.of());
+        this(corpusSha256, libraryVersion, result, Map.of(), ReportProvenance.currentDefaults());
     }
 
     /**
@@ -47,11 +49,28 @@ public final class BenchmarkReport {
      */
     public BenchmarkReport(String corpusSha256, String libraryVersion, BenchmarkResult result,
                            Map<String, LatencyStats> latencyByLength) {
-        this.corpusSha256 = corpusSha256;
-        this.libraryVersion = libraryVersion;
-        this.result = result;
+        this(corpusSha256, libraryVersion, result, latencyByLength,
+                ReportProvenance.currentDefaults());
+    }
+
+    /**
+     * Creates a report with explicit provenance metadata.
+     *
+     * @param corpusSha256     SHA-256 of the corpus bytes
+     * @param libraryVersion   version of the code under test
+     * @param result           aggregated benchmark results
+     * @param latencyByLength  latency stats keyed by {@code detector/length}
+     * @param provenance       reproducibility metadata
+     */
+    public BenchmarkReport(String corpusSha256, String libraryVersion, BenchmarkResult result,
+                           Map<String, LatencyStats> latencyByLength,
+                           ReportProvenance provenance) {
+        this.corpusSha256 = Objects.requireNonNull(corpusSha256, "corpusSha256 must not be null");
+        this.libraryVersion = Objects.requireNonNull(libraryVersion, "libraryVersion must not be null");
+        this.result = Objects.requireNonNull(result, "result must not be null");
         this.riskCalibration = RiskCalibration.from(result.outcomes(), ThresholdProfiles.all());
         this.latencyByLength = Map.copyOf(latencyByLength == null ? Map.of() : latencyByLength);
+        this.provenance = Objects.requireNonNull(provenance, "provenance must not be null");
     }
 
     /** @return a JSON-friendly representation, including mismatches */
@@ -59,9 +78,13 @@ public final class BenchmarkReport {
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("corpusSha256", corpusSha256);
         report.put("libraryVersion", libraryVersion);
+        report.put("commit", provenance.commit());
+        report.put("generatedAt", provenance.generatedAt());
         report.put("javaVersion", System.getProperty("java.version"));
         report.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
         report.put("availableProcessors", Runtime.getRuntime().availableProcessors());
+        report.put("rulesSha256", provenance.rulesSha256());
+        report.put("modelSha256", provenance.modelSha256());
         report.put("llmCalls", result.llmCalls());
         report.put("overall", result.overall().toMap());
         report.put("byDetector", groupMaps(result.byDetector()));
@@ -97,9 +120,15 @@ public final class BenchmarkReport {
         out.append("|---|---|\n");
         out.append("| Corpus SHA-256 | `").append(corpusSha256).append("` |\n");
         out.append("| Library version | ").append(libraryVersion).append(" |\n");
+        out.append("| Commit | `").append(provenance.commit()).append("` |\n");
+        out.append("| Generated at | `").append(provenance.generatedAt()).append("` |\n");
         out.append("| Java | ").append(System.getProperty("java.version")).append(" |\n");
         out.append("| OS | ").append(System.getProperty("os.name"))
                 .append(' ').append(System.getProperty("os.arch")).append(" |\n");
+        out.append("| Rules/resources SHA-256 | ")
+                .append(formatHashes(provenance.rulesSha256())).append(" |\n");
+        out.append("| Model SHA-256 | ")
+                .append(formatHashes(provenance.modelSha256())).append(" |\n");
         out.append("| LLM calls | ").append(result.llmCalls()).append(" |\n\n");
 
         out.append("## Overall\n\n");
@@ -307,6 +336,21 @@ public final class BenchmarkReport {
                 .append(" | ").append(format4(metrics.falsePositiveRate()))
                 .append(" | ").append(format4(metrics.exactActionAccuracy()))
                 .append(" |\n");
+    }
+
+    private static String formatHashes(Map<String, String> hashes) {
+        if (hashes.isEmpty()) {
+            return "none";
+        }
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<String, String> entry : hashes.entrySet()) {
+            if (out.length() > 0) {
+                out.append("<br>");
+            }
+            out.append("`").append(entry.getKey()).append("`: `")
+                    .append(entry.getValue()).append("`");
+        }
+        return out.toString();
     }
 
     private static String format4(double value) {
