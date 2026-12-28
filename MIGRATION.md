@@ -1,10 +1,61 @@
-# JGuardrails 1.2.0 Migration
+# JGuardrails 2.0.0 Migration
 
-> English summary of behavior changes in 1.2.0 relative to 1.1.1, followed by the breaking
+## Проверьте перед обновлением
+
+1. **System prompt по умолчанию не проверяется и не маскируется.** `SystemMessage` пропускается
+   адаптерами без изменений, пока `guardSystemMessages=false` (значение по умолчанию). Включайте
+   опцию, если system prompt содержит недоверенный текст (RAG-контекст, профиль пользователя):
+   в Spring AI — `jguardrails.guard-system-messages: true` либо `new GuardrailAdvisor(pipeline,
+   true)` / соответствующий конструктор `GuardrailStreamAroundAdvisor`; в LangChain4j —
+   `new GuardrailChatModelFilter(delegate, pipeline, true)` либо полный конструктор
+   `GuardrailStreamingChatModelFilter(..., guardSystemMessages=true, ...)`.
+2. **`ContextualProvenanceStage` больше не блокирует PII и старую историю.** PII теперь даёт
+   только низкоуровневый контекстный сигнал (`LOW`, score `0.2` для активного ввода/вывода и
+   `0.12` для примера в документе/цитате), а инструкции в старых сообщениях — сигнал `LOW` со
+   score `0.10`. Для маскировки PII нужен отдельный `PiiMasker` (rail `pii-mask` / `pii-masker`)
+   — сама контекстная стадия PII не маскирует и не блокирует.
+3. **Стриминг буферизуется.** Spring AI по умолчанию использует
+   `jguardrails.streaming=buffered`: полный ответ накапливается (лимит
+   `jguardrails.streaming-max-chars`, по умолчанию `100000`) и отдаётся одним проверенным
+   ответом. Чтобы вернуть прежний `reject` (отказ до вызова модели с `GuardrailException`),
+   задайте `jguardrails.streaming=reject`; программно — legacy-конструкторы
+   `new GuardrailStreamAroundAdvisor()` / `new GuardrailStreamAroundAdvisor(order)` или
+   `new GuardrailStreamAroundAdvisor(pipeline, order, "reject", maxChars)`. LangChain4j
+   `GuardrailStreamingChatModelFilter` всегда буферизует; для отказа от вызова делегата без
+   буферизации используйте конструктор без делегата `new GuardrailStreamingChatModelFilter(pipeline)`.
+4. **Изменились теги метрик.** В Micrometer остались только теги `rail`, `phase`, `action`;
+   `phase` нормализуется до `input`/`output`/`additional`/`unknown`, `action` — до enum
+   (`UNKNOWN` для неизвестных). Убраны теги `view`, `limit`, `profile`, `bucket`, `version`,
+   `rule`, `trigger`, `reason`; `jguardrails.judge.tokens` с тегом `kind` заменён на отдельные
+   метры `jguardrails.judge.tokens.prompt` и `jguardrails.judge.tokens.completion`. Обновите
+   дашборды и алерты, завязанные на старые теги/имена.
+5. **Новая сущность `SECRET_ASSIGNMENT` и значение `RailAction.REVIEW`.**
+   `PiiEntity.SECRET_ASSIGNMENT` добавлена после `PRIVATE_KEY` (`PiiEntity.values()` теперь
+   содержит 12 значений), `PiiPattern.SECRET_ASSIGNMENT` доступен как скомпилированный паттерн;
+   маскируется/токенизируется только значение секрета (`password: ...`, `api_key=...`,
+   camelCase-имена, `пароль: ...`), ключ и разделитель сохраняются. В `RailAction` добавлено
+   значение `REVIEW`; `RailResult.review(...)`/`isReview()` создают и проверяют его,
+   `isStopped()` возвращает `true` для `BLOCK` и `REVIEW`, `RailStageAdapter` преобразует
+   `REVIEW` в сигнал `require-review` (не hard-deny), а пайплайн останавливает запрос с
+   `isReviewRequired() == true` и текстом blocked-response.
+6. **Изменены сигнатуры `@Bean`-методов `GuardrailAutoConfiguration`.** Если вы переопределяете
+   эти бины, обновите методы/конфигурацию:
+   - `guardrailPipeline(GuardrailProperties, ObjectProvider<AuditLogger>,
+     ObjectProvider<GuardrailMetrics>, ObjectProvider<GuardrailContextFactory>)` — добавлен
+     провайдер контекст-фабрики; аннотация стала `@Bean(destroyMethod = "close")`;
+   - `guardrailAdvisor(GuardrailPipeline, GuardrailProperties,
+     ObjectProvider<GuardrailContextFactory>,
+     ObjectProvider<Function<ChatClientRequest, RailContext>>)` — вместо `(GuardrailPipeline)`;
+   - `guardrailStreamAroundAdvisor(GuardrailPipeline, GuardrailProperties, GuardrailAdvisor)` —
+     вместо метода без аргументов.
+   Остальные `@Bean`-методы (`toolCallGuard`, `ragContextGuard`,
+   `guardrailChatClientCustomizer`) сохранили сигнатуры.
+
+> English summary of behavior changes in 2.0.0 relative to 1.1.1, followed by the breaking
 > changes in 1.1.1 relative to 1.1.0. The detailed Russian notes below cover the 1.0.0 → 1.1.0
 > upgrade and remain for historical context.
 
-## Behavior changes in 1.2.0 (from 1.1.1)
+## Behavior changes in 2.0.0 (from 1.1.1)
 
 ### Integration notes (DOC-1)
 

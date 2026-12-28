@@ -12,7 +12,7 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
-[![Release](https://img.shields.io/badge/release-v1.2.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v1.2.0)
+[![Release](https://img.shields.io/badge/release-v2.0.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.0.0)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
 [![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
@@ -23,11 +23,11 @@ JGuardrails is a framework-agnostic toolkit that adds programmable safety rails 
 
 > A system prompt is a request. Guardrails are enforcement.
 
-**Current release:** v1.2.0 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Current release:** v2.0.0 · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md)
 
-### v1.2.0 at a glance
+### v2.0.0 at a glance
 
 - **Defense in depth:** deterministic pattern, checksum and context rails → explainable risk scoring → declarative YAML policies → optional hybrid LLM judge.
 - **Context-aware:** bounded `ConversationContext` with roles, trust levels, documents, tool calls/results and provenance; multi-turn benchmark cases run through `ContextualProvenanceStage`.
@@ -109,17 +109,17 @@ repositories {
 
 dependencies {
     // Core + built-in detectors
-    implementation("com.github.Ratila1:JGuardrails:v1.2.0")
+    implementation("com.github.Ratila1:JGuardrails:v2.0.0")
 
     // Optional integrations
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v1.2.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v1.2.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v1.2.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v1.2.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v2.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v2.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v2.0.0")
+    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v2.0.0")
 }
 ```
 
-Gradle Groovy, Maven snippets, building from source and local publication with `io.jguardrails:*:1.2.0` coordinates are in the [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing, SBOM and release workflow details are in [docs/RELEASING.md](docs/RELEASING.md).
+Gradle Groovy, Maven snippets, building from source and local publication with `io.jguardrails:*:2.0.0` coordinates are in the [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing, SBOM and release workflow details are in [docs/RELEASING.md](docs/RELEASING.md).
 
 ---
 
@@ -190,7 +190,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`) | 1.25.0 |
 | Jackson | 3.x (`tools.jackson.*`) | 3.1.4 |
 
-Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 1.2.0; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
+Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 2.0.0; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
 
 ---
 
@@ -216,7 +216,7 @@ Quality numbers in this README come only from the external report-only holdout
 30..1,000), and **toxicity labels from RealToxicityPrompts binary scores** (`>= 0.75` BLOCK,
 `<= 0.05` PASS) on single prompts — borderline/ambiguous toxicity, non-English toxicity and
 multi-turn toxicity are not covered. Corpus SHA-256
-`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, library version 1.2.0:
+`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, library version 2.0.0:
 
 | Detector | Recall | FPR | F1 |
 |---|---|---|---|
