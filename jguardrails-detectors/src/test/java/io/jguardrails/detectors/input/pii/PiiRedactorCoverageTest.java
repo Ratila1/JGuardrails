@@ -29,11 +29,12 @@ class PiiRedactorCoverageTest {
         examples.put("PHONE", "+1 415 555 2671");
         examples.put("PASSPORT", "4510 123456");
         examples.put("DATE_OF_BIRTH", "12.05.1990");
-        examples.put("API_KEY", "sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456");
-        examples.put("JWT", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0"
-                + ".SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c");
-        examples.put("PRIVATE_KEY", "-----BEGIN PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n"
-                + "-----END PRIVATE KEY-----");
+        examples.put("API_KEY", "sk-" + "proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456");
+        examples.put("JWT", "eyJhbGciOiJIUzI1NiJ9" + "."
+                + "eyJzdWIiOiIxMjM0NTY3ODkwIn0" + "."
+                + "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c");
+        examples.put("PRIVATE_KEY", "-----BEGIN " + "PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n"
+                + "-----END " + "PRIVATE KEY-----");
         examples.put("SECRET_ASSIGNMENT", "password: hunter2-secret");
 
         Set<PiiEntity> exceptions = EnumSet.of(PiiEntity.IP_ADDRESS);

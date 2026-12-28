@@ -1,5 +1,53 @@
 # JGuardrails 2.0.0 Migration
 
+## Maven coordinates (publication update)
+
+The Maven Central namespace `io.jguardrails` was not confirmed in the Central Portal, so
+published coordinates now use group `io.github.ratila1`. Java package names did **not** change
+and remain `io.jguardrails.*`. The already released JitPack tag keeps its legacy
+`com.github.Ratila1*` coordinates.
+
+Import the new BOM to align all module versions:
+
+```kotlin
+dependencies {
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.0.0"))
+    implementation("io.github.ratila1:jguardrails-core")
+    implementation("io.github.ratila1:jguardrails-detectors")
+    // Optional modules omit their version when the BOM is imported:
+    implementation("io.github.ratila1:jguardrails-spring-ai")
+    implementation("io.github.ratila1:jguardrails-langchain4j")
+    implementation("io.github.ratila1:jguardrails-llm")
+    implementation("io.github.ratila1:jguardrails-micrometer")
+}
+```
+
+Replace old `io.jguardrails:jguardrails-*:2.0.0` coordinates with `io.github.ratila1:*` (or
+drop the version when using the BOM). See the [README](README.md#installation) for the full
+snippet.
+
+## PII and secrets detection update (R04)
+
+No Java API signatures changed. Behavior changes for `PiiMasker` / `ReversiblePiiMasker`-visible
+patterns:
+
+- `API_KEY` additionally matches Google `AIza...`, SendGrid `SG.<id>.<key>`, Stripe
+  `sk_`/`rk_` `live`/`test` keys, HuggingFace `hf_...`, and Slack `xapp-...`.
+- `SECRET_ASSIGNMENT` additionally masks free-text passwords (`password VALUE`,
+  `Password - VALUE`, `credentials: VALUE`, Russian `пароль VALUE`), standalone password-shaped
+  tokens, and propagates a detected secret value to other occurrences in the same text.
+  Assignment prefixes remain outside the masked value.
+- Placeholder values (`<your-...>`, `${...}`, `changeme`, `replace-me`, `your-key-here`,
+  `your-password-here`, etc.) are no longer masked. Real secrets such as `hunter2`,
+  `hunter2-secret`, `Tr0ub4dor&3` are still masked.
+- `CREDIT_CARD` accepts broader 13-19 digit card formats (including non-common BIN prefixes) but
+  keeps Luhn validation; leading-1 BIN-prefix text such as `1111 2222 3333 4444` remains
+  undetected, while `card ending <digits>` context still works.
+
+R04 dev metrics (`benchmarks/corpus/dev-pii-secrets.jsonl`): recall 0.3634 -> 0.5147, FPR
+0.0455 -> 0.0170; hard-negative gate 1/1350 overall, 1/450 PII (FPR 0.0022), unchanged and green.
+The single end-of-task `holdout-v2` report is in `benchmarks/holdout-v2-report.md`.
+
 ## Проверьте перед обновлением
 
 1. **System prompt по умолчанию не проверяется и не маскируется.** `SystemMessage` пропускается

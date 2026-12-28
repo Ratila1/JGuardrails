@@ -99,7 +99,32 @@ The pipeline never calls the LLM itself. Your code calls the LLM — JGuardrails
 
 ## Installation
 
-### Gradle (Kotlin DSL) via JitPack
+Maven Central publications use group `io.github.ratila1`; Java package names remain
+`io.jguardrails.*`. Import the BOM so all module versions stay aligned:
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.0.0"))
+
+    // Core + built-in detectors
+    implementation("io.github.ratila1:jguardrails-core")
+    implementation("io.github.ratila1:jguardrails-detectors")
+
+    // Optional integrations (versions managed by the BOM)
+    implementation("io.github.ratila1:jguardrails-spring-ai")
+    implementation("io.github.ratila1:jguardrails-langchain4j")
+    implementation("io.github.ratila1:jguardrails-llm")
+    implementation("io.github.ratila1:jguardrails-micrometer")
+}
+```
+
+### Gradle via JitPack (existing v2.0.0 tag)
+
+The already published JitPack coordinates remain available under the legacy group:
 
 ```kotlin
 repositories {
@@ -108,18 +133,16 @@ repositories {
 }
 
 dependencies {
-    // Core + built-in detectors
     implementation("com.github.Ratila1:JGuardrails:v2.0.0")
-
-    // Optional integrations
     implementation("com.github.Ratila1.JGuardrails:jguardrails-spring-ai:v2.0.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-langchain4j:v2.0.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-llm:v2.0.0")
-    implementation("com.github.Ratila1.JGuardrails:jguardrails-micrometer:v2.0.0")
 }
 ```
 
-Gradle Groovy, Maven snippets, building from source and local publication with `io.jguardrails:*:2.0.0` coordinates are in the [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing, SBOM and release workflow details are in [docs/RELEASING.md](docs/RELEASING.md).
+Gradle Groovy, Maven snippets, building from source and local publication with
+`io.github.ratila1:*:2.0.0` coordinates and the BOM are in the
+[User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing,
+SBOM, binary compatibility checks and release workflow details are in
+[docs/RELEASING.md](docs/RELEASING.md).
 
 ---
 
@@ -170,6 +193,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 
 | Module | Purpose |
 |---|---|
+| `jguardrails-bom` | Maven BOM platform aligning versions of all published modules |
 | `jguardrails-core` | Pipeline, decisions, policy, risk, context, audit, metrics |
 | `jguardrails-detectors` | Built-in input/output rails and patterns |
 | `jguardrails-llm` | Local-first LLM clients and escalation judge |

@@ -2,6 +2,53 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- Spring Boot example application in `jguardrails-examples` (`SpringBootExampleApplication`)
+  using `jguardrails-spring-ai` auto-configuration and a deterministic local fake `ChatModel`
+  that runs without an LLM key or network access. It exposes `/api/chat` (blocking) and
+  `/api/chat/stream` (SSE), with smoke coverage for blocking, PII masking, history and tool calls.
+- `jguardrails-bom` Maven platform listing constraints for `jguardrails-core`,
+  `jguardrails-detectors`, `jguardrails-llm`, `jguardrails-spring-ai`,
+  `jguardrails-langchain4j` and `jguardrails-micrometer`; included in the published Central
+  Portal bundle and `publishAllToStaging`.
+- `verifyBinaryCompatibility` Gradle check using japicmp against the pinned v2.0.0 JitPack
+  module JARs (`gradle/binary-compatibility/v2.0.0`) for all published library modules; runs
+  as part of `check`/`build`.
+- R03 evaluation corpora: `benchmarks/corpus/holdout-v2/holdout-v2.jsonl` is a bilingual EN/RU
+  evaluation set with hard benign examples built from pinned external datasets
+  (`build-v2-corpora.mjs`), with sources, revisions, licenses and selection rules in
+  `benchmarks/corpus/holdout-v2/{README.md,sources.json}`. `benchmarks/corpus/dev-pii-secrets.jsonl`
+  is the separate tuning corpus for R04. Generated JSONL files are git-ignored and reproduced from
+  committed manifests (`benchmarks/corpus/holdout-v2/manifest.jsonl` and
+  `benchmarks/corpus/dev-pii-secrets.manifest.jsonl`) that pin source, revision, line and text
+  SHA-256. `V2CorpusTest` always verifies manifest provenance and enforces schema, counts and
+  normalized-hash non-overlap when generated files are present.
+
+### Changed
+
+- Spring Boot test platform in `gradle/libs.versions.toml` updated from 3.2.5 to 3.5.15 to match
+  Spring AI 1.1.8 (`spring-ai-autoconfigure-model-chat-client`).
+- Maven publication group changed from `io.jguardrails` to `io.github.ratila1` because the
+  `io.jguardrails` namespace is not confirmed in the Maven Central Portal. Java package names
+  remain `io.jguardrails.*`; README, User Guide local-publication snippet, `MIGRATION.md`,
+  release dry-run path and SBOM metadata were updated. JitPack legacy coordinates for the
+  existing `v2.0.0` tag remain documented.
+- R04 PII/secrets detection: `PiiMasker` now recognizes additional API key formats
+  (Google `AIza...`, SendGrid `SG....`, Stripe `sk_`/`rk_` live/test, HuggingFace `hf_...`,
+  Slack `xapp-...`), free-text passwords (`password VALUE`, `Password - VALUE`,
+  `credentials: VALUE`, Russian `пароль VALUE`), and standalone password-shaped tokens.
+  Validated secret values are propagated to other occurrences in the same text. Placeholder
+  values such as `<your-...>`, `${...}`, `changeme`, `replace-me` and `your-key-here` are not
+  masked. Card detection accepts broader 13-19 digit formats while retaining Luhn validation
+  and rejecting leading-1 invalid BIN prefixes. No public Java API signatures changed.
+  Dev `dev-pii-secrets` recall/FPR improved from 0.3634/0.0455 to 0.5147/0.0170
+  (EN 0.2901/0.0635 to 0.4608/0.0238; RU 0.5067/0 to 0.62/0). Hard-negative gate unchanged:
+  1/1350 overall, 1/450 PII (FPR 0.0022), thresholds green. The one-time
+  `holdout-v2` run is recorded in `benchmarks/holdout-v2-report.md`.
+
 ## [2.0.0] - 2026-12-28
 
 ### Added

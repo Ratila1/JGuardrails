@@ -160,6 +160,7 @@ public class PiiMasker implements InputRail {
 
         String currentText = input;
         List<Map<String, String>> maskedEntities = new ArrayList<>();
+        Map<String, PiiEntity> sensitiveValues = new HashMap<>();
 
         for (PiiEntity entity : entities) {
             Pattern pattern = PiiPattern.forEntity(entity);
@@ -174,6 +175,7 @@ public class PiiMasker implements InputRail {
                     continue;
                 }
                 found = true;
+                rememberSensitiveValue(entity, original, sensitiveValues);
                 String masked = maskMatchedValue(original, entity);
                 matcher.appendReplacement(sb, Matcher.quoteReplacement(masked));
 
@@ -188,6 +190,36 @@ public class PiiMasker implements InputRail {
             if (found) {
                 matcher.appendTail(sb);
                 currentText = sb.toString();
+            }
+        }
+
+        if (!sensitiveValues.isEmpty()) {
+            List<String> values = new ArrayList<>(sensitiveValues.keySet());
+            values.sort((a, b) -> Integer.compare(b.length(), a.length()));
+            for (String value : values) {
+                String secret = trimPropagationPunctuation(value);
+                if (secret.length() < 4) {
+                    continue;
+                }
+                PiiEntity entity = sensitiveValues.get(value);
+                Pattern pattern = Pattern.compile(
+                        "(?<![A-Za-z0-9_])" + Pattern.quote(secret) + "(?![A-Za-z0-9_])");
+                Matcher matcher = pattern.matcher(currentText);
+                StringBuffer sb = new StringBuffer();
+                boolean found = false;
+                while (matcher.find()) {
+                    found = true;
+                    String masked = maskValue(secret, entity);
+                    matcher.appendReplacement(sb, Matcher.quoteReplacement(masked));
+                    Map<String, String> entityInfo = new HashMap<>();
+                    entityInfo.put("type", entity.name());
+                    entityInfo.put("masked", masked);
+                    maskedEntities.add(entityInfo);
+                }
+                if (found) {
+                    matcher.appendTail(sb);
+                    currentText = sb.toString();
+                }
             }
         }
 
@@ -211,6 +243,38 @@ public class PiiMasker implements InputRail {
                 "Masked " + maskedEntities.size() + " PII entities",
                 metadata
         );
+    }
+
+    private static void rememberSensitiveValue(PiiEntity entity, String original,
+                                               Map<String, PiiEntity> sensitiveValues) {
+        String secret;
+        if (entity == PiiEntity.SECRET_ASSIGNMENT) {
+            secret = PiiValidator.secretAssignmentValue(original);
+            if (secret == null || secret.isBlank()) {
+                secret = original.trim();
+            }
+        } else if (entity == PiiEntity.API_KEY || entity == PiiEntity.JWT
+                || entity == PiiEntity.PRIVATE_KEY) {
+            secret = original;
+        } else {
+            return;
+        }
+        if (secret != null && !secret.isBlank()) {
+            sensitiveValues.putIfAbsent(secret, entity);
+        }
+    }
+
+    private static String trimPropagationPunctuation(String value) {
+        String trimmed = value;
+        while (!trimmed.isEmpty()) {
+            char last = trimmed.charAt(trimmed.length() - 1);
+            if (last == '.' || last == ',' || last == ';' || last == ':') {
+                trimmed = trimmed.substring(0, trimmed.length() - 1);
+            } else {
+                break;
+            }
+        }
+        return trimmed;
     }
 
     private String maskMatchedValue(String matched, PiiEntity entity) {
