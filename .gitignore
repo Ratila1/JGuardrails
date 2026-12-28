@@ -54,6 +54,7 @@ logs/
 # Generated evaluation corpora (not committed; reproducibility is pinned by committed manifests)
 /benchmarks/corpus/holdout-v2/holdout-v2.jsonl
 /benchmarks/corpus/dev-pii-secrets.jsonl
+/benchmarks/ml/corpora/
 
 # Internal development docs (not part of the repository)
 /ROADMAP.md
