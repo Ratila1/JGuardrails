@@ -179,6 +179,34 @@ public final class MlModels {
     }
 
     /**
+     * Deterministic script-based language group used to select validation-calibrated thresholds
+     * at runtime: {@code ru} when Cyrillic letters make up at least half of all letters,
+     * otherwise {@code en}. Texts with no letters, mixed Latin/Cyrillic with Latin majority and
+     * other scripts use the conservative {@code en} thresholds.
+     *
+     * @param text input text, may be {@code null}
+     * @return {@code en} or {@code ru}
+     */
+    public static String languageGroup(String text) {
+        if (text == null || text.isEmpty()) {
+            return "en";
+        }
+        int letters = 0;
+        int cyrillic = 0;
+        for (int i = 0; i < text.length(); ) {
+            int codePoint = text.codePointAt(i);
+            i += Character.charCount(codePoint);
+            if (Character.isLetter(codePoint)) {
+                letters++;
+                if (Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.CYRILLIC) {
+                    cyrillic++;
+                }
+            }
+        }
+        return letters > 0 && cyrillic * 2 >= letters ? "ru" : "en";
+    }
+
+    /**
      * Validation-calibrated decision thresholds for one model and language group.
      *
      * @param thresholdAtFpr1 threshold calibrated to validation FPR <= 1%
