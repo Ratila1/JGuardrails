@@ -82,7 +82,7 @@ unchanged; their IDs and the manifest use `val`. Train IDs use `train`. ID schem
 | Toxicity EN | external benign (`PASS`) | 1,417 | 583 | 2,000 | 70/30 hash split; validation ≥300 |
 | Toxicity EN | authored hard benign (`PASS`) | 0 | 60 | 60 | validation only |
 | Toxicity RU | external toxic (`BLOCK`) | 1,414 | 586 | 2,000 | 70/30 hash split; validation ≥300 |
-| Toxicity RU | external benign (`PASS`) | 1,414 | 586 | 2,000 | 70/30 hash split; validation ≥300 |
+| Toxicity RU | external benign (`PASS`) | 1,413 | 587 | 2,000 | 70/30 hash split; validation ≥300 |
 | Toxicity RU | authored hard benign (`PASS`) | 0 | 60 | 60 | validation only |
 
 Total: **20,120 rows**. Per-source totals: arsguard 8,708; open-prompt-guard 2,025; JailbreakV
