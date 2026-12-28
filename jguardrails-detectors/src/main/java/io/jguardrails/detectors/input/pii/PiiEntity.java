@@ -21,34 +21,69 @@ package io.jguardrails.detectors.input.pii;
  *       secrets and credentials, checked after classic PII so structured identifiers keep their
  *       original entity label. {@code SECRET_ASSIGNMENT} masks only the value.</li>
  * </ol>
+ *
+ * <p>Each entity also carries a {@link PiiConfidence} class: {@code STRONG} entities are masked
+ * wherever they occur, while {@code WEAK} entities require a context or anchor and are skipped
+ * inside protected benign spans. See {@link PiiValidator} for the protection rules.</p>
  */
 public enum PiiEntity {
     /** Email addresses (e.g., {@code user@example.com}). */
-    EMAIL,
+    EMAIL(PiiConfidence.STRONG),
     /** Credit card numbers (Visa, MasterCard, Amex, Discover, JCB, Mir) and contextual partial
      *  cards ("card ending XXXX"). Must precede {@link #PHONE}. */
-    CREDIT_CARD,
+    CREDIT_CARD(PiiConfidence.STRONG),
     /** International Bank Account Numbers — must precede {@link #PHONE} to avoid partial matches. */
-    IBAN,
+    IBAN(PiiConfidence.STRONG),
     /** US Social Security Numbers — must precede {@link #PHONE} (SSN 3-2-4 format is a subset
      *  of phone patterns). */
-    SSN,
+    SSN(PiiConfidence.WEAK),
     /** IPv4 and IPv6 addresses — must precede {@link #PHONE}: IP octets separated by dots
      *  can match as phone numbers when they follow a non-alphanumeric separator. */
-    IP_ADDRESS,
+    IP_ADDRESS(PiiConfidence.WEAK),
     /** Phone numbers in international, separated and labeled formats. */
-    PHONE,
+    PHONE(PiiConfidence.WEAK),
     /** Passport numbers (RU, US, EU formats). */
-    PASSPORT,
+    PASSPORT(PiiConfidence.WEAK),
     /** Dates of birth in common formats, detected when birth context is present. */
-    DATE_OF_BIRTH,
+    DATE_OF_BIRTH(PiiConfidence.WEAK),
     /** API keys and cloud/provider tokens (OpenAI, GitHub, AWS, Slack). */
-    API_KEY,
+    API_KEY(PiiConfidence.STRONG),
     /** JSON Web Tokens (three base64url segments). */
-    JWT,
+    JWT(PiiConfidence.STRONG),
     /** PEM private key blocks. */
-    PRIVATE_KEY,
+    PRIVATE_KEY(PiiConfidence.STRONG),
     /** Secret assignments such as {@code password: value} or {@code api_key=value}; only the
      *  value is masked. */
-    SECRET_ASSIGNMENT
+    SECRET_ASSIGNMENT(PiiConfidence.STRONG);
+
+    private final PiiConfidence confidence;
+
+    PiiEntity(PiiConfidence confidence) {
+        this.confidence = confidence;
+    }
+
+    /**
+     * Returns the confidence class of this entity.
+     *
+     * @return {@link PiiConfidence#STRONG} for intrinsically validated/credential entities,
+     *         {@link PiiConfidence#WEAK} for context-dependent numeric or document formats
+     */
+    public PiiConfidence confidence() {
+        return confidence;
+    }
+
+    /** @return {@code true} when this entity is strong and needs no context */
+    public boolean isStrong() {
+        return confidence == PiiConfidence.STRONG;
+    }
+
+    /** @return {@code true} when this entity is weak and needs context/anchor */
+    public boolean isWeak() {
+        return confidence == PiiConfidence.WEAK;
+    }
+
+    /** @return {@code true} when this entity requires a confirming context or anchor */
+    public boolean requiresContext() {
+        return isWeak();
+    }
 }

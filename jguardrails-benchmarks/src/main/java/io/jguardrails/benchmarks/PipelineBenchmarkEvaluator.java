@@ -15,6 +15,8 @@ import io.jguardrails.metrics.NoOpMetrics;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 
+import java.util.List;
+
 /**
  * Evaluates the built-in detectors through real pipelines using their default configuration.
  *
@@ -103,6 +105,41 @@ public final class PipelineBenchmarkEvaluator implements DecisionAwareBenchmarkE
                     case MODIFY -> BenchmarkAction.MODIFY;
                     case REVIEW, BLOCK -> BenchmarkAction.BLOCK;
                 };
-        return new Evaluation(action, decision.risk(), decisionAction);
+        PiiCaseObservation piiObservation = "pii".equals(benchmarkCase.detector())
+                ? observePii(benchmarkCase, result, outputText)
+                : null;
+        return new Evaluation(action, decision.risk(), decisionAction, piiObservation);
+    }
+
+    private static PiiCaseObservation observePii(BenchmarkCase benchmarkCase,
+                                                 PipelineExecutionResult result,
+                                                 String outputText) {
+        java.util.TreeSet<String> triggered = new java.util.TreeSet<>();
+        for (io.jguardrails.core.RailResult railResult : result.getRailResults()) {
+            Object raw = railResult.metadata().get("maskedEntities");
+            if (!(raw instanceof List<?> maskedEntities)) {
+                continue;
+            }
+            for (Object item : maskedEntities) {
+                if (item instanceof java.util.Map<?, ?> entry) {
+                    Object type = entry.get("type");
+                    if (type instanceof String entity && !entity.isBlank()) {
+                        triggered.add(entity);
+                    }
+                }
+            }
+        }
+        List<PiiSpanObservation> spans = new java.util.ArrayList<>();
+        for (BenchmarkSpan span : benchmarkCase.spans()) {
+            if (span.entity() == null) {
+                continue;
+            }
+            String value = benchmarkCase.text().substring(span.start(), span.end());
+            boolean recalled = outputText == null
+                    || !outputText.toLowerCase(java.util.Locale.ROOT)
+                    .contains(value.toLowerCase(java.util.Locale.ROOT));
+            spans.add(new PiiSpanObservation(span.entity(), recalled));
+        }
+        return new PiiCaseObservation(List.copyOf(triggered), spans);
     }
 }

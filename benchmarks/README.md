@@ -36,7 +36,7 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 # Run holdout-v2 (requires generated benchmarks/corpus/holdout-v2/holdout-v2.jsonl; see below)
 ./gradlew :jguardrails-benchmarks:holdoutV2Report
 
-# Development reports (dev-pii-secrets requires the generated JSONL; lookalikes corpus is added by PII-1)
+# Development reports (dev-pii-secrets requires the generated JSONL; lookalikes corpus is committed)
 ./gradlew :jguardrails-benchmarks:devPiiReport
 ./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
 ./gradlew :jguardrails-benchmarks:devToxicityReport
@@ -78,6 +78,16 @@ Threshold changes must be checked against these per-profile FPR/recall numbers. 
   detector (`latencyByLength` / "Latency by text length") using deterministic payloads with a
   relevant trigger at the start; probes run after warm-up.
 - `llmCalls` is 0; no LLM judge is part of this baseline.
+- When PII cases carry expected spans, reports include a `piiDiagnostics` section (Markdown
+  "PII diagnostics"): span-level recall by expected entity with miss reasons
+  (`notFound`, `partial`, `valueRemained`) and, for benign negatives, false-positive counts and
+  false-positive rate by category with the triggered entity types (`triggeredEntities`).
+  Recall is computed over expected mapped spans. A missed span is `notFound` when the expected
+  entity type was not detected at all in the case, `partial` when that entity type was detected
+  and another expected span of the same entity in the case was removed, and `valueRemained`
+  when the entity type was detected but none of its expected span values disappeared.
+  Only counts, entity names, categories and case IDs in mismatches are emitted — never case
+  text, span values or masked values.
 - Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json). M4 also stores the risk calibration/bucket/profile diagnostics there.
 
 The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive corpus
@@ -132,7 +142,7 @@ After generating the ignored JSONL corpora, the reproducible report commands are
 # dev-pii-secrets -> benchmarks/dev-pii-report.{json,md}
 ./gradlew :jguardrails-benchmarks:devPiiReport
 
-# dev-pii-lookalikes (corpus added by PII-1) -> benchmarks/dev-pii-lookalikes-report.{json,md}
+# dev-pii-lookalikes -> benchmarks/dev-pii-lookalikes-report.{json,md}
 ./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
 
 # dev-toxicity (committed corpus) -> benchmarks/dev-toxicity-report.{json,md}
@@ -150,6 +160,26 @@ the case text. Re-running the script verifies the committed manifests before wri
 generated files are present also enforces schema, minimum counts, EN/RU coverage, content hashes
 and non-overlap with existing dev corpora and the old holdout using normalized-text hashes only
 (no text is shown in failure output).
+
+## Authored dev PII lookalikes corpus
+
+- **File:** [`corpus/dev-pii-lookalikes.jsonl`](corpus/dev-pii-lookalikes.jsonl) (committed)
+- **License/provenance:** all cases are synthetic examples authored for this repository and
+  licensed under Apache-2.0 (`source: jguardrails-authored-pii-lookalikes`); no real personal
+  data is included and no holdout text is copied.
+- **Counts:** 140 cases (`detector: pii`, `split: dev`): 100 benign negatives (10 per category
+  and language for `benign_url`, `benign_date`, `benign_version`, `benign_order_number`,
+  `benign_number` in EN/RU) and 40 weak-entity positives with explicit context (8 each for
+  `PHONE`, `SSN`, `PASSPORT`, `DATE_OF_BIRTH`, `IP_ADDRESS`; 4 EN + 4 RU per entity) with mapped
+  spans.
+- **Validation:** `PiiLookalikesCorpusTest` checks schema loading via `BenchmarkCaseLoader`,
+  authored license/split, per-category/language counts, weak-entity spans and explicit context
+  anchors, and non-overlap with dev corpora and holdout sets using normalized-text SHA-256
+  hashes only (no text is printed on overlap). `V2CorpusTest` includes this corpus in its
+  overlap checks.
+- **Baseline report command:** `./gradlew :jguardrails-benchmarks:devPiiLookalikesReport`.
+  When this report is committed, `ReportProvenanceTest` checks its corpus SHA-256 and scans it
+  for raw corpus text.
 
 ## External holdout (report-only)
 
