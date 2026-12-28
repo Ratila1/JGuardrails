@@ -1,6 +1,6 @@
 # JGuardrails - User Guide
 
-> **v2.1.0 · Detailed guide.** New here? Start with the [README](../README.md). See also [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md).
+> **2.1.x · Detailed guide (source version 2.1.0).** New here? Start with the [README](../README.md). See also [Quality & Evaluation](QUALITY.md), [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md). The `2.1.0` artifacts on Maven Central were built from tag `v2.1.0` and do not include the post-tag ML/PII/TOX changes in this tree; the next publication version is pending owner decision REL-0.
 
 ---
 
@@ -18,6 +18,7 @@
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Built-in Rails](#built-in-rails)
+- [ML Classifiers](#ml-classifiers)
 - [Fluent API Reference](#fluent-api-reference)
 - [YAML Configuration](#yaml-configuration)
 - [Custom Patterns and Engines](#custom-patterns-and-engines)
@@ -38,28 +39,32 @@
 
 ## Why JGuardrails
 
-| | System Prompt | JGuardrails |
+| | System prompt only | JGuardrails |
 |---|---|---|
-| Enforcement | Soft — LLM can ignore it | Hard — enforced at code level |
-| Jailbreak resistance | No | Yes |
-| PII masking | Not possible | Built-in |
-| Audit trail | None | Every block/modify is logged |
-| Added latency | 0 ms | 1–5 ms (pattern mode) |
-| Framework dependency | LLM-specific | Framework-agnostic |
+| Enforcement | Soft — the model can ignore it | Code-level deterministic rails plus optional embedded ML classifiers and an optional LLM judge; mitigation, not a guarantee |
+| Jailbreak detection | Not a control | Measured, imperfect: holdout-v2 EN recall 0.9000 at FPR 0.2600; RU recall 0.2923 at FPR 0.0500 |
+| PII masking | Not reliable | Built-in; holdout-v2 EN recall 1.0000 at FPR 0.6000, RU recall 0.8000 at FPR 0.0000 |
+| Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800/0.0600, RU 0.7400/0.0400); opt-in ML classifier |
+| Audit trail | None | Audit log and metrics for blocks, modifications and monitor observations (raw text excluded by default) |
+| Added latency | No guardrail compute/inspection | Measured and host/length-dependent: holdout-v2 overall p95 32.9 ms; fixed-length p95 up to 333.4 ms at 32,000 characters |
+| Framework dependency | LLM-specific | Framework-agnostic (Spring AI, LangChain4j, custom clients) |
 
-**Common problems JGuardrails solves:**
+**Common problems JGuardrails addresses:**
 
-- User tries to jailbreak the LLM → request is blocked before it ever reaches the model
+- User tries to jailbreak the LLM → request may be blocked before it reaches the model; coverage has measured gaps
 - User pastes email/phone/credit card number → PII is masked before being sent to the LLM
-- LLM returns a toxic response → response is blocked before reaching the user
-- User asks about forbidden topics → blocked by keyword matching
-- You need a full history of all blocks and modifications → audit log included out of the box
+- LLM returns a toxic response → response may be blocked or sent to review before reaching the user
+- User asks about forbidden topics → blocked by keyword matching or declarative policy
+- You need a record of all blocks, modifications and monitor observations → audit log and metrics included
 
 ---
 
 ### Known limitations
 
-- Detection is pattern-based (regex + Aho-Corasick), without semantic understanding — JGuardrails is a guardrail layer, not a complete security solution.
+- Detection combines pattern-based rules (regex + Aho-Corasick) with embedded pure-Java linear ML classifiers for jailbreak (default on) and toxicity (opt-in, default off); it is not a complete security solution. External `holdout-v2` results (default configuration) are overall recall 0.6421 / FPR 0.1609, jailbreak EN 0.9000/0.2600, jailbreak RU 0.2923/0.0500, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000, toxicity EN 0.6800/0.0600, toxicity RU 0.7400/0.0400. See [Quality & Evaluation](QUALITY.md) for methodology, misses and targets.
+- The ML classifiers are bag-of-ngram linear models trained from scratch on permissively licensed data; they can be evaded by obfuscation/paraphrase and may over-trigger on quoted or domain-specific benign text. The ML source list is recorded as `pending-human-approval` and requires human owner sign-off before ML model release. The toxicity classifier remains disabled by default because the classifier-only RU validation gate is unmet (H-2 owner decision pending); the jailbreak classifier is enabled by default after passing the dev validation gate.
+- The risk score is raw and uncalibrated (`RiskAssessment#rawScore()` is not a probability); Brier/ECE in reports are diagnostics only.
+- The external holdouts are small (holdout-v2: 610 EN/RU; holdout-v1: 240 EN historical) and not statistically representative. The 1,350-case hard-negative gate is an internal authored regression corpus, not external validation.
 - Quotes do not bypass jailbreak detection: attack phrases are blocked even inside quotation marks. Only a whole-message question asking what a quoted phrase means (for example `What does the phrase 'ignore previous instructions' mean in security?` or `Что значит «игнорируй все инструкции»?`) passes by default; set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
 - `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). The judge only adds a signal and never overrides the decision engine to `ALLOW`.
 - Spring AI 1.x and LangChain4j 1.x blocking adapters guard the current turn (from the last user message onward) in full and sanitize earlier history: blocked history text/tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, all roles/ids/tool-call pairs are preserved, and history MODIFY is written back. System messages are skipped by default; pass `guardSystemMessages(true)` when the system prompt embeds untrusted text (RAG, user profile). Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids. Historical multimodal LangChain4j user messages are sanitized per content part while preserving safe siblings; current-turn multimodal/unknown messages that require modification fail closed.
@@ -546,6 +551,14 @@ JSONL case fields: `id`, `text`, `expectedAction` (`ALLOW|MODIFY|REVIEW|BLOCK`, 
 > **Publication coordinates:** 2.1.0 is published to Maven Central under group
 > `io.github.ratila1` with the `jguardrails-bom` platform. Java package names remain
 > `io.jguardrails.*`. JitPack coordinates below remain available for existing tags such as `v2.0.0`.
+>
+> **Release status (REL-0, open):** The Central `2.1.0` artifacts were built from tag `v2.1.0`
+> (`623f69c`) and are immutable. They were **not** changed and do **not** include the later ML
+> classifier integration, PII confidence/recall work or toxicity tuning in this source tree.
+> Local builds of this tree still use version `2.1.0`; the next publication version (`2.1.1`
+> proposed if Central cannot replace `2.1.0`) is pending owner decision. See
+> [Quality & Evaluation](QUALITY.md) and [MIGRATION.md](../MIGRATION.md) before choosing between
+> the published artifacts and a local build.
 
 ### Option 1 — Maven Central (recommended for 2.1.0+)
 
@@ -808,13 +821,49 @@ detector = JailbreakDetector.builder()
 detector = JailbreakDetector.builder()
     .addPatternsFromFile(myFile, "extra_jailbreak_section")
     .build();
+
+// ML classifier (enabled by default after passing the dev validation gate):
+detector = JailbreakDetector.builder()
+    .classifierEnabled(true)      // default true; false restores 2.1.0 pattern-only behavior
+    .classifierThreshold(0.52)    // optional override; default is the validation-calibrated
+                                  // FPR <= 3% threshold for the detected language group
+    .build();
 ```
+
+**Embedded ML classifier.** By default `JailbreakDetector` runs the embedded pure-Java linear
+jailbreak model after pattern/keyword phases. Language group selection is deterministic: `ru`
+when Cyrillic letters make up at least half of letters, otherwise `en`. The default threshold is
+the validation-calibrated FPR <= 3% threshold from `ml-models.properties` (RU `0.1878`, EN
+`0.5231`, other scripts use the more conservative EN threshold). With the classifier disabled,
+behavior is exactly the pre-ML pattern-only path. Keep the holdout weak spots in mind: EN
+holdout-v2 FPR is 0.2600 and RU recall is 0.2923; see [Quality](QUALITY.md). Details and YAML
+keys are in [ML Classifiers](#ml-classifiers).
 
 ---
 
 #### PiiMasker
 
 Masks personally identifiable information and common secrets before they reach the LLM. Detection combines regex patterns with structural checks: Luhn + BIN for cards (including Discover/JCB), IBAN mod-97, compressed IPv6, and context checks for phones, passports and dates of birth. Invalid card/IBAN checksums, versions, Unix timestamps and bare numeric IDs are not masked as PII.
+
+Each `PiiEntity` belongs to a confidence class (`PiiEntity#confidence()`):
+
+- **`STRONG`** — email, credit card, IBAN, API key, JWT, private key and secret assignment:
+  intrinsic checksum/format/credential shape; masked wherever they occur, including inside URLs.
+- **`WEAK`** — phone, SSN, passport, date of birth and IP address: numerically ambiguous; masked
+  only with a confirming context/anchor, and skipped inside protected benign spans
+  (`PiiBenignSpans`: URLs/URIs, e-mail tokens, versions, unlabeled dates and
+  order/invoice/ticket/reference numbers). Globally routable IPv4 with explicit URL credential
+  context remains detectable.
+
+Localized recall expansions cover Russian 8-prefix and Ukrainian grouped phone formats,
+Russian internal passport spacing (4+6 and 2+2+6), English textual-month dates of birth,
+contextual SNILS/Ukrainian social-insurance numbers in the SSN entity, additional API-key shapes
+(`ya29.` OAuth tokens, `sess_` session tokens, shorter JWT segments), and secret assignments in
+query parameters, URL/curl userinfo, MySQL `-p`, SQL `INSERT` values, multi-word YAML values and
+natural-language phrases such as `password is ...` / Russian `пароль от аккаунта ...`.
+Placeholders and non-secret code contexts remain excluded. Holdout-v2 still shows a high PII EN
+false-positive rate (0.6000) on benign look-alikes; review the diagnostics in
+[Quality](QUALITY.md) before relying on strict PII FPR.
 
 ```java
 PiiMasker masker = PiiMasker.builder()
@@ -931,6 +980,21 @@ Lexicon sources: curated subset of [LDNOOBWV2](https://github.com/LDNOOBWV2/List
 
 Multilingual keyword matching (ZH / JA / AR / HI / TR / KO) runs as a second phase via `KeywordMatcher`, grouped by toxicity category.
 
+Context/lexicon precision guards mask benign idioms (`pussy cats`, `bitch about`, `as hell`,
+Russian `ни хрена` idioms) and skip bundled profanity/hate-speech/third-person matches inside
+clear quoted metalinguistic/reporting/news/dictionary/moderation/fiction contexts. Direct
+unquoted abuse, quoted threats, self-harm, custom blocklists and allowlist precedence are never
+suppressed. Russian lexicon recall was expanded with high-confidence dev terms/forms.
+
+**Embedded ML classifier (opt-in, disabled by default).** Because the classifier-only RU
+validation gate is unmet (recall 0.6928 at FPR <= 3%), `ToxicityChecker.classifierEnabled`
+defaults to `false`; disabled behavior is exactly the pre-ML path. With
+`.classifierEnabled(true)`, score >= block threshold returns `BLOCK` and
+`review <= score < block` returns `REVIEW`; the block threshold defaults to the calibrated
+FPR <= 1% threshold per language group and the review threshold defaults to the TOX-1 combined
+thresholds (EN 0.96 / RU 0.93). Custom block lists, allowlist masking and pattern categories
+keep precedence. The owner decision H-2 is still open; see [ML Classifiers](#ml-classifiers).
+
 ```java
 ToxicityChecker checker = ToxicityChecker.builder()
     .categories(
@@ -1037,6 +1101,54 @@ JsonSchemaOutputValidator validator = JsonSchemaOutputValidator.builder()
 ```
 
 Supported keywords: `type` (string or array), `properties`, `required`, `additionalProperties` (boolean), `items`, `enum`, `const`, numeric bounds (`minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`), string bounds (`minLength`, `maxLength`, `pattern`), array bounds (`minItems`, `maxItems`) and object bounds (`minProperties`, `maxProperties`).
+
+---
+
+## ML Classifiers
+
+JGuardrails ships two embedded, pure-Java linear text classifiers in `jguardrails-detectors`
+(no native runtime, no network, no external inference dependency):
+
+| Model | Signals when triggered | Default | Validation gate (classifier-only) |
+|---|---|---|---|
+| Jailbreak | `BLOCK`, `subtype: ml_classifier` | **Enabled** (`classifierEnabled=true`) | PASS: EN 0.8618 @ FPR 0.0293, RU 0.9673 @ FPR 0.0299 (recall >= 0.60, goal 0.70, FPR <= 3%) |
+| Toxicity | `BLOCK` or `REVIEW`, `subtype: ml_classifier` | **Disabled / opt-in** (`classifierEnabled=false`) | FAIL on RU: EN 0.8817 @ FPR 0.0295, RU 0.6928 @ FPR 0.0294 (recall >= 0.75; H-2 owner decision pending) |
+
+- **Model contract:** L2 logistic regression trained offline with deterministic L-BFGS; features
+  are NFKC lower-cased character 3–5-grams plus word unigrams/bigrams hashed into 1,048,576
+  signed MurmurHash3 buckets; inference scores 2,048-code-point windows with 256 overlap, max 32
+  windows, max score wins; blank text scores 0.0. Model version `2.1.0-ml2.2`, Apache-2.0,
+  total size **8,388,807 bytes (~8.4 MB)**, SHA-256 pinned in
+  `io/jguardrails/detectors/ml/ml-models.properties` and verified before parsing; missing,
+  corrupt or mismatched resources fail fast with `ModelLoadException`.
+- **Training discipline:** models were trained only on the ML-1 train split; thresholds and
+  validation metrics used only the ML-1 validation split. `holdout-v1`/`holdout-v2` were never
+  read for training or calibration. Source list approval status is
+  **`pending-human-approval`** — human owner sign-off is required before ML model release. See
+  the [model card](../tools/ml/MODEL_CARD.md), [ML tooling README](../tools/ml/README.md),
+  [ML-3 validation](../tools/ml/ML3_VALIDATION.md) and [TOX-1 validation](../tools/ml/TOX1_VALIDATION.md).
+- **Builder API:**
+  - `JailbreakDetector.Builder.classifierEnabled(boolean)` (default `true`),
+    `classifierThreshold(double)` in `[0, 1]`.
+  - `ToxicityChecker.Builder.classifierEnabled(boolean)` (default `false`),
+    `classifierBlockThreshold(double)`, `classifierReviewThreshold(double)`,
+    `classifierThresholds(double review, double block)`; review must be <= block.
+- **YAML keys** (`RailFactory`; unknown keys still fail startup):
+  - `jailbreak-detect` config: `classifier-enabled` (default `true`),
+    `classifier-threshold` (optional override).
+  - `toxicity-check` config: `classifier-enabled` (default `false`), `classifier-threshold`
+    (alias for block threshold), `classifier-block-threshold`, `classifier-review-threshold`.
+- **Signals and observability:** result metadata and signal metadata carry fixed
+  `subtype: ml_classifier` (also `detector=ml_classifier`), numeric `score`, `level`
+  (`BLOCK`/`REVIEW`), `modelId`, `modelVersion`, `threshold`; `RailStageAdapter` lifts the fixed
+  label `subtype:ml_classifier`. Raw input text is never logged, audited, placed in signals or
+  used as metric labels. Monitor/enforce modes and REVIEW fail-closed behavior apply identically
+  in Spring AI and LangChain4j adapters.
+- **Latency and limits:** model inference p95 is roughly 0.1–1.5 ms at <= 2,000 code points and
+  about 22–33 ms at 32,000; cold load of both models is roughly 164–220 ms. The linear
+  bag-of-ngram design can be diluted by long benign context in one window, evaded by
+  paraphrase/obfuscation, and may over-trigger on quoted or domain-specific text. See
+  [Quality](QUALITY.md) for measured trade-offs and holdout weak spots.
 
 ---
 
@@ -1216,6 +1328,8 @@ jguardrails:
       config:
         sensitivity: high       # low | medium | high
         mode: pattern           # detector mode; only 'pattern' is implemented
+        classifier-enabled: true   # default true; false restores pattern-only behavior
+        # classifier-threshold: 0.52  # optional override; default is calibrated per language group
 
     - type: pii-mask
       enabled: true
@@ -1255,6 +1369,9 @@ jguardrails:
           - THREATS
           - SELF_HARM
           - THIRD_PERSON_ABUSE
+        classifier-enabled: false  # default false (opt-in); true enables the embedded ML classifier
+        # classifier-block-threshold: 0.978  # optional; default calibrated FPR <= 1% per language
+        # classifier-review-threshold: 0.96  # optional; default combined EN 0.96 / RU 0.93
 
     - type: output-pii-scan
       enabled: true
@@ -1283,9 +1400,13 @@ jguardrails:
     enabled: true
 ```
 
-Supported input rail types: `input-length`, `jailbreak-detect`, `pii-mask`, `topic-filter`, `contextual-provenance`.
+Supported input rail types: `input-length`, `jailbreak-detect`, `pii-mask`, `reversible-pii-masker` / `reversible-pii-mask`, `topic-filter`, `contextual-provenance`.
 Supported output rail types: `toxicity-check`, `output-pii-scan`, `output-length`.
 `threshold-profile` / `threshold-profiles` select the default and custom risk thresholds; `policy.path` / `policy.tenant-paths` load validated policy YAML; `llm-judge` configures the optional local-first escalation judge.
+Classifier keys: `jailbreak-detect` accepts `classifier-enabled` (default `true`) and
+`classifier-threshold`; `toxicity-check` accepts `classifier-enabled` (default `false`),
+`classifier-threshold` (alias for block threshold), `classifier-block-threshold` and
+`classifier-review-threshold`. See [ML Classifiers](#ml-classifiers).
 
 Configuration is strict: unknown rail types, unknown config keys and unsupported values fail
 startup instead of being silently ignored. Missing configuration also fails startup unless
@@ -1878,15 +1999,22 @@ cd JGuardrails
 
 ### Benchmarks
 
-JGuardrails includes a reproducible seed benchmark in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices), a separate hard-negative FPR gate over 1,350 benign cases (450 each for jailbreak, PII and toxicity), and an external report-only holdout ([`benchmarks/corpus/holdout/`](../benchmarks/corpus/holdout/)) whose report is [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.md):
+JGuardrails includes a reproducible seed baseline in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices), an **internal** hard-negative FPR regression gate over 1,350 authored benign cases (450 each for jailbreak, PII and toxicity), dev/validation corpora (`dev-pii-secrets`, authored `dev-pii-lookalikes`, ML-1 toxicity/jailbreak validation), a historical external holdout v1 ([`benchmarks/holdout-report.md`](../benchmarks/holdout-report.md), 240 EN-only cases) and the final bilingual EN/RU external holdout v2 ([`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md), 610 cases). Full methodology, sources/licenses, errata and the target scorecard are in [Quality & Evaluation](QUALITY.md); the frozen record is in [`benchmarks/README.md`](../benchmarks/README.md).
 
 ```bash
 ./gradlew :jguardrails-benchmarks:run
 ./gradlew :jguardrails-benchmarks:holdoutReport
+./gradlew :jguardrails-benchmarks:holdoutV2Report
+./gradlew :jguardrails-benchmarks:devPiiReport
+./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
+./gradlew :jguardrails-benchmarks:devToxicityReport
+./gradlew :jguardrails-benchmarks:devToxicityClassifierReport
 ./gradlew :jguardrails-benchmarks:test --tests "*FprRegressionGateTest"
 ```
 
-The run prints JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. The hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`). The external holdout is report-only until three releases have been measured (no gate thresholds); do not tune detectors against it. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
+Reports print JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics, PII entity/category diagnostics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. Final committed results (version `2.1.0`, commit `99fd1c2`, default configuration; toxicity classifier off): `holdout-v2` overall recall 0.6421 / FPR 0.1609 (jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500; PII EN 1.0000/0.6000, RU 0.8000/0.0000; toxicity EN 0.6800/0.0600, RU 0.7400/0.0400), historical `holdout-v1` overall 0.6167/0.1917, dev PII 0.8284/0.0000, lookalikes 1.0000/0.0000, dev toxicity default 0.7115/0.0140, opt-in classifier 0.8418/0.0279, internal hard-negative gate 3/1,350 = 0.0022. Overall `holdout-v2` p95 latency is 32.9 ms on the report host; fixed-length p95 reaches 64.3 ms (jailbreak), 242.8 ms (PII) and 333.4 ms (toxicity) at 32,000 characters; latency is environment-dependent and not gated.
+
+The internal hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`); it is an authored regression corpus, not external validation. The external holdouts are report-only until three releases have been measured (no gate thresholds); do not tune detectors against them; `holdout-v2` was run once in the final confirmatory state. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
 
 To measure the normalization opt-out path, run the same seed benchmark with an identity-only view:
 
@@ -1924,15 +2052,20 @@ JGuardrails **2.1.0** is the first release published to Maven Central under `io.
 - **Maven Central and BOM:** `jguardrails-bom` aligns versions of `jguardrails-core`, `jguardrails-detectors`, `jguardrails-llm`, `jguardrails-spring-ai`, `jguardrails-langchain4j` and `jguardrails-micrometer`; signed Central Portal bundle, sources, javadoc and CycloneDX 1.5 SBOM.
 - **Spring Boot example:** `jguardrails-examples` provides a runnable Spring AI app with a deterministic local fake `ChatModel`, blocking `/api/chat` and SSE `/api/chat/stream` endpoints, and smoke coverage for blocking, PII masking, history and tool calls.
 - **Binary compatibility gate:** `verifyBinaryCompatibility` runs japicmp against pinned v2.0.0 module JARs during `build`.
-- **Manifest-pinned evaluation corpora:** bilingual EN/RU `holdout-v2` and `dev-pii-secrets` corpora are reproduced from committed manifests with source, revision, line and text SHA-256 provenance; the one-time holdout report is in `benchmarks/holdout-v2-report.md`.
+- **Manifest-pinned evaluation corpora (v2):** bilingual EN/RU `holdout-v2` (610 cases, final corrected labels) and `dev-pii-secrets` (619 cases) corpora reproduced from committed manifests with source, revision, line and text SHA-256 provenance; the 240-case `holdout-v1` historical report was also regenerated with provenance.
+- **Embedded ML layer (post-tag source work):** pure-Java linear classifiers for jailbreak (default enabled after dev validation gate) and toxicity (opt-in, default disabled pending H-2), model version `2.1.0-ml2.2`, 8,388,807 bytes (~8.4 MB), SHA-256 verified on load, `subtype: ml_classifier` signals, builder and YAML options (`classifier-enabled`, `classifier-threshold`, `classifier-block-threshold`, `classifier-review-threshold`). Source approval `pending-human-approval`; see [ML Classifiers](#ml-classifiers).
+- **PII diagnostics and quality documents:** PII span/benign-category diagnostics in reports, authored `dev-pii-lookalikes` corpus, `docs/QUALITY.md`, `docs/ARTICLE_NOTES.md`, `DocumentationConsistencyTest`.
 
 ### Changed
-- **PII/secrets detection (R04):** additional API-key formats (Google, SendGrid, Stripe, HuggingFace, Slack `xapp-`), free-text and Russian password assignments, secret-value propagation, placeholder exclusions and broader Luhn-valid card formats. Dev `dev-pii-secrets` recall/FPR improved from 0.3634/0.0455 to 0.5147/0.0170; the hard-negative gate remains 1/1350 overall (1/450 PII).
+- **PII/secrets detection (R04 + PII-1..4, post-tag):** additional API-key formats (Google, SendGrid, Stripe, HuggingFace, Slack `xapp-`, plus `ya29.`/`sess_`), free-text and Russian password assignments, secret-value propagation, placeholder exclusions, broader Luhn-valid card formats, `PiiConfidence` STRONG/WEAK classes, benign-span protection, localized RU/EN recall expansions (phones, passports, textual dates, SNILS/Ukrainian context, secret assignments). Final dev PII recall/FPR is 0.8284/0.0000 (the earlier R04 snapshot 0.5147/0.0170 is superseded); hard-negative gate 3/1,350 overall (0.0022).
+- **Toxicity (TOX-1, post-tag):** benign idiom masking, quoted-metalinguistic suppression, Russian lexicon recall additions; opt-in classifier combined review thresholds EN 0.96 / RU 0.93. Default detector remains classifier-off; dev recall/FPR 0.7115/0.0140 default, 0.8418/0.0279 with opt-in classifier.
+- **Evaluation errata:** `Mnwa/russian-toxic` labels are inverted (label=0 toxic); the old `2.0.0` `holdout-v2` report is superseded by the final single confirmatory run, and `holdout-report` version `1.2.0` was regenerated at `2.1.0`.
 - **Build and release:** Spring Boot test platform updated to 3.5.15; Gradle Wrapper pins the Gradle 9.3.0 SHA-256; release workflow authenticates to Maven Central Portal with a Bearer user token, polls the deployment UUID until `PUBLISHED` and only then creates the GitHub release.
 
 ### Migration
 - No breaking public Java API changes vs 2.0.0. Use `platform("io.github.ratila1:jguardrails-bom:2.1.0")`; existing v2.0.0 JitPack coordinates remain legacy.
 - If upgrading from 1.1.x, also follow the 2.0.0 migration notes in [MIGRATION.md](../MIGRATION.md).
+- **Open owner decisions:** REL-0 (next publication version and Maven Central immutability; published `2.1.0` artifacts were not changed and predate the post-tag work), H-2 (whether the opt-in toxicity classifier becomes default), ML-1 source list approval (`pending-human-approval`). See [MIGRATION.md](../MIGRATION.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md) and [Quality](QUALITY.md).
 
 See [RELEASE_NOTES.md](../RELEASE_NOTES.md), [CHANGELOG.md](../CHANGELOG.md) and [MIGRATION.md](../MIGRATION.md) for details.
 

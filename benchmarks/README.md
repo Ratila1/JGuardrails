@@ -218,11 +218,19 @@ The external holdout lives in [`corpus/holdout/`](corpus/holdout/) and is built 
 licensed datasets (sources, revisions, licenses and selection rules are in
 [`corpus/holdout/README.md`](corpus/holdout/README.md) and `corpus/holdout/sources.json`). It is
 report-only: no threshold gate until at least three releases have been measured, and template
-authors must not read or edit it (`CONTRIBUTING.md` rule 8). Quality figures in the top-level
-README are taken only from the checked-in report:
+authors must not read or edit it (`CONTRIBUTING.md` rule 8). The top-level README publishes the
+full `holdout-v2` metrics (including weak spots), the historical `holdout-v1` table and the
+dev/gate summary; methodology, licenses, Mnwa label errata, target attainment and limitations
+are consolidated in [`../docs/QUALITY.md`](../docs/QUALITY.md) and the article evidence map in
+[`../docs/ARTICLE_NOTES.md`](../docs/ARTICLE_NOTES.md). The historical external report is:
 
 - [`holdout-report.md`](holdout-report.md)
 - [`holdout-report.json`](holdout-report.json)
+
+The final bilingual external report is:
+
+- [`holdout-v2-report.md`](holdout-v2-report.md)
+- [`holdout-v2-report.json`](holdout-v2-report.json)
 
 The report contains recall, FPR and F1 by detector and language plus fixed-length latency p50/p95/p99
 for 100, 2 000 and 32 000 characters. PII positives preserve all Nemotron-PII spans (with mapped
@@ -274,7 +282,10 @@ label direction and lacks provenance metadata).
   (merge of TOX-1; all committed `*-report` files record this commit and their generation
   timestamps). The final report commit that adds these files is a documentation/report commit,
   not a detector change.
-- Environment for the runs below: OpenJDK 25.0.5, Windows 11 amd64, 8 available processors.
+- Environment recorded in the committed reports for the runs below: Java 21.0.9, Windows 11
+  amd64, 18 available processors (`availableProcessors = 18`). Separate ML inference latency
+  probes in `tools/ml/` were run on JDK 25 / Windows 11 amd64 and are documented in the model
+  card and ML validation reports.
 - `corpusSha256` in each report is the raw JSONL SHA-256; generated JSONL files remain ignored by
   git and are reproduced from the committed manifests.
 
@@ -395,6 +406,14 @@ FP (0.0022, limit 0.02). Highest per-category FPR is `benign_code_devops` 2/139 
 All measured p95 values on this host are within the published budgets (2,000 chars total
 <=100 ms, 32,000 chars total <=500 ms); the ML layer 2-vCPU trust budget is reported separately
 in `tools/ml/ML3_VALIDATION.md`/`TOX1_VALIDATION.md` and is not inferred from this host.
+
+The ML classifier results above are produced by `jguardrails-detectors` models integrated in
+`JailbreakDetector` (default enabled) and `ToxicityChecker` (opt-in, default disabled); signals
+carry fixed subtype `ml_classifier` and no raw text. The same tables, corpora/licenses, errata,
+unrealized targets and open decisions are mirrored in
+[`../docs/QUALITY.md`](../docs/QUALITY.md). Open decisions: REL-0 (next release version; Central
+`2.1.0` artifacts were not changed), H-2 (toxicity classifier default), ML-1 source approval
+(`pending-human-approval`).
 
 ### Quality targets (spec section 3) — honest attainment
 
