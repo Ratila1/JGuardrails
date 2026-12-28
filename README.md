@@ -108,7 +108,7 @@ vendor lock-in.
 | PII masking | Not reliable | Built-in detection/masking; holdout-v2 EN recall 1.0000 at FPR 0.6000, RU recall 0.8000 at FPR 0.0000 — read the weak spots |
 | Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800 / FPR 0.0600, RU 0.7400 / FPR 0.0400); opt-in ML classifier |
 | Audit trail | None | Audit log and metrics for blocks, modifications and monitor observations (raw text excluded by default) |
-| Added latency | No guardrail compute, no inspection | Measured, length- and host-dependent: overall holdout-v2 p95 32.9 ms; fixed-length p95 up to 333.4 ms at 32,000 characters. See [latency table](#latency) |
+| Added latency | No guardrail compute, no inspection | Measured, length- and host-dependent: overall holdout-v2 p95 31.4 ms; fixed-length p95 up to 205.4 ms at 32,000 characters. See [latency table](#latency) |
 | Framework dependency | LLM-specific | Framework-agnostic (Spring AI, LangChain4j, custom clients) |
 
 - User tries to jailbreak the LLM → request may be blocked before it reaches the model; coverage
@@ -355,18 +355,18 @@ Measured on the report host (Java 21.0.9, Windows 11 amd64, 18 processors); dete
 audit and metrics disabled, warm-up excluded. Latency is environment-dependent and is not a CI
 gate.
 
-- `holdout-v2` overall (610 mixed cases): mean 8.936 ms, p50 3.011 ms, **p95 32.938 ms**,
-  p99 80.982 ms, max 169.231 ms.
-- `holdout-v1` overall p95 24.483 ms; dev PII p95 13.047 ms; dev toxicity p95 17.075 ms
-  (classifier off) / 14.946 ms (classifier on).
+- `holdout-v2` overall (610 mixed cases): mean 8.814 ms, p50 3.113 ms, **p95 31.373 ms**,
+  p99 76.552 ms, max 178.415 ms.
+- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms
+  (classifier off) / 17.004 ms (classifier on).
 
 Fixed-length p95 latency per detector (milliseconds):
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
-| jailbreak (default, classifier on) | 0.348 | 3.897 | 64.344 |
-| PII | 1.742 | 20.815 | 242.820 |
-| toxicity (default, classifier off) | 0.556 | 8.405 | 333.402 |
+| jailbreak (default, classifier on) | 0.379 | 4.219 | 87.474 |
+| PII | 0.643 | 8.247 | 125.093 |
+| toxicity (default, classifier off) | 0.820 | 13.439 | 205.372 |
 
 The embedded ML model itself adds roughly 0.1–1.5 ms p95 at <= 2,000 code points and about
 22–33 ms p95 at 32,000 code points on the separate JDK 25 latency probe; model load is

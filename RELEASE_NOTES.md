@@ -132,8 +132,8 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   opt-in toxicity classifier 0.8418/0.0279; internal hard-negative gate 3/1,350 = 0.0022
   (thresholds unchanged); seed baseline 0.9474/0.0000.
 - Latency (Java 21.0.9, Windows 11 amd64, 18 processors, detection only): `holdout-v2` p95
-  32.938 ms; fixed-length p95 at 100 / 2,000 / 32,000 chars: jailbreak 0.348 / 3.897 / 64.344 ms,
-  PII 1.742 / 20.815 / 242.820 ms, toxicity 0.556 / 8.405 / 333.402 ms. Latency is
+  31.373 ms; fixed-length p95 at 100 / 2,000 / 32,000 chars: jailbreak 0.379 / 4.219 / 87.474 ms,
+  PII 0.643 / 8.247 / 125.093 ms, toxicity 0.820 / 13.439 / 205.372 ms. Latency is
   environment-dependent and not a CI gate.
 
 ### Owner decisions / warnings before upgrade

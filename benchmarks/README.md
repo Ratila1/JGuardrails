@@ -400,11 +400,11 @@ FP (0.0022, limit 0.02). Highest per-category FPR is `benign_code_devops` 2/139 
 
 | Report | Overall p95 ms | Fixed-length p95: 100 / 2,000 / 32,000 chars |
 |---|---:|---|
-| holdout-v2 | 32.938 | jailbreak 0.348 / 3.897 / 64.344; PII 1.742 / 20.815 / 242.820; toxicity 0.556 / 8.405 / 333.402 |
-| holdout-v1 | 24.483 | — |
-| dev PII | 13.047 | — |
-| dev toxicity (classifier off) | 17.075 | — |
-| dev toxicity (classifier on) | 14.946 | — |
+| holdout-v2 | 31.373 | jailbreak 0.379 / 4.219 / 87.474; PII 0.643 / 8.247 / 125.093; toxicity 0.820 / 13.439 / 205.372 |
+| holdout-v1 | 25.208 | — |
+| dev PII | 8.011 | — |
+| dev toxicity (classifier off) | 12.763 | — |
+| dev toxicity (classifier on) | 17.004 | — |
 
 All measured p95 values on this host are within the published budgets (2,000 chars total
 <=100 ms, 32,000 chars total <=500 ms); the ML layer 2-vCPU trust budget is reported separately

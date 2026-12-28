@@ -99,7 +99,7 @@ Suggested honest story arc:
 - Risk model is raw/uncalibrated: Brier/ECE are diagnostics only; the raw score is not a
   probability.
 - Latency is environment-dependent (host: Java 21.0.9, Windows 11 amd64, 18 processors);
-  p95 32.9 ms overall on holdout-v2 and up to 333.4 ms p95 at 32,000 chars; ML inference adds
+  p95 31.4 ms overall on holdout-v2 and up to 205.4 ms p95 at 32,000 chars; ML inference adds
   ~0.1–1.5 ms p95 at <= 2,000 code points and ~22–33 ms at 32,000 on a separate JDK 25 probe.
 - ML models are bag-of-ngram linear classifiers: evadable by paraphrase/obfuscation and can
   over-trigger on quoted/domain-specific benign text; model source list approval is pending.

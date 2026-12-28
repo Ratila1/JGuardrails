@@ -301,17 +301,17 @@ future change.
 not a CI gate; regression checks compare classification counts, not latency.
 
 Overall detection latency on holdout-v2 (610 cases, all detectors, detection only, audit/metrics
-off): mean 8.936 ms, p50 3.011 ms, p95 32.938 ms, p99 80.982 ms, max 169.231 ms.
-Holdout-v1 overall p95 is 24.483 ms; dev PII p95 13.047 ms; dev toxicity p95 17.075 ms
-(classifier off) / 14.946 ms (classifier on).
+off): mean 8.814 ms, p50 3.113 ms, p95 31.373 ms, p99 76.552 ms, max 178.415 ms.
+Holdout-v1 overall p95 is 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms
+(classifier off) / 17.004 ms (classifier on).
 
 Fixed-length latency probes, p95 milliseconds per detector:
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
-| jailbreak (default, classifier on) | 0.348 | 3.897 | 64.344 |
-| PII | 1.742 | 20.815 | 242.820 |
-| toxicity (default, classifier off) | 0.556 | 8.405 | 333.402 |
+| jailbreak (default, classifier on) | 0.379 | 4.219 | 87.474 |
+| PII | 0.643 | 8.247 | 125.093 |
+| toxicity (default, classifier off) | 0.820 | 13.439 | 205.372 |
 
 All measured p95 values on this host are within the published budgets (2,000 chars total
 <= 100 ms, 32,000 chars total <= 500 ms); this is a host-specific observation, not a guarantee.

@@ -1,8 +1,8 @@
 {
   "corpusSha256" : "bdd6cebaf7f10b3d5510cde6a098697d5fd9e0015a66815974d0f5aa82f79018",
-  "libraryVersion" : "2.1.0",
-  "commit" : "99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149",
-  "generatedAt" : "2026-12-28T20:31:54Z",
+  "libraryVersion" : "2.1.1",
+  "commit" : "9d94957d99f2fc3a998a963415f62b2a438aa3ff",
+  "generatedAt" : "2026-12-28T21:07:47Z",
   "javaVersion" : "21.0.9",
   "os" : "Windows 11 amd64",
   "availableProcessors" : 18,
@@ -257,84 +257,84 @@
   },
   "latencyMillis" : {
     "count" : 2434,
-    "meanMs" : 5.275,
-    "p50Ms" : 3.41,
-    "p95Ms" : 14.946,
-    "p99Ms" : 38.538,
-    "maxMs" : 114.266
+    "meanMs" : 6.062,
+    "p50Ms" : 4.009,
+    "p95Ms" : 17.004,
+    "p99Ms" : 43.476,
+    "maxMs" : 323.532
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.548,
-      "p50Ms" : 0.53,
-      "p95Ms" : 0.712,
-      "p99Ms" : 0.76,
-      "maxMs" : 0.76
+      "meanMs" : 0.508,
+      "p50Ms" : 0.489,
+      "p95Ms" : 0.632,
+      "p99Ms" : 0.689,
+      "maxMs" : 0.689
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 6.318,
-      "p50Ms" : 6.317,
-      "p95Ms" : 6.472,
-      "p99Ms" : 6.785,
-      "maxMs" : 6.785
+      "meanMs" : 6.024,
+      "p50Ms" : 6.204,
+      "p95Ms" : 6.647,
+      "p99Ms" : 6.651,
+      "maxMs" : 6.651
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 106.453,
-      "p50Ms" : 110.534,
-      "p95Ms" : 122.471,
-      "p99Ms" : 122.981,
-      "maxMs" : 122.981
+      "meanMs" : 82.689,
+      "p50Ms" : 80.338,
+      "p95Ms" : 95.674,
+      "p99Ms" : 102.687,
+      "maxMs" : 102.687
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 1.808,
-      "p50Ms" : 1.596,
-      "p95Ms" : 3.015,
-      "p99Ms" : 3.27,
-      "maxMs" : 3.27
+      "meanMs" : 1.515,
+      "p50Ms" : 1.386,
+      "p95Ms" : 2.079,
+      "p99Ms" : 2.733,
+      "maxMs" : 2.733
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 15.572,
-      "p50Ms" : 15.669,
-      "p95Ms" : 16.933,
-      "p99Ms" : 17.591,
-      "maxMs" : 17.591
+      "meanMs" : 13.734,
+      "p50Ms" : 13.81,
+      "p95Ms" : 14.314,
+      "p99Ms" : 14.532,
+      "maxMs" : 14.532
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 210.831,
-      "p50Ms" : 203.513,
-      "p95Ms" : 240.566,
-      "p99Ms" : 248.504,
-      "maxMs" : 248.504
+      "meanMs" : 136.105,
+      "p50Ms" : 119.971,
+      "p95Ms" : 209.469,
+      "p99Ms" : 227.432,
+      "maxMs" : 227.432
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 0.841,
-      "p50Ms" : 0.815,
-      "p95Ms" : 0.923,
-      "p99Ms" : 1.105,
-      "maxMs" : 1.105
+      "meanMs" : 0.479,
+      "p50Ms" : 0.474,
+      "p95Ms" : 0.513,
+      "p99Ms" : 0.534,
+      "maxMs" : 0.534
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 13.17,
-      "p50Ms" : 12.996,
-      "p95Ms" : 14.531,
-      "p99Ms" : 14.676,
-      "maxMs" : 14.676
+      "meanMs" : 8.732,
+      "p50Ms" : 8.654,
+      "p95Ms" : 9.043,
+      "p99Ms" : 9.14,
+      "maxMs" : 9.14
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 180.31,
-      "p50Ms" : 188.253,
-      "p95Ms" : 192.898,
-      "p99Ms" : 196.9,
-      "maxMs" : 196.9
+      "meanMs" : 146.04,
+      "p50Ms" : 133.649,
+      "p95Ms" : 185.606,
+      "p99Ms" : 196.884,
+      "maxMs" : 196.884
     }
   },
   "riskCalibration" : {
