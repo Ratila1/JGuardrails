@@ -6,12 +6,14 @@ import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -71,13 +73,34 @@ public class GuardrailChatModelFilter implements ChatModel {
         this(delegate, pipeline, contextFactory, guardSystemMessages, OnBlock.RESPOND);
     }
 
+    /**
+     * Wraps a model with a context factory and an explicit allow-list of entity types that may
+     * be restored in responses after output rails.
+     */
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
+                                    Function<List<ChatMessage>, RailContext> contextFactory,
+                                    Set<PiiEntity> reidentifyEntities) {
+        this(delegate, pipeline, contextFactory, false, OnBlock.RESPOND, reidentifyEntities);
+    }
+
     /** Wraps a model with context factory, system-message guard and on-block options. */
     public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
                                     Function<List<ChatMessage>, RailContext> contextFactory,
                                     boolean guardSystemMessages, OnBlock onBlock) {
+        this(delegate, pipeline, contextFactory, guardSystemMessages, onBlock, Set.of());
+    }
+
+    /**
+     * Wraps a model with context factory, system-message guard, on-block and
+     * re-identification allow-list options.
+     */
+    public GuardrailChatModelFilter(ChatModel delegate, GuardrailPipeline pipeline,
+                                    Function<List<ChatMessage>, RailContext> contextFactory,
+                                    boolean guardSystemMessages, OnBlock onBlock,
+                                    Set<PiiEntity> reidentifyEntities) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
         this.support = new GuardrailChatSupport(
-                pipeline, contextFactory, guardSystemMessages, onBlock);
+                pipeline, contextFactory, guardSystemMessages, onBlock, reidentifyEntities);
     }
 
     @Override

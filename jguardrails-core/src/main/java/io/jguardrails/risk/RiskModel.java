@@ -21,7 +21,7 @@ import java.util.Objects;
 public final class RiskModel {
 
     /** Version of the default hand-tuned model. */
-    public static final String DEFAULT_VERSION = "risk-model-v1";
+    public static final String DEFAULT_VERSION = "risk-model-v2";
 
     private final String version;
     private final Map<String, Double> categoryWeights;
@@ -170,6 +170,9 @@ public final class RiskModel {
             weights.put("length", 0.40);
             weights.put("format", 0.40);
             weights.put("error", 1.00);
+            // Judge verdict risk is authoritative for its category: no implicit 0.50
+            // default-weight dilution, especially for Controversial (0.50) verdicts.
+            weights.put("llm-judge", 1.00);
             return weights;
         }
 

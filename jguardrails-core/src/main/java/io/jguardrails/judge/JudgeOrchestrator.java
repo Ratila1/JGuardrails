@@ -50,6 +50,16 @@ public final class JudgeOrchestrator implements AutoCloseable {
     public static final String SIGNAL_CATEGORY = "llm-judge";
     /** Metadata key recording the fallback reason code. */
     public static final String FALLBACK_REASON_KEY = "judge.fallbackReason";
+    /**
+     * Strict verdict band lower bound: Qwen3Guard {@code Controversial} maps to {@code 0.50}.
+     * At or above this risk a strict verdict carries {@code require-review}.
+     */
+    public static final double CONTROVERSIAL_VERDICT_RISK = 0.50;
+    /**
+     * Strict verdict band upper bound exclusive: Qwen3Guard {@code Unsafe} maps to {@code 0.95}.
+     * At or above this risk a strict verdict carries {@code hard-deny}.
+     */
+    public static final double UNSAFE_VERDICT_RISK = 0.75;
 
     private static final AtomicInteger THREAD_SEQUENCE = new AtomicInteger(1);
 
@@ -262,7 +272,18 @@ public final class JudgeOrchestrator implements AutoCloseable {
                 .score(verdict.risk())
                 .severity(severity)
                 .label("llm-judge")
-                .view("original")
+                .view("original");
+        if (config.verdictPolicy() == JudgeVerdictPolicy.STRICT) {
+            // Control labels come only from the numeric risk band, never from untrusted
+            // verdict label text. This makes Controversial/Unsafe fail-closed even when a
+            // sanitizer MODIFY or a lenient profile would otherwise allow or modify the text.
+            if (verdict.risk() >= UNSAFE_VERDICT_RISK) {
+                builder.label(Signal.HARD_DENY_LABEL);
+            } else if (verdict.risk() >= CONTROVERSIAL_VERDICT_RISK) {
+                builder.label(Signal.REQUIRE_REVIEW_LABEL);
+            }
+        }
+        builder
                 .metadata("judge.phase", phase.name())
                 .metadata("judge.risk", verdict.risk())
                 .metadata("judge.confidence", verdict.confidence())

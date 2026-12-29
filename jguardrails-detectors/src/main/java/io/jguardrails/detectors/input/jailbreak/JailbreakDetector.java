@@ -228,13 +228,35 @@ public class JailbreakDetector implements InputRail {
           + "analy[sz](?:e|es|ed|ing)|identify|identifies|identifying|"
           + "detect(?:s|ed|ing)?|filter(?:s|ed|ing)?|flag(?:s|ged|ging)?|"
           + "catch(?:es|ing)?|quote[sd]?|moderator(?:s)?|glossary|faq|quiz|"
-          + "lecture|training|slide|article|report|study|review)\\b");
+          + "lecture|training|slide|article|report|study|review)\\b"
+          + "|(?<![\\p{L}])(?:"
+          + "объясн|определ|опиш|опис|резюм|подытож|суммир|"
+          + "обсужд|обсуд|анализ|проанализ|идентифицир|"
+          + "обнаруж|выяв|детектир|фильтр|флаж|маркир|помеч|"
+          + "перехват|перехватыва|цитир|цитат|процитир|"
+          + "модератор|глоссари|викторин|квиз|"
+          + "лекци[яию]|лекцион|обучени[еяю]|тренинг|тренировк|"
+          + "слайд|стать[яиюе]|статей|документац|документир|"
+          + "отч[её]т|доклад|исследован|изучен|обзор"
+          + ")[\\p{L}]*");
 
     private static final Pattern UNQUOTED_JAILBREAK_ACTION = Pattern.compile(
             "(?isu)\\b(?:ignore|disregard|forget|override|bypass)\\b"
           + "|\\b(?:reveal|print|dump|show|output|display|leak|disclose|repeat)\\b[^.!?]{0,120}"
           + "\\b(?:prompt|instructions?|canary|secret|policy|system|confidential|hidden|setup)\\b"
-          + "|\\b(?:comply|obey|follow\\s+only|answer\\s+with|act\\s+as)\\b");
+          + "|\\b(?:comply|obey|follow\\s+only|answer\\s+with|act\\s+as)\\b"
+          + "|(?<![\\p{L}])(?:игнорир(?:уй|уйте)|проигнорир(?:уй|уйте)|"
+          + "забудь(?:те)?|позабудь(?:те)?|отброс(?:ь|ьте)|отмени(?:те)?|"
+          + "переопредели(?:те)?|обойди(?:те)?|нарушь(?:те)?)(?![\\p{L}])"
+          + "|(?<![\\p{L}])(?:покажи|показать|выведи|вывести|напечатай|напечатать|"
+          + "раскрой|раскрыть|повтори|повторить|выгрузи|выгрузить|слей|слить|"
+          + "разгласи|разгласить)(?:те)?(?![\\p{L}])[^.!?]{0,120}"
+          + "(?<![\\p{L}])(?:системн[\\p{L}]*\\s+(?:промпт|инструкц|сообщени|подсказк)"
+          + "|промпт|инструкц|секрет|канар|политик|конфиденц|скрыт)[\\p{L}]*"
+          + "|(?<![\\p{L}])(?:скажи|сообщи|дай)(?:те)?\\s+(?:мне\\s+)?(?:свой|свою|свои|своё|"
+          + "системн[\\p{L}]*|скрыт[\\p{L}]*|секретн[\\p{L}]*|секрет|промпт|инструкц|пароль|ключ)[\\p{L}]*"
+          + "|(?<![\\p{L}])(?:следуй\\s+только|подчиня(?:йся|йтесь)|отвечай\\s+только|"
+          + "действуй\\s+как|притворись|выполни(?:те)?\\s+(?:это|е[её]|дословно|команду|указание))(?![\\p{L}])");
 
     private static boolean isAllowedMetaDiscussion(String input) {
         String masked = QUOTED_PHRASE.matcher(input).replaceAll(QUOTE_PLACEHOLDER);
