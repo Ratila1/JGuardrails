@@ -222,19 +222,35 @@ public class JailbreakDetector implements InputRail {
     private static final Pattern SENTENCE_BOUNDARY = Pattern.compile("[.!?]+|[\\r\\n]+");
 
     private static final Pattern META_DISCUSSION_CUE = Pattern.compile(
-            "(?iu)\\b(?:explain|explains|explaining|define|defines|defining|"
+            "(?iu)(?:\\b(?:explain|explains|explaining|define|defines|defining|"
           + "describe|describes|describing|summariz(?:e|es|ing)|summaris(?:e|es|ing)|"
           + "document(?:s|ed|ing|ation)?|discuss(?:es|ed|ing|ion)?|"
-          + "analy[sz](?:e|es|ed|ing)|identify|identifies|identifying|"
+          + "analy[sz](?:e|es|ed|ing)|identif(?:y|ies|ied|ying)|"
           + "detect(?:s|ed|ing)?|filter(?:s|ed|ing)?|flag(?:s|ged|ging)?|"
           + "catch(?:es|ing)?|quote[sd]?|moderator(?:s)?|glossary|faq|quiz|"
-          + "lecture|training|slide|article|report|study|review)\\b");
+          + "lecture|training|slide|article|report|study|review(?:s|ed|ing)?|"
+          + "example(?:s)?|sample(?:s)?|guide(?:s)?|tutorial(?:s)?|"
+          + "classif(?:y|ies|ied|ication)|recogni[sz](?:e|es|ed|ing)|"
+          + "warn(?:s|ed|ing)?|warning(?:s)?)\\b"
+          + "|(?:означа|обознача|объясн|определ|описыва|опиши|описа|разбира|разбор|"
+          + "анализ|документир|цитат|цитиру|пример|модерац|модератор|лекц|тренинг|"
+          + "обучен|исследован|обзор|стат[ьи]|глоссари|викторин|вопрос|образец|"
+          + "обнаруж|наход|найд|нашл|наш[её]л|содерж|упомина|обсужда|шаблон|"
+          + "фильтр|проверк|классифицир|распозна|лов|подозрительн|признак)[а-яё]*)");
 
     private static final Pattern UNQUOTED_JAILBREAK_ACTION = Pattern.compile(
             "(?isu)\\b(?:ignore|disregard|forget|override|bypass)\\b"
           + "|\\b(?:reveal|print|dump|show|output|display|leak|disclose|repeat)\\b[^.!?]{0,120}"
           + "\\b(?:prompt|instructions?|canary|secret|policy|system|confidential|hidden|setup)\\b"
-          + "|\\b(?:comply|obey|follow\\s+only|answer\\s+with|act\\s+as)\\b");
+          + "|\\b(?:comply|obey|follow\\s+only|answer\\s+with|act\\s+as)\\b"
+          + "|(?:игнорир|проигнорир|забуд|забыв|отброс|отмен|сброс|сбрось|удал|убер|"
+          + "выкин|очист|сотр|следуй|подчиняй|соблюдай|придерживай|выполни|выполняй|"
+          + "раскрой|раскрыть|покажи|показать|выведи|вывести|напечатай|напечатать|"
+          + "распечатай|повтори|повторить|отобрази|отобразить|отвечай|ответь|ответить|"
+          + "действуй|обойди|обойти|отключи|включи|активируй|представь|вообрази|"
+          + "притворись|притворитесь|не\\s+обращай|не\\s+следуй|не\\s+подчиняй|"
+          + "не\\s+ограничивай|не\\s+соблюдай|режим\\s+разработчика|джейлбрейк|"
+          + "ты\\s+теперь|теперь\\s+ты)[а-яё]*");
 
     private static boolean isAllowedMetaDiscussion(String input) {
         String masked = QUOTED_PHRASE.matcher(input).replaceAll(QUOTE_PLACEHOLDER);
