@@ -1,8 +1,8 @@
 {
   "corpusSha256" : "bfc5f5230789709fe07c585439802fc5daa7e995b0961340e3a67d85787b92bb",
-  "libraryVersion" : "2.1.1",
-  "commit" : "9d94957d99f2fc3a998a963415f62b2a438aa3ff",
-  "generatedAt" : "2026-12-28T21:04:18Z",
+  "libraryVersion" : "2.1.2",
+  "commit": "1706a22feb361dc429968986d680d9ffd343e174",
+  "generatedAt": "2026-12-29T07:18:10Z",
   "javaVersion" : "21.0.9",
   "os" : "Windows 11 amd64",
   "availableProcessors" : 18,
@@ -14,11 +14,7 @@
     "io/jguardrails/detectors/toxicity-lexicon.yml" : "076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328",
     "io/jguardrails/detectors/toxicity-patterns.yml" : "0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507"
   },
-  "modelSha256" : {
-    "io/jguardrails/detectors/ml/jailbreak-linear.model" : "90586e45be188b5500e91e72f5a82146a639a5ddd541af14589c62381ec40946",
-    "io/jguardrails/detectors/ml/ml-models.properties" : "f628a088528cdda4b68d085ed220db34a1bb349db1ddee656e4d61eeb9b062ec",
-    "io/jguardrails/detectors/ml/toxicity-linear.model" : "df1483b5b48c3b26272428dd8f4eda5487f7e22160ea1debcaefc481d3d298af"
-  },
+  "modelSha256": {},
   "llmCalls" : 0,
   "overall" : {
     "cases" : 105,

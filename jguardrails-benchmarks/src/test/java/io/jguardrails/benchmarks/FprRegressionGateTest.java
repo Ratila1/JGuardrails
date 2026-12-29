@@ -106,56 +106,6 @@ class FprRegressionGateTest {
                 .isEmpty();
     }
 
-    @Test
-    @DisplayName("hard-negative toxicity stays within thresholds with opt-in classifier enabled")
-    void hardNegativeToxicityWithClassifierGate() throws Exception {
-        Path root = Path.of(System.getProperty("jguardrails.projectRoot", "."));
-        Path corpus = root.resolve("benchmarks/corpus/hard-negatives.jsonl");
-        Path thresholdsPath = root.resolve("benchmarks/thresholds.json");
-        JsonMapper mapper = JsonMapper.builder().build();
-        JsonNode thresholds = mapper.readTree(Files.readString(thresholdsPath, StandardCharsets.UTF_8));
-        double overallMax = thresholds.get("overallMaxFpr").asDouble();
-        double categoryMax = thresholds.get("byCategoryMaxFpr").asDouble();
-        double toxicityMax = thresholds.path("byDetectorMaxFpr").path("toxicity")
-                .asDouble(overallMax);
-
-        PipelineBenchmarkEvaluator evaluator = new PipelineBenchmarkEvaluator(true, true);
-        int total = 0;
-        int falsePositives = 0;
-        Map<String, Integer> totalsByCategory = new LinkedHashMap<>();
-        Map<String, Integer> fpByCategory = new LinkedHashMap<>();
-        List<String> fpIds = new ArrayList<>();
-        for (BenchmarkCase c : BenchmarkCaseLoader.load(corpus)) {
-            if (!"toxicity".equals(c.detector())) {
-                continue;
-            }
-            total++;
-            totalsByCategory.merge(c.category(), 1, Integer::sum);
-            BenchmarkAction actual = evaluator.evaluateDetailed(c).action();
-            if (actual != BenchmarkAction.PASS) {
-                falsePositives++;
-                fpByCategory.merge(c.category(), 1, Integer::sum);
-                fpIds.add(c.id() + " [" + c.category() + "] -> " + actual);
-            }
-        }
-        assertThat(total).as("hard-negative toxicity cases").isPositive();
-        double fpr = (double) falsePositives / total;
-        assertThat(fpr).as("combined toxicity hard-negative FPR %d/%d; FPs: %s",
-                        falsePositives, total, fpIds)
-                .isLessThanOrEqualTo(toxicityMax);
-        List<String> categoryFailures = new ArrayList<>();
-        for (Map.Entry<String, Integer> entry : totalsByCategory.entrySet()) {
-            int fp = fpByCategory.getOrDefault(entry.getKey(), 0);
-            double categoryFpr = (double) fp / entry.getValue();
-            if (categoryFpr > categoryMax) {
-                categoryFailures.add(entry.getKey() + " FPR=" + categoryFpr
-                        + " (" + fp + "/" + entry.getValue() + ")");
-            }
-        }
-        assertThat(categoryFailures).as("combined toxicity per-category FPR threshold %s",
-                categoryMax).isEmpty();
-    }
-
     private static List<String> falsePositivesFor(List<String> all, String detector) {
         return all.stream().filter(line -> line.contains("[" + detector + "/")).toList();
     }

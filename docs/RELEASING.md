@@ -1,13 +1,13 @@
 # Releasing
 
-Releases are published from CI on tags matching `v<version>` (for example `v2.1.1`). The tag
+Releases are published from CI on tags matching `v<version>` (for example `v2.1.2`). The tag
 must equal the project version printed by `./gradlew -q printVersion`.
 
-The current release is `2.1.1` (owner decision REL-0, 2026-12-28). Maven Central `2.1.0`
+The current release is `2.1.2` (owner decision REL-0, 2026-12-28). Maven Central `2.1.0`
 artifacts were built from tag `v2.1.0` and are immutable and superseded with errata; the
-`v2.1.0` tag is not moved. After the `v2.1.1` release workflow succeeds, mark the `v2.1.0`
+`v2.1.0` tag is not moved. After the `v2.1.2` release workflow succeeds, mark the `v2.1.0`
 GitHub Release as superseded/errata and verify a clean consumer build from Central with BOM
-`2.1.1` on JDK 17 and 21.
+`2.1.2` on JDK 17 and 21.
 
 ## Required GitHub secrets
 
@@ -64,18 +64,18 @@ Without a signing key, local builds still work but the release workflow refuses 
 local dry run without a signing key produces unsigned artifacts (no `.asc` signatures) in the
 staging repository and Central Portal bundle. Do not commit private keys or tokens. The local
 staging repository is written to `build/staging-repository/`; the bundle is
-`build/distributions/jguardrails-2.1.1-central-portal.zip` and the SBOM is
+`build/distributions/jguardrails-2.1.2-central-portal.zip` and the SBOM is
 `build/reports/cyclonedx-bom.json`.
 
-## Release checklist for 2.1.1 (human steps after local verification)
+## Release checklist for 2.1.2 (human steps after local verification)
 
 | Step | Status | Owner |
 |---|---|---|
-| Version `2.1.1` in `build.gradle.kts`, docs, BOM snippets and reports | Done locally in REL-1 | Agent |
+| Version `2.1.2` in `build.gradle.kts`, docs, BOM snippets and reports | Done locally in REL-1 | Agent |
 | Full build on JDK 17/21/25, `verifyBinaryCompatibility`, `checkNoJackson2`, hard-negative gate, docs/provenance tests | Done locally in REL-1 | Agent |
 | Local dry run: staging repo, Central Portal bundle, CycloneDX SBOM, checksums | Done locally in REL-1 (unsigned without signing key) | Agent |
-| Tag `v2.1.1` on merged release commit and push (do not move `v2.1.0`) | Required after merge | Human |
-| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.1.1` | Required | Human |
-| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.1.1` and GitHub Release assets/checksums | Required | Human |
-| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.1.1` | Required | Human |
-| Clean consumer build/install from Maven Central with BOM `2.1.1` on JDK 17 and 21 | Required | Human |
+| Tag `v2.1.2` on merged release commit and push (do not move `v2.1.0`) | Required after merge | Human |
+| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.1.2` | Required | Human |
+| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.1.2` and GitHub Release assets/checksums | Required | Human |
+| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.1.2` | Required | Human |
+| Clean consumer build/install from Maven Central with BOM `2.1.2` on JDK 17 and 21 | Required | Human |

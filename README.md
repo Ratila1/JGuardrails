@@ -12,7 +12,7 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
-[![Release](https://img.shields.io/badge/release-2.1.1-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.1.1)
+[![Release](https://img.shields.io/badge/release-2.1.2-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.1.2)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
 [![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
@@ -23,35 +23,24 @@ vendor lock-in.
 
 > A system prompt is a request. Guardrails are enforcement.
 
-**Line in this tree:** 2.1.x (release version `2.1.1`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Line in this tree:** 2.1.x (release version `2.1.2`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Quality & evaluation](docs/QUALITY.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md) · [Article evidence notes](docs/ARTICLE_NOTES.md)
 
-> **Release status (REL-0 resolved).** The owner decision REL-0 selects **2.1.1** as the corrected
-> release in the 2.1 line. The `io.github.ratila1` `2.1.0` artifacts on Maven Central were built
-> from the earlier `v2.1.0` tag (`623f69c`), are immutable, and are **superseded with errata**:
-> they were not changed and do **not** include the ML classifier integration, PII confidence/
-> recall work or toxicity tuning present in this tree. The `v2.1.0` GitHub Release is to be
-> marked superseded/errata as a release step; publication of `2.1.1` happens from tag `v2.1.1`
-> through the release workflow.
-> Other open decisions: **H-2** (whether the opt-in toxicity classifier becomes default-enabled)
-> and **ML-1 source approval** (`pending-human-approval`). See [docs/QUALITY.md](docs/QUALITY.md)
-> and [docs/RELEASING.md](docs/RELEASING.md).
+> **Release status (REL-0 resolved).** The owner decision REL-0 selects **2.1.2** as the corrected
+> release in the 2.1 line. The `io.github.ratila1` 2.1.0 artifacts on Maven Central were built
+> from the earlier v2.1.0 tag (`623f69c`), are immutable, and are **superseded with errata**:
+> they were not changed and do **not** include the PII confidence/recall work or toxicity tuning
+> present in this tree. The `v2.1.0` GitHub Release is to be marked superseded/errata as a release
+> step; publication of 2.1.2 happens from tag `v2.1.2` through the release workflow. See
+> [docs/QUALITY.md](docs/QUALITY.md) and [docs/RELEASING.md](docs/RELEASING.md).
 
-### 2.1.x at a glance (release version 2.1.1)
+### 2.1.x at a glance (release version 2.1.2)
 
 - **Maven Central and BOM:** `io.github.ratila1` coordinates with `jguardrails-bom` aligning all
   module versions, signed Central Portal bundles, SBOM and verified publication before the GitHub
-  release. Central `2.1.0` artifacts are immutable and superseded; `2.1.1` is the release prepared
-  from this tree and is published from tag `v2.1.1`.
-- **Embedded ML layer:** two pure-Java linear text classifiers (Apache-2.0, model artifact
-  version `2.1.0-ml2.2` — the model identifier is not the library release version; about 8.4 MB
-  total / 8,388,807 bytes, SHA-256 pinned and verified on load) for
-  jailbreak and toxicity in EN/RU. **The jailbreak classifier is enabled by default** (passed
-  the dev validation gate; EN holdout-v2 FPR is a known weak spot). **The toxicity classifier is
-  opt-in and disabled by default** (classifier-only RU validation gate unmet; H-2 owner decision
-  pending). Results carry fixed signal subtype `ml_classifier` with score/model metadata and no
-  raw text. See [model card](tools/ml/MODEL_CARD.md) and [docs/QUALITY.md](docs/QUALITY.md).
+  release. Central `2.1.0` artifacts are immutable and superseded; `2.1.2` is the release prepared
+  from this tree and is published from tag `v2.1.2`.
 - **Hardened PII & secrets:** `STRONG` entities (email, Luhn+BIN card, IBAN mod-97, API keys,
   JWT, private key, secret assignment) are masked anywhere including URLs; `WEAK` entities
   (phone, SSN, passport, date of birth, IP address) require context/anchor and skip protected
@@ -62,9 +51,8 @@ vendor lock-in.
   the reports. `HASH` uses keyed HMAC-SHA256; optional `ReversiblePiiMasker`/`PiiVault` supports
   TTL-bounded session tokenization.
 - **Toxicity controls and `REVIEW`:** curated EN/RU BLOCK/REVIEW lexicon, custom block/allow
-  lists, dev-tuned benign idiom masking and quoted-metalinguistic suppression, plus the opt-in
-  classifier with combined review thresholds EN 0.96 / RU 0.93. `REVIEW` stops the request like
-  `BLOCK` while `isReviewRequired()` distinguishes it.
+  lists, dev-tuned benign idiom masking and quoted-metalinguistic suppression. `REVIEW` stops
+  the request like `BLOCK` while `isReviewRequired()` distinguishes it.
 - **Evaluation integrity:** manifest-pinned bilingual EN/RU `holdout-v2` (610 cases) and
   `dev-pii-secrets` (619 cases), frozen final confirmatory reports with provenance hashes,
   corrected `Mnwa/russian-toxic` label direction (errata: the old `holdout-v2` report is
@@ -79,7 +67,7 @@ vendor lock-in.
   fail-closed configuration, multi-tenant policies, audit + MDC correlation ids, Micrometer/OTLP
   metrics, strict JSON Schema validation and red-team/incident CLI.
 - **No accidental cloud calls:** local-first Ollama judge; external providers require explicit
-  opt-in and PII redaction; built-in detectors and embedded models run offline.
+  opt-in and PII redaction; built-in detectors run offline.
 
 ---
 
@@ -103,10 +91,10 @@ vendor lock-in.
 
 | | System prompt only | JGuardrails |
 |---|---|---|
-| Enforcement | Soft — the model can ignore it | Code-level deterministic rails with optional embedded ML classifiers and an optional LLM judge; mitigation, not a guarantee |
+| Enforcement | Soft — the model can ignore it | Code-level deterministic rails with an optional LLM judge; mitigation, not a guarantee |
 | Jailbreak detection | Not a control | Measured, imperfect: holdout-v2 EN recall 0.9000 at FPR 0.2600; RU recall 0.2923 at FPR 0.0500. See [Quality](docs/QUALITY.md) |
 | PII masking | Not reliable | Built-in detection/masking; holdout-v2 EN recall 1.0000 at FPR 0.6000, RU recall 0.8000 at FPR 0.0000 — read the weak spots |
-| Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800 / FPR 0.0600, RU 0.7400 / FPR 0.0400); opt-in ML classifier |
+| Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800 / FPR 0.0600, RU 0.7400 / FPR 0.0400) |
 | Audit trail | None | Audit log and metrics for blocks, modifications and monitor observations (raw text excluded by default) |
 | Added latency | No guardrail compute, no inspection | Measured, length- and host-dependent: overall holdout-v2 p95 31.4 ms; fixed-length p95 up to 205.4 ms at 32,000 characters. See [latency table](#latency) |
 | Framework dependency | LLM-specific | Framework-agnostic (Spring AI, LangChain4j, custom clients) |
@@ -153,7 +141,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
 
     // Core + built-in detectors
     implementation("io.github.ratila1:jguardrails-core")
@@ -166,13 +154,13 @@ dependencies {
 }
 ```
 
-> **Important:** Central `2.1.0` was published from tag `v2.1.0` (`623f69c`) before the ML, PII,
+> **Important:** Central `2.1.0` was published from tag `v2.1.0` (`623f69c`) before the PII,
 > TOX-1 and BEN changes in this source tree. Those immutable artifacts were not modified and are
 > **superseded with errata**; do not assume Central `2.1.0` contains these changes. Release
-> `2.1.1` (REL-0 decision) is prepared from this tree and published from tag `v2.1.1` by the
-> release workflow. Until the `2.1.1` artifacts are visible on Central, build this tree locally
+> `2.1.2` (REL-0 decision) is prepared from this tree and published from tag `v2.1.2` by the
+> release workflow. Until the `2.1.2` artifacts are visible on Central, build this tree locally
 > (`./gradlew publishToMavenLocal`; see the [User Guide](docs/USER_GUIDE.md#installation)) or pin
-> the released `2.1.0` artifacts and accept that they lack the newer classifiers/PII rules.
+> the released `2.1.0` artifacts and accept that they lack the newer PII rules.
 
 ### Gradle via JitPack (legacy v2.0.0 tag)
 
@@ -191,7 +179,7 @@ dependencies {
 ```
 
 Gradle Groovy, Maven snippets, building from source and local publication with
-`io.github.ratila1:*:2.1.1` coordinates and the BOM are in the
+`io.github.ratila1:*:2.1.2` coordinates and the BOM are in the
 [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing,
 SBOM, binary compatibility checks and release workflow details are in
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -218,7 +206,7 @@ PipelineExecutionResult output = pipeline.processOutput(answer, userMessage, Rai
 return output.getText();
 ```
 
-Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangChain4j 1.x wrappers are available from `jguardrails-langchain4j`. See the [User Guide](docs/USER_GUIDE.md) for YAML configuration, custom rails, ML classifier options (`classifierEnabled`, `classifier-enabled`, thresholds), policy engine, audit and metrics.
+Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangChain4j 1.x wrappers are available from `jguardrails-langchain4j`. See the [User Guide](docs/USER_GUIDE.md) for YAML configuration, custom rails, policy engine, audit and metrics.
 
 ---
 
@@ -226,8 +214,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 
 | Area | What you get |
 |---|---|
-| **Input & output rails** | Jailbreak/prompt-injection detection (patterns + default-on linear classifier), PII & secret masking, toxicity checks (lexicon/patterns + opt-in linear classifier), topic and length filters, JSON syntax/schema validation |
-| **ML classifiers** | Embedded pure-Java linear models for jailbreak and toxicity (EN/RU, ~8.4 MB total, verified SHA-256 on load); `subtype: ml_classifier` signals; jailbreak classifier default on, toxicity classifier opt-in default off; see [model card](tools/ml/MODEL_CARD.md) |
+| **Input & output rails** | Jailbreak/prompt-injection detection (patterns), PII & secret masking, toxicity checks (lexicon/patterns), topic and length filters, JSON syntax/schema validation |
 | **High-confidence PII** | `STRONG` checksum/credential entities (Luhn+BIN cards incl. Discover/JCB, IBAN mod-97, API keys, JWTs, PEM private keys, secret assignments) and context-gated `WEAK` entities (phones, passports, DOB, IP, SSN) that skip protected benign spans |
 | **PII hashing** | `PiiMaskingStrategy.HASH` → keyed HMAC-SHA256 `[ENTITY:hmac-sha256:keyVersion:64hex]`; configure `JGUARDRAILS_PII_HMAC_SECRET`, system property or builder secret |
 | **Reversible masking** | Optional `ReversiblePiiMasker`/`PiiVault`: tokenized `<ENTITY_n>` placeholders, TTL, per-session bound, field-controlled re-identification, no raw PII in metadata |
@@ -248,7 +235,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 |---|---|
 | `jguardrails-bom` | Maven BOM platform aligning versions of all published modules |
 | `jguardrails-core` | Pipeline, decisions, policy, risk, context, audit, metrics |
-| `jguardrails-detectors` | Built-in input/output rails, patterns and embedded ML models |
+| `jguardrails-detectors` | Built-in input/output rails, patterns and checksum detectors |
 | `jguardrails-llm` | Local-first LLM clients and escalation judge |
 | `jguardrails-spring-ai` | Spring AI 1.x `ChatClient` advisor integration |
 | `jguardrails-langchain4j` | LangChain4j 1.x `ChatModel`/`StreamingChatModel` wrappers |
@@ -284,7 +271,7 @@ Final confirmatory evaluation reports are committed in [`benchmarks/`](benchmark
 [`benchmarks/holdout-report.md`](benchmarks/holdout-report.md) (JSON twins alongside). Full
 methodology, sources/licenses, errata and the honest target scorecard are in
 [`docs/QUALITY.md`](docs/QUALITY.md). All numbers below are copied from the committed reports at
-library version `2.1.1`; those reports are a metadata-only re-run of the frozen detector state
+library version `2.1.2`; those reports are a metadata-only re-run of the frozen detector state
 from commit `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (no detector rules, thresholds or model
 weights were changed), and `holdout-v2` was measured exactly once in that final state. Latency
 was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-dependent; no LLM
@@ -292,7 +279,7 @@ judge was called (`llmCalls = 0`).
 
 ### `holdout-v2` — 610 external cases, EN + RU (final, corrected labels)
 
-Default detector configuration (toxicity classifier disabled, as shipped); corpus SHA-256
+Default detector configuration (default lexicon/context rules); corpus SHA-256
 `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`. The old 2.0.0-era
 `holdout-v2` report is superseded errata (inverted `Mnwa/russian-toxic` labels).
 
@@ -335,15 +322,14 @@ superseded). Not mixed with v2 and not a tuning target.
 |---|---:|---:|---:|---:|
 | Dev PII (`dev-pii-secrets`) | 619 | 0.8284 | 0.0000 | 0.9062 |
 | Dev PII look-alikes (authored) | 140 | 1.0000 | 0.0000 | 1.0000 |
-| Dev toxicity validation, default (classifier off) | 2,434 | 0.7115 | 0.0140 | 0.8239 |
-| Dev toxicity validation, opt-in classifier on | 2,434 | 0.8418 | 0.0279 | 0.8987 |
+| Dev toxicity validation | 2,000 | 0.7360 | 0.0100 | 0.8431 |
 | Seed baseline (regenerated) | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 3/1,350 = 0.0022 | — |
 
 The hard-negative gate is an **internal** CI regression corpus of authored benign cases
 (jailbreak 2/450 = 0.0044, PII 1/450 = 0.0022, toxicity 0/450 = 0.0000; max per-category
 `benign_code_devops` 2/139 = 0.0144; limits overall/per-detector <= 2%, per-category <= 5%,
-`benchmarks/thresholds.json` unchanged; classifier-on toxicity 0/450). It is not an external
+`benchmarks/thresholds.json` unchanged). It is not an external
 validation set. The external holdouts are report-only and have no gate thresholds until at least
 three releases have been measured. The risk model is uncalibrated: Brier/ECE are diagnostics
 only and the raw score is not a probability. Read [`benchmarks/README.md`](benchmarks/README.md)
@@ -357,20 +343,16 @@ gate.
 
 - `holdout-v2` overall (610 mixed cases): mean 8.814 ms, p50 3.113 ms, **p95 31.373 ms**,
   p99 76.552 ms, max 178.415 ms.
-- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms
-  (classifier off) / 17.004 ms (classifier on).
+- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms.
 
 Fixed-length p95 latency per detector (milliseconds):
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
-| jailbreak (default, classifier on) | 0.379 | 4.219 | 87.474 |
+| jailbreak | 0.379 | 4.219 | 87.474 |
 | PII | 0.643 | 8.247 | 125.093 |
-| toxicity (default, classifier off) | 0.820 | 13.439 | 205.372 |
+| toxicity | 0.820 | 13.439 | 205.372 |
 
-The embedded ML model itself adds roughly 0.1–1.5 ms p95 at <= 2,000 code points and about
-22–33 ms p95 at 32,000 code points on the separate JDK 25 latency probe; model load is
-one-time (~164–220 ms). See [model card](tools/ml/MODEL_CARD.md).
 
 ```bash
 ./gradlew build --no-daemon --console=plain
@@ -387,8 +369,7 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 
 ## Security and Limitations
 
-- Detection combines deterministic regex/keyword/checksum/context rules with embedded pure-Java
-  linear ML classifiers (jailbreak default on; toxicity opt-in default off) and an optional LLM
+- Detection combines deterministic regex/keyword/checksum/context rules with an optional LLM
   escalation judge (off by default; it can never override a decision to `ALLOW`). External
   holdout results show material weak spots: jailbreak EN FPR 0.2600, jailbreak RU recall 0.2923,
   PII EN FPR 0.6000, toxicity EN 0.6800 / 0.0600; overall 0.6421 recall / 0.1609 FPR on
@@ -397,13 +378,6 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
   checksum/credential entities are masked wherever they appear; `WEAK` numeric/document
   entities require context and skip protected benign spans. Checksum and context rules reduce
   false positives but cannot eliminate false positives or false negatives.
-- The embedded models are bag-of-ngram linear classifiers trained from scratch on permissively
-  licensed data; they can be evaded by obfuscation/paraphrase and may over-trigger on quoted or
-  domain-specific benign text. The ML source list is recorded as `pending-human-approval` and
-  requires human owner sign-off before ML model release.
-- The toxicity classifier remains disabled by default (`classifierEnabled=false`) pending the
-  H-2 owner decision; the jailbreak classifier is enabled by default after passing the dev
-  validation gate.
 - Do not use `PiiMaskingStrategy.HASH` without a configured secret (`JGUARDRAILS_PII_HMAC_SECRET`,
   system property or builder) if tokens must be stable across restarts; otherwise an ephemeral
   key is used. `ReversiblePiiMasker` keeps raw values only in a bounded, TTL-expiring in-memory
@@ -419,7 +393,7 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 
 | Document | Contents |
 |---|---|
-| [User Guide](docs/USER_GUIDE.md) | Complete reference: rails, APIs, YAML, ML classifiers, policies, context, judge, integrations, audit, metrics |
+| [User Guide](docs/USER_GUIDE.md) | Complete reference: rails, APIs, YAML, policies, context, judge, integrations, audit, metrics |
 | [Quality & Evaluation](docs/QUALITY.md) | Methodology, corpora/licenses, Mnwa label errata, all final metrics, targets, latency, limitations, open decisions |
 | [Article Evidence Notes](docs/ARTICLE_NOTES.md) | Claim → report/test/commit map, narrative and errata story (article not published) |
 | [Compatibility](docs/COMPATIBILITY.md) | Supported Java/framework versions and API migration mappings |

@@ -1,52 +1,31 @@
-# JGuardrails 2.1.1 Migration (source version 2.1.1)
+# JGuardrails 2.1.2 Migration (source version 2.1.2)
 
-> **Status / decision.** The owner decision **REL-0** (2026-12-28) selected **2.1.1** as the
+> **Status / decision.** The owner decision **REL-0** (2026-12-28) selected **2.1.2** as the
 > corrected release in the 2.1 line. The `2.1.0` artifacts already on Maven Central were built
 > from tag `v2.1.0` (`623f69c`), are immutable, were **not** changed, and are **superseded with
-> errata**: they lack the ML/PII/TOX work described below. Publication of `2.1.1` happens from
-> tag `v2.1.1` through the release workflow; the `v2.1.0` GitHub Release is to be marked
+> errata**: they lack the PII/TOX work described below. Publication of `2.1.2` happens from
+> tag `v2.1.2` through the release workflow; the `v2.1.0` GitHub Release is to be marked
 > superseded/errata as a release step. See [docs/QUALITY.md](docs/QUALITY.md) for final metrics,
 > errata and limitations.
 
-## JGuardrails 2.1.1 changes (no additional breaking Java API changes)
+## JGuardrails 2.1.2 changes (no additional breaking Java API changes)
 
 The source tree still has **no breaking public Java API changes vs 2.0.0**, but there are
-runtime-visible behavior changes in 2.1.1 to review before upgrading/building this tree:
+runtime-visible behavior changes in 2.1.2 to review before upgrading/building this tree:
 
-1. **Jailbreak classifier is enabled by default.** `JailbreakDetector` now runs the embedded
-   linear ML classifier (model artifact version `2.1.0-ml2.2` — this string names the model
-   artifact, not the library release version 2.1.1; ~8.4 MB total, SHA-256 verified on load)
-   after the pattern/keyword phases. Default threshold is the validation-calibrated FPR <= 3%
-   threshold per detected language group (RU `0.1878`, EN `0.5231`, other scripts use EN).
-   Alerts can increase on benign English text: external `holdout-v2` jailbreak EN FPR is 0.2600
-   (recall 0.9000) and RU recall is 0.2923 (FPR 0.0500); overall holdout-v2 0.6421/0.1609.
-   - Restore 2.1.0 pattern-only behavior: `JailbreakDetector.builder().classifierEnabled(false)`
-     or YAML `jailbreak-detect.config.classifier-enabled: false`.
-   - Optional override: `.classifierThreshold(double)` / YAML `classifier-threshold`.
-   - Signals carry `subtype: ml_classifier` (label `subtype:ml_classifier`), `score`, `level`,
-     `modelId`, `modelVersion`, `threshold`; no raw text is logged/audited/placed in signals.
-2. **Toxicity classifier is opt-in and disabled by default.** `ToxicityChecker.classifierEnabled`
-   defaults to `false`; disabled behavior is identical to the previous release. The
-   classifier-only RU validation gate is unmet (0.6928 recall @ FPR <= 3%), so the default is
-   unchanged pending the **H-2 owner decision**. To opt in:
-   `ToxicityChecker.builder().classifierEnabled(true)` or YAML
-   `toxicity-check.config.classifier-enabled: true`; optional
-   `classifierBlockThreshold`/`classifierReviewThreshold` (block default calibrated FPR <= 1%
-   per language group, review default TOX-1 combined EN 0.96 / RU 0.93). Opt-in combined dev
-   metrics: 0.8418 recall / 0.0279 FPR (EN 0.8692/0.0280, RU 0.8157/0.0278).
-3. **Toxicity lexicon/context tuning (TOX-1).** Benign idiom masking, suppression of bundled
+1. **Toxicity lexicon/context tuning (TOX-1).** Benign idiom masking, suppression of bundled
    matches inside clear quoted metalinguistic/reporting contexts (direct abuse, quoted threats,
    self-harm and custom blocklists are never suppressed) and Russian lexicon recall additions.
-   Dev default metrics: 0.7115/0.0140; hard-negative gate green. Review existing prompts/outputs
+   Dev default metrics: 0.7360/0.0100; hard-negative gate green. Review existing prompts/outputs
    if you rely on exact match placement.
-4. **PII confidence classes and benign-span protection.** `PiiConfidence.STRONG` entities
+2. **PII confidence classes and benign-span protection.** `PiiConfidence.STRONG` entities
    (email, cards, IBAN, API key, JWT, private key, secret assignment) are masked wherever they
    appear, including inside URLs. `WEAK` entities (phone, SSN, passport, date of birth, IP
    address) require context/anchor and skip protected benign spans (`PiiBenignSpans`: URLs/URIs,
    e-mail tokens, versions, unlabeled dates, order/invoice/ticket references). New API:
    `PiiEntity#confidence()`, `isStrong()`, `isWeak()`, `requiresContext()`. No signatures were
    removed or changed.
-5. **RU/EN PII recall expansions and secrets.** Additional matches: Russian 8-prefix and
+3. **RU/EN PII recall expansions and secrets.** Additional matches: Russian 8-prefix and
    Ukrainian grouped phones, Russian passport spacing (4+6 and 2+2+6), English textual-month
    dates of birth, contextual SNILS/Ukrainian social-insurance numbers in SSN, API key shapes
    `ya29.`/`sess_` and shorter JWT segments, localized secret assignments in query params,
@@ -56,22 +35,14 @@ runtime-visible behavior changes in 2.1.1 to review before upgrading/building th
    `enforce`. Final dev PII recall/FPR is 0.8284/0.0000 (EN 0.7747, RU 0.9333; look-alikes
    1.0000/0.0000; combined 0.8427/0.0000); hard-negative gate 3/1,350 = 0.0022 (thresholds
    unchanged). External `holdout-v2` still shows high PII EN FPR 0.6000 at recall 1.0000.
-6. **YAML keys and signal subtype.** `jailbreak-detect` accepts `classifier-enabled`,
-   `classifier-threshold`; `toxicity-check` accepts `classifier-enabled`, `classifier-threshold`
-   (block alias), `classifier-block-threshold`, `classifier-review-threshold`. Unknown keys
-   still fail startup. New fixed signal subtype/label `ml_classifier` / `subtype:ml_classifier`
-   should be handled by consumers that enumerate subtypes.
-7. **Errata you may have seen in earlier docs/reports.** `Mnwa/russian-toxic` labels are
+4. **Errata you may have seen in earlier docs/reports.** `Mnwa/russian-toxic` labels are
    inverted (`label=0` toxic, `label=1` non-toxic); the old `2.0.0`-era `holdout-v2-report` is
    superseded/errata and the old `holdout-report` version `1.2.0` was regenerated in BEN-4 at
-   `2.1.0` and re-run at `2.1.1` for release metadata only. Earlier R04 dev figures
+   `2.1.0` and re-run at `2.1.2` for release metadata only. Earlier R04 dev figures
    (0.5147/0.0170) are superseded by the final reports above. Central `2.1.0` artifacts were
-   not changed and are superseded by `2.1.1`.
-8. **Owner decisions:** **REL-0 is resolved** (release `2.1.1`, Central `2.1.0` immutable and
-   superseded with errata; publish from tag `v2.1.1`). Still open: **H-2** (toxicity classifier
-   default), **ML-1 source approval** (`pending-human-approval` in
-   `benchmarks/ml/sources.json`; human owner sign-off required before ML model release). Do not
-   enable defaults or publish ML artifacts assuming these are resolved.
+   not changed and are superseded by `2.1.2`.
+5. **Owner decisions:** **REL-0 is resolved** (release `2.1.2`, Central `2.1.0` immutable and
+   superseded with errata; publish from tag `v2.1.2`).
 
 See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md) for full details.
@@ -80,13 +51,13 @@ See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 
 JGuardrails 2.1.x has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
 checks against the pinned v2.0.0 modules. Use Maven Central under group `io.github.ratila1` and
-import the BOM to align all module versions. Use BOM `2.1.1` for this release (the published
+import the BOM to align all module versions. Use BOM `2.1.2` for this release (the published
 `2.1.0` artifacts were built from tag `v2.1.0`, are immutable, and are superseded with errata;
 see the decision note above):
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
     // Optional modules omit their version when the BOM is imported:
@@ -106,7 +77,7 @@ replace them with `io.github.ratila1:*` (or drop the version when using the BOM)
 Runtime-visible changes include the R04 PII/secrets update below (new key formats,
 free-text/Russian password assignments, secret-value propagation, placeholder exclusions and
 broader Luhn-valid card formats) plus the post-tag PII confidence/benign-span/recall changes,
-the default-on jailbreak classifier and the toxicity tuning described above. Review those
+the toxicity tuning described above. Review those
 changes before enabling `enforce` in production. If upgrading from 1.1.x, also follow the 2.0.0
 behavior and API migration notes below.
 
@@ -138,19 +109,19 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
 
 ## Проверьте перед обновлением
 
-1. **System prompt по умолчанию не проверяется и не маскируется.** `SystemMessage` пропускается
+6. **System prompt по умолчанию не проверяется и не маскируется.** `SystemMessage` пропускается
    адаптерами без изменений, пока `guardSystemMessages=false` (значение по умолчанию). Включайте
    опцию, если system prompt содержит недоверенный текст (RAG-контекст, профиль пользователя):
    в Spring AI — `jguardrails.guard-system-messages: true` либо `new GuardrailAdvisor(pipeline,
    true)` / соответствующий конструктор `GuardrailStreamAroundAdvisor`; в LangChain4j —
    `new GuardrailChatModelFilter(delegate, pipeline, true)` либо полный конструктор
    `GuardrailStreamingChatModelFilter(..., guardSystemMessages=true, ...)`.
-2. **`ContextualProvenanceStage` больше не блокирует PII и старую историю.** PII теперь даёт
+7. **`ContextualProvenanceStage` больше не блокирует PII и старую историю.** PII теперь даёт
    только низкоуровневый контекстный сигнал (`LOW`, score `0.2` для активного ввода/вывода и
    `0.12` для примера в документе/цитате), а инструкции в старых сообщениях — сигнал `LOW` со
    score `0.10`. Для маскировки PII нужен отдельный `PiiMasker` (rail `pii-mask` / `pii-masker`)
    — сама контекстная стадия PII не маскирует и не блокирует.
-3. **Стриминг буферизуется.** Spring AI по умолчанию использует
+8. **Стриминг буферизуется.** Spring AI по умолчанию использует
    `jguardrails.streaming=buffered`: полный ответ накапливается (лимит
    `jguardrails.streaming-max-chars`, по умолчанию `100000`) и отдаётся одним проверенным
    ответом. Чтобы вернуть прежний `reject` (отказ до вызова модели с `GuardrailException`),
@@ -159,13 +130,13 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
    `new GuardrailStreamAroundAdvisor(pipeline, order, "reject", maxChars)`. LangChain4j
    `GuardrailStreamingChatModelFilter` всегда буферизует; для отказа от вызова делегата без
    буферизации используйте конструктор без делегата `new GuardrailStreamingChatModelFilter(pipeline)`.
-4. **Изменились теги метрик.** В Micrometer остались только теги `rail`, `phase`, `action`;
+9. **Изменились теги метрик.** В Micrometer остались только теги `rail`, `phase`, `action`;
    `phase` нормализуется до `input`/`output`/`additional`/`unknown`, `action` — до enum
    (`UNKNOWN` для неизвестных). Убраны теги `view`, `limit`, `profile`, `bucket`, `version`,
    `rule`, `trigger`, `reason`; `jguardrails.judge.tokens` с тегом `kind` заменён на отдельные
    метры `jguardrails.judge.tokens.prompt` и `jguardrails.judge.tokens.completion`. Обновите
    дашборды и алерты, завязанные на старые теги/имена.
-5. **Новая сущность `SECRET_ASSIGNMENT` и значение `RailAction.REVIEW`.**
+10. **Новая сущность `SECRET_ASSIGNMENT` и значение `RailAction.REVIEW`.**
    `PiiEntity.SECRET_ASSIGNMENT` добавлена после `PRIVATE_KEY` (`PiiEntity.values()` теперь
    содержит 12 значений), `PiiPattern.SECRET_ASSIGNMENT` доступен как скомпилированный паттерн;
    маскируется/токенизируется только значение секрета (`password: ...`, `api_key=...`,
@@ -174,7 +145,7 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
    `isStopped()` возвращает `true` для `BLOCK` и `REVIEW`, `RailStageAdapter` преобразует
    `REVIEW` в сигнал `require-review` (не hard-deny), а пайплайн останавливает запрос с
    `isReviewRequired() == true` и текстом blocked-response.
-6. **Изменены сигнатуры `@Bean`-методов `GuardrailAutoConfiguration`.** Если вы переопределяете
+11. **Изменены сигнатуры `@Bean`-методов `GuardrailAutoConfiguration`.** Если вы переопределяете
    эти бины, обновите методы/конфигурацию:
    - `guardrailPipeline(GuardrailProperties, ObjectProvider<AuditLogger>,
      ObjectProvider<GuardrailMetrics>, ObjectProvider<GuardrailContextFactory>)` — добавлен
