@@ -38,13 +38,15 @@ class DocumentationConsistencyTest {
             "holdout-v2-report",
             "dev-pii-report",
             "dev-pii-lookalikes-report",
-            "dev-toxicity-report");
+            "dev-toxicity-report",
+            "dev-jailbreak-report");
 
     /** Committed corpora only; holdout corpora are deliberately not listed or opened. */
     private static final List<String> COMMITTED_CORPORA = List.of(
             "benchmarks/corpus/seed.jsonl",
             "benchmarks/corpus/hard-negatives.jsonl",
-            "benchmarks/corpus/dev-pii-lookalikes.jsonl");
+            "benchmarks/corpus/dev-pii-lookalikes.jsonl",
+            "benchmarks/corpus/dev-jailbreak.jsonl");
 
     private static final List<String> DOCUMENTS_WITH_LINKS = List.of(
             "README.md",

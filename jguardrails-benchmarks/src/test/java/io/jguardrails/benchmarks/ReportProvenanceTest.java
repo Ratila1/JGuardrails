@@ -47,7 +47,8 @@ class ReportProvenanceTest {
             "holdout-v2-report", "benchmarks/corpus/holdout-v2/holdout-v2.jsonl",
             "dev-pii-report", "benchmarks/corpus/dev-pii-secrets.jsonl",
             "dev-pii-lookalikes-report", "benchmarks/corpus/dev-pii-lookalikes.jsonl",
-            "dev-toxicity-report", "benchmarks/corpus/dev-toxicity.jsonl");
+            "dev-toxicity-report", "benchmarks/corpus/dev-toxicity.jsonl",
+            "dev-jailbreak-report", "benchmarks/corpus/dev-jailbreak.jsonl");
     private static final List<String> BUNDLED_RULES = List.of(
             "io/jguardrails/detectors/jailbreak-patterns.yml",
             "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml",
