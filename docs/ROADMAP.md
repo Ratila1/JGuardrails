@@ -54,12 +54,14 @@ date; release, tagging and publication remain human decisions.
 - **Quality targets and uncovered slices.** Close or explicitly re-baseline the missed targets
   in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment): jailbreak EN
   FPR `0.2600` and RU recall `0.2923`; PII EN FPR `0.6000` with all five benign categories above
-  `0.05`; toxicity EN `0.6800/0.0600` and RU dev `0.6640`; toxicity RU holdout goal. Add the
-  missing jailbreak dev-validation corpus/report and scorecard row. Any tuning stays dev-only
-  with one controlled holdout run per stage. **PII EN benign-FPR hardening (issue #38)** is
-  complete on dev/look-alikes only (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to
-  180 cases, 1.0000/0.0000); the committed `holdout-v2` PII EN FPR `0.6000` remains the pre-fix
-  baseline until the single confirmatory EVAL-1 run after P1 detector freeze.
+  `0.05`; toxicity holdout EN `0.6800/0.0600` and toxicity holdout RU goal. Dev RU toxicity was
+  raised to `0.8300/0.0060` by QA-TOX-1 (ticket #39, refreshed dev report); the holdout report
+  remains frozen and was not re-run. Add the missing jailbreak dev-validation corpus/report and
+  scorecard row. Any tuning stays dev-only with one controlled holdout run per stage. **PII EN
+  benign-FPR hardening (issue #38)** is complete on dev/look-alikes only (`dev-pii` unchanged
+  0.8284/0.0000; look-alikes expanded to 180 cases, 1.0000/0.0000); the committed `holdout-v2`
+  PII EN FPR `0.6000` remains the pre-fix baseline until the single confirmatory EVAL-1 run after
+  P1 detector freeze.
 - **Research backlog from lab experiments (not verified in this repository).** Revisit decoding
   layers (`%20`, `\uXXXX`, base64 without context, nested base64), long attacks over 140
   characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, and toxicity latency. The NeMo comparison

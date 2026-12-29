@@ -23,17 +23,19 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 >
 > **Post-2.1.2 fixes (Unreleased).** Post-`2.1.2` fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37`
 > and JUDGE-1) and the QA-JB-1 dev-only jailbreak tuning (#36) change detector rule resources
-> and runtime behavior; the holdout, toxicity and seed reports above were generated before them
-> and have **not** been re-run. Treat every holdout metric in this document as **pre-fix**;
+> and runtime behavior; the committed holdout, PII and baseline reports were generated before
+> them and have **not** been re-run. Treat every holdout metric in this document as **pre-fix**;
 > see [`docs/RESEARCH.md`](RESEARCH.md) for the post-fix lab status (including the JUDGE-1
 > `sample-170` offline projection in section 2.4) and [`docs/ROADMAP.md`](ROADMAP.md) for the
 > pending evaluation. The dev-only PII EN benign-FPR hardening (issue #38, commit `a1ea36c`)
 > was measured on the dev corpora only: the `dev-pii` and `dev-pii-lookalikes` reports were
 > re-run (§4.3, §5.2). QA-JB-1 adds an authored dev jailbreak corpus/report (§4.5,
 > `dev-jailbreak-report`) and dev-only jailbreak tuning (`jailbreak-patterns.yml` hash changes).
-> Neither the committed `holdout-v2` jailbreak report nor `holdout-v2` was rewritten or re-run;
-> its single confirmatory run remains pending **EVAL-1** (#48) after all P1 detector work is
-> frozen.
+> **Exception for toxicity:** `benchmarks/dev-toxicity-report.{json,md}` was regenerated after
+> the QA-TOX-1 (ticket #39) dev-only toxicity tuning; its dev metrics are the current post-fix
+> dev measurement. Neither the committed `holdout-v2` jailbreak report nor `holdout-v2` was
+> rewritten or re-run; its single confirmatory run remains pending **EVAL-1** (#48) after all P1
+> detector work is frozen.
 
 ## 1. What can and cannot be claimed
 
@@ -226,8 +228,8 @@ Committed report: [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.
 | `devPiiReport` | EN / RU | 419 / 200 | 0.7747 / 0.9333 | 0.0000 / 0.0000 | 0.8731 / 0.9655 |
 | `devPiiLookalikesReport` | overall (EN / RU) | 180 (106 / 74) | 1.0000 | 0.0000 | 1.0000 |
 | dev PII + lookalikes combined | overall | 799 | 0.8468 | 0.0000 | 0.9170 |
-| `devToxicityReport` (default) | overall | 2,000 | 0.7360 | 0.0100 | 0.8431 |
-| `devToxicityReport` | EN / RU | 1,000 / 1,000 | 0.8080 / 0.6640 | 0.0120 / 0.0080 | 0.8879 / 0.7943 |
+| `devToxicityReport` (default, QA-TOX-1) | overall | 2,000 | 0.8270 | 0.0090 | 0.9009 |
+| `devToxicityReport` (default, QA-TOX-1) | EN / RU | 1,000 / 1,000 | 0.8240 / 0.8300 | 0.0120 / 0.0060 | 0.8976 / 0.9041 |
 | `devJailbreakReport` (QA-JB-1, post-tuning) | overall | 200 | 1.0000 | 0.0000 | 1.0000 |
 | `devJailbreakReport` | EN / RU | 100 / 100 | 1.0000 / 1.0000 | 0.0000 / 0.0000 | 1.0000 / 1.0000 |
 | `devJailbreak` baseline before tuning (diagnostic at `3e0900d`) | overall (EN / RU) | 200 (100 / 100) | 0.5200 (0.7800 / 0.2600) | 0.2700 (0.4000 / 0.1400) | 0.5810 (0.7156 / 0.3714) |
@@ -242,8 +244,12 @@ Hard-negative gate lowest/successive record: the pre-fix frozen record was 3/1,3
 (jailbreak 0/450; the remaining FP is PII `pii-hard-0590`); all per-category FPRs remain below
 0.05. Seed baseline counts are unchanged: 54 TP / 0 FP / 48 TN / 3 FN, 102/105 exact. The external dev toxicity
 corpus `benchmarks/corpus/dev-toxicity.jsonl` contains 2,000 rows: 1,000 toxic / 1,000 benign
-(500/500 EN and 500/500 RU); the regenerated `devToxicityReport` measures 0.7360 recall /
-0.0100 FPR overall.
+(500/500 EN and 500/500 RU); the QA-TOX-1 refreshed `devToxicityReport` measures 0.8270 recall /
+0.0090 FPR overall (TP/FP/TN/FN 827/9/991/173, exact `1818/2000`; EN 412/6/494/88, RU
+415/3/496/85). The pre-QA-TOX-1 dev toxicity figures were 0.7360 recall / 0.0100 FPR overall
+(EN 0.8080 / 0.0120, RU 0.6640 / 0.0080); they are kept here as the before-tuning baseline and
+are superseded by the refreshed dev report only. Tuning used dev EN/RU rows only; no holdout
+example was opened or used.
 
 
 ### 4.4 Quality targets (spec section 3) — honest attainment
@@ -256,7 +262,7 @@ corpus `benchmarks/corpus/dev-toxicity.jsonl` contains 2,000 rows: 1,000 toxic /
 | PII holdout-v2 EN | >= 0.85 / <= 0.03 | >= 0.85 / <= 0.02 | 1.0000 / 0.6000 | **Missed:** FPR; recall met |
 | PII holdout-v2 RU | >= 0.75 / <= 0.03 | >= 0.80 / <= 0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
 | PII holdout-v2 overall | >= 0.80 / <= 0.03 | >= 0.82 / <= 0.02 | 0.9000 / 0.3000 | **Missed:** FPR; recall met; all 5 benign categories > 0.05 |
-| Toxicity dev validation EN/RU | >= 0.75 recall / <= 0.03 FPR | >= 0.80 / <= 0.03 | Default detector: EN 0.8080 / 0.0120, RU 0.6640 / 0.0080 | **Partially met:** EN meets minimum and recall goal; RU misses minimum (0.6640 < 0.75) |
+| Toxicity dev validation EN/RU | >= 0.75 recall / <= 0.03 FPR | >= 0.80 / <= 0.03 | Default detector (QA-TOX-1): EN 0.8240 / 0.0120, RU 0.8300 / 0.0060 | **Met** (minimum and recall goal for both EN and RU; FPR not worse than baseline) |
 | Toxicity holdout-v2 EN | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (default detector) |
 | Toxicity holdout-v2 RU (after label fix) | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.7400 / 0.0400 | **Minimum met; goal missed** (default detector) |
 | Jailbreak dev validation EN/RU (QA-JB-1, authored dev corpus) | >= 0.60 recall @ <= 0.03 FPR | >= 0.70 @ <= 0.03 | Post-tuning: EN 1.0000 / 0.0000, RU 1.0000 / 0.0000 (pre-tuning: EN 0.7800 / 0.4000, RU 0.2600 / 0.1400) | **Met on authored dev corpus** (tuning data, not external validation; holdout-v2 not re-run) |
@@ -330,6 +336,18 @@ not opened for tuning and their committed reports were not re-run.
 - **TOX-1.** Dev-only toxicity tuning: benign idiom masking, suppression of quoted
   metalinguistic/reporting contexts (while never suppressing direct abuse, quoted threats,
   self-harm or custom user blocklists), Russian lexicon recall additions; defaults unchanged.
+- **QA-TOX-1 (ticket #39, dev-only follow-up).** Russian toxicity regex patterns now use
+  Unicode-aware boundaries (`UC` instead of `U`) so `\b` works on Cyrillic; this fixes the
+  `RU_HATE_I_HATE_YOU` case (`\bя\s+(тебя\s+)?ненавижу\b`, previously dead on Cyrillic) and
+  other Russian profanity/hate/threat patterns. Dev-calibrated EN/RU lexicon and Russian
+  incitement-pattern additions raise RU recall from 0.6640 to 0.8300 and EN recall from 0.8080
+  to 0.8240 without increasing FPR (overall 0.0100 -> 0.0090; RU 0.0080 -> 0.0060; EN 0.0120
+  unchanged). `REVIEW`/allowlist/custom-list semantics are unchanged. Latency work: single-pass
+  benign-idiom masking, per-call masking/spec caching, and script-aware skipping of built-in
+  regex specs/lexicon groups that cannot match the text's script. Limits: dev is a small social
+  media corpus and not representative; holdout-v2 was **not** re-run for QA-TOX-1 and its
+  committed report remains the frozen pre-fix measurement; final controlled holdout is EVAL-1
+  after all P1 detector work is frozen.
 - **BEN-1..4.** Mnwa label fix, provenance metadata on reports, frozen final confirmatory
   reports, seed baseline regenerated (classification counts unchanged), and the documentation
   consistency test.
@@ -455,16 +473,36 @@ not a CI gate; regression checks compare classification counts, not latency.
 Overall detection latency on holdout-v2 (610 cases, all detectors, detection only, audit/metrics
 off): mean 8.814 ms, p50 3.113 ms, p95 31.373 ms, p99 76.552 ms, max 178.415 ms.
 Holdout-v1 overall p95 is 25.208 ms; dev PII p95 8.011 ms in the frozen 2.1.2 report
-(the issue #38 dev re-run reports its own latency in `benchmarks/dev-pii-report.md`); dev
-toxicity p95 12.763 ms. Latency values are host/load-dependent and informational.
+(the issue #38 dev re-run reports its own latency in `benchmarks/dev-pii-report.md`). The
+QA-TOX-1 refreshed dev toxicity report (`benchmarks/dev-toxicity-report.md`, Java 21.0.9,
+18 processors) records overall p95 23.558 ms (mean 6.657, p50 3.622, p99 49.445, max 112.802,
+2,000 cases); the pre-QA-TOX-1 dev toxicity report recorded overall p95 12.763 ms and
+fixed-length p95 1.299 / 9.000 / 144.140 ms at 100 / 2,000 / 32,000 chars on a Java 25.0.5 run.
+Latency values are host/load-dependent and informational; wall-clock p95 is not directly
+comparable across reports with different JVM/host load, so the controlled probe below is also
+recorded for the detector change itself.
 
 Fixed-length latency probes, p95 milliseconds per detector:
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
-| jailbreak (default) | 0.379 | 4.219 | 87.474 |
-| PII | 0.643 | 8.247 | 125.093 |
-| toxicity (default) | 0.820 | 13.439 | 205.372 |
+| jailbreak (default, frozen holdout-v2 report) | 0.379 | 4.219 | 87.474 |
+| PII (frozen holdout-v2 report) | 0.643 | 8.247 | 125.093 |
+| toxicity (default, QA-TOX-1 refreshed dev report) | 1.897 | 40.838 | 318.717 |
+
+QA-TOX-1 latency before/after (same host and test harness; variable background host load):
+
+- `devToxicityReport` p95 at 100 / 2,000 / 32,000 chars: before tuning (branch baseline run at
+  `3e0900d`, Java 21.0.9) 1.411 / 26.348 / 628.511 ms; after tuning 1.897 / 40.838 / 318.717 ms.
+  The 32,000-char p95 improved ~2.0x; small-length differences are within host noise.
+- Controlled ToxicityChecker probe (15 samples after 3 warm-ups, full detection views):
+  checker p50/p95 at 100 chars 2.457/12.752 -> 3.066/3.921 ms; at 2,000 chars
+  11.886/66.375 -> 7.655/23.131 ms; at 32,000 chars 269.377/508.816 -> 125.318/193.273 ms.
+  Full pipeline p50/p95 at 32,000 chars 485.570/766.617 -> 173.948/316.177 ms; view generation
+  was also faster under lower load in the after run, so the detector-only improvement is best
+  read from the checker probe. Changes: single-pass benign-idiom masking, per-call
+  allowlist/idiom masking cache, and script-aware skipping of built-in regex specs and lexicon
+  groups whose script is absent from the text. Latency is not a CI gate.
 
 All measured p95 values on this host are within the published budgets (2,000 chars total
 <= 100 ms, 32,000 chars total <= 500 ms); this is a host-specific observation, not a guarantee.

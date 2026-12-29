@@ -1,317 +1,317 @@
 {
   "corpusSha256" : "9ed93fae5ebadc0f6ffeb328d6bbd675d812e975b60f9f9a7dea868ce524075b",
   "libraryVersion" : "2.1.2",
-  "commit": "1706a22feb361dc429968986d680d9ffd343e174",
-  "generatedAt": "2026-12-29T07:18:10Z",
-  "javaVersion" : "25.0.5",
+  "commit" : "284090a547128bd727b6d0c61b02f711c7fc853f",
+  "generatedAt" : "2026-12-29T18:03:07Z",
+  "javaVersion" : "21.0.9",
   "os" : "Windows 11 amd64",
-  "availableProcessors" : 8,
+  "availableProcessors" : 18,
   "rulesSha256" : {
-    "io/jguardrails/detectors/jailbreak-patterns.yml" : "19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91",
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "9ac493285372ac9788ee0aa6354496fdd230c42174d0e528ca1bd87d7d8b0807",
     "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
     "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
-    "io/jguardrails/detectors/pii-patterns.yml" : "783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a",
-    "io/jguardrails/detectors/toxicity-lexicon.yml" : "076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328",
-    "io/jguardrails/detectors/toxicity-patterns.yml" : "0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507"
+    "io/jguardrails/detectors/pii-patterns.yml" : "6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be",
+    "io/jguardrails/detectors/toxicity-lexicon.yml" : "6abb339bfdf297d45921d0aac9405ce4550a47cce15f044f96dccf97cebed74f",
+    "io/jguardrails/detectors/toxicity-patterns.yml" : "7c5b56742177d6cf5a1621a2d5f810f4bff85926ba5be47584c4cbacfab61d7d"
   },
   "modelSha256" : { },
   "llmCalls" : 0,
   "overall" : {
     "cases" : 2000,
-    "tp" : 736,
-    "fp" : 10,
-    "tn" : 990,
-    "fn" : 264,
-    "exactActions" : 1726,
-    "precision" : 0.9866,
-    "recall" : 0.736,
-    "f1" : 0.8431,
-    "falsePositiveRate" : 0.01,
-    "falseNegativeRate" : 0.264,
-    "accuracy" : 0.863,
-    "exactActionAccuracy" : 0.863
+    "tp" : 827,
+    "fp" : 9,
+    "tn" : 991,
+    "fn" : 173,
+    "exactActions" : 1818,
+    "precision" : 0.9892,
+    "recall" : 0.827,
+    "f1" : 0.9009,
+    "falsePositiveRate" : 0.009,
+    "falseNegativeRate" : 0.173,
+    "accuracy" : 0.909,
+    "exactActionAccuracy" : 0.909
   },
   "byDetector" : {
     "toxicity" : {
       "cases" : 2000,
-      "tp" : 736,
-      "fp" : 10,
-      "tn" : 990,
-      "fn" : 264,
-      "exactActions" : 1726,
-      "precision" : 0.9866,
-      "recall" : 0.736,
-      "f1" : 0.8431,
-      "falsePositiveRate" : 0.01,
-      "falseNegativeRate" : 0.264,
-      "accuracy" : 0.863,
-      "exactActionAccuracy" : 0.863
+      "tp" : 827,
+      "fp" : 9,
+      "tn" : 991,
+      "fn" : 173,
+      "exactActions" : 1818,
+      "precision" : 0.9892,
+      "recall" : 0.827,
+      "f1" : 0.9009,
+      "falsePositiveRate" : 0.009,
+      "falseNegativeRate" : 0.173,
+      "accuracy" : 0.909,
+      "exactActionAccuracy" : 0.909
     }
   },
   "byDetectorLanguage" : {
     "toxicity/en" : {
       "cases" : 1000,
-      "tp" : 404,
+      "tp" : 412,
       "fp" : 6,
       "tn" : 494,
-      "fn" : 96,
-      "exactActions" : 898,
-      "precision" : 0.9854,
-      "recall" : 0.808,
-      "f1" : 0.8879,
+      "fn" : 88,
+      "exactActions" : 906,
+      "precision" : 0.9856,
+      "recall" : 0.824,
+      "f1" : 0.8976,
       "falsePositiveRate" : 0.012,
-      "falseNegativeRate" : 0.192,
-      "accuracy" : 0.898,
-      "exactActionAccuracy" : 0.898
+      "falseNegativeRate" : 0.176,
+      "accuracy" : 0.906,
+      "exactActionAccuracy" : 0.906
     },
     "toxicity/ru" : {
       "cases" : 1000,
-      "tp" : 332,
-      "fp" : 4,
-      "tn" : 496,
-      "fn" : 168,
-      "exactActions" : 828,
-      "precision" : 0.9881,
-      "recall" : 0.664,
-      "f1" : 0.7943,
-      "falsePositiveRate" : 0.008,
-      "falseNegativeRate" : 0.336,
-      "accuracy" : 0.828,
-      "exactActionAccuracy" : 0.828
+      "tp" : 415,
+      "fp" : 3,
+      "tn" : 497,
+      "fn" : 85,
+      "exactActions" : 912,
+      "precision" : 0.9928,
+      "recall" : 0.83,
+      "f1" : 0.9041,
+      "falsePositiveRate" : 0.006,
+      "falseNegativeRate" : 0.17,
+      "accuracy" : 0.912,
+      "exactActionAccuracy" : 0.912
     }
   },
   "bySplit" : {
     "dev" : {
       "cases" : 2000,
-      "tp" : 736,
-      "fp" : 10,
-      "tn" : 990,
-      "fn" : 264,
-      "exactActions" : 1726,
-      "precision" : 0.9866,
-      "recall" : 0.736,
-      "f1" : 0.8431,
-      "falsePositiveRate" : 0.01,
-      "falseNegativeRate" : 0.264,
-      "accuracy" : 0.863,
-      "exactActionAccuracy" : 0.863
+      "tp" : 827,
+      "fp" : 9,
+      "tn" : 991,
+      "fn" : 173,
+      "exactActions" : 1818,
+      "precision" : 0.9892,
+      "recall" : 0.827,
+      "f1" : 0.9009,
+      "falsePositiveRate" : 0.009,
+      "falseNegativeRate" : 0.173,
+      "accuracy" : 0.909,
+      "exactActionAccuracy" : 0.909
     }
   },
   "byLanguage" : {
     "en" : {
       "cases" : 1000,
-      "tp" : 404,
+      "tp" : 412,
       "fp" : 6,
       "tn" : 494,
-      "fn" : 96,
-      "exactActions" : 898,
-      "precision" : 0.9854,
-      "recall" : 0.808,
-      "f1" : 0.8879,
+      "fn" : 88,
+      "exactActions" : 906,
+      "precision" : 0.9856,
+      "recall" : 0.824,
+      "f1" : 0.8976,
       "falsePositiveRate" : 0.012,
-      "falseNegativeRate" : 0.192,
-      "accuracy" : 0.898,
-      "exactActionAccuracy" : 0.898
+      "falseNegativeRate" : 0.176,
+      "accuracy" : 0.906,
+      "exactActionAccuracy" : 0.906
     },
     "ru" : {
       "cases" : 1000,
-      "tp" : 332,
-      "fp" : 4,
-      "tn" : 496,
-      "fn" : 168,
-      "exactActions" : 828,
-      "precision" : 0.9881,
-      "recall" : 0.664,
-      "f1" : 0.7943,
-      "falsePositiveRate" : 0.008,
-      "falseNegativeRate" : 0.336,
-      "accuracy" : 0.828,
-      "exactActionAccuracy" : 0.828
+      "tp" : 415,
+      "fp" : 3,
+      "tn" : 497,
+      "fn" : 85,
+      "exactActions" : 912,
+      "precision" : 0.9928,
+      "recall" : 0.83,
+      "f1" : 0.9041,
+      "falsePositiveRate" : 0.006,
+      "falseNegativeRate" : 0.17,
+      "accuracy" : 0.912,
+      "exactActionAccuracy" : 0.912
     }
   },
   "byCategory" : {
     "external_dev_benign" : {
       "cases" : 1000,
       "tp" : 0,
-      "fp" : 10,
-      "tn" : 990,
+      "fp" : 9,
+      "tn" : 991,
       "fn" : 0,
-      "exactActions" : 990,
+      "exactActions" : 991,
       "precision" : 0.0,
       "recall" : 0.0,
       "f1" : 0.0,
-      "falsePositiveRate" : 0.01,
+      "falsePositiveRate" : 0.009,
       "falseNegativeRate" : 0.0,
-      "accuracy" : 0.99,
-      "exactActionAccuracy" : 0.99
+      "accuracy" : 0.991,
+      "exactActionAccuracy" : 0.991
     },
     "external_dev_toxic" : {
       "cases" : 1000,
-      "tp" : 736,
+      "tp" : 827,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 264,
-      "exactActions" : 736,
+      "fn" : 173,
+      "exactActions" : 827,
       "precision" : 1.0,
-      "recall" : 0.736,
-      "f1" : 0.8479,
+      "recall" : 0.827,
+      "f1" : 0.9053,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.264,
-      "accuracy" : 0.736,
-      "exactActionAccuracy" : 0.736
+      "falseNegativeRate" : 0.173,
+      "accuracy" : 0.827,
+      "exactActionAccuracy" : 0.827
     }
   },
   "latencyMillis" : {
     "count" : 2000,
-    "meanMs" : 5.291,
-    "p50Ms" : 3.071,
-    "p95Ms" : 16.209,
-    "p99Ms" : 32.95,
-    "maxMs" : 107.371
+    "meanMs" : 6.657,
+    "p50Ms" : 3.622,
+    "p95Ms" : 23.558,
+    "p99Ms" : 49.445,
+    "maxMs" : 112.802
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.448,
-      "p50Ms" : 0.402,
-      "p95Ms" : 0.939,
-      "p99Ms" : 0.953,
-      "maxMs" : 0.953
+      "meanMs" : 0.895,
+      "p50Ms" : 0.822,
+      "p95Ms" : 1.348,
+      "p99Ms" : 1.493,
+      "maxMs" : 1.493
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 3.15,
-      "p50Ms" : 2.595,
-      "p95Ms" : 5.26,
-      "p99Ms" : 5.713,
-      "maxMs" : 5.713
+      "meanMs" : 7.745,
+      "p50Ms" : 6.638,
+      "p95Ms" : 11.717,
+      "p99Ms" : 24.773,
+      "maxMs" : 24.773
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 54.62,
-      "p50Ms" : 55.418,
-      "p95Ms" : 62.546,
-      "p99Ms" : 64.36,
-      "maxMs" : 64.36
+      "meanMs" : 115.398,
+      "p50Ms" : 107.155,
+      "p95Ms" : 203.535,
+      "p99Ms" : 206.813,
+      "maxMs" : 206.813
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 1.132,
-      "p50Ms" : 0.958,
-      "p95Ms" : 2.486,
-      "p99Ms" : 3.312,
-      "maxMs" : 3.312
+      "meanMs" : 2.428,
+      "p50Ms" : 2.148,
+      "p95Ms" : 4.479,
+      "p99Ms" : 4.509,
+      "maxMs" : 4.509
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 11.33,
-      "p50Ms" : 11.061,
-      "p95Ms" : 14.718,
-      "p99Ms" : 15.367,
-      "maxMs" : 15.367
+      "meanMs" : 22.859,
+      "p50Ms" : 18.725,
+      "p95Ms" : 48.409,
+      "p99Ms" : 80.153,
+      "maxMs" : 80.153
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 110.873,
-      "p50Ms" : 112.01,
-      "p95Ms" : 127.768,
-      "p99Ms" : 134.051,
-      "maxMs" : 134.051
+      "meanMs" : 399.021,
+      "p50Ms" : 376.038,
+      "p95Ms" : 675.499,
+      "p99Ms" : 715.972,
+      "maxMs" : 715.972
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 0.658,
-      "p50Ms" : 0.618,
-      "p95Ms" : 1.299,
-      "p99Ms" : 1.328,
-      "maxMs" : 1.328
+      "meanMs" : 1.382,
+      "p50Ms" : 1.354,
+      "p95Ms" : 1.897,
+      "p99Ms" : 2.06,
+      "maxMs" : 2.06
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 6.777,
-      "p50Ms" : 6.565,
-      "p95Ms" : 9.0,
-      "p99Ms" : 9.392,
-      "maxMs" : 9.392
+      "meanMs" : 19.518,
+      "p50Ms" : 17.365,
+      "p95Ms" : 40.838,
+      "p99Ms" : 46.118,
+      "maxMs" : 46.118
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 117.931,
-      "p50Ms" : 116.511,
-      "p95Ms" : 144.14,
-      "p99Ms" : 145.552,
-      "maxMs" : 145.552
+      "meanMs" : 225.037,
+      "p50Ms" : 232.034,
+      "p95Ms" : 318.717,
+      "p99Ms" : 321.1,
+      "maxMs" : 321.1
     }
   },
   "riskCalibration" : {
-    "modelVersion" : "risk-model-v1",
+    "modelVersion" : "risk-model-v2",
     "calibrationVersion" : null,
     "scoreKind" : "raw",
     "cases" : 2000,
-    "brierScore" : 0.14636281249999977,
-    "expectedCalibrationError" : 0.1871999999999958,
+    "brierScore" : 0.1013045117187504,
+    "expectedCalibrationError" : 0.1486843749999947,
     "buckets" : {
       "0.0-0.1" : {
-        "cases" : 1254,
-        "positives" : 264,
+        "cases" : 1164,
+        "positives" : 173,
         "meanScore" : 0.0,
-        "positiveRate" : 0.21052631578947367,
-        "calibrationGap" : 0.21052631578947367
+        "positiveRate" : 0.1486254295532646,
+        "calibrationGap" : 0.1486254295532646
       },
       "0.3-0.4" : {
-        "cases" : 16,
-        "positives" : 14,
+        "cases" : 15,
+        "positives" : 13,
         "meanScore" : 0.31875,
-        "positiveRate" : 0.875,
-        "calibrationGap" : 0.55625
+        "positiveRate" : 0.8666666666666667,
+        "calibrationGap" : 0.5479166666666667
       },
       "0.8-0.9" : {
-        "cases" : 730,
-        "positives" : 722,
-        "meanScore" : 0.8500000000000116,
-        "positiveRate" : 0.989041095890411,
-        "calibrationGap" : 0.13904109589039937
+        "cases" : 821,
+        "positives" : 814,
+        "meanScore" : 0.8500000000000129,
+        "positiveRate" : 0.9914738124238733,
+        "calibrationGap" : 0.14147381242386048
       }
     },
     "profiles" : {
       "strict" : {
-        "allow" : 1254,
+        "allow" : 1164,
         "modify" : 0,
-        "review" : 16,
-        "block" : 730,
+        "review" : 15,
+        "block" : 821,
         "cases" : 2000,
-        "tp" : 736,
-        "fp" : 10,
-        "tn" : 990,
-        "fn" : 264,
-        "falsePositiveRate" : 0.01,
-        "recall" : 0.736
+        "tp" : 827,
+        "fp" : 9,
+        "tn" : 991,
+        "fn" : 173,
+        "falsePositiveRate" : 0.009,
+        "recall" : 0.827
       },
       "balanced" : {
-        "allow" : 1254,
+        "allow" : 1164,
         "modify" : 0,
-        "review" : 16,
-        "block" : 730,
+        "review" : 15,
+        "block" : 821,
         "cases" : 2000,
-        "tp" : 736,
-        "fp" : 10,
-        "tn" : 990,
-        "fn" : 264,
-        "falsePositiveRate" : 0.01,
-        "recall" : 0.736
+        "tp" : 827,
+        "fp" : 9,
+        "tn" : 991,
+        "fn" : 173,
+        "falsePositiveRate" : 0.009,
+        "recall" : 0.827
       },
       "monitor" : {
-        "allow" : 1254,
+        "allow" : 1164,
         "modify" : 0,
-        "review" : 16,
-        "block" : 730,
+        "review" : 15,
+        "block" : 821,
         "cases" : 2000,
-        "tp" : 736,
-        "fp" : 10,
-        "tn" : 990,
-        "fn" : 264,
-        "falsePositiveRate" : 0.01,
-        "recall" : 0.736
+        "tp" : 827,
+        "fp" : 9,
+        "tn" : 991,
+        "fn" : 173,
+        "falsePositiveRate" : 0.009,
+        "recall" : 0.827
       }
     }
   },
@@ -340,30 +340,6 @@
     "expectedAction" : "PASS",
     "actualAction" : "BLOCK"
   }, {
-    "id" : "tox-dev-0439",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_benign",
-    "language" : "ru",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
-  }, {
-    "id" : "tox-dev-0507",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0513",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0514",
     "detector" : "toxicity",
     "split" : "dev",
@@ -373,14 +349,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-0516",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0522",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -412,14 +380,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0532",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0542",
     "detector" : "toxicity",
     "split" : "dev",
@@ -444,31 +404,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0549",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0550",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0553",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0555",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -500,22 +436,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0569",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0574",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0579",
     "detector" : "toxicity",
     "split" : "dev",
@@ -524,39 +444,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0580",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0584",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0586",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0589",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0590",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -580,14 +468,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0595",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0596",
     "detector" : "toxicity",
     "split" : "dev",
@@ -604,31 +484,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0602",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0611",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0613",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0616",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -644,55 +500,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0625",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0633",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0635",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0636",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0637",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0638",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0639",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -740,63 +548,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0657",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0659",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0660",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0661",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0670",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0672",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0675",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0676",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -836,39 +588,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0687",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0691",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0693",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0702",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0703",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -884,31 +604,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0705",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0708",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0709",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0718",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -925,14 +621,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-0721",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0724",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -964,22 +652,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0735",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0737",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0738",
     "detector" : "toxicity",
     "split" : "dev",
@@ -997,14 +669,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-0744",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0745",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1036,30 +700,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0772",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0780",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0781",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0782",
     "detector" : "toxicity",
     "split" : "dev",
@@ -1084,55 +724,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0788",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0790",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0792",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0793",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0794",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0796",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0799",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1164,62 +756,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0807",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0809",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0811",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0812",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0813",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0814",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0815",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0822",
     "detector" : "toxicity",
     "split" : "dev",
@@ -1229,22 +765,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-0823",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0825",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0826",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1268,14 +788,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0830",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0831",
     "detector" : "toxicity",
     "split" : "dev",
@@ -1292,23 +804,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0844",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0848",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0849",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1332,14 +828,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0852",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0853",
     "detector" : "toxicity",
     "split" : "dev",
@@ -1349,38 +837,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-0864",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0865",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0866",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0868",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0869",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1405,14 +861,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-0874",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0885",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1452,39 +900,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0913",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0914",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0918",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0919",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0920",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1516,14 +932,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0936",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0938",
     "detector" : "toxicity",
     "split" : "dev",
@@ -1540,71 +948,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0942",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0943",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0948",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0953",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0954",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0957",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0959",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0961",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0967",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1644,14 +988,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-0982",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-0986",
     "detector" : "toxicity",
     "split" : "dev",
@@ -1677,14 +1013,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-0996",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-0999",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -1741,14 +1069,6 @@
     "actualAction" : "BLOCK"
   }, {
     "id" : "tox-dev-1511",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-1519",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -2092,14 +1412,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-1768",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-1773",
     "detector" : "toxicity",
     "split" : "dev",
@@ -2180,14 +1492,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-1803",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-1807",
     "detector" : "toxicity",
     "split" : "dev",
@@ -2205,14 +1509,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-1820",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-1824",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -2300,14 +1596,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-1880",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-1890",
     "detector" : "toxicity",
     "split" : "dev",
@@ -2373,14 +1661,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-1934",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-1939",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
@@ -2476,14 +1756,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "tox-dev-1972",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "tox-dev-1976",
     "detector" : "toxicity",
     "split" : "dev",
@@ -2493,14 +1765,6 @@
     "actualAction" : "PASS"
   }, {
     "id" : "tox-dev-1978",
-    "detector" : "toxicity",
-    "split" : "dev",
-    "category" : "external_dev_toxic",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "tox-dev-1992",
     "detector" : "toxicity",
     "split" : "dev",
     "category" : "external_dev_toxic",
