@@ -33,9 +33,20 @@ cleans empty/expired scopes and is safe for concurrent use. Re-identification is
 field-controlled: `reidentify(text, context, PiiEntity.EMAIL)` restores only the named entity
 types from an explicit allow-list; other tokens stay masked. Metadata, reasons and logs contain
 only entity types and token strings, never raw values. Use `clearSession` when a session ends.
-The Spring AI and LangChain4j adapters do not restore vault placeholders automatically in
-responses yet; applications using `ReversiblePiiMasker` must call `reidentify` explicitly with
-the originating user/session context and allow-list.
+The Spring AI and LangChain4j adapters (blocking and buffered streaming) tokenize input through
+the configured `ReversiblePiiMasker` rail and automatically re-identify placeholders in model
+output only after output rails accept it, strictly from an explicit application allow-list.
+The adapter allow-list is empty by default, so placeholders stay masked unless configured (for
+example `jguardrails.reidentify-entities: [EMAIL]` or the `Set<PiiEntity>` constructors).
+Missing or blank `sessionId` fails processing when reversible masking is active.
+
+Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are never restored
+automatically: adapters reject them in an allow-list (fail fast) and leave their placeholders
+masked. This resolves the security policy for automatic adapter restoration; the explicit,
+programmatic `ReversiblePiiMasker.reidentify(text, context, ...)` call remains caller-controlled
+and keeps its existing behavior (including restoring `SECRET_ASSIGNMENT` when explicitly
+requested), so callers own any exposure they choose to restore manually. Adapter logs, metrics
+and errors carry only metadata, never raw PII.
 
 ## Risk and policy
 

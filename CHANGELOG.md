@@ -11,6 +11,24 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
 
 ### Added
 
+- **Automatic reversible PII masking/re-identification in adapters (PII-ADAPT-1, #35).**
+  Spring AI (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
+  (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`,
+  `GuardrailAiServiceInterceptor`) tokenize input via `ReversiblePiiMasker` and restore
+  `<ENTITY_n>` placeholders in accepted model output (text and tool-call arguments) only after
+  output rails, strictly from an explicit allow-list whose default is empty (placeholders stay
+  masked). Spring Boot adds `jguardrails.reidentify-entities`; programmatic constructors accept
+  `Set<PiiEntity>`. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are
+  never restored automatically and are rejected in an allow-list (fail-fast); direct
+  programmatic `ReversiblePiiMasker.reidentify` keeps its explicit caller-controlled behavior
+  (including `SECRET_ASSIGNMENT`) as documented in `docs/PII_PROTECTION_REVIEW.md`. Missing or
+  blank `sessionId` fails processing when reversible masking is active, and adapter logs,
+  metrics and error messages contain no raw PII. New additive API: `GuardrailPipeline#getInputRails`,
+  `PiiEntity#isSecret`, `ReversiblePiiAdapterSupport`; existing constructors/defaults are
+  preserved. Tests cover all four blocking/streaming adapter paths, secret policy, session
+  failures and raw-PII leak checks; docs (`docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`,
+  `docs/PII_PROTECTION_REVIEW.md`, `docs/STREAMING.md`, `MIGRATION.md`, `README.md`,
+  `SECURITY.md`) are updated.
 - **Runtime opt-outs for post-2.1.2 PII/toxicity rule changes.** `PiiMasker`,
   `OutputPiiScanner` and `ReversiblePiiMasker` expose `dateLikePhoneMasking(boolean)`,
   `trailingDelimiterIsolation(boolean)` and `russianCodeSecretContext(boolean)` builder

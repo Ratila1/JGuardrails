@@ -86,4 +86,16 @@ public enum PiiEntity {
     public boolean requiresContext() {
         return isWeak();
     }
+
+    /**
+     * Returns {@code true} for secret/credential entities ({@link #API_KEY}, {@link #JWT},
+     * {@link #PRIVATE_KEY}, {@link #SECRET_ASSIGNMENT}). Adapters never restore these
+     * automatically, even when they appear in a configured allow-list.
+     *
+     * @return {@code true} for secret entities
+     */
+    public boolean isSecret() {
+        return this == API_KEY || this == JWT || this == PRIVATE_KEY
+                || this == SECRET_ASSIGNMENT;
+    }
 }

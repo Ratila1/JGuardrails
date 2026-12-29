@@ -75,6 +75,20 @@ numbers as pre-fix (see [CHANGELOG.md](CHANGELOG.md#unreleased),
 - **Judge fallback metadata:** `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
   (backward-compatible constructor retained); `JudgeException` adds matching getters and
   constructor. There are no breaking public Java API changes.
+- **Automatic reversible PII re-identification in adapters (PII-ADAPT-1, #35).** Spring AI
+  blocking/streaming (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
+  blocking/streaming (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`) plus
+  `GuardrailAiServiceInterceptor` now restore `<ENTITY_n>` placeholders in accepted model
+  output only after output rails, strictly from an explicit allow-list. The default allow-list
+  is empty, so existing configurations keep placeholders masked. Spring Boot:
+  `jguardrails.reidentify-entities` accepts a list of entity names (for example `EMAIL` or
+  `EMAIL,PHONE`). Java: new constructor overloads accept `Set<PiiEntity>` on those adapter
+  types. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are never
+  restored automatically and listing one in an allow-list fails fast; direct programmatic
+  `ReversiblePiiMasker.reidentify` retains its existing explicit caller-controlled behavior.
+  Missing/blank `sessionId` fails processing when reversible masking is active. New additive
+  API: `GuardrailPipeline.getInputRails()`, `PiiEntity.isSecret()`,
+  `ReversiblePiiAdapterSupport`. Adapter logs, metrics and errors contain no raw PII.
 
 ## Upgrading from 2.0.0
 
@@ -201,10 +215,14 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
   `ConversationContext` derivation. Populate the history yourself on the returned `RailContext`
   (for example via a `ConversationContext`), otherwise context-aware stages such as
   `ContextualProvenanceStage` see no earlier turns.
-- **`reversible-pii-mask`/`reversible-pii-masker` does not restore values in adapters yet.**
-  Both Spring AI and LangChain4j adapters tokenize matching input values but currently return
-  model responses without re-identifying `<ENTITY_n>` tokens. Call
-  `ReversiblePiiMasker.reidentify(text, context)` yourself if needed, or use `PiiMasker`.
+- **`reversible-pii-mask`/`reversible-pii-masker` adapter restoration (updated by
+  PII-ADAPT-1, #35).** Spring AI and LangChain4j adapters tokenize input and automatically
+  re-identify `<ENTITY_n>` tokens in accepted model output only after output rails, strictly
+  from an explicit non-secret allow-list (empty default). Configure
+  `jguardrails.reidentify-entities` for Spring Boot or pass `Set<PiiEntity>` to the adapter
+  constructors; secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are
+  rejected and never restored automatically. Direct `ReversiblePiiMasker.reidentify` remains
+  an explicit manual API.
 - **Disabling `response_format: {"type":"json_object"}`.** `OpenAiClient` enables JSON object
   mode by default. Build the client manually with
   `OpenAiClient.builder()...jsonObjectResponseFormat(false).build()` and pass it to
@@ -450,8 +468,10 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
   removes empty sessions during `cleanupExpired()`, and throttles cleanup triggered by
   `tokenize` to at most once per minute. `ReversiblePiiMasker.Builder` exposes `maxSessions(int)`.
 - `reversible-pii-mask`/`reversible-pii-masker` tokenizes values in Spring AI and LangChain4j
-  pipelines, but the adapters do not currently restore tokens in model responses. Restore
-  explicitly with `ReversiblePiiMasker.reidentify(text, context)` or use `PiiMasker`.
+  pipelines; since PII-ADAPT-1 (#35) adapters also restore tokens in accepted model output
+  after output rails from an explicit non-secret allow-list (empty default; secret entities
+  rejected). Explicit programmatic `ReversiblePiiMasker.reidentify(text, context)` remains
+  available and unchanged; `PiiMasker` remains the non-reversible alternative.
 
 ## Breaking changes in 1.1.1 (from 1.1.0)
 

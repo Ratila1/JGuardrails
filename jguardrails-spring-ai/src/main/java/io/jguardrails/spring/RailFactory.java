@@ -17,6 +17,8 @@ import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
 import io.jguardrails.pipeline.PipelineBuilder;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -223,6 +225,28 @@ final class RailFactory {
             russianCodeConsumer.accept(booleanValue(
                     config, "russian-code-secret-context", true, type));
         }
+    }
+
+    static Set<PiiEntity> parseReidentifyEntities(List<String> names) {
+        if (names == null || names.isEmpty()) {
+            return Set.of();
+        }
+        EnumSet<PiiEntity> entities = EnumSet.noneOf(PiiEntity.class);
+        for (String name : names) {
+            if (name == null || name.isBlank()) {
+                throw new GuardrailException(
+                        "jguardrails.reidentify-entities must not contain blank values");
+            }
+            PiiEntity entity = enumValue(
+                    name.trim(), PiiEntity.class, "reidentify-entities", "entities");
+            if (entity.isSecret()) {
+                throw new GuardrailException(
+                        "Automatic PII re-identification never restores secret entities: "
+                                + entity.name());
+            }
+            entities.add(entity);
+        }
+        return Collections.unmodifiableSet(entities);
     }
 
     private static PiiEntity[] parseEntities(Map<String, Object> config, String type) {

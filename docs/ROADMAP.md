@@ -34,8 +34,9 @@ date; release, tagging and publication remain human decisions.
   not moved. Remaining human step: mark GitHub Release `v2.1.0` as superseded/errata with a
   pointer to `2.1.2`.
 - **P1 prerequisite before next release.** PII human sign-off is recorded as **approved with
-  conditions** in [`PII_PROTECTION_REVIEW.md`](PII_PROTECTION_REVIEW.md): complete `PII-ADAPT-1`
-  (#35, automatic reversible masking/re-identification in adapters) before the next release.
+  conditions** in [`PII_PROTECTION_REVIEW.md`](PII_PROTECTION_REVIEW.md): condition
+  `PII-ADAPT-1` (#35, automatic reversible masking/re-identification in adapters) is
+  completed in the source tree; final release verification remains a human step.
 
 ## P1 — Unimplemented features from the specifications
 
@@ -44,12 +45,8 @@ date; release, tagging and publication remain human decisions.
   with a real AI Service + fake-model test. Currently only the manual
   `GuardrailAiServiceInterceptor`-style path exists, and the module depends on
   `langchain4j-core` for the existing integration.
-- **T18: reversible masking in adapters.** Wire `ReversiblePiiMasker` into both Spring AI and
-  LangChain4j for blocking and streaming paths: tokenize input, call `reidentify` after output
-  rails, default entity allow-list empty, block when `sessionId` is missing. Resolve the open
-  contradiction between the specification's "never restore secrets (`API_KEY`, `JWT`,
-  `PRIVATE_KEY`, `SECRET_ASSIGNMENT`)" and the current vault/tests that allow restoring
-  `SECRET_ASSIGNMENT`; document the decision and cover all four adapter paths.
+- **T18: reversible masking in adapters** is completed in the source tree by `PII-ADAPT-1`
+  (#35); see `CHANGELOG.md`, `docs/USER_GUIDE.md` and `docs/PII_PROTECTION_REVIEW.md`.
 - **Quality targets and uncovered slices.** Close or explicitly re-baseline the missed targets
   in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment): jailbreak EN
   FPR `0.2600` and RU recall `0.2923`; PII EN FPR `0.6000` with all five benign categories above
