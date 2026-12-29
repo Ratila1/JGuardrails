@@ -45,8 +45,10 @@ Central publication before creating the GitHub release.
 
 ## JGuardrails 2.1.2 release (tag `v2.1.2`) — changes since `v2.1.0`
 
-These changes are released in **2.1.2** and measured in the final confirmatory reports, but are
-**not** in the already-published immutable Central `2.1.0` artifacts (superseded with errata).
+These changes are released in **2.1.2** and were measured in its release-time confirmatory
+reports; the post-release final EVAL-1 cycle at frozen commit `526f660` regenerated all reports
+(see the note below), and these changes are **not** in the already-published immutable Central
+`2.1.0` artifacts (superseded with errata).
 
 ### New behavior and features
 
@@ -89,23 +91,40 @@ These changes are released in **2.1.2** and measured in the final confirmatory r
   `2.1.0` jars contain the post-tag changes; Central `2.1.0` is immutable and superseded by
   `2.1.2` (REL-0 resolved: release `2.1.2` from tag `v2.1.2`). The `v2.1.0` GitHub Release is to
   be marked superseded/errata; the tag `v2.1.0` is not moved.
-- **Report version `2.1.2`:** all committed reports were re-run from the frozen detector state
-  at library version `2.1.2`; this was a metadata/provenance re-run only (same detector rules,
-  thresholds and classification metrics).
+- **Report version `2.1.2`:** the release-time reports were a metadata-only re-run at version
+  `2.1.2` of the then-frozen detector state (`99fd1c2`). The post-release **EVAL-1 (#48)** final
+  controlled cycle later regenerated all seven reports once at frozen commit `526f660` after the
+  post-2.1.2/P1 fixes; the release-time pre-fix reports are **superseded** and archived under
+  `benchmarks/archive/pre-fix-2.1.2/`. The live hard-negative gate is 1/1,350 = 0.0007
+  (historical pre-fix 3/1,350 = 0.0022; thresholds unchanged).
 - **PII/secrets snapshots:** earlier R04 dev figures (0.5147/0.0170, hard-negative 1/1,350) are
-  historical; final reports are `dev-pii-report` 0.8284/0.0000 and hard-negative 3/1,350.
+  historical; final reports are `dev-pii-report` 0.8284/0.0000 and hard-negative 1/1,350.
 - **Risk score is not calibrated:** Brier/ECE are diagnostics only; the raw score is not a
   probability.
 
-### Final evaluation summary (default configuration)
+### Historical release-time (pre-fix) evaluation summary (superseded, archived)
 
-- `holdout-v2` (610 EN/RU, single confirmatory run): overall recall 0.6421 / FPR 0.1609;
+- `holdout-v2` (610 EN/RU, pre-fix metadata re-run): overall recall 0.6421 / FPR 0.1609;
   jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500; PII EN 1.0000/0.6000, RU 0.8000/0.0000;
-  toxicity EN 0.6800/0.0600, RU 0.7400/0.0400. Missed targets are published honestly in
+  toxicity EN 0.6800/0.0600, RU 0.7400/0.0400. Superseded by the final EVAL-1 report and kept
+  only as historical record.
+- Historical `holdout-v1` (240 EN): overall 0.6167/0.1917 (superseded; final EVAL-1
+  `0.3750`/`0.0250`).
+- Dev PII 0.8284/0.0000; look-alikes 1.0000/0.0000; dev toxicity 0.7360/0.0100 at release time
+  (later dev refresh `0.8270`/`0.0090`); internal hard-negative gate 3/1,350 = 0.0022 at release
+  time (now 1/1,350 = 0.0007); seed baseline 0.9474/0.0000.
+
+### Final EVAL-1 summary at frozen commit `526f660` (default configuration)
+
+- `holdout-v2` (610 EN/RU, single confirmatory run): overall recall `0.4342` / FPR `0.1087`
+  (exact `370/610`); jailbreak EN `0.0400`/`0.0000`, RU `0.0000`/`0.0000` — a severe recall
+  regression from the pre-fix baseline; PII EN `1.0000`/`0.6000`, RU `0.8000`/`0.0000`;
+  toxicity EN `0.6800`/`0.0600`, RU `0.7800`/`0.0800`. Missed targets are published honestly in
   `docs/QUALITY.md` and `benchmarks/README.md`.
-- Historical `holdout-v1` (240 EN): overall 0.6167/0.1917.
-- Dev PII 0.8284/0.0000; look-alikes 1.0000/0.0000; dev toxicity 0.7360/0.0100;
-  internal hard-negative gate 3/1,350 = 0.0022 (thresholds unchanged); seed baseline 0.9474/0.0000.
+- Historical `holdout-v1` (240 EN): overall recall `0.3750` / FPR `0.0250` (exact `162/240`).
+- Dev PII `0.8284`/`0.0000`; look-alikes `1.0000`/`0.0000`; dev toxicity `0.8270`/`0.0090`;
+  dev jailbreak `1.0000`/`0.0000` (authored 280-case tuning corpus only); internal hard-negative
+  gate `1/1,350 = 0.0007` (thresholds unchanged); seed baseline `0.9474`/`0.0000`.
 
 ### Owner decisions / warnings before upgrade
 
@@ -135,11 +154,12 @@ These changes are released in **2.1.2** and measured in the final confirmatory r
 - `./gradlew build --no-daemon --console=plain` runs unit tests, the internal hard-negative FPR
   gate, `checkNoJackson2` and `verifyBinaryCompatibility`; CI runs the build on JDK 17, 21 and
   25.
-- Final confirmatory reports: `benchmarks/holdout-v2-report.md`, `benchmarks/holdout-report.md`,
+- Final EVAL-1 reports: `benchmarks/holdout-v2-report.md`, `benchmarks/holdout-report.md`,
   `benchmarks/dev-pii-report.md`, `benchmarks/dev-pii-lookalikes-report.md`,
-  `benchmarks/dev-toxicity-report.md`,
-  `benchmarks/baseline.md`; methodology and errata in `docs/QUALITY.md`; frozen commands in
-  `benchmarks/README.md`.
+  `benchmarks/dev-toxicity-report.md`, `benchmarks/dev-jailbreak-report.md`,
+  `benchmarks/baseline.md`; pre-fix copies are archived under
+  `benchmarks/archive/pre-fix-2.1.2/`; methodology and errata in `docs/QUALITY.md`; frozen
+  commands in `benchmarks/README.md`.
 - `DocumentationConsistencyTest` enforces banned-claim removal, SECURITY 2.1.x/buffered
   streaming wording, report versions equal `jguardrails.version`, required files/links and no
   raw case text in reports.

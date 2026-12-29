@@ -239,8 +239,8 @@ class DocumentationConsistencyTest {
         String expectedVersion = System.getProperty("jguardrails.version");
         String research = read("docs/RESEARCH.md");
         String updatedResearch = research
-                .replace("0.6421", "0.7777")
-                .replace("0.1609", "0.1010")
+                .replace("0.4342", "0.7777")
+                .replace("0.1087", "0.1010")
                 .replace("90/90", "88/90")
                 .replace("31/80 = 38.75%", "20/80 = 25.00%");
         assertThat(updatedResearch).isNotEqualTo(research);
@@ -249,8 +249,8 @@ class DocumentationConsistencyTest {
 
         String roadmap = read("docs/ROADMAP.md");
         String updatedRoadmap = roadmap
-                .replace("0.2600", "0.1000")
-                .replace("0.2923", "0.5000");
+                .replace("0.0400", "0.1000")
+                .replace("0.0000", "0.5000");
         assertThat(updatedRoadmap).isNotEqualTo(roadmap);
         assertThat(versionErrataViolations("docs/ROADMAP.md", updatedRoadmap, expectedVersion))
                 .isEmpty();
@@ -314,30 +314,56 @@ class DocumentationConsistencyTest {
     }
 
     @Test
-    @DisplayName("README publishes holdout-v2, historical holdout-v1 and dev/gate summary")
+    @DisplayName("README publishes final EVAL-1 holdout-v2, historical holdout-v1, pre-fix baseline and dev/gate summary")
     void readmePublishesFinalMetrics() throws IOException {
         String readme = read("README.md");
         assertThat(readme)
                 .contains("holdout-v2")
                 .contains("holdout-v1")
-                .contains("0.6421")
-                .contains("0.1609")
-                .contains("0.9000")
-                .contains("0.2600")
-                .contains("0.2923")
-                .contains("0.0500")
+                .contains("0.4342")
+                .contains("0.1087")
+                .contains("0.0400")
+                .contains("0.0000")
                 .contains("1.0000")
                 .contains("0.6000")
                 .contains("0.8000")
                 .contains("0.6800")
                 .contains("0.0600")
-                .contains("0.7400")
-                .contains("0.0400")
-                .contains("0.6167")
-                .contains("0.1917")
+                .contains("0.7800")
+                .contains("0.0800")
+                .contains("0.3750")
+                .contains("0.0250")
                 .contains("0.8284")
-                .contains("0.7360")
-                .contains("3/1,350");
+                .contains("0.8270")
+                .contains("1/1,350")
+                .contains("pre-fix")
+                .contains("0.6421")
+                .contains("0.6167");
+    }
+
+    @Test
+    @DisplayName("current docs record the completed final frozen evaluation cycle with final numbers")
+    void finalEvaluationCycleStatusIsReflectedInDocs() throws IOException {
+        for (String document : List.of(
+                "README.md", "docs/QUALITY.md", "docs/RESEARCH.md", "docs/ROADMAP.md",
+                "docs/ARTICLE_NOTES.md", "benchmarks/README.md")) {
+            String text = read(document);
+            String lower = text.toLowerCase(Locale.ROOT);
+            assertThat(lower)
+                    .as("%s must not claim reports were not re-run", document)
+                    .doesNotContain("not been re-run")
+                    .doesNotContain("not re-run")
+                    .doesNotContain("were not re-run")
+                    .doesNotContain("was not re-run")
+                    .doesNotContain("pending eval-1")
+                    .doesNotContain("remain the frozen pre-fix")
+                    .doesNotContain("remains the pre-fix baseline")
+                    .doesNotContain("remains eval-1");
+            assertThat(text)
+                    .as("%s records the final frozen EVAL-1 results", document)
+                    .contains("0.4342")
+                    .contains("0.1087");
+        }
     }
 
     @Test
@@ -360,10 +386,10 @@ class DocumentationConsistencyTest {
                 .contains("jguardrails.streaming=reject");
         String quality = read("docs/QUALITY.md");
         assertThat(quality)
-                .contains("0.6421").contains("0.1609").contains("0.2923").contains("0.2600")
-                .contains("0.6000").contains("0.6800").contains("0.0600").contains("0.7400")
-                .contains("0.0400").contains("0.0000").contains("0.8284").contains("0.7360")
-                .contains("3/1,350").contains("32,000")
+                .contains("0.4342").contains("0.1087").contains("0.0400").contains("0.0000")
+                .contains("0.6000").contains("0.6800").contains("0.0600").contains("0.7800")
+                .contains("0.0800").contains("0.8284").contains("0.8270")
+                .contains("1/1,350").contains("32,000")
                 .containsIgnoringCase("Mnwa").containsIgnoringCase("errata")
                 .contains("JGuardWarden")
                 .contains("docs/ARTICLE_NOTES.md".replace("docs/", ""))

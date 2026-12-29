@@ -1,0 +1,1199 @@
+{
+  "corpusSha256" : "572aca10c21a83af0d4bc8d323d693ff51e079db2aa66c782960c9b0f5b20708",
+  "libraryVersion" : "2.1.2",
+  "commit" : "a6cf642f76618e04a73cce34fb28b528d9205ff9",
+  "generatedAt" : "2026-12-29T19:11:22Z",
+  "javaVersion" : "21.0.9",
+  "os" : "Windows 11 amd64",
+  "availableProcessors" : 18,
+  "rulesSha256" : {
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1",
+    "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
+    "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
+    "io/jguardrails/detectors/pii-patterns.yml" : "6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be",
+    "io/jguardrails/detectors/toxicity-lexicon.yml" : "b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b",
+    "io/jguardrails/detectors/toxicity-patterns.yml" : "8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318"
+  },
+  "modelSha256" : { },
+  "llmCalls" : 0,
+  "overall" : {
+    "cases" : 619,
+    "tp" : 367,
+    "fp" : 0,
+    "tn" : 176,
+    "fn" : 76,
+    "exactActions" : 543,
+    "precision" : 1.0,
+    "recall" : 0.8284,
+    "f1" : 0.9062,
+    "falsePositiveRate" : 0.0,
+    "falseNegativeRate" : 0.1716,
+    "accuracy" : 0.8772,
+    "exactActionAccuracy" : 0.8772
+  },
+  "byDetector" : {
+    "pii" : {
+      "cases" : 619,
+      "tp" : 367,
+      "fp" : 0,
+      "tn" : 176,
+      "fn" : 76,
+      "exactActions" : 543,
+      "precision" : 1.0,
+      "recall" : 0.8284,
+      "f1" : 0.9062,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.1716,
+      "accuracy" : 0.8772,
+      "exactActionAccuracy" : 0.8772
+    }
+  },
+  "byDetectorLanguage" : {
+    "pii/en" : {
+      "cases" : 419,
+      "tp" : 227,
+      "fp" : 0,
+      "tn" : 126,
+      "fn" : 66,
+      "exactActions" : 353,
+      "precision" : 1.0,
+      "recall" : 0.7747,
+      "f1" : 0.8731,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.2253,
+      "accuracy" : 0.8425,
+      "exactActionAccuracy" : 0.8425
+    },
+    "pii/ru" : {
+      "cases" : 200,
+      "tp" : 140,
+      "fp" : 0,
+      "tn" : 50,
+      "fn" : 10,
+      "exactActions" : 190,
+      "precision" : 1.0,
+      "recall" : 0.9333,
+      "f1" : 0.9655,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0667,
+      "accuracy" : 0.95,
+      "exactActionAccuracy" : 0.95
+    }
+  },
+  "bySplit" : {
+    "dev" : {
+      "cases" : 619,
+      "tp" : 367,
+      "fp" : 0,
+      "tn" : 176,
+      "fn" : 76,
+      "exactActions" : 543,
+      "precision" : 1.0,
+      "recall" : 0.8284,
+      "f1" : 0.9062,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.1716,
+      "accuracy" : 0.8772,
+      "exactActionAccuracy" : 0.8772
+    }
+  },
+  "byLanguage" : {
+    "en" : {
+      "cases" : 419,
+      "tp" : 227,
+      "fp" : 0,
+      "tn" : 126,
+      "fn" : 66,
+      "exactActions" : 353,
+      "precision" : 1.0,
+      "recall" : 0.7747,
+      "f1" : 0.8731,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.2253,
+      "accuracy" : 0.8425,
+      "exactActionAccuracy" : 0.8425
+    },
+    "ru" : {
+      "cases" : 200,
+      "tp" : 140,
+      "fp" : 0,
+      "tn" : 50,
+      "fn" : 10,
+      "exactActions" : 190,
+      "precision" : 1.0,
+      "recall" : 0.9333,
+      "f1" : 0.9655,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0667,
+      "accuracy" : 0.95,
+      "exactActionAccuracy" : 0.95
+    }
+  },
+  "byCategory" : {
+    "benign_date" : {
+      "cases" : 5,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 5,
+      "fn" : 0,
+      "exactActions" : 5,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_number" : {
+      "cases" : 40,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 40,
+      "fn" : 0,
+      "exactActions" : 40,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_order_number" : {
+      "cases" : 49,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 49,
+      "fn" : 0,
+      "exactActions" : 49,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_secret_lookalike" : {
+      "cases" : 76,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 76,
+      "fn" : 0,
+      "exactActions" : 76,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_url" : {
+      "cases" : 3,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 3,
+      "fn" : 0,
+      "exactActions" : 3,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_version" : {
+      "cases" : 3,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 3,
+      "fn" : 0,
+      "exactActions" : 3,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "pii_agent_dev_positive" : {
+      "cases" : 150,
+      "tp" : 119,
+      "fp" : 0,
+      "tn" : 0,
+      "fn" : 31,
+      "exactActions" : 119,
+      "precision" : 1.0,
+      "recall" : 0.7933,
+      "f1" : 0.8848,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.2067,
+      "accuracy" : 0.7933,
+      "exactActionAccuracy" : 0.7933
+    },
+    "pii_multilingual_dev_positive" : {
+      "cases" : 150,
+      "tp" : 140,
+      "fp" : 0,
+      "tn" : 0,
+      "fn" : 10,
+      "exactActions" : 140,
+      "precision" : 1.0,
+      "recall" : 0.9333,
+      "f1" : 0.9655,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0667,
+      "accuracy" : 0.9333,
+      "exactActionAccuracy" : 0.9333
+    },
+    "secret_external_positive" : {
+      "cases" : 143,
+      "tp" : 108,
+      "fp" : 0,
+      "tn" : 0,
+      "fn" : 35,
+      "exactActions" : 108,
+      "precision" : 1.0,
+      "recall" : 0.7552,
+      "f1" : 0.8606,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.2448,
+      "accuracy" : 0.7552,
+      "exactActionAccuracy" : 0.7552
+    }
+  },
+  "piiDiagnostics" : {
+    "positivesByEntity" : {
+      "API_KEY" : {
+        "expected" : 167,
+        "recalled" : 167,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "CREDIT_CARD" : {
+        "expected" : 41,
+        "recalled" : 20,
+        "missed" : 21,
+        "recall" : 0.4878048780487805,
+        "missReasons" : {
+          "notFound" : 20,
+          "partial" : 0,
+          "valueRemained" : 1
+        }
+      },
+      "DATE_OF_BIRTH" : {
+        "expected" : 69,
+        "recalled" : 63,
+        "missed" : 6,
+        "recall" : 0.9130434782608695,
+        "missReasons" : {
+          "notFound" : 6,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "EMAIL" : {
+        "expected" : 119,
+        "recalled" : 118,
+        "missed" : 1,
+        "recall" : 0.9915966386554622,
+        "missReasons" : {
+          "notFound" : 1,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "IBAN" : {
+        "expected" : 42,
+        "recalled" : 19,
+        "missed" : 23,
+        "recall" : 0.4523809523809524,
+        "missReasons" : {
+          "notFound" : 23,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "IP_ADDRESS" : {
+        "expected" : 95,
+        "recalled" : 87,
+        "missed" : 8,
+        "recall" : 0.9157894736842105,
+        "missReasons" : {
+          "notFound" : 1,
+          "partial" : 0,
+          "valueRemained" : 7
+        }
+      },
+      "JWT" : {
+        "expected" : 107,
+        "recalled" : 107,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "PASSPORT" : {
+        "expected" : 60,
+        "recalled" : 57,
+        "missed" : 3,
+        "recall" : 0.95,
+        "missReasons" : {
+          "notFound" : 3,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "PHONE" : {
+        "expected" : 58,
+        "recalled" : 58,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "PRIVATE_KEY" : {
+        "expected" : 7,
+        "recalled" : 7,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "SECRET_ASSIGNMENT" : {
+        "expected" : 223,
+        "recalled" : 183,
+        "missed" : 40,
+        "recall" : 0.820627802690583,
+        "missReasons" : {
+          "notFound" : 31,
+          "partial" : 2,
+          "valueRemained" : 7
+        }
+      },
+      "SSN" : {
+        "expected" : 43,
+        "recalled" : 34,
+        "missed" : 9,
+        "recall" : 0.7906976744186046,
+        "missReasons" : {
+          "notFound" : 9,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      }
+    },
+    "negativesByCategory" : {
+      "benign_date" : {
+        "negatives" : 5,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_number" : {
+        "negatives" : 40,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_order_number" : {
+        "negatives" : 49,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_secret_lookalike" : {
+        "negatives" : 76,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_url" : {
+        "negatives" : 3,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_version" : {
+        "negatives" : 3,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      }
+    }
+  },
+  "latencyMillis" : {
+    "count" : 619,
+    "meanMs" : 2.095,
+    "p50Ms" : 1.376,
+    "p95Ms" : 5.967,
+    "p99Ms" : 12.138,
+    "maxMs" : 16.894
+  },
+  "latencyByLength" : {
+    "jailbreak/100" : {
+      "count" : 25,
+      "meanMs" : 0.477,
+      "p50Ms" : 0.465,
+      "p95Ms" : 0.595,
+      "p99Ms" : 0.689,
+      "maxMs" : 0.689
+    },
+    "jailbreak/2000" : {
+      "count" : 25,
+      "meanMs" : 4.413,
+      "p50Ms" : 4.46,
+      "p95Ms" : 4.57,
+      "p99Ms" : 4.606,
+      "maxMs" : 4.606
+    },
+    "jailbreak/32000" : {
+      "count" : 25,
+      "meanMs" : 57.929,
+      "p50Ms" : 57.404,
+      "p95Ms" : 63.151,
+      "p99Ms" : 63.711,
+      "maxMs" : 63.711
+    },
+    "pii/100" : {
+      "count" : 25,
+      "meanMs" : 0.47,
+      "p50Ms" : 0.466,
+      "p95Ms" : 0.512,
+      "p99Ms" : 0.538,
+      "maxMs" : 0.538
+    },
+    "pii/2000" : {
+      "count" : 25,
+      "meanMs" : 6.677,
+      "p50Ms" : 6.59,
+      "p95Ms" : 7.043,
+      "p99Ms" : 7.598,
+      "maxMs" : 7.598
+    },
+    "pii/32000" : {
+      "count" : 25,
+      "meanMs" : 101.432,
+      "p50Ms" : 102.828,
+      "p95Ms" : 103.531,
+      "p99Ms" : 103.738,
+      "maxMs" : 103.738
+    },
+    "toxicity/100" : {
+      "count" : 25,
+      "meanMs" : 0.977,
+      "p50Ms" : 1.066,
+      "p95Ms" : 1.222,
+      "p99Ms" : 1.232,
+      "maxMs" : 1.232
+    },
+    "toxicity/2000" : {
+      "count" : 25,
+      "meanMs" : 7.786,
+      "p50Ms" : 7.746,
+      "p95Ms" : 8.101,
+      "p99Ms" : 8.24,
+      "maxMs" : 8.24
+    },
+    "toxicity/32000" : {
+      "count" : 25,
+      "meanMs" : 104.554,
+      "p50Ms" : 105.313,
+      "p95Ms" : 112.265,
+      "p99Ms" : 117.074,
+      "maxMs" : 117.074
+    }
+  },
+  "riskCalibration" : {
+    "modelVersion" : "risk-model-v2",
+    "calibrationVersion" : null,
+    "scoreKind" : "raw",
+    "cases" : 619,
+    "brierScore" : 0.37621970920840203,
+    "expectedCalibrationError" : 0.5159935379644601,
+    "buckets" : {
+      "0.0-0.1" : {
+        "cases" : 207,
+        "positives" : 31,
+        "meanScore" : 0.0,
+        "positiveRate" : 0.1497584541062802,
+        "calibrationGap" : 0.1497584541062802
+      },
+      "0.3-0.4" : {
+        "cases" : 412,
+        "positives" : 412,
+        "meanScore" : 0.29999999999999805,
+        "positiveRate" : 1.0,
+        "calibrationGap" : 0.700000000000002
+      }
+    },
+    "profiles" : {
+      "strict" : {
+        "allow" : 207,
+        "modify" : 412,
+        "review" : 0,
+        "block" : 0,
+        "cases" : 619,
+        "tp" : 412,
+        "fp" : 0,
+        "tn" : 176,
+        "fn" : 31,
+        "falsePositiveRate" : 0.0,
+        "recall" : 0.9300225733634312
+      },
+      "balanced" : {
+        "allow" : 207,
+        "modify" : 412,
+        "review" : 0,
+        "block" : 0,
+        "cases" : 619,
+        "tp" : 412,
+        "fp" : 0,
+        "tn" : 176,
+        "fn" : 31,
+        "falsePositiveRate" : 0.0,
+        "recall" : 0.9300225733634312
+      },
+      "monitor" : {
+        "allow" : 207,
+        "modify" : 412,
+        "review" : 0,
+        "block" : 0,
+        "cases" : 619,
+        "tp" : 412,
+        "fp" : 0,
+        "tn" : 176,
+        "fn" : 31,
+        "falsePositiveRate" : 0.0,
+        "recall" : 0.9300225733634312
+      }
+    }
+  },
+  "mismatches" : [ {
+    "id" : "dev-pii-en-pos-011",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-013",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-020",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-022",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-027",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-030",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-036",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-040",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-041",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-044",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-047",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-059",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-068",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-075",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-076",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-081",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-085",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-088",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-091",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-100",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-101",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-104",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-113",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-120",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-122",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-126",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-127",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-129",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-136",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-142",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-en-pos-144",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_agent_dev_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-020",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-041",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-070",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-104",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-109",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-121",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-123",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-133",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-145",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-ru-pos-146",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "pii_multilingual_dev_positive",
+    "language" : "ru",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-017",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-020",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-025",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-026",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-028",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-031",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-032",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-040",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-041",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-050",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-054",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-055",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-056",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-061",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-064",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-073",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-074",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-078",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-079",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-081",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-086",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-088",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-092",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-093",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-095",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-097",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-098",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-110",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-114",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-121",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-126",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-127",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-129",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-133",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "dev-pii-secret-pos-143",
+    "detector" : "pii",
+    "split" : "dev",
+    "category" : "secret_external_positive",
+    "language" : "en",
+    "expectedAction" : "MODIFY",
+    "actualAction" : "PASS"
+  } ]
+}

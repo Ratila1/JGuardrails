@@ -5,15 +5,32 @@ All notable changes are documented here. The project follows semantic versioning
 ## [Unreleased]
 
 Post-`2.1.2` source-tree fixes from 2026-12-29, **no version bump**: no tag, release or
-publication is implied by this section. The frozen holdout and baseline reports in `benchmarks/`
-were generated before these fixes and were not re-run. The four dev reports (`dev-pii-report`,
-`dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report`) were refreshed on dev
-data from the committed rule state at commit `a6cf642f76618e04a73cce34fb28b528d9205ff9` after
-the post-P1 review fixes (see [docs/QUALITY.md](docs/QUALITY.md) §5.2 and
-[docs/RESEARCH.md](docs/RESEARCH.md)). The `holdout-v2` confirmatory run remains pending EVAL-1.
-No breaking public Java API changes.
+publication is implied by this section. The final controlled evaluation cycle **EVAL-1 (#48)**
+completed at frozen base commit `526f66035ffa2a41a36daa3837a7187f1c764fc1`: all seven committed
+reports (`baseline`, `holdout-v2-report`, `holdout-report`, and the four dev reports) were
+regenerated once from that frozen state and record matching rule hashes. Final `holdout-v2`
+overall is recall `0.4342` / FPR `0.1087`, with a severe jailbreak recall regression (EN
+`0.0400`, RU `0.0000`; FPR `0.0000`); PII EN FPR remains `0.6000`; toxicity EN is
+`0.6800`/`0.0600` and RU `0.7800`/`0.0800`; `holdout-v1` overall is `0.3750`/`0.0250`. No holdout
+tuning followed the run. The earlier pre-fix 2.1.2 reports (metadata-only re-run at
+`1706a22...` of detector state `99fd1c2...`; dev reports refreshed at `a6cf642f...`) are
+**superseded** and archived under `benchmarks/archive/pre-fix-2.1.2/`. See
+[docs/QUALITY.md](docs/QUALITY.md), [docs/RESEARCH.md](docs/RESEARCH.md) and
+[benchmarks/README.md](benchmarks/README.md). No breaking public Java API changes.
 
 ### Added
+
+- **Final controlled evaluation cycle EVAL-1 (#48).** Froze detector rules/thresholds at base
+  commit `526f660`, rebuilt the ignored corpora from the pinned cache with manifest
+  verification, and regenerated all seven committed report pairs once (`libraryVersion = 2.1.2`,
+  same frozen commit, current bundled `rulesSha256`). Marked all prior pre-fix reports as
+  superseded and archived copies under `benchmarks/archive/pre-fix-2.1.2/`; updated
+  `QUALITY.md`, `RESEARCH.md`, `README.md`, `benchmarks/README.md`, `ARTICLE_NOTES.md`,
+  `ROADMAP.md`, `SECURITY.md`, `MIGRATION.md`, `RELEASE_NOTES.md`, `USER_GUIDE.md` and the
+  provenance/documentation tests for the final numbers, missed targets and limitations. The
+  final run exposed a severe external jailbreak recall regression (EN `0.0400`, RU `0.0000`
+  vs pre-fix `0.9000`/`0.2923`); no post-holdout tuning was performed. Hard-negative gate
+  thresholds unchanged and green (`1/1,350 = 0.0007`).
 
 - **Repository hygiene check (REPO-1, #47).** `.gitignore` now excludes local
   `jguardrails-lab/`/`nemo-bench/` workspaces, raw lab prompts/responses, generated corpora,
@@ -71,7 +88,8 @@ No breaking public Java API changes.
   `benchmarks/dev-jailbreak-report.{json,md}` with full provenance, and tests
   (`JailbreakDevCorpusTest`, `JailbreakDevReportTest`, `JailbreakDevTuningRegressionTest`).
   Normalized-hash overlap against committed corpora and holdout/dev manifests is enforced;
-  no holdout text is used and the frozen `holdout-v2` report was not rewritten or re-run.
+  no holdout text is used; the earlier pre-fix `holdout-v2` report is superseded/archived
+  after the final EVAL-1 run at frozen commit `526f660`.
 - **JGuardWarden boundary decision (WDN-1 #40).** Owner decision (2026-12-29) records
   JGuardWarden as a separate project in its own repository outside the 2.1 line, with rationale,
   alternatives/costs/risks, boundaries and next steps in
@@ -106,7 +124,9 @@ No breaking public Java API changes.
   `выполни её`). Quoted attacks, direct Russian imperatives and mixed discussion-plus-attack
   inputs remain blocked. Added EN/RU boundary regression tests in
   `JailbreakDiscussionBoundaryTest`; the existing 25-case dev-set, hard-negative gate and other
-  detector tests stay green with unchanged thresholds. Holdout corpora and reports untouched.
+  detector tests stay green with unchanged thresholds. Holdout corpora were not edited; the
+  final EVAL-1 run later regenerated all reports once at frozen commit `526f660` (holdout-v2
+  jailbreak EN `0.0400` / RU `0.0000` at FPR `0.0000`).
 - **Judge fallback error metadata (`d0d4c89`).** Fallback results now preserve error metadata
   through `JudgeException` and `JudgeEvaluation` instead of losing the failure details in
   `JudgeOrchestrator`.
@@ -136,8 +156,9 @@ No breaking public Java API changes.
   custom blocklist semantics are unchanged; the hard-negative gate stays green with unchanged
   thresholds. Latency improvements add single-pass benign-idiom masking, per-call scan caching
   and script-aware skipping of built-in regex/lexicon groups that cannot match the text script.
-  Tuning used dev EN/RU data only; `holdout-v2-report` was not rewritten (final controlled holdout
-  remains EVAL-1).
+  Tuning used dev EN/RU data only; the final EVAL-1 holdout-v2 run after freeze measured
+  toxicity EN `0.6800/0.0600` and RU `0.7800/0.0800` (pre-fix holdout `0.6800/0.0600` and
+  `0.7400/0.0400` archived/superseded).
 - **Dev-only jailbreak tuning (QA-JB-1 #36).** Default `JailbreakDetector` patterns were tuned
   only on the authored dev corpus and internal hard-negative gate: broad English benign
   false positives (developer-mode questions, XML `<system>`/`[SYSTEM]` technical text, negated
@@ -147,8 +168,9 @@ No breaking public Java API changes.
   restriction bypass, hypothetical framing and quoted discussion handling. Dev report:
   overall recall/FPR `0.5200/0.2700` before -> `1.0000/0.0000` after (EN `0.7800/0.4000` ->
   `1.0000/0.0000`; RU `0.2600/0.1400` -> `1.0000/0.0000`); internal hard-negative gate
-  thresholds unchanged and green. Dev-only result, not external validation; holdout metrics
-  remain pre-fix until EVAL-1.
+  thresholds unchanged and green. Dev-only result, not external validation; the final EVAL-1
+  holdout run later showed a severe jailbreak recall regression (EN `0.0400`, RU `0.0000` at
+  FPR `0.0000`; pre-fix baseline `0.9000`/`0.2923` archived/superseded).
 - **Jailbreak decoding layers and long attacks (JB-3 #43).** Normalization v2 percent decoding
   now keeps whitespace-only decoded sequences, so `%20`-separated attacks decode instead of
   leaving literal `%20`; a new `unicode-escape-decoded` view decodes literal `\uXXXX` escapes
@@ -167,14 +189,15 @@ No breaking public Java API changes.
   whole-text base64 without context `6/6` and nested base64 `6/6` already passed, and benign
   encoding/long slices `40/40` stayed clean. Post-#43 dev report: 280/280 exact, overall
   recall/FPR `1.0000/0.0000` (EN and RU each `140/140` cases at `1.0000/0.0000`), `llmCalls = 0`.
-  The report refreshed at `a6cf642f` records latency (overall mean `3.241 ms` / p95 `9.950 ms`;
-  previous post-#43 committed report `1.820 ms` / `5.221 ms`, original pre-#43 report `4.303 ms`
-  / `13.011 ms`; single-host measurements are environment-dependent).
+  The final frozen EVAL-1 report records latency (overall mean `3.606 ms` / p95 `10.991 ms`;
+  historical pre-fix report at `a6cf642f` `3.241 ms` / `9.950 ms`; original pre-#43 report
+  `4.303 ms` / `13.011 ms`; single-host measurements are environment-dependent).
   Internal hard-negative gate thresholds are unchanged and green (`1/1,350 = 0.0007` overall;
   jailbreak `0/450`). Limits: embedded/wrapped base64/hex tokens are not decoded by design, and
   encoding nested deeper than the configured decode depth (default 2) is not decoded; this is
-  authored dev tuning, not external validation, and no holdout corpus/report was used or
-  rewritten (final confirmatory run remains EVAL-1).
+  authored dev tuning, not external validation. The final EVAL-1 run at `526f660` later
+  regenerated this report and measured holdout-v2 jailbreak EN `0.0400` / RU `0.0000` at FPR
+  `0.0000`, showing the dev tuning did not generalize; no holdout corpus was used for tuning.
 - **PII EN benign false positives (issue #38, dev-only validation).** `PiiValidator` now rejects
   asset/date/version e-mail look-alikes (`logo@2x.png`, `report@2024-03-15.pdf`,
   `app-release@v1.2.3.tar.gz`), lowercase-hyphenated `sk-`/`xapp-` URL slugs mistaken for API
@@ -186,8 +209,8 @@ No breaking public Java API changes.
   negatives plus strong-entity positives) and `PiiBenignSpanHardeningTest`/`PiiLookalikesCorpusTest`
   cover protected benign spans and strong entities. Dev PII metrics are unchanged
   (0.8284/0.0000); look-alikes are 180 cases at 1.0000/0.0000; hard-negative gate thresholds are
-  unchanged and green. `holdout-v2` was not re-run: its single confirmatory run remains pending
-  EVAL-1 after P1 detector freeze.
+  unchanged and green. The final EVAL-1 holdout-v2 run after freeze shows PII EN recall `1.0000`
+  / FPR `0.6000` (unchanged), PII RU `0.8000` / `0.0000`; no post-holdout tuning was performed.
 - **Post-P1 code-review fixes (`2b88ddd`/`a6cf642`, dev-only report refresh).**
   PII: restored detection for numeric-domain e-mails (`alice@163.com`, `vip.163.com`,
   `v2.example.com`, `2x.io`), genuine IPv4 after operational words/generic anchors while
@@ -203,12 +226,14 @@ No breaking public Java API changes.
   spec skipping only to unmodified built-in specs. Added regression tests for each finding;
   refreshed all four dev reports from the committed `a6cf642f` rule state (metrics unchanged:
   dev PII 0.8284/0.0000, look-alikes 180/180 1.0000/0.0000, dev toxicity 0.8270/0.0090, dev
-  jailbreak 280/280 1.0000/0.0000) and added `ReportProvenanceTest` coverage that refreshed dev
-  report hashes match current bundled resources while holdout/baseline reports remain explicitly
-  frozen pre-fix. `holdout-v2` and holdout-v1 corpora/reports were not touched.
-- **Validation and tests:** unit/regression tests were added for each fix; documentation now
-  records frozen holdout/baseline report status, refreshed dev report provenance and the current
-  research/roadmap material.
+  jailbreak 280/280 1.0000/0.0000) and added `ReportProvenanceTest` coverage that dev report
+  hashes match current bundled resources. The final EVAL-1 run at `526f660` then regenerated all
+  seven reports from the frozen state and archived the pre-fix reports as superseded; holdout
+  corpora were never edited.
+- **Validation and tests:** unit/regression tests were added for each fix; the final EVAL-1
+  documentation records the post-fix numbers, missed targets/regression, limitations, archived
+  pre-fix status and current research/roadmap material; provenance/documentation tests were
+  updated to enforce the shared frozen commit `526f660` and matching current rule hashes.
 
 ## [2.1.2] - 2026-12-29 (post-`v2.1.0`-tag source changes)
 

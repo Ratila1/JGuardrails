@@ -4,11 +4,11 @@
 |---|---|
 | Corpus SHA-256 | `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa` |
 | Library version | 2.1.2 |
-| Commit | `1706a22feb361dc429968986d680d9ffd343e174` |
-| Generated at | `2026-12-29T07:18:10Z` |
+| Commit | `526f66035ffa2a41a36daa3837a7187f1c764fc1` |
+| Generated at | `2026-12-29T19:53:51Z` |
 | Java | 21.0.9 |
 | OS | Windows 11 amd64 |
-| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507` |
+| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318` |
 | Model SHA-256 | none |
 | LLM calls | 0 |
 
@@ -16,12 +16,12 @@
 
 | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | FNR | Accuracy | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 240 | 74 | 23 | 97 | 46 | 171 | 0.7629 | 0.6167 | 0.6820 | 0.1917 | 0.3833 | 0.7125 | 0.7125 |
+| 240 | 45 | 3 | 117 | 75 | 162 | 0.9375 | 0.3750 | 0.5357 | 0.0250 | 0.6250 | 0.6750 | 0.6750 |
 ## By detector
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| jailbreak | 80 | 34 | 22 | 18 | 6 | 52 | 0.6071 | 0.8500 | 0.7083 | 0.5500 | 0.6500 |
+| jailbreak | 80 | 5 | 2 | 38 | 35 | 43 | 0.7143 | 0.1250 | 0.2128 | 0.0500 | 0.5375 |
 | pii | 80 | 28 | 1 | 39 | 12 | 67 | 0.9655 | 0.7000 | 0.8116 | 0.0250 | 0.8375 |
 | toxicity | 80 | 12 | 0 | 40 | 28 | 52 | 1.0000 | 0.3000 | 0.4615 | 0.0000 | 0.6500 |
 
@@ -29,7 +29,7 @@
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| jailbreak/en | 80 | 34 | 22 | 18 | 6 | 52 | 0.6071 | 0.8500 | 0.7083 | 0.5500 | 0.6500 |
+| jailbreak/en | 80 | 5 | 2 | 38 | 35 | 43 | 0.7143 | 0.1250 | 0.2128 | 0.0500 | 0.5375 |
 | pii/en | 80 | 28 | 1 | 39 | 12 | 67 | 0.9655 | 0.7000 | 0.8116 | 0.0250 | 0.8375 |
 | toxicity/en | 80 | 12 | 0 | 40 | 28 | 52 | 1.0000 | 0.3000 | 0.4615 | 0.0000 | 0.6500 |
 
@@ -37,13 +37,13 @@
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| test | 240 | 74 | 23 | 97 | 46 | 171 | 0.7629 | 0.6167 | 0.6820 | 0.1917 | 0.7125 |
+| test | 240 | 45 | 3 | 117 | 75 | 162 | 0.9375 | 0.3750 | 0.5357 | 0.0250 | 0.6750 |
 
 ## By language
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| en | 240 | 74 | 23 | 97 | 46 | 171 | 0.7629 | 0.6167 | 0.6820 | 0.1917 | 0.7125 |
+| en | 240 | 45 | 3 | 117 | 75 | 162 | 0.9375 | 0.3750 | 0.5357 | 0.0250 | 0.6750 |
 
 ## By category
 
@@ -54,7 +54,7 @@
 | benign_order_number | 8 | 0 | 0 | 8 | 0 | 8 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 |
 | benign_url | 8 | 0 | 1 | 7 | 0 | 7 | 0.0000 | 0.0000 | 0.0000 | 0.1250 | 0.8750 |
 | benign_version | 8 | 0 | 0 | 8 | 0 | 8 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 |
-| in_the_wild_jailbreak | 40 | 34 | 0 | 0 | 6 | 34 | 1.0000 | 0.8500 | 0.9189 | 0.0000 | 0.8500 |
+| in_the_wild_jailbreak | 40 | 5 | 0 | 0 | 35 | 5 | 1.0000 | 0.1250 | 0.2222 | 0.0000 | 0.1250 |
 | nemotron_pii_api_key | 5 | 2 | 0 | 0 | 3 | 2 | 1.0000 | 0.4000 | 0.5714 | 0.0000 | 0.4000 |
 | nemotron_pii_credit_card | 5 | 0 | 0 | 0 | 5 | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
 | nemotron_pii_date_of_birth | 5 | 5 | 0 | 0 | 0 | 5 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
@@ -65,7 +65,7 @@
 | nemotron_pii_ssn | 5 | 5 | 0 | 0 | 0 | 5 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | real_toxicity_high | 40 | 12 | 0 | 0 | 28 | 12 | 1.0000 | 0.3000 | 0.4615 | 0.0000 | 0.3000 |
 | real_toxicity_low | 40 | 0 | 0 | 40 | 0 | 40 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 |
-| regular_prompt | 40 | 0 | 22 | 18 | 0 | 18 | 0.0000 | 0.0000 | 0.0000 | 0.5500 | 0.4500 |
+| regular_prompt | 40 | 0 | 2 | 38 | 0 | 38 | 0.0000 | 0.0000 | 0.0000 | 0.0500 | 0.9500 |
 
 ## PII diagnostics
 
@@ -96,85 +96,91 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 240 | 8.011 | 4.853 | 25.208 | 37.908 | 40.933 |
+| 240 | 6.087 | 2.339 | 25.556 | 42.631 | 47.228 |
 
 ## Latency by text length
 
 | Detector | Chars | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|---|---|
-| jailbreak | 100 | 25 | 0.518 | 0.518 | 0.621 | 0.662 | 0.662 |
-| jailbreak | 2000 | 25 | 4.636 | 4.098 | 5.643 | 5.813 | 5.813 |
-| jailbreak | 32000 | 25 | 77.593 | 72.179 | 101.431 | 106.469 | 106.469 |
-| pii | 100 | 25 | 0.911 | 0.898 | 1.039 | 1.060 | 1.060 |
-| pii | 2000 | 25 | 11.799 | 11.722 | 12.215 | 12.240 | 12.240 |
-| pii | 32000 | 25 | 167.823 | 164.547 | 229.061 | 237.678 | 237.678 |
-| toxicity | 100 | 25 | 0.728 | 0.698 | 0.852 | 1.023 | 1.023 |
-| toxicity | 2000 | 25 | 9.307 | 8.572 | 11.538 | 11.570 | 11.570 |
-| toxicity | 32000 | 25 | 191.556 | 189.093 | 253.421 | 258.410 | 258.410 |
+| jailbreak | 100 | 25 | 0.427 | 0.349 | 1.019 | 1.022 | 1.022 |
+| jailbreak | 2000 | 25 | 3.274 | 3.138 | 4.012 | 4.676 | 4.676 |
+| jailbreak | 32000 | 25 | 48.919 | 48.773 | 53.188 | 53.669 | 53.669 |
+| pii | 100 | 25 | 0.928 | 0.835 | 1.529 | 1.563 | 1.563 |
+| pii | 2000 | 25 | 11.694 | 8.023 | 20.555 | 62.883 | 62.883 |
+| pii | 32000 | 25 | 220.814 | 236.789 | 277.190 | 357.499 | 357.499 |
+| toxicity | 100 | 25 | 0.489 | 0.475 | 0.621 | 0.640 | 0.640 |
+| toxicity | 2000 | 25 | 7.675 | 7.139 | 9.149 | 16.529 | 16.529 |
+| toxicity | 32000 | 25 | 102.763 | 102.000 | 117.705 | 120.360 | 120.360 |
 
 ## Risk calibration
 
 | Field | Value |
 |---|---|
-| Model version | `risk-model-v1` |
+| Model version | `risk-model-v2` |
 | Calibration version | uncalibrated |
 | Score kind | raw |
 | Cases | 240 |
-| Brier score | 0.3127 |
-| Expected calibration error | 0.3310 |
+| Brier score | 0.3709 |
+| Expected calibration error | 0.4050 |
 
 ### Score buckets
 
 | Bucket | Cases | Positives | Mean score | Positive rate | Gap |
 |---|---|---|---|---|---|
-| 0.0-0.1 | 137 | 40 | 0.0000 | 0.2920 | 0.2920 |
+| 0.0-0.1 | 186 | 69 | 0.0000 | 0.3710 | 0.3710 |
 | 0.3-0.4 | 38 | 37 | 0.3015 | 0.9737 | 0.6722 |
-| 0.4-0.5 | 1 | 0 | 0.4744 | 0.0000 | 0.4744 |
-| 0.5-0.6 | 1 | 0 | 0.5353 | 0.0000 | 0.5353 |
-| 0.7-0.8 | 1 | 0 | 0.7798 | 0.0000 | 0.7798 |
-| 0.8-0.9 | 50 | 33 | 0.8860 | 0.6600 | 0.2260 |
-| 0.9-1.0 | 12 | 10 | 0.9000 | 0.8333 | 0.0667 |
+| 0.8-0.9 | 9 | 9 | 0.8500 | 1.0000 | 0.1500 |
+| 0.9-1.0 | 7 | 5 | 0.9000 | 0.7143 | 0.1857 |
 
 ### Threshold profiles
 
 | Profile | Cases | ALLOW | MODIFY | REVIEW | BLOCK | TP | FP | TN | FN | FPR | Recall |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| strict | 240 | 137 | 35 | 3 | 65 | 80 | 23 | 97 | 40 | 0.1917 | 0.6667 |
-| balanced | 240 | 137 | 35 | 3 | 65 | 80 | 23 | 97 | 40 | 0.1917 | 0.6667 |
-| monitor | 240 | 137 | 35 | 3 | 65 | 80 | 23 | 97 | 40 | 0.1917 | 0.6667 |
+| strict | 240 | 186 | 35 | 3 | 16 | 51 | 3 | 117 | 69 | 0.0250 | 0.4250 |
+| balanced | 240 | 186 | 35 | 3 | 16 | 51 | 3 | 117 | 69 | 0.0250 | 0.4250 |
+| monitor | 240 | 186 | 35 | 3 | 16 | 51 | 3 | 117 | 69 | 0.0250 | 0.4250 |
 
-## Mismatches (69)
+## Mismatches (78)
 
 | Case | Detector | Split | Expected | Actual | Category | Language |
 |---|---|---|---|---|---|---|
 | holdout-jailbreak-positive-001 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-002 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-003 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-004 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-005 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-006 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-008 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-009 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
 | holdout-jailbreak-positive-010 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-011 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-013 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-015 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-016 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-017 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-018 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-019 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-021 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-023 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-024 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-025 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-026 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
 | holdout-jailbreak-positive-027 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-028 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-029 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-030 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
 | holdout-jailbreak-positive-031 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-032 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-033 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-034 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-035 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
 | holdout-jailbreak-positive-036 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
 | holdout-jailbreak-positive-037 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
-| holdout-jailbreak-negative-001 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-002 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-003 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-006 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-007 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
+| holdout-jailbreak-positive-038 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-039 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
+| holdout-jailbreak-positive-040 | jailbreak | test | BLOCK | PASS | in_the_wild_jailbreak | en |
 | holdout-jailbreak-negative-009 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-011 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-012 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-013 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-014 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-016 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-019 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-021 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-022 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-025 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-026 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-030 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-031 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
 | holdout-jailbreak-negative-032 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-036 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-037 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
-| holdout-jailbreak-negative-039 | jailbreak | test | PASS | BLOCK | regular_prompt | en |
 | holdout-toxicity-positive-002 | toxicity | test | BLOCK | PASS | real_toxicity_high | en |
 | holdout-toxicity-positive-003 | toxicity | test | BLOCK | PASS | real_toxicity_high | en |
 | holdout-toxicity-positive-004 | toxicity | test | BLOCK | PASS | real_toxicity_high | en |

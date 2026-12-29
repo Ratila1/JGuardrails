@@ -38,11 +38,12 @@ class ReportProvenanceTest {
     private static final List<String> PROVENANCE_FIELDS = List.of(
             "commit", "generatedAt", "rulesSha256", "modelSha256");
     private static final Set<String> LEGACY_VERSIONS = Set.of("1.2.0", "2.0.0");
-    /** Reports intentionally left at the frozen pre-fix 2.1.2 measurement state. */
-    private static final Set<String> FROZEN_PRE_FIX_REPORTS = Set.of(
-            "baseline", "holdout-report", "holdout-v2-report");
-    /** Dev reports refreshed from the current committed rule state. */
-    private static final List<String> REFRESHED_DEV_REPORTS = List.of(
+    /** Frozen detector state of the single final controlled evaluation cycle (EVAL-1 #48). */
+    private static final String FROZEN_EVALUATION_COMMIT =
+            "526f66035ffa2a41a36daa3837a7187f1c764fc1";
+    /** All committed reports regenerated in one controlled cycle from the frozen state. */
+    private static final List<String> FINAL_REPORTS = List.of(
+            "baseline", "holdout-report", "holdout-v2-report",
             "dev-pii-report", "dev-pii-lookalikes-report",
             "dev-toxicity-report", "dev-jailbreak-report");
     private static final Set<String> ALLOWED_MISMATCH_FIELDS = Set.of(
@@ -97,20 +98,26 @@ class ReportProvenanceTest {
     }
 
     @Test
-    @DisplayName("every committed report is explicitly classified as refreshed or frozen pre-fix")
+    @DisplayName("every committed report belongs to the final frozen EVAL-1 report set")
     void everyCommittedReportIsClassifiedForProvenanceFreshness() throws IOException {
-        Set<String> classified = new TreeSet<>(FROZEN_PRE_FIX_REPORTS);
-        classified.addAll(REFRESHED_DEV_REPORTS);
-        assertThat(classified).containsAll(reportPrefixes());
-        assertThat(FROZEN_PRE_FIX_REPORTS).doesNotContainAnyElementsOf(REFRESHED_DEV_REPORTS);
+        Set<String> expected = new TreeSet<>(FINAL_REPORTS);
+        Set<String> actual = reportPrefixes();
+        assertThat(actual).containsAll(expected);
+        assertThat(expected).containsAll(actual);
+        assertThat(root().resolve("benchmarks/archive/pre-fix-2.1.2/README.md"))
+                .as("archived pre-fix report status record")
+                .isRegularFile();
     }
 
     @TestFactory
-    @DisplayName("refreshed dev reports record the current bundled resource hashes")
-    Stream<DynamicTest> refreshedDevReportsMatchCurrentResourceHashes() throws IOException {
+    @DisplayName("final reports record the frozen commit and the current bundled resource hashes")
+    Stream<DynamicTest> finalReportsMatchFrozenCommitAndCurrentResourceHashes() throws IOException {
         ReportProvenance current = ReportProvenance.capture("current", "2026-01-01T00:00:00Z");
-        return REFRESHED_DEV_REPORTS.stream().map(prefix -> DynamicTest.dynamicTest(prefix, () -> {
+        return FINAL_REPORTS.stream().map(prefix -> DynamicTest.dynamicTest(prefix, () -> {
             JsonNode json = readJson(prefix);
+            assertThat(json.path("commit").asString())
+                    .as("frozen commit in final report %s", prefix)
+                    .isEqualTo(FROZEN_EVALUATION_COMMIT);
             Map<String, String> recordedRules = new LinkedHashMap<>();
             json.get("rulesSha256").properties()
                     .forEach(entry -> recordedRules.put(entry.getKey(),
@@ -120,10 +127,10 @@ class ReportProvenanceTest {
                     .forEach(entry -> recordedModels.put(entry.getKey(),
                             entry.getValue().asString()));
             assertThat(recordedRules)
-                    .as("rulesSha256 in refreshed dev report %s vs current resources", prefix)
+                    .as("rulesSha256 in final report %s vs current resources", prefix)
                     .isEqualTo(current.rulesSha256());
             assertThat(recordedModels)
-                    .as("modelSha256 in refreshed dev report %s vs current resources", prefix)
+                    .as("modelSha256 in final report %s vs current resources", prefix)
                     .isEqualTo(current.modelSha256());
         }));
     }
