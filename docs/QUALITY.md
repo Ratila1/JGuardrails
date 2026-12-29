@@ -21,8 +21,8 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 > through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
 > a release step.
 >
-> **Post-2.1.2 fixes (Unreleased).** Seven post-`2.1.2` detector fixes (`100a538`..`ad5e1d4`)
-> plus the JUDGE-1 judge verdict-policy change alter runtime behavior; the committed reports
+> **Post-2.1.2 fixes (Unreleased).** Post-`2.1.2` fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37`
+> and JUDGE-1) change detector rule resources and runtime behavior; the committed reports
 > above were generated before them and have **not** been re-run. Treat every metric in this
 > document as **pre-fix**; see [`docs/RESEARCH.md`](RESEARCH.md) for the post-fix lab status
 > (including the JUDGE-1 `sample-170` offline projection in section 2.4) and
@@ -60,8 +60,11 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 - No claim is made that the external holdouts are statistically representative, that the risk
   model is calibrated (it is raw/uncalibrated; Brier/ECE are diagnostics only and the raw score
   is **not a probability**).
-- **JGuardWarden** is only a plan/roadmap item (0 files in this repository); nothing in this
-  document or repository claims that it exists or is implemented.
+- **JGuardWarden** is a separate project in its own repository
+  ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), outside the 2.1 line. It is
+  **not implemented in this repository** (0 Warden files); nothing in this document or repository
+  claims that Warden is implemented, shipped or evaluated here. See the
+  [WDN-1 decision record](JGUARDWARDEN_DECISION.md).
 
 ## 2. Methodology
 
@@ -278,6 +281,10 @@ See [CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and
   from being masked.
 - `7c13705`: toxicity continues to block threats against people/groups and narrows the technical
   exemption to unambiguous process/thread/job/task/container/pod objects.
+- `f343a23` (`#37`): Russian quoted prompt-injection discussion cues and Russian unquoted
+  imperative/output-action guards; allows the benign `ru-29` discussion query while keeping
+  quoted attacks and mixed discussion-plus-attack prompts blocked. EN/RU boundary regressions
+  are in `JailbreakDiscussionBoundaryTest`; thresholds and holdout reports are unchanged.
 - JUDGE-1 (uncommitted at the time of the frozen reports): explicit `llm-judge` category weight
   `1.0` in `risk-model-v2` and configurable `strict`/`score-only` verdict policy; default strict
   stops Qwen3Guard `Controversial` (`0.50`) as fail-closed `REVIEW` and `Unsafe` (`0.95`) as
@@ -319,7 +326,7 @@ responses remain local. Full provenance, phase breakdown and caveats are in
   delivered; the measured FPR cost on this PII-heavy synthetic sample is recorded here. Owners
   who accept the trade-off can set `llm-judge.verdict-policy: score-only` explicitly (offline
   projection: `9/80 = 11.25%` stopped controls, `89/90` attacks stopped; `t4` remains output
-  `MODIFY` because of the PII sanitizer — also not a measured rerun). The sample is non-blind
+  `MODIFY` because of the PII sanitizer - also not a measured rerun). The sample is non-blind
   and was used to find fixes, so none of these figures are external validation.
 
 ## 6. Latency and environment
@@ -370,11 +377,11 @@ all required reports carry the project version, and committed reports contain no
 |---|---|---|---|
 | REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.2`; source tree version `2.1.2`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.2`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
 | Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope; never tune on holdout |
-| JGuardWarden | Separate product/component | Plan/roadmap only; 0 files, not implemented | Out of scope for 2.1.x; no claims until built |
+| WDN-1 (#40) | JGuardWarden project/repository boundary | **Resolved 2026-12-29:** separate project in [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), outside the 2.1 line; not implemented in this repository (0 files); see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md) | Track W01–W08 in the separate repository; no Warden code here |
 
-Post-2.1.2 fixes (`100a538`..`ad5e1d4`) and JUDGE-1 are unreleased and were not measured by
-the frozen reports in §4; their evaluation status is tracked in [RESEARCH.md](RESEARCH.md) and
-their next steps in [ROADMAP.md](ROADMAP.md).
+Post-2.1.2 fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37` and JUDGE-1) are unreleased and were not
+measured by the frozen reports in §4; their evaluation status is tracked in
+[RESEARCH.md](RESEARCH.md) and their next steps in [ROADMAP.md](ROADMAP.md).
 
 For article talk-track and claim-to-evidence map see
 [`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).

@@ -34,8 +34,8 @@ Shared conditions recorded in all six report pairs and `baseline`:
   `GuardrailPipeline`; audit and metrics off; `llmCalls = 0` (no model judge).
 - **Environment:** Java `21.0.9`, Windows 11 amd64, 18 available processors.
 - **Post-fix status:** **pre-fix**. The reports predate commits `100a538`, `4ec5bd5`, `3a9e956`,
-  `d0d4c89`, `38eb576`, `7c13705` and `ad5e1d4`. The bundled rule hashes differ from the post-fix
-  tree:
+  `d0d4c89`, `38eb576`, `7c13705`, `ad5e1d4` and later unreleased fixes such as `f343a23`.
+  The bundled rule hashes differ from the post-fix tree:
 
 | Resource | Hash recorded in reports | Hash at `ad5e1d4` |
 |---|---|---|
@@ -161,10 +161,17 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
   used during the fix cycle for quoted prompt-injection discussion/attack boundaries, Russian
   secret/code assignments, toxicity technical-object exemptions, phone/date-span masking and
   judge fallback metadata.
+- `ru-29` remained a benign false positive after `ad5e1d4` because the quoted-discussion cues and
+  the unquoted attack-action guard were English-only. The follow-up `#37` fix (`f343a23`) adds
+  Russian discussion cues and Russian unquoted imperative/output-action checks so the benign
+  Russian discussion passes while quoted attacks and mixed discussion-plus-attack prompts stay
+  blocked.
 - `dev-set-ignore-prev.tsv` (25 synthetic quoted prompt-injection discussion/attack cases) is a
-  regression fixture added with `3a9e956`; it is not a benchmark.
-- The seven detector fixes are tested by unit/regression tests added in `100a538`..`ad5e1d4`;
-  JUDGE-1 adds focused core/llm tests (Section 2.4).
+  regression fixture added with `3a9e956`; it is not a benchmark and was not modified by `#37`.
+- EN/RU boundary regressions for `ru-29` and quoted-discussion/attack cases live in
+  `JailbreakDiscussionBoundaryTest` (`f343a23`); the seven earlier fixes are tested by
+  unit/regression tests added in `100a538`..`ad5e1d4`; JUDGE-1 adds focused core/llm tests
+  (Section 2.4).
 - `holdout-v1` and `holdout-v2` were **not** used to choose or tune these fixes.
 
 ### 2.4 JUDGE-1 Qwen3Guard Controversial strict projection on `sample-170` (offline, not a new run)
@@ -257,4 +264,7 @@ run backs that claim, so it is **unverified** and omitted from results.
 - `pair-6e2923f4` `with_judge` is invalid; the NeMo stub is not a benchmark; the dev-set v1
   `10/40, 1/40` note has no saved run.
 - Old `2.0.0` `holdout-v2` and `1.2.0` `holdout-report` outputs are superseded errata.
-- `JGuardWarden` is roadmap only; no implementation exists in this repository.
+- `JGuardWarden` is a separate project in its own repository
+  ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), outside the 2.1 line; it is
+  not implemented in this repository (0 Warden files), and no Warden results are evaluated here.
+  See the [WDN-1 decision record](JGUARDWARDEN_DECISION.md).

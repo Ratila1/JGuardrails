@@ -25,6 +25,11 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   checks.
 - **Previous-version binary-compatibility baseline.** The pinned v2.1.2 module JARs are
   checked alongside v2.0.0 by `verifyBinaryCompatibility` during `build`.
+- **JGuardWarden boundary decision (WDN-1 #40).** Owner decision (2026-12-29) records
+  JGuardWarden as a separate project in its own repository outside the 2.1 line, with rationale,
+  alternatives/costs/risks, boundaries and next steps in
+  [`docs/JGUARDWARDEN_DECISION.md`](docs/JGUARDWARDEN_DECISION.md). No Warden code is added to
+  this repository.
 - **Judge verdict policy and Qwen3Guard adapter (JUDGE-1).** `JudgeVerdictPolicy` (`strict`
   default, `score-only` explicit opt-out) is configurable via
   `EscalationConfig.Builder.verdictPolicy(...)` and YAML `llm-judge.verdict-policy`.
@@ -45,6 +50,16 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   discussion can pass when it is clearly analysis, while quoted attacks without same-sentence
   analysis are rejected. Added the 25-case `dev-set-ignore-prev.tsv` regression fixture and
   detector tests; the jailbreak pattern rule was updated accordingly.
+- **Russian quoted prompt-injection discussion (`ru-29`, `#37`, `f343a23`).** `ru-29` was
+  still blocked after `ad5e1d4` because the same-sentence discussion cues and the unquoted
+  attack-action guard were English-only. `JailbreakDetector` now recognizes Russian
+  analysis/reporting cues (for example `объясни`, `опиши`, `обсуждениях`, `отчёте`,
+  `модератору`, `цитата`) and extends the unquoted-action guard with Russian imperative and
+  output verbs (`игнорируй`/`забудь`, `покажи … системный промпт`, `скажи мне секрет`,
+  `выполни её`). Quoted attacks, direct Russian imperatives and mixed discussion-plus-attack
+  inputs remain blocked. Added EN/RU boundary regression tests in
+  `JailbreakDiscussionBoundaryTest`; the existing 25-case dev-set, hard-negative gate and other
+  detector tests stay green with unchanged thresholds. Holdout corpora and reports untouched.
 - **Judge fallback error metadata (`d0d4c89`).** Fallback results now preserve error metadata
   through `JudgeException` and `JudgeEvaluation` instead of losing the failure details in
   `JudgeOrchestrator`.

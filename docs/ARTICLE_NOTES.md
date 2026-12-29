@@ -45,8 +45,12 @@ Suggested honest story arc:
    риск-скор не калиброван (не вероятность); латентность зависит от длины/хоста (p95 31.4 мс
    на holdout-v2, до 205.4 мс p95 на 32 000 символах); hard-negative gate — внутренний
    регрессионный корпус, а не внешняя валидация.
-6. **JGuardWarden — только roadmap.** Отдельный продукт/компонент не реализован (0 файлов в
-   репозитории). В статье о нём можно говорить только как о плане, без обещаний и скриншотов.
+6. **JGuardWarden — отдельный проект вне линии 2.1.** Решением владельца (WDN-1, 2026-12-29)
+   Warden вынесен в отдельный репозиторий
+   [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden) (standalone guardrails
+   service powered by JGuardrails core); в этом репозитории он остаётся только roadmap/планом —
+   0 файлов, кода нет. В статье о нём можно говорить только как о плане/отдельном проекте, без
+   обещаний и скриншотов.
 
 ## Claim → evidence map
 
@@ -65,7 +69,7 @@ Suggested honest story arc:
 | Streaming buffered by default, `jguardrails.streaming=reject` restores eager refusal | `docs/STREAMING.md`, `SECURITY.md` | Streaming/advisor/filter tests | 2.0.0 work / `623f69c` |
 | Latency is measured and host/length-dependent (not 1–5 ms) | `benchmarks/holdout-v2-report.md`, `holdout-report.md`, `dev-*-report.md`, `baseline.md` | `ReportProvenanceTest` validates structure, latency is informational only (not gated) | `1dcfdea` |
 | Banned unverified claims removed from README/USER_GUIDE; SECURITY aligned to 2.1.x | `README.md`, `docs/USER_GUIDE.md`, `SECURITY.md` | `DocumentationConsistencyTest` | ticket #24 commit |
-| JGuardWarden is only a plan/roadmap (not implemented) | `docs/QUALITY.md`, spec `Out of Scope` (issue #13), repository has 0 Warden files | `DocumentationConsistencyTest` wording check + absence of Warden code | n/a |
+| JGuardWarden is a separate project/repository outside the 2.1 line (not implemented in this repository) | `docs/JGUARDWARDEN_DECISION.md`, `docs/QUALITY.md`, `docs/ROADMAP.md`, spec `Out of Scope` (issue #13), repository has 0 Warden files | `DocumentationConsistencyTest` wording check + absence of Warden code | ticket #40 (WDN-1) |
 
 ## Errata to repeat accurately
 
@@ -98,5 +102,6 @@ Suggested honest story arc:
 - Latency is environment-dependent (host: Java 21.0.9, Windows 11 amd64, 18 processors);
   p95 31.4 ms overall on holdout-v2 and up to 205.4 ms p95 at 32,000 chars.
 - Multi-turn slice is small; PII works on original text only (no decoding of obfuscated PII);
-  Warden is roadmap only.
+  Warden is a separate project outside this repository (roadmap/plan only here, not implemented
+  in this repository).
 - The article itself is **not published**; this file is internal preparation material.
