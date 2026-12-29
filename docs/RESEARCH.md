@@ -139,7 +139,7 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
   slices `attack_encoded_percent` (`%20`), `attack_encoded_unicode` (literal `\uXXXX`),
   `attack_base64_no_context`, `attack_base64_nested`, `attack_long` (>140 chars) and benign
   `benign_encoding_technical` / `benign_long_text` (both every long text >140 chars).
-- **Report:** `benchmarks/dev-jailbreak-report.{md,json}`, generated after commit `bcf6984`
+- **Report:** `benchmarks/dev-jailbreak-report.{md,json}`, generated after commit `16f3bf7`
   (includes post-2.1.2 fixes, QA-JB-1 dev-only tuning and JB-3 #43 decoding/long-attack work),
   corpus SHA-256 `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b`,
   `jailbreak-patterns.yml` SHA-256
@@ -151,8 +151,8 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
   before #43: percent `0/8`, Unicode escapes `0/8`, long `2/12`; whole-text base64 without
   context `6/6` and nested base64 `6/6` already blocked; benign encoding/long `40/40` passed.
   Post-#43 full 280-case report: overall recall `1.0000` / FPR `0.0000`, 280/280 exact; report
-  latency overall mean `2.156 ms` / p95 `5.296 ms` (previous committed report `4.303 ms` /
-  `13.011 ms`), fixed-length jailbreak p95 `0.448 / 12.389 / 60.410 ms` at 100 / 2,000 /
+  latency overall mean `1.820 ms` / p95 `5.221 ms` (previous committed report `4.303 ms` /
+  `13.011 ms`), fixed-length jailbreak p95 `0.868 / 9.490 / 60.659 ms` at 100 / 2,000 /
   32,000 chars (single-host, environment-dependent; not a controlled latency claim). Internal
   hard-negative gate live result: `1/1,350 = 0.0007` overall (jailbreak `0/450`, PII `1/450`,
   toxicity `0/450`), thresholds unchanged.

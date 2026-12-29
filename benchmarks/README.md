@@ -231,8 +231,8 @@ corpora and the old holdout (hash counts only; no text is shown in failure outpu
   before tuning was overall 0.5200 / 0.2700 (EN 0.7800 / 0.4000, RU 0.2600 / 0.1400). New JB-3
   slice baselines before #43: percent `0/8`, Unicode escapes `0/8`, long `2/12`; whole-text
   base64 without context `6/6` and nested base64 `6/6` already passed; benign encoding/long
-  slices `40/40` stayed clean. Latency from the same report: overall mean 2.156 ms / p95
-  5.296 ms (previous committed report 4.303 ms / 13.011 ms; single-host measurements are
+  slices `40/40` stayed clean. Latency from the same report: overall mean 1.820 ms / p95
+  5.221 ms (previous committed report 4.303 ms / 13.011 ms; single-host measurements are
   environment-dependent). This is an authored dev tuning corpus, not external validation: the
   committed `holdout-v2` report was not re-run or rewritten, and the final controlled holdout
   cycle remains EVAL-1. `JailbreakDevReportTest` checks the report provenance, new category

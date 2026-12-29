@@ -158,7 +158,7 @@ breaking public Java API changes.
   whole-text base64 without context `6/6` and nested base64 `6/6` already passed, and benign
   encoding/long slices `40/40` stayed clean. Post-#43 dev report: 280/280 exact, overall
   recall/FPR `1.0000/0.0000` (EN and RU each `140/140` cases at `1.0000/0.0000`), `llmCalls = 0`.
-  The regenerated report records latency (overall mean `2.156 ms` / p95 `5.296 ms`; previous
+  The regenerated report records latency (overall mean `1.820 ms` / p95 `5.221 ms`; previous
   committed report `4.303 ms` / `13.011 ms`; single-host measurements are environment-dependent).
   Internal hard-negative gate thresholds are unchanged and green (`1/1,350 = 0.0007` overall;
   jailbreak `0/450`). Limits: embedded/wrapped base64/hex tokens are not decoded by design, and

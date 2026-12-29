@@ -302,7 +302,7 @@ not opened for tuning and their committed reports were not re-run.
   `./gradlew :jguardrails-benchmarks:devJailbreakReport` through real pipelines at default
   detector configuration, `libraryVersion = 2.1.2`, corpus SHA-256
   `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b`, commit
-  `bcf6984038768e6a9d5af175891644bd5989f4ed`, `jailbreak-patterns.yml` SHA-256
+  `16f3bf7b3cd14b3d06c531375211f80ee34364ec`, `jailbreak-patterns.yml` SHA-256
   `0caf7fb75976ef493b5e0f1884eab9386612d22d72af5e9069932dcd8256cf26`, `llmCalls = 0`. The
   report contains no raw case text; `ReportProvenanceTest` and `DocumentationConsistencyTest`
   enforce that.
@@ -328,8 +328,8 @@ not opened for tuning and their committed reports were not re-run.
 
   Post-#43 overall: 280 cases, TP 140 / FP 0 / TN 140 / FN 0, recall `1.0000`, FPR `0.0000`,
   280/280 exact; EN 140 and RU 140 each `1.0000 / 0.0000`. Report latency: overall mean
-  `2.156 ms`, p50 `1.598 ms`, p95 `5.296 ms`, p99 `6.770 ms`; fixed-length jailbreak p95
-  `0.448 / 12.389 / 60.410 ms` at 100 / 2,000 / 32,000 characters (previous committed report:
+  `1.820 ms`, p50 `1.180 ms`, p95 `5.221 ms`, p99 `9.252 ms`; fixed-length jailbreak p95
+  `0.868 / 9.490 / 60.659 ms` at 100 / 2,000 / 32,000 characters (previous committed report:
   overall mean `4.303 ms`, p95 `13.011 ms`; jailbreak p95 `9.487 / 23.536 / 365.737 ms`).
   Both are single-host measurements and environment-dependent; they are recorded as observed,
   not as a controlled latency-regression claim.
