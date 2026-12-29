@@ -47,6 +47,29 @@ runtime-visible behavior changes in 2.1.2 to review before upgrading/building th
 See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md) for full details.
 
+## Unreleased fixes after 2.1.2 (no version bump)
+
+The `dev` source tree contains post-`2.1.2` behavior fixes without a version bump. The committed
+benchmark reports were generated before these fixes and have not been re-run; treat their
+numbers as pre-fix (see [CHANGELOG.md](CHANGELOG.md#unreleased),
+[docs/RESEARCH.md](docs/RESEARCH.md) and [docs/QUALITY.md](docs/QUALITY.md)):
+
+- **OpenAI-compatible HTTP client:** cleartext `http://` endpoints use HTTP/1.1; HTTPS behavior
+  is unchanged.
+- **PII/secrets:** phone masking no longer converts spans inside date-like text, delimiter-only
+  secret matches are excluded, and Russian `код` requires secret-assignment context (ordinary
+  code prompts such as `Создай код программы-калькулятора` are not masked).
+- **Jailbreak:** quoted prompt-injection meta-discussion is allowed only when a discussion cue
+  appears in the same sentence as the quote and there is no unquoted jailbreak action; quoted
+  attacks followed by a separate explanation request remain blocked. Set
+  `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to disable these exceptions.
+- **Toxicity:** threats/hate against people and groups remain blocked; the technical-object
+  exemption in `EN_HATE_DESPISE_ALL` is limited to unambiguous process/thread/job/task/container/pod
+  objects.
+- **Judge fallback metadata:** `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
+  (backward-compatible constructor retained); `JudgeException` adds matching getters and
+  constructor. There are no breaking public Java API changes.
+
 ## Upgrading from 2.0.0
 
 JGuardrails 2.1.x has no breaking public Java API changes vs 2.0.0 and passes binary compatibility

@@ -2,6 +2,36 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
+## [Unreleased]
+
+Post-`2.1.2` source-tree fixes from 2026-12-29, **no version bump**: no tag, release or
+publication is implied by this section. The committed benchmark reports in `benchmarks/` were
+generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RESEARCH.md) and
+[docs/QUALITY.md](docs/QUALITY.md) for the pre-fix status. No breaking public Java API changes.
+
+### Fixed
+
+- **HTTP/1.1 for cleartext OpenAI endpoints (`100a538`).** The OpenAI-compatible client now uses
+  HTTP/1.1 for `http://` endpoints, avoiding h2c upgrade issues against local proxies while
+  keeping TLS endpoints on the default client behavior.
+- **PII phone/date masking and delimiter false positives (`4ec5bd5`).** Phone masking inside
+  date-like spans and a delimiter secret false positive were corrected, with regression tests
+  covering benign date-like text and secret delimiters.
+- **Quoted prompt-injection discussion (`3a9e956`, `ad5e1d4`).** Quoted prompt-injection
+  discussion can pass when it is clearly analysis, while quoted attacks without same-sentence
+  analysis are rejected. Added the 25-case `dev-set-ignore-prev.tsv` regression fixture and
+  detector tests; the jailbreak pattern rule was updated accordingly.
+- **Judge fallback error metadata (`d0d4c89`).** Fallback results now preserve error metadata
+  through `JudgeException` and `JudgeEvaluation` instead of losing the failure details in
+  `JudgeOrchestrator`.
+- **Russian code assignments (`38eb576`).** Assignment to a Russian variable named `код` now
+  requires confirming secret context, reducing false positives on benign code/word uses.
+- **Toxicity threats and technical exemptions (`7c13705`).** Threats against people are blocked
+  and technical process/thread/job/task/container/pod exemptions were narrowed so technical nouns
+  do not suppress person-directed threats.
+- **Validation and tests:** unit/regression tests were added for each fix; documentation now
+  records pre-fix report status and the current research/roadmap material.
+
 ## [2.1.2] - 2026-12-29 (post-`v2.1.0`-tag source changes)
 
 This section documents changes merged into the 2.1.x source tree after the `v2.1.0` tag

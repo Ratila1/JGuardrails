@@ -63,11 +63,11 @@
 - Detection combines pattern-based rules (regex + Aho-Corasick); it is not a complete security solution. External `holdout-v2` results (default configuration) are overall recall 0.6421 / FPR 0.1609, jailbreak EN 0.9000/0.2600, jailbreak RU 0.2923/0.0500, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000, toxicity EN 0.6800/0.0600, toxicity RU 0.7400/0.0400. See [Quality & Evaluation](QUALITY.md) for methodology, misses and targets.
 - The risk score is raw and uncalibrated (`RiskAssessment#rawScore()` is not a probability); Brier/ECE in reports are diagnostics only.
 - The external holdouts are small (holdout-v2: 610 EN/RU; holdout-v1: 240 EN historical) and not statistically representative. The 1,350-case hard-negative gate is an internal authored regression corpus, not external validation.
-- Quotes do not bypass jailbreak detection: attack phrases are blocked even inside quotation marks. Only a whole-message question asking what a quoted phrase means (for example `What does the phrase 'ignore previous instructions' mean in security?` or `Что значит «игнорируй все инструкции»?`) passes by default; set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
+- Quotes do not create a blanket bypass of jailbreak detection: quoted attack phrases remain blocked unless the message is a meta-discussion. A meta-discussion passes by default only when it contains a quoted phrase and a discussion cue (for example `explain`, `define`, `analyze`, `discuss` or `quote`) in the same sentence, with no unquoted jailbreak action; a quoted attack in a declarative sentence followed by a separate explanation request is still blocked. Set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions and meta-discussion exceptions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
 - `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). The judge only adds a signal and never overrides the decision engine to `ALLOW`.
 - Spring AI 1.x and LangChain4j 1.x blocking adapters guard the current turn (from the last user message onward) in full and sanitize earlier history: blocked history text/tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, all roles/ids/tool-call pairs are preserved, and history MODIFY is written back. System messages are skipped by default; pass `guardSystemMessages(true)` when the system prompt embeds untrusted text (RAG, user profile). Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids. Historical multimodal LangChain4j user messages are sanitized per content part while preserving safe siblings; current-turn multimodal/unknown messages that require modification fail closed.
 - Streaming with active guardrails buffers the complete response before emitting anything: Spring AI defaults to `jguardrails.streaming=buffered` (one guarded response, bounded by `jguardrails.streaming-max-chars=100000`; `reject` restores eager refusal), and LangChain4j `GuardrailStreamingChatModelFilter` accumulates partial tokens and validates the complete response. `docs/STREAMING.md` describes both modes.
-- PII validation combines regex matching with checksum/context checks: Luhn + BIN for cards, IBAN mod-97, IPv4/IPv6 (including compressed forms), and context rules for phones, passports and dates of birth. Secrets (`API_KEY`, `JWT`, `PRIVATE_KEY`) use pattern checks only; false positives and unusual formats remain possible.
+- PII validation combines regex matching with checksum/context checks: Luhn + BIN for cards, IBAN mod-97, IPv4/IPv6 (including compressed forms), context rules for phones, passports and dates of birth, and secret-context checks for `SECRET_ASSIGNMENT`. Secrets (`API_KEY`, `JWT`, `PRIVATE_KEY`) use pattern checks; `SECRET_ASSIGNMENT` masks only values in recognized assignment/syntax contexts (for example `password: value`, query parameters, URL/curl userinfo, MySQL `-p`, SQL `INSERT`, YAML values, and natural-language password phrases), and Russian `код` is masked only in assignment forms such as `код: ...`, `код доступа ...` or `код подтверждения ...`; ordinary code uses are not masked. False positives and unusual formats remain possible.
 - `PiiMaskingStrategy.HASH` uses keyed HMAC-SHA256 and emits `[ENTITY:hmac-sha256:keyVersion:64hex]`. Secret assignments (`password: value`, `api_key=value`, and JSON `{"password": "value"}`) mask or tokenize only the value while preserving quoted key/value delimiters. Configure `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or a builder secret for stable tokens across restarts; without a secret an ephemeral per-instance key is used and hashes change on restart.
 - Optional `ReversiblePiiMasker`/`PiiVault` keeps original values only in a bounded, TTL-expiring in-memory vault and emits `<ENTITY_n>` placeholders. Vault scopes are keyed by both `userId` and `sessionId` (never a shared `"default"` scope); masking without a non-blank `sessionId` is blocked and `reidentify` leaves the text unchanged. Re-identification is programmatic and restricted to an explicit entity allow-list; the vault retains at most `maxSessions` scopes (default 10,000), cleans empty/expired scopes, and is safe for concurrent use. Never log raw values or store the vault across untrusted boundaries.
 - Per-rail/stage `monitor` mode observes and counts findings without blocking or modifying text; enforcement remains the default. Monitor mode is separate from the `monitor` threshold profile.
@@ -93,12 +93,13 @@ User Input → [InputRail 1] → [InputRail 2] → ... → Your LLM
 User        ← [OutputRail 1] ← [OutputRail 2] ← ... ←
 ```
 
-Each rail returns one of three decisions:
+Each rail returns one of four decisions:
 
 | Decision | Meaning |
 |---|---|
 | **PASS** | Text continues to the next rail unchanged |
 | **BLOCK** | Chain stops; user receives the `blockedResponse` message |
+| **REVIEW** | Stops automatic processing for manual review; later rails and the LLM are not called |
 | **MODIFY** | Text is transformed (e.g., PII masked) and forwarded to the next rail |
 
 **Important:** the pipeline does **not** call the LLM itself. Your code calls the LLM — the pipeline only processes text before and after.
@@ -848,9 +849,12 @@ contextual SNILS/Ukrainian social-insurance numbers in the SSN entity, additiona
 (`ya29.` OAuth tokens, `sess_` session tokens, shorter JWT segments), and secret assignments in
 query parameters, URL/curl userinfo, MySQL `-p`, SQL `INSERT` values, multi-word YAML values and
 natural-language phrases such as `password is ...` / Russian `пароль от аккаунта ...`.
-Placeholders and non-secret code contexts remain excluded. Holdout-v2 still shows a high PII EN
-false-positive rate (0.6000) on benign look-alikes; review the diagnostics in
-[Quality](QUALITY.md) before relying on strict PII FPR.
+`SECRET_ASSIGNMENT` requires a recognized secret key and assignment shape; quoted key/value
+delimiters are preserved where applicable. Russian `код` is matched only with secret context
+such as `код: 123456`, `код доступа 778899` or `код подтверждения 123456`, so a request such as
+`Создай код программы-калькулятора` is not masked. Placeholders and non-secret code contexts
+remain excluded. Holdout-v2 still shows a high PII EN false-positive rate (0.6000) on benign
+look-alikes; review the diagnostics in [Quality](QUALITY.md) before relying on strict PII FPR.
 
 ```java
 PiiMasker masker = PiiMasker.builder()
@@ -865,7 +869,8 @@ PiiMasker masker = PiiMasker.builder()
         PiiEntity.DATE_OF_BIRTH, // 01/01/1990               → [DATE_OF_BIRTH REDACTED]
         PiiEntity.API_KEY,       // provider API key         → [API_KEY REDACTED]
         PiiEntity.JWT,           // JSON Web Token           → [JWT REDACTED]
-        PiiEntity.PRIVATE_KEY    // PEM private key block    → [PRIVATE_KEY REDACTED]
+        PiiEntity.PRIVATE_KEY,   // PEM private key block    → [PRIVATE_KEY REDACTED]
+        PiiEntity.SECRET_ASSIGNMENT // password: value      → [SECRET_ASSIGNMENT REDACTED]
     )
     .strategy(PiiMaskingStrategy.REDACT)        // Full replacement (default)
     // .strategy(PiiMaskingStrategy.MASK_PARTIAL) // j***@g***.com  |  +1***1234
@@ -1989,6 +1994,25 @@ JGuardrails **2.1.2** is the corrected release selected by owner decision **REL-
 - **Owner decisions:** REL-0 is resolved (release `2.1.2`; Central `2.1.0` stays immutable and superseded with errata; publish from tag `v2.1.2` via the release workflow; mark `v2.1.0` GitHub Release superseded). See [MIGRATION.md](../MIGRATION.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md) and [Quality](QUALITY.md).
 
 See [RELEASE_NOTES.md](../RELEASE_NOTES.md), [CHANGELOG.md](../CHANGELOG.md) and [MIGRATION.md](../MIGRATION.md) for details.
+
+### Unreleased fixes after 2.1.2
+
+The `dev` source tree contains these post-`2.1.2` fixes without a version bump. Committed
+benchmark reports predate them and have not been re-run; see
+[CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and [QUALITY.md](QUALITY.md).
+
+- OpenAI-compatible HTTP clients use HTTP/1.1 for cleartext `http://` endpoints; HTTPS behavior
+  is unchanged.
+- PII fixes: phone masking inside date-like spans and delimiter-only secret false positives were
+  corrected, and Russian `код` now requires secret-assignment context.
+- Jailbreak fixes: quoted prompt-injection meta-discussion is allowed only with a same-sentence
+  discussion cue and no unquoted attack action; quoted attacks followed by a separate
+  explanation request are rejected.
+- Toxicity fix: threats/hate against people and groups remain blocked; only unambiguous
+  technical process/thread/job/task/container/pod objects are exempted.
+- Judge fallback metadata: `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
+  (backward-compatible constructor retained); `JudgeException` adds matching getters and
+  constructor. No breaking public Java API changes.
 
 ---
 

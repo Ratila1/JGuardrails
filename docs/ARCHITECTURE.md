@@ -25,10 +25,17 @@ span replacement stays exact and `@`/separators are not normalized away.
 
 For workflows that need to restore masked values server-side, `ReversiblePiiMasker` maps each
 detected value to a session-scoped token such as `<EMAIL_1>` and stores the mapping in a
-bounded `PiiVault` (`maxEntriesPerSession`, TTL, oldest-entry eviction). Re-identification is
-explicit and field-controlled: `reidentify(text, context, PiiEntity.EMAIL)` restores only the
-named entity types; other tokens stay masked. Metadata, reasons and logs contain only entity
-types and token strings, never raw values. Use `clearSession` when a session ends.
+bounded `PiiVault` (`maxEntriesPerSession`, TTL, oldest-entry eviction). Vault scopes are keyed
+by both `userId` and `sessionId` (never a shared `"default"` scope); masking with a missing or
+blank `sessionId` is blocked (`Reversible PII masking requires a sessionId`) and `reidentify`
+returns the text unchanged. The vault keeps at most `maxSessions` scopes (default `10,000`),
+cleans empty/expired scopes and is safe for concurrent use. Re-identification is explicit and
+field-controlled: `reidentify(text, context, PiiEntity.EMAIL)` restores only the named entity
+types from an explicit allow-list; other tokens stay masked. Metadata, reasons and logs contain
+only entity types and token strings, never raw values. Use `clearSession` when a session ends.
+The Spring AI and LangChain4j adapters do not restore vault placeholders automatically in
+responses yet; applications using `ReversiblePiiMasker` must call `reidentify` explicitly with
+the originating user/session context and allow-list.
 
 ## Risk and policy
 
@@ -39,8 +46,17 @@ trusted facts; unknown keys, rails and policies fail startup.
 
 ## PII and secrets
 
-`PiiMasker` runs entities in enum order. Regex matching is followed by structural validation:
-Luhn/BIN for cards, IBAN mod-97, context checks for phones/passports/date-of-birth, and
-IPv4/IPv6 boundary checks. Secrets are detected as `API_KEY`, `JWT`, `PRIVATE_KEY`. HASH uses
-HMAC-SHA256 with key version and full digest; the secret comes from builder config, an alias or
-`JGUARDRAILS_PII_HMAC_SECRET`.
+`PiiMasker` runs entities in enum order. Regex matching is followed by structural and context
+validation: Luhn/BIN for cards, IBAN mod-97, IPv4/IPv6 boundary checks (including compressed
+forms), context checks for phones, passports and dates of birth, and secret-assignment context
+checks. Entities have a confidence class (`PiiEntity#confidence()`): `STRONG` (email, credit
+card, IBAN, API key, JWT, private key, secret assignment) entities are masked wherever they
+occur, including inside URLs; `WEAK` (phone, SSN, passport, date of birth, IP address)
+entities require a confirming context/anchor and skip protected benign spans
+(`PiiBenignSpans`: URLs/URIs, e-mail tokens, versions, unlabeled dates and
+order/invoice/ticket/reference numbers). Secrets are detected as `API_KEY`, `JWT`,
+`PRIVATE_KEY` and `SECRET_ASSIGNMENT`; assignment detection preserves quoted key/value
+delimiters and excludes placeholders and non-secret code contexts (including Russian `код`
+without a confirming secret-assignment context). `HASH` uses HMAC-SHA256 with key version and
+full digest; the secret comes from builder config, an alias or `JGUARDRAILS_PII_HMAC_SECRET`;
+without a configured secret an ephemeral per-instance key is used.

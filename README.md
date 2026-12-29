@@ -25,7 +25,7 @@ vendor lock-in.
 
 **Line in this tree:** 2.1.x (release version `2.1.2`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
-**Docs:** [User guide](docs/USER_GUIDE.md) · [Quality & evaluation](docs/QUALITY.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md) · [Article evidence notes](docs/ARTICLE_NOTES.md)
+**Docs:** [User guide](docs/USER_GUIDE.md) · [Quality & evaluation](docs/QUALITY.md) · [Research results](docs/RESEARCH.md) · [Roadmap](docs/ROADMAP.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md) · [Article evidence notes](docs/ARTICLE_NOTES.md)
 
 > **Release status (REL-0 resolved).** The owner decision REL-0 selects **2.1.2** as the corrected
 > release in the 2.1 line. The `io.github.ratila1` 2.1.0 artifacts on Maven Central were built
@@ -49,7 +49,10 @@ vendor lock-in.
   textual English dates, contextual SNILS/Ukrainian social numbers, additional API-key shapes
   and localized secret assignments. PII diagnostics (entity recall, benign-category FPR) are in
   the reports. `HASH` uses keyed HMAC-SHA256; optional `ReversiblePiiMasker`/`PiiVault` supports
-  TTL-bounded session tokenization.
+  TTL-bounded session tokenization scoped by `userId` and `sessionId`. The Spring AI and
+  LangChain4j adapters currently tokenize PII on input but do not restore tokens in responses
+  automatically; call `reidentify` explicitly with the originating context and an entity
+  allow-list when restoration is needed.
 - **Toxicity controls and `REVIEW`:** curated EN/RU BLOCK/REVIEW lexicon, custom block/allow
   lists, dev-tuned benign idiom masking and quoted-metalinguistic suppression. `REVIEW` stops
   the request like `BLOCK` while `isReviewRequired()` distinguishes it.
@@ -277,6 +280,12 @@ weights were changed), and `holdout-v2` was measured exactly once in that final 
 was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-dependent; no LLM
 judge was called (`llmCalls = 0`).
 
+> **Pre-fix status (2026-12-29).** All committed benchmark reports were generated **before** the
+> seven post-`2.1.2` fixes listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
+> (`100a538`..`ad5e1d4`); the bundled jailbreak/PII/toxicity rule hashes therefore differ from
+> the current source tree. The reports have not been re-run after those fixes. See
+> [docs/RESEARCH.md](docs/RESEARCH.md) for the pre/post-fix split, lab runs and limitations.
+
 ### `holdout-v2` — 610 external cases, EN + RU (final, corrected labels)
 
 Default detector configuration (default lexicon/context rules); corpus SHA-256
@@ -395,6 +404,8 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 |---|---|
 | [User Guide](docs/USER_GUIDE.md) | Complete reference: rails, APIs, YAML, policies, context, judge, integrations, audit, metrics |
 | [Quality & Evaluation](docs/QUALITY.md) | Methodology, corpora/licenses, Mnwa label errata, all final metrics, targets, latency, limitations, open decisions |
+| [Research Results](docs/RESEARCH.md) | Pre/post-fix provenance, benchmark and lab numbers, evaluator=target caveat, unsuccessful runs, NeMo status |
+| [Roadmap](docs/ROADMAP.md) | Open P0/P1/P2 work left from the removed specifications and known doc/test gaps |
 | [Article Evidence Notes](docs/ARTICLE_NOTES.md) | Claim → report/test/commit map, narrative and errata story (article not published) |
 | [Compatibility](docs/COMPATIBILITY.md) | Supported Java/framework versions and API migration mappings |
 | [Migration Guide](MIGRATION.md) | Breaking changes, behavior changes and upgrade notes |

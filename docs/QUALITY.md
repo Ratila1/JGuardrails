@@ -5,7 +5,9 @@ measured, which datasets and licenses were involved, what went wrong and was cor
 and what may and may not be claimed. It complements the frozen benchmark record in
 [`benchmarks/README.md`](../benchmarks/README.md) and the committed reports under
 [`benchmarks/`](../benchmarks/). Article evidence notes are in
-[`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).
+[`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md). Research provenance, post-fix status and lab/NeMo
+results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
+[`docs/ROADMAP.md`](ROADMAP.md).
 
 > **Source-tree status.** The source version in `build.gradle.kts` is `2.1.2`, and the committed
 > reports record `libraryVersion = 2.1.2`. The reports are a metadata-only re-run at release
@@ -18,6 +20,12 @@ and what may and may not be claimed. It complements the frozen benchmark record 
 > or BEN work in this tree. Publication of `2.1.2` happens from tag `v2.1.2`
 > through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
 > a release step.
+>
+> **Post-2.1.2 fixes (Unreleased).** Seven post-`2.1.2` fixes (`100a538`..`ad5e1d4`) change
+> detector rule resources and runtime behavior; the committed reports above were generated
+> before them and have **not** been re-run. Treat every metric in this document as **pre-fix**;
+> see [`docs/RESEARCH.md`](RESEARCH.md) for the post-fix lab status and
+> [`docs/ROADMAP.md`](ROADMAP.md) for the pending evaluation.
 
 ## 1. What can and cannot be claimed
 
@@ -250,6 +258,26 @@ future change.
   reports, seed baseline regenerated (classification counts unchanged), and the documentation
   consistency test.
 
+### 5.1 Unreleased fixes after the frozen reports (post-2.1.2, not reflected in §4 metrics)
+
+The following fixes are in the `dev` source tree after the reports in §4 were generated. No
+threshold, baseline, report or version was changed and no benchmark was re-run after them; the
+bundled rule hashes differ from the reported state, so all metrics above remain **pre-fix**.
+See [CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and
+[ROADMAP.md](ROADMAP.md).
+
+- `100a538`: OpenAI-compatible HTTP client uses HTTP/1.1 for cleartext `http://` endpoints.
+- `4ec5bd5`: PII fixes phone masking inside date-like spans and delimiter secret false positives.
+- `3a9e956` / `ad5e1d4`: jailbreak allows quoted prompt-injection meta-discussion with a
+  same-sentence discussion cue and no unquoted attack action, while rejecting quoted attacks
+  without same-sentence analysis; adds a 25-case regression fixture.
+- `d0d4c89`: judge fallback results preserve `errorType`, `httpStatus` and `durationMs` metadata
+  via backward-compatible `JudgeEvaluation`/`JudgeException` additions.
+- `38eb576`: Russian `код` requires secret-assignment context, preventing ordinary code prompts
+  from being masked.
+- `7c13705`: toxicity continues to block threats against people/groups and narrows the technical
+  exemption to unambiguous process/thread/job/task/container/pod objects.
+
 ## 6. Latency and environment
 
 **Final report host (recorded in every committed report):** Java `21.0.9`, Windows 11 amd64,
@@ -299,6 +327,10 @@ all required reports carry the project version, and committed reports contain no
 | REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.2`; source tree version `2.1.2`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.2`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
 | Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope; never tune on holdout |
 | JGuardWarden | Separate product/component | Plan/roadmap only; 0 files, not implemented | Out of scope for 2.1.x; no claims until built |
+
+Post-2.1.2 fixes (`100a538`..`ad5e1d4`) are unreleased and were not measured by the frozen
+reports in §4; their evaluation status is tracked in [RESEARCH.md](RESEARCH.md) and their next
+steps in [ROADMAP.md](ROADMAP.md).
 
 For article talk-track and claim-to-evidence map see
 [`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).

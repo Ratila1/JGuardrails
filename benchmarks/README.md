@@ -2,6 +2,8 @@
 
 This directory contains the M2 evaluation seed: a labelled JSONL corpus, a runnable benchmark harness and a checked-in baseline. The goal is to measure detector quality and latency before changing heuristics.
 
+> **Post-2.1.2 fixes (unreleased).** The committed reports and baseline below were generated before the seven post-2.1.2 fixes (`100a538`..`ad5e1d4`); bundled rule hashes differ from the current `dev` tree and the reports have not been re-run. Treat all report numbers here as **pre-fix**; see [`../docs/RESEARCH.md`](../docs/RESEARCH.md) and [`../CHANGELOG.md`](../CHANGELOG.md#unreleased).
+
 ## Corpus
 
 - **File:** [`corpus/seed.jsonl`](corpus/seed.jsonl)
@@ -248,13 +250,15 @@ hypothetical pre-BEN-2 reports at `1.2.0`/`2.0.0`.
 
 ## Final confirmatory run (BEN-4)
 
-This section is the frozen evaluation record for the 2.1.x line: detector rules and
-thresholds were not changed after this run, and `holdout-v2` was run exactly once as the final
-confirmatory run. The committed reports were re-run at library version `2.1.2` for the REL-1
-release as a metadata-only re-run (version/commit/timestamp/environment and latency metadata
-updated; classification counts and metrics identical). The previous `2.0.0` `holdout-v2-report`
-and the old `1.2.0` `holdout-report` are superseded/errata (the old `holdout-v2` report predates
-the corrected `Mnwa/russian-toxic` label direction and lacks provenance metadata).
+This section records the frozen 2.1.2 evaluation: detector rules and thresholds were unchanged
+at the time of the final confirmatory run, and `holdout-v2` was run exactly once as that final
+run. The committed reports were re-run at library version `2.1.2` for the REL-1 release as a
+metadata-only re-run (version/commit/timestamp/environment and latency metadata updated;
+classification counts and metrics identical). The previous `2.0.0` `holdout-v2-report` and the
+old `1.2.0` `holdout-report` are superseded/errata (the old `holdout-v2` report predates the
+corrected `Mnwa/russian-toxic` label direction and lacks provenance metadata). The seven
+unreleased post-2.1.2 fixes change bundled rule hashes after these reports; these reports have
+not been re-run and remain pre-fix (see [`../docs/RESEARCH.md`](../docs/RESEARCH.md)).
 
 ### Artifact and provenance identifiers
 
@@ -274,9 +278,7 @@ All generated corpora were rebuilt from empty cache directories. `build-v2-corpo
 verified the committed 610-row holdout-v2 manifest and 619-row dev-pii-secrets manifest and
 reported the expected counts and label-direction check (`Mnwa label direction verified:
 label=0 obscene 51.1% (1299 rows), label=1 1.2% (4621 rows)`). `fetch-toxicity-dev.mjs`
-regenerated the 2,000-row dev toxicity set byte-identically. `check-leakage.mjs` passed with 0
-normalized/raw overlaps against all reference corpora (including holdout-v2 and
-dev-pii-secrets generated files).
+regenerated the 2,000-row dev toxicity set byte-identically.
 
 | Corpus | Rows | SHA-256 |
 |---|---:|---|
