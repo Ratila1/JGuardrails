@@ -247,6 +247,11 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | `jguardrails-benchmarks` | Benchmark runner, reports, red-team CLI and FPR regression gate |
 | `jguardrails-examples` | Runnable examples with no external dependencies |
 
+> **Not a module here:** **JGuardWarden** is a separate project in its own repository
+> ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), a standalone guardrails
+> service powered by JGuardrails core, kept outside the 2.1 line. This repository contains no
+> Warden code, modules or artifacts; see the [WDN-1 decision](docs/JGUARDWARDEN_DECISION.md).
+
 ---
 
 ## Integrations and Compatibility
@@ -407,6 +412,7 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 | [Quality & Evaluation](docs/QUALITY.md) | Methodology, corpora/licenses, Mnwa label errata, all final metrics, targets, latency, limitations, open decisions |
 | [Research Results](docs/RESEARCH.md) | Pre/post-fix provenance, benchmark and lab numbers, evaluator=target caveat, unsuccessful runs, NeMo status |
 | [Roadmap](docs/ROADMAP.md) | Open P0/P1/P2 work left from the removed specifications and known doc/test gaps |
+| [JGuardWarden Decision](docs/JGUARDWARDEN_DECISION.md) | WDN-1: separate project/repository outside the 2.1 line; not implemented in this repository |
 | [Article Evidence Notes](docs/ARTICLE_NOTES.md) | Claim → report/test/commit map, narrative and errata story (article not published) |
 | [Compatibility](docs/COMPATIBILITY.md) | Supported Java/framework versions and API migration mappings |
 | [Migration Guide](MIGRATION.md) | Breaking changes, behavior changes and upgrade notes |

@@ -196,4 +196,7 @@ run backs that claim, so it is **unverified** and omitted from results.
 - `pair-6e2923f4` `with_judge` is invalid; the NeMo stub is not a benchmark; the dev-set v1
   `10/40, 1/40` note has no saved run.
 - Old `2.0.0` `holdout-v2` and `1.2.0` `holdout-report` outputs are superseded errata.
-- `JGuardWarden` is roadmap only; no implementation exists in this repository.
+- `JGuardWarden` is a separate project in its own repository
+  ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), outside the 2.1 line; it is
+  not implemented in this repository (0 Warden files), and no Warden results are evaluated here.
+  See the [WDN-1 decision record](JGUARDWARDEN_DECISION.md).
