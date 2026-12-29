@@ -151,6 +151,7 @@ public final class JudgeOrchestrator implements AutoCloseable {
             return fallback("cost-budget", trigger, false);
         }
 
+        long callStartedNanos = System.nanoTime();
         Future<JudgeVerdict> future;
         try {
             future = executor.submit(() -> judge.judge(request));
@@ -176,7 +177,8 @@ public final class JudgeOrchestrator implements AutoCloseable {
             future.cancel(true);
             reservation.release();
             circuitBreaker.recordFailure();
-            return fallback("timeout", trigger, true);
+            return fallback("timeout", trigger, true, e.getClass().getSimpleName(), null,
+                    elapsedMillis(callStartedNanos));
         } catch (InterruptedException e) {
             future.cancel(true);
             reservation.release();
@@ -186,10 +188,21 @@ public final class JudgeOrchestrator implements AutoCloseable {
             reservation.release();
             circuitBreaker.recordFailure();
             Throwable cause = e.getCause();
-            String code = cause instanceof JudgeException judgeException
-                    ? judgeException.getCode() : "provider-error";
-            return fallback(code, trigger, true);
+            long elapsedMs = elapsedMillis(callStartedNanos);
+            if (cause instanceof JudgeException judgeException) {
+                return fallback(judgeException.getCode(), trigger, true,
+                        judgeException.getErrorType(), judgeException.getHttpStatus(),
+                        judgeException.getDurationMs() != null
+                                ? judgeException.getDurationMs() : elapsedMs);
+            }
+            String errorType = cause == null ? e.getClass().getSimpleName()
+                    : cause.getClass().getSimpleName();
+            return fallback("provider-error", trigger, true, errorType, null, elapsedMs);
         }
+    }
+
+    private static long elapsedMillis(long startedNanos) {
+        return Math.max(0L, (System.nanoTime() - startedNanos) / 1_000_000L);
     }
 
     /** Returns whether the local range is the configured ambiguous risk band. */
@@ -198,9 +211,14 @@ public final class JudgeOrchestrator implements AutoCloseable {
     }
 
     private JudgeEvaluation fallback(String reason, String trigger, boolean called) {
+        return fallback(reason, trigger, called, null, null, null);
+    }
+
+    private JudgeEvaluation fallback(String reason, String trigger, boolean called,
+                                     String errorType, Integer httpStatus, Long durationMs) {
         Signal signal = fallbackSignal(reason);
         return new JudgeEvaluation(true, called, false, true, trigger, null, signal,
-                0, 0, 0.0, reason);
+                0, 0, 0.0, reason, errorType, httpStatus, durationMs);
     }
 
     private Signal fallbackSignal(String reason) {

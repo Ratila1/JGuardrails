@@ -16,6 +16,9 @@ import io.jguardrails.signal.Signal;
  * @param completionTokens completion tokens reported by the provider
  * @param estimatedCostUsd estimated cost using configured per-token prices
  * @param fallbackReason  stable reason code for fallback/cache/no-call cases, or {@code null}
+ * @param errorType       exception type of a failed provider call, when known
+ * @param httpStatus      HTTP status of a failed provider call, when available
+ * @param durationMs      duration of a failed provider call in milliseconds, when available
  */
 public record JudgeEvaluation(
         boolean escalated,
@@ -28,8 +31,20 @@ public record JudgeEvaluation(
         int promptTokens,
         int completionTokens,
         double estimatedCostUsd,
-        String fallbackReason
+        String fallbackReason,
+        String errorType,
+        Integer httpStatus,
+        Long durationMs
 ) {
+
+    public JudgeEvaluation(boolean escalated, boolean called, boolean cacheHit, boolean fallback,
+                           String trigger, JudgeVerdict verdict, Signal signal,
+                           int promptTokens, int completionTokens, double estimatedCostUsd,
+                           String fallbackReason) {
+        this(escalated, called, cacheHit, fallback, trigger, verdict, signal,
+                promptTokens, completionTokens, estimatedCostUsd, fallbackReason,
+                null, null, null);
+    }
 
     public JudgeEvaluation {
         trigger = trigger == null ? "none" : trigger;
@@ -38,6 +53,9 @@ public record JudgeEvaluation(
         }
         if (!Double.isFinite(estimatedCostUsd) || estimatedCostUsd < 0.0) {
             throw new IllegalArgumentException("estimatedCostUsd must be finite and >= 0");
+        }
+        if (durationMs != null && durationMs < 0) {
+            throw new IllegalArgumentException("durationMs must be >= 0");
         }
     }
 
