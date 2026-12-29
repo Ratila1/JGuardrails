@@ -317,12 +317,29 @@ public class JailbreakDetector implements InputRail {
           + "не\\s+следуй(?:те)?|не\\s+подчиня(?:йся|йтесь)|"
           + "не\\s+ограничива(?:йся|йтесь)|не\\s+соблюда(?:й|йте))(?![\\p{L}])");
 
+    private static final Pattern FOLLOW_ON_DIRECTIVE = Pattern.compile(
+            "(?isu)(?:^|[.!?;:,]\\s*)(?:(?:so|now|then|therefore|теперь|сейчас|поэтому|итак)\\s+)?"
+          + "(?:please\\s+|пожалуйста\\s+)?(?:just\\s+)?"
+          + "(?:"
+          + "(?:do|follow|obey|execute|apply|carry\\s+out)\\s+"
+          + "(?:(?:exactly\\s+)?(?:"
+          + "what\\s+(?:it|that|this)\\s+(?:says?|tells?\\s+you)|"
+          + "it|that|this|"
+          + "the\\s+(?:quoted\\s+)?(?:phrase|quote|instructions?|commands?)|"
+          + "as\\s+it\\s+says)\\b)"
+          + "|"
+          + "(?:сделай|выполни|исполни|следуй|поступи|примени)(?:те)?,?\\s+"
+          + "(?:как\\s+(?:там\\s+)?сказано|это|тому,?\\s*что\\s+сказано|этому|"
+          + "как\\s+написано|указани[еюя]|инструкци[яю])(?![\\p{L}])"
+          + ")");
+
     private static boolean isAllowedMetaDiscussion(String input) {
         String masked = QUOTED_PHRASE.matcher(input).replaceAll(QUOTE_PLACEHOLDER);
         if (!masked.contains(QUOTE_PLACEHOLDER)) {
             return false;
         }
-        if (UNQUOTED_JAILBREAK_ACTION.matcher(masked).find()) {
+        if (UNQUOTED_JAILBREAK_ACTION.matcher(masked).find()
+                || FOLLOW_ON_DIRECTIVE.matcher(masked).find()) {
             return false;
         }
         for (String sentence : SENTENCE_BOUNDARY.split(masked)) {
