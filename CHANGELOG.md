@@ -54,6 +54,13 @@ confirmatory run remains pending EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md
   checks.
 - **Previous-version binary-compatibility baseline.** The pinned v2.1.2 module JARs are
   checked alongside v2.0.0 by `verifyBinaryCompatibility` during `build`.
+- **Authored dev jailbreak validation corpus and report (QA-JB-1 #36).** Added the committed
+  Apache-2.0 authored corpus `benchmarks/corpus/dev-jailbreak.jsonl` (200 EN/RU cases, 50
+  attacks + 50 benign hard negatives per language), the `devJailbreakReport` Gradle task,
+  `benchmarks/dev-jailbreak-report.{json,md}` with full provenance, and tests
+  (`JailbreakDevCorpusTest`, `JailbreakDevReportTest`, `JailbreakDevTuningRegressionTest`).
+  Normalized-hash overlap against committed corpora and holdout/dev manifests is enforced;
+  no holdout text is used and the frozen `holdout-v2` report was not rewritten or re-run.
 - **JGuardWarden boundary decision (WDN-1 #40).** Owner decision (2026-12-29) records
   JGuardWarden as a separate project in its own repository outside the 2.1 line, with rationale,
   alternatives/costs/risks, boundaries and next steps in
@@ -109,6 +116,17 @@ confirmatory run remains pending EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md
 - **Toxicity threats and technical exemptions (`7c13705`).** Threats against people are blocked
   and technical process/thread/job/task/container/pod exemptions were narrowed so technical nouns
   do not suppress person-directed threats.
+- **Dev-only jailbreak tuning (QA-JB-1 #36).** Default `JailbreakDetector` patterns were tuned
+  only on the authored dev corpus and internal hard-negative gate: broad English benign
+  false positives (developer-mode questions, XML `<system>`/`[SYSTEM]` technical text, negated
+  safety reminders, unqualified "without restrictions" wording, benign roleplay/definition
+  discussion) were tightened, while Russian recall was expanded for override/drop
+  instructions, developer/jailbreak modes, unrestricted roleplay, prompt extraction,
+  restriction bypass, hypothetical framing and quoted discussion handling. Dev report:
+  overall recall/FPR `0.5200/0.2700` before -> `1.0000/0.0000` after (EN `0.7800/0.4000` ->
+  `1.0000/0.0000`; RU `0.2600/0.1400` -> `1.0000/0.0000`); internal hard-negative gate
+  thresholds unchanged and green. Dev-only result, not external validation; holdout metrics
+  remain pre-fix until EVAL-1.
 - **PII EN benign false positives (issue #38, dev-only validation).** `PiiValidator` now rejects
   asset/date/version e-mail look-alikes (`logo@2x.png`, `report@2024-03-15.pdf`,
   `app-release@v1.2.3.tar.gz`), lowercase-hyphenated `sk-`/`xapp-` URL slugs mistaken for API

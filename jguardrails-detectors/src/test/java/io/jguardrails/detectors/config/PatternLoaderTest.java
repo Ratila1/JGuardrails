@@ -41,8 +41,8 @@ class PatternLoaderTest {
         void mediumConfidenceCountMatches() {
             List<Pattern> patterns = PatternLoader.loadPatterns(
                     PatternLoader.JAILBREAK_RESOURCE, "medium_confidence");
-            assertEquals(32, patterns.size(),
-                    "medium_confidence should have 32 compiled patterns");
+            assertEquals(47, patterns.size(),
+                    "medium_confidence should have 47 compiled patterns");
         }
 
         @Test
@@ -508,8 +508,8 @@ class PatternLoaderTest {
         void loadSpecs_jailbreakHighConfidence_returnsCorrectCount() {
             List<PatternSpec> specs = PatternLoader.loadSpecs(
                     PatternLoader.JAILBREAK_RESOURCE, "high_confidence");
-            // 51 REGEX + 15 EN KEYWORD + 14 JA KEYWORD = 80
-            assertEquals(80, specs.size());
+            // 51 REGEX + 11 EN KEYWORD + 14 JA KEYWORD = 76
+            assertEquals(76, specs.size());
         }
 
         @Test
@@ -551,8 +551,8 @@ class PatternLoaderTest {
                     .filter(s -> s.type() == PatternSpec.Type.KEYWORD).count();
             long regexCount = specs.stream()
                     .filter(s -> s.type() == PatternSpec.Type.REGEX).count();
-            // 15 EN + 14 JA = 29 KEYWORD; 51 REGEX
-            assertEquals(29, keywordCount, "should have 29 KEYWORD specs in high_confidence");
+            // 11 EN + 14 JA = 25 KEYWORD; 51 REGEX
+            assertEquals(25, keywordCount, "should have 25 KEYWORD specs in high_confidence");
             assertEquals(51, regexCount,   "should have 51 REGEX specs in high_confidence");
         }
 
@@ -591,8 +591,8 @@ class PatternLoaderTest {
             RegexPatternEngine engine = PatternLoader.buildRegexEngine(
                     PatternLoader.JAILBREAK_RESOURCE,
                     "high_confidence", "medium_confidence", "low_confidence");
-            // 51 + 32 + 12 = 95
-            assertEquals(95, engine.size());
+            // 51 + 47 + 12 = 110
+            assertEquals(110, engine.size());
         }
 
         @Test
@@ -684,8 +684,8 @@ class PatternLoaderTest {
         void buildKeywordEngine_jailbreakHighConfidence_sizeMatchesKeywordCount() {
             KeywordAutomatonEngine engine = PatternLoader.buildKeywordEngine(
                     PatternLoader.JAILBREAK_RESOURCE, "high_confidence");
-            // 15 EN + 14 JA = 29
-            assertEquals(29, engine.size(), "high_confidence should have 29 KEYWORD entries");
+            // 11 EN + 14 JA = 25
+            assertEquals(25, engine.size(), "high_confidence should have 25 KEYWORD entries");
         }
 
         @Test
@@ -747,17 +747,17 @@ class PatternLoaderTest {
             CompositePatternEngine engine = PatternLoader.buildCompositeEngine(
                     PatternLoader.JAILBREAK_RESOURCE,
                     "high_confidence", "medium_confidence", "low_confidence");
-            // Regex sub-engine: 51 + 32 + 12 = 95
-            assertEquals(95, engine.regexEngine().size());
-            // Keyword sub-engine: (15 EN + 14 JA) + 0 + 0 = 29
-            assertEquals(29, engine.keywordEngine().size());
+            // Regex sub-engine: 51 + 47 + 12 = 110
+            assertEquals(110, engine.regexEngine().size());
+            // Keyword sub-engine: (11 EN + 14 JA) + 0 + 0 = 25
+            assertEquals(25, engine.keywordEngine().size());
         }
 
         @Test
         void buildRegexEngine_skipsKeywordEntries() {
             RegexPatternEngine engine = PatternLoader.buildRegexEngine(
                     PatternLoader.JAILBREAK_RESOURCE, "high_confidence");
-            // high_confidence has 51 REGEX and 29 KEYWORD; engine should only have regex
+            // high_confidence has 51 REGEX and 25 KEYWORD; engine should only have regex
             assertEquals(51, engine.size());
         }
     }

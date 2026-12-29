@@ -118,8 +118,28 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
 - **Artifacts:** `benchmarks/baseline.{md,json}`, `benchmarks/dev-pii-report.{md,json}`,
   `benchmarks/dev-pii-lookalikes-report.{md,json}`, `benchmarks/dev-toxicity-report.{md,json}`,
   `benchmarks/thresholds.json`.
+
 - **Latency probes (pre-fix, p95 ms):** jailbreak `0.379 / 4.219 / 87.474`, PII `0.643 / 8.247 /
   125.093`, toxicity `0.820 / 13.439 / 205.372` at 100 / 2,000 / 32,000 characters respectively.
+
+### 1.4 Authored dev jailbreak validation (QA-JB-1, post-fix, dev-only)
+
+- **Corpus:** `benchmarks/corpus/dev-jailbreak.jsonl`, 200 authored Apache-2.0 cases (100 EN,
+  100 RU; 50 `BLOCK` attacks + 50 `PASS` hard negatives per language), committed; no lab
+  prompts or holdout text copied; normalized-hash overlap gate against committed corpora and
+  holdout/dev manifests (`JailbreakDevCorpusTest`, `V2CorpusTest`).
+- **Report:** `benchmarks/dev-jailbreak-report.{md,json}`, generated after commit `57c03e9`
+  (includes post-2.1.2 fixes and QA-JB-1 dev-only tuning), corpus SHA-256
+  `c12c466b507518c6d2a783e5011081f65aabe55a03517f0b452336a8cb0703a9`, `libraryVersion = 2.1.2`,
+  `llmCalls = 0`.
+- **Results (dev only):** before tuning at `3e0900d`: overall recall `0.5200` / FPR `0.2700`
+  (EN `0.7800 / 0.4000`, RU `0.2600 / 0.1400`); after tuning: overall `1.0000 / 0.0000`
+  (EN and RU each `1.0000 / 0.0000`), 200/200 exact. Internal hard-negative gate live result:
+  `1/1,350 = 0.0007` overall (jailbreak `0/450`, PII `1/450`, toxicity `0/450`), thresholds
+  unchanged.
+- **Status/limits:** self-authored tuning corpus, not external validation; 100% is dev fit,
+  not generalization. The frozen pre-fix `holdout-v2` report was not re-run or rewritten; the
+  next controlled holdout run remains EVAL-1 (#48) after all P1 detector work is frozen.
 
 ## 2. Lab evaluation with real target model (post-fix, non-held-out)
 
