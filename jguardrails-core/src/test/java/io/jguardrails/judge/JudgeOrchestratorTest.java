@@ -59,11 +59,21 @@ class JudgeOrchestratorTest {
     @Test
     @DisplayName("20 parallel judge calls are not rejected as busy")
     void parallelCallsAreQueuedWithoutBusy() throws Exception {
+        int maxConcurrency = 8;
+        CountDownLatch allSlotsBusy = new CountDownLatch(maxConcurrency);
+        CountDownLatch releaseJudge = new CountDownLatch(1);
+        AtomicInteger active = new AtomicInteger();
+        AtomicInteger maxActive = new AtomicInteger();
         EscalationJudge judge = judge(false, request -> {
+            int current = active.incrementAndGet();
+            maxActive.accumulateAndGet(current, Math::max);
+            allSlotsBusy.countDown();
             try {
-                Thread.sleep(50);
+                releaseJudge.await();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+            } finally {
+                active.decrementAndGet();
             }
             return SAFE_VERDICT;
         });
@@ -71,6 +81,7 @@ class JudgeOrchestratorTest {
                 .timeoutMs(3_000)
                 .cacheTtlMs(0)
                 .maxCallsPerMinute(100)
+                .maxConcurrency(maxConcurrency)
                 .build();
         JudgeOrchestrator orchestrator = new JudgeOrchestrator(judge, config);
         ExecutorService pool = Executors.newFixedThreadPool(20);
@@ -86,13 +97,19 @@ class JudgeOrchestratorTest {
                 }));
             }
             start.countDown();
+            assertThat(allSlotsBusy.await(5, TimeUnit.SECONDS))
+                    .as("all configured judge slots entered concurrently")
+                    .isTrue();
+            releaseJudge.countDown();
             for (Future<JudgeEvaluation> future : futures) {
                 JudgeEvaluation evaluation = future.get(10, TimeUnit.SECONDS);
                 assertThat(evaluation.called()).isTrue();
                 assertThat(evaluation.fallbackReason()).isNotEqualTo("busy");
                 assertThat(evaluation.verdict()).isNotNull();
             }
+            assertThat(maxActive.get()).isLessThanOrEqualTo(maxConcurrency);
         } finally {
+            releaseJudge.countDown();
             pool.shutdownNow();
             orchestrator.close();
         }
@@ -137,9 +154,12 @@ class JudgeOrchestratorTest {
     @Test
     @DisplayName("timeout produces configured fallback without hanging")
     void timeoutFallback() {
+        CountDownLatch releaseJudge = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
         EscalationJudge judge = judge(false, request -> {
+            calls.incrementAndGet();
             try {
-                Thread.sleep(2_000);
+                releaseJudge.await();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -150,18 +170,23 @@ class JudgeOrchestratorTest {
                 .fallback(JudgeFallback.REVIEW)
                 .build();
         JudgeOrchestrator orchestrator = new JudgeOrchestrator(judge, config);
+        try {
+            JudgeEvaluation evaluation = orchestrator.evaluate(StagePhase.INPUT, "slow text",
+                    0.40, List.of(), RailContext.empty(), false);
 
-        JudgeEvaluation evaluation = orchestrator.evaluate(StagePhase.INPUT, "slow text", 0.40,
-                List.of(), RailContext.empty(), false);
-
-        assertThat(evaluation.escalated()).isTrue();
-        assertThat(evaluation.fallback()).isTrue();
-        assertThat(evaluation.fallbackReason()).isEqualTo("timeout");
-        assertThat(evaluation.called()).isTrue();
-        assertThat(evaluation.signal()).isNotNull();
-        assertThat(evaluation.signal().labels()).contains("judge.fallback");
-        assertThat(evaluation.signal().metadata())
-                .containsEntry(JudgeOrchestrator.FALLBACK_REASON_KEY, "timeout");
+            assertThat(evaluation.escalated()).isTrue();
+            assertThat(evaluation.fallback()).isTrue();
+            assertThat(evaluation.fallbackReason()).isEqualTo("timeout");
+            assertThat(evaluation.called()).isTrue();
+            assertThat(evaluation.signal()).isNotNull();
+            assertThat(evaluation.signal().labels()).contains("judge.fallback");
+            assertThat(evaluation.signal().metadata())
+                    .containsEntry(JudgeOrchestrator.FALLBACK_REASON_KEY, "timeout");
+            assertThat(calls).hasValue(1);
+        } finally {
+            releaseJudge.countDown();
+            orchestrator.close();
+        }
     }
 
     @Test
