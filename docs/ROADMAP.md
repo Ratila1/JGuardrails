@@ -78,9 +78,10 @@ date; release, tagging and publication remain human decisions.
 
 - Keep [docs/RESEARCH.md](RESEARCH.md) current after any new evaluation; do not rewrite history
   to make pre-fix reports look post-fix, and keep failed/invalid runs recorded separately.
-- Expand `DocumentationConsistencyTest` to cover relative links and version/errata consistency
-  for `RESEARCH.md`/`ROADMAP.md` and future docs, without hard-coding volatile numbers in a way
-  that blocks legitimate updates.
+- `DocumentationConsistencyTest` (DOCS-1, #45) now auto-discovers Markdown documents, checks
+  relative links offline (including `RESEARCH.md`/`ROADMAP.md` and future docs), and verifies
+  version/errata consistency for those docs without hard-coding volatile metric numbers, so
+  legitimate metric/status updates do not require bypassing the check.
 - Replace remaining `Thread.sleep`-based waiting in `JudgeOrchestratorTest`,
   `OllamaClientTest` and `OpenAiClientTest` with deterministic clock/condition-based tests.
 - Keep generated corpora, raw lab prompts/responses, local databases, model caches, `build/`
