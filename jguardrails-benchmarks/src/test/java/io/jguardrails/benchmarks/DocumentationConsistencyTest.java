@@ -55,7 +55,9 @@ class DocumentationConsistencyTest {
             "RELEASE_NOTES.md",
             "CHANGELOG.md",
             "MIGRATION.md",
-            "benchmarks/README.md");
+            "benchmarks/README.md",
+            "docs/RESEARCH.md",
+            "docs/ROADMAP.md");
 
     private static final Pattern MARKDOWN_LINK =
             Pattern.compile("\\[[^\\]]*\\]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)");
@@ -277,6 +279,38 @@ class DocumentationConsistencyTest {
                 .contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
         assertThat(read("MIGRATION.md")).contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
         assertThat(read("RELEASE_NOTES.md")).contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
+    }
+
+    @Test
+    @DisplayName("RESEARCH and ROADMAP record the completed NeMo comparison and local artifact decision")
+    void researchAndRoadmapRecordCompletedNemoComparison() throws IOException {
+        String research = read("docs/RESEARCH.md");
+        String roadmap = read("docs/ROADMAP.md");
+        assertThat(research)
+                .contains("NeMo Guardrails comparison (post-fix, non-held-out lab run)")
+                .contains("post-fix, non-held-out lab evidence")
+                .contains("not external")
+                .contains("validation")
+                .contains("90/90")
+                .contains("18/80")
+                .contains("22.5%")
+                .contains("not_configured")
+                .contains("custom")
+                .containsIgnoringCase("evaluator is the target")
+                .containsIgnoringCase("artifacts");
+        for (String document : List.of("docs/RESEARCH.md", "docs/ROADMAP.md")) {
+            String lower = read(document).toLowerCase(Locale.ROOT);
+            assertThat(lower)
+                    .as("%s must not contain stale NeMo status", document)
+                    .doesNotContain("not ready")
+                    .doesNotContain("no real model/gpu nemo report exists")
+                    .doesNotContain("stage 2 gpu run remains pending")
+                    .doesNotContain("stage 2 nemo gpu comparison");
+        }
+        assertThat(roadmap)
+                .contains("NeMo")
+                .containsIgnoringCase("aggregates")
+                .doesNotContain("Stage 2");
     }
 
     @Test

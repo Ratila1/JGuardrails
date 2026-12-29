@@ -423,7 +423,7 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 |---|---|
 | [User Guide](docs/USER_GUIDE.md) | Complete reference: rails, APIs, YAML, policies, context, judge, integrations, audit, metrics |
 | [Quality & Evaluation](docs/QUALITY.md) | Methodology, corpora/licenses, Mnwa label errata, all final metrics, targets, latency, limitations, open decisions |
-| [Research Results](docs/RESEARCH.md) | Pre/post-fix provenance, benchmark and lab numbers, evaluator=target caveat, unsuccessful runs, NeMo status |
+| [Research Results](docs/RESEARCH.md) | Pre/post-fix provenance, benchmark and lab numbers, evaluator=target caveat, unsuccessful runs, NeMo comparison aggregates/limitations and local artifact decision |
 | [Roadmap](docs/ROADMAP.md) | Open P0/P1/P2 work left from the removed specifications and known doc/test gaps |
 | [JGuardWarden Decision](docs/JGUARDWARDEN_DECISION.md) | WDN-1: separate project/repository outside the 2.1 line; not implemented in this repository |
 | [Article Evidence Notes](docs/ARTICLE_NOTES.md) | Claim → report/test/commit map, narrative and errata story (article not published) |
