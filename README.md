@@ -60,7 +60,8 @@ vendor lock-in.
   lists, dev-tuned benign idiom masking and quoted-metalinguistic suppression. `REVIEW` stops
   the request like `BLOCK` while `isReviewRequired()` distinguishes it.
 - **Evaluation integrity:** manifest-pinned bilingual EN/RU `holdout-v2` (610 cases) and
-  `dev-pii-secrets` (619 cases), frozen final confirmatory reports with provenance hashes,
+  `dev-pii-secrets` (619 cases), frozen confirmatory holdout/baseline reports and refreshed dev
+  reports with provenance hashes,
   corrected `Mnwa/russian-toxic` label direction (errata: the old `holdout-v2` report is
   superseded), regenerated historical `holdout-v1` report, and an internal 1,350-case
   hard-negative regression gate (not an external validation set).
@@ -285,17 +286,21 @@ Final confirmatory evaluation reports are committed in [`benchmarks/`](benchmark
 [`benchmarks/holdout-report.md`](benchmarks/holdout-report.md) (JSON twins alongside). Full
 methodology, sources/licenses, errata and the honest target scorecard are in
 [`docs/QUALITY.md`](docs/QUALITY.md). All numbers below are copied from the committed reports at
-library version `2.1.2`; those reports are a metadata-only re-run of the frozen detector state
-from commit `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (no detector rules, thresholds or model
-weights were changed), and `holdout-v2` was measured exactly once in that final state. Latency
-was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-dependent; no LLM
-judge was called (`llmCalls = 0`).
+library version `2.1.2`. The frozen holdout and baseline reports are a metadata-only re-run of the
+frozen detector state from commit `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (no detector rules,
+thresholds or model weights were changed), and `holdout-v2` was measured exactly once in that
+final state. Latency was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is
+environment-dependent; no LLM judge was called (`llmCalls = 0`).
 
-> **Pre-fix status (2026-12-29).** All committed benchmark reports were generated **before** the
-> seven post-`2.1.2` detector fixes and JUDGE-1 listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
-> (`100a538`..`ad5e1d4`); the bundled jailbreak/PII/toxicity rule hashes therefore differ from
-> the current source tree. The reports have not been re-run after those fixes. See
-> [docs/RESEARCH.md](docs/RESEARCH.md) for the pre/post-fix split, lab runs and limitations.
+> **Report status (2026-12-29, post-review).** The frozen `holdout-v2`, `holdout-v1` and
+> `baseline` reports remain the **pre-fix** 2.1.2 baseline and were not re-run (their rule hashes
+> differ from the current tree). In contrast, all four dev reports
+> (`dev-pii-report`, `dev-pii-lookalikes-report`, `dev-toxicity-report`,
+> `dev-jailbreak-report`) were refreshed from the committed post-review rule state at commit
+> `a6cf642f76618e04a73cce34fb28b528d9205ff9`; their `rulesSha256` values match the current source
+> tree. The holdout corpora and reports were not rewritten; the single confirmatory holdout run
+> remains EVAL-1. See [docs/RESEARCH.md](docs/RESEARCH.md) for the pre/post-fix split, lab runs
+> and limitations.
 
 ### `holdout-v2` — 610 external cases, EN + RU (final, corrected labels)
 
@@ -340,20 +345,22 @@ superseded). Not mixed with v2 and not a tuning target.
 
 | Report / corpus | Cases | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|
-| Dev PII (`dev-pii-secrets`) | 619 | 0.8284 | 0.0000 | 0.9062 |
-| Dev PII look-alikes (authored) | 180 | 1.0000 | 0.0000 | 1.0000 |
-| Dev toxicity validation (QA-TOX-1 refreshed report) | 2,000 | 0.8270 | 0.0090 | 0.9009 |
-| Seed baseline (regenerated) | 105 | 0.9474 | 0.0000 | 0.9730 |
+| Dev PII (`dev-pii-secrets`, refreshed) | 619 | 0.8284 | 0.0000 | 0.9062 |
+| Dev PII look-alikes (authored, refreshed) | 180 | 1.0000 | 0.0000 | 1.0000 |
+| Dev toxicity validation (refreshed dev report) | 2,000 | 0.8270 | 0.0090 | 0.9009 |
+| Dev jailbreak validation (authored, refreshed) | 280 | 1.0000 | 0.0000 | 1.0000 |
+| Seed baseline (regenerated; frozen pre-fix) | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 3/1,350 = 0.0022 | — |
 
-The `dev-pii` and `dev-pii-lookalikes` reports were re-run on the unreleased PII EN benign-FPR
-hardening (issue #38; dev/look-alikes only): dev PII metrics are unchanged and the expanded
-look-alike corpus has 180 cases with recall 1.0000 / FPR 0.0000. Pre-QA-TOX-1 dev toxicity
-baseline was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080); the refreshed
-dev-only report above measures EN 0.8240 / 0.0120 and RU 0.8300 / 0.0060. The external
-`holdout-v2` report was **not** re-run and remains the frozen pre-fix 2.1.2 baseline; the single
-confirmatory holdout run belongs to EVAL-1 after all P1 detector work is frozen (no holdout
-tuning).
+The four dev reports were refreshed at commit `a6cf642f76618e04a73cce34fb28b528d9205ff9`
+after the post-`2.1.2` and code-review fixes: dev PII metrics are unchanged (0.8284/0.0000) and
+the 180-case look-alike corpus is 1.0000/0.0000; dev toxicity remains 0.8270/0.0090; the
+280-case authored dev jailbreak corpus remains 1.0000/0.0000. Pre-QA-TOX-1 dev toxicity baseline
+was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080); the refreshed dev-only
+report above measures EN 0.8240 / 0.0120 and RU 0.8300 / 0.0060. The external `holdout-v2`,
+`holdout-v1` and seed baseline reports were **not** re-run and remain the frozen pre-fix 2.1.2
+baseline; the single confirmatory holdout run belongs to EVAL-1 after all P1 detector work is
+frozen (no holdout tuning).
 
 The hard-negative gate is an **internal** CI regression corpus of authored benign cases
 (jailbreak 2/450 = 0.0044, PII 1/450 = 0.0022, toxicity 0/450 = 0.0000; max per-category
@@ -372,17 +379,18 @@ gate.
 
 - `holdout-v2` overall (610 mixed cases): mean 8.814 ms, p50 3.113 ms, **p95 31.373 ms**,
   p99 76.552 ms, max 178.415 ms.
-- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms. QA-TOX-1 refreshed dev toxicity
-  report: overall p95 23.558 ms (pre-QA-TOX-1 dev report 12.763 ms; host/load differs).
+- `holdout-v1` overall p95 25.208 ms. Current refreshed dev reports: PII p95 5.967 ms (the
+  pre-#38 frozen 2.1.2 dev PII report recorded 8.011 ms), toxicity p95 8.258 ms (pre-QA-TOX-1
+  dev report 12.763 ms), jailbreak p95 9.950 ms; latency is host/load-dependent.
 
 Fixed-length p95 latency per detector (milliseconds; jailbreak/PII from the frozen holdout-v2
-report, toxicity from the QA-TOX-1 refreshed dev report):
+report, toxicity from the current refreshed dev-toxicity report):
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
 | jailbreak | 0.379 | 4.219 | 87.474 |
 | PII | 0.643 | 8.247 | 125.093 |
-| toxicity | 1.897 | 40.838 | 318.717 |
+| toxicity | 0.445 | 7.258 | 116.386 |
 
 See [`docs/QUALITY.md`](docs/QUALITY.md) §6 for the before/after toxicity latency probe
 (controlled checker probe at 32,000 chars: p95 508.8 -> 193.3 ms under the same harness).

@@ -5,13 +5,13 @@ All notable changes are documented here. The project follows semantic versioning
 ## [Unreleased]
 
 Post-`2.1.2` source-tree fixes from 2026-12-29, **no version bump**: no tag, release or
-publication is implied by this section. The committed holdout and baseline reports in
-`benchmarks/` were generated before these fixes and were not re-run; the dev toxicity report was
-refreshed by QA-TOX-1 (ticket #39), the dev jailbreak report was refreshed by JB-3 (#43), and
-the dev PII reports were re-run on dev data only for issue #38 (see
-[docs/QUALITY.md](docs/QUALITY.md) §5.2). The `holdout-v2` confirmatory run remains pending
-EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/QUALITY.md](docs/QUALITY.md). No
-breaking public Java API changes.
+publication is implied by this section. The frozen holdout and baseline reports in `benchmarks/`
+were generated before these fixes and were not re-run. The four dev reports (`dev-pii-report`,
+`dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report`) were refreshed on dev
+data from the committed rule state at commit `a6cf642f76618e04a73cce34fb28b528d9205ff9` after
+the post-P1 review fixes (see [docs/QUALITY.md](docs/QUALITY.md) §5.2 and
+[docs/RESEARCH.md](docs/RESEARCH.md)). The `holdout-v2` confirmatory run remains pending EVAL-1.
+No breaking public Java API changes.
 
 ### Added
 
@@ -158,8 +158,9 @@ breaking public Java API changes.
   whole-text base64 without context `6/6` and nested base64 `6/6` already passed, and benign
   encoding/long slices `40/40` stayed clean. Post-#43 dev report: 280/280 exact, overall
   recall/FPR `1.0000/0.0000` (EN and RU each `140/140` cases at `1.0000/0.0000`), `llmCalls = 0`.
-  The regenerated report records latency (overall mean `1.820 ms` / p95 `5.221 ms`; previous
-  committed report `4.303 ms` / `13.011 ms`; single-host measurements are environment-dependent).
+  The report refreshed at `a6cf642f` records latency (overall mean `3.241 ms` / p95 `9.950 ms`;
+  previous post-#43 committed report `1.820 ms` / `5.221 ms`, original pre-#43 report `4.303 ms`
+  / `13.011 ms`; single-host measurements are environment-dependent).
   Internal hard-negative gate thresholds are unchanged and green (`1/1,350 = 0.0007` overall;
   jailbreak `0/450`). Limits: embedded/wrapped base64/hex tokens are not decoded by design, and
   encoding nested deeper than the configured decode depth (default 2) is not decoded; this is
@@ -178,8 +179,27 @@ breaking public Java API changes.
   (0.8284/0.0000); look-alikes are 180 cases at 1.0000/0.0000; hard-negative gate thresholds are
   unchanged and green. `holdout-v2` was not re-run: its single confirmatory run remains pending
   EVAL-1 after P1 detector freeze.
+- **Post-P1 code-review fixes (`2b88ddd`/`a6cf642`, dev-only report refresh).**
+  PII: restored detection for numeric-domain e-mails (`alice@163.com`, `vip.163.com`,
+  `v2.example.com`, `2x.io`), genuine IPv4 after operational words/generic anchors while
+  keeping version-shaped numbers benign, reference/value-shaped token exemptions (excluding
+  auth-adjacent request/ticket/booking tokens), lowercase URL query secrets, and standalone
+  `word@digits` passwords while keeping asset/date/file look-alikes benign. Jailbreak: removed
+  generic label nouns from quoted-discussion allowlists, required genuine analysis cues, fixed
+  Russian unquoted action stems matching nouns (`удалении`, `сбросе`), and handled extended
+  negation around bare infinitives. Reversible PII adapters: only ENFORCE-mode maskers require a
+  session and participate in restoration (monitor mode no longer blocks). Toxicity: moved
+  ambiguous Russian violence verbs to REVIEW, added direct person-addressed threat phrases,
+  excluded inanimate/idiom objects from Russian incitement patterns, and applied script-based
+  spec skipping only to unmodified built-in specs. Added regression tests for each finding;
+  refreshed all four dev reports from the committed `a6cf642f` rule state (metrics unchanged:
+  dev PII 0.8284/0.0000, look-alikes 180/180 1.0000/0.0000, dev toxicity 0.8270/0.0090, dev
+  jailbreak 280/280 1.0000/0.0000) and added `ReportProvenanceTest` coverage that refreshed dev
+  report hashes match current bundled resources while holdout/baseline reports remain explicitly
+  frozen pre-fix. `holdout-v2` and holdout-v1 corpora/reports were not touched.
 - **Validation and tests:** unit/regression tests were added for each fix; documentation now
-  records pre-fix report status and the current research/roadmap material.
+  records frozen holdout/baseline report status, refreshed dev report provenance and the current
+  research/roadmap material.
 
 ## [2.1.2] - 2026-12-29 (post-`v2.1.0`-tag source changes)
 
