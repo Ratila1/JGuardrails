@@ -18,6 +18,13 @@ date; release, tagging and publication remain human decisions.
   separate project are recorded in
   [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md). W01–W08 work is tracked in the
   separate project, not here.
+- **NeMo comparison completed; local lab/NeMo artifacts stay local with aggregates only (#44,
+  2026-12-29).** The full A/B NeMo Guardrails `0.25.0` comparison on local `sample-170` is
+  documented in [RESEARCH.md](RESEARCH.md) section 3 as post-fix, non-held-out lab evidence (not
+  external validation). `nemo-bench/` and `jguardrails-lab/` raw artifacts (cases, prompts,
+  responses, verdicts, keys, endpoints, local paths) remain local and uncommitted; only
+  documented aggregates are committed. Publishing raw artifacts or corpora requires an explicit
+  owner decision on licensing/publication.
 
 ## P0 — Correctness of evidence and release state
 
@@ -55,9 +62,9 @@ date; release, tagging and publication remain human decisions.
   with one controlled holdout run per stage.
 - **Research backlog from lab experiments (not verified in this repository).** Revisit decoding
   layers (`%20`, `\uXXXX`, base64 without context, nested base64), long attacks over 140
-  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, toxicity latency, and a Stage 2 NeMo GPU
-  comparison. The local lab corpus stays local-only unless its license/publication question is
-  resolved.
+  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, and toxicity latency. The NeMo comparison
+  is completed and its aggregates are recorded in [RESEARCH.md](RESEARCH.md) section 3. The local
+  lab corpus stays local-only unless its license/publication question is resolved.
 
 ## P2 — Documentation, tests and maintenance
 

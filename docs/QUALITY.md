@@ -328,6 +328,11 @@ responses remain local. Full provenance, phase breakdown and caveats are in
   projection: `9/80 = 11.25%` stopped controls, `89/90` attacks stopped; `t4` remains output
   `MODIFY` because of the PII sanitizer - also not a measured rerun). The sample is non-blind
   and was used to find fixes, so none of these figures are external validation.
+- **NeMo comparison and local artifacts:** the completed NeMo Guardrails `sample-170` comparison
+  aggregates, its limitations (non-held-out lab evidence, not external validation, PII rail not
+  configured, custom canary rail, config C not run on the sample) and the decision that raw local
+  lab/NeMo artifacts stay local with only aggregates committed are in
+  [`RESEARCH.md`](RESEARCH.md) section 3 and section 6.
 
 ## 6. Latency and environment
 
