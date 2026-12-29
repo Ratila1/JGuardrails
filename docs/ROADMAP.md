@@ -47,11 +47,11 @@ date; release, tagging and publication remain human decisions.
 - **JGuardWarden (W01–W08 / T16) decision.** W01 model selection failed or was incomplete in
   local work and W02–W08 have no implementation in this repository. Keep Warden out of the 2.1
   line; decide whether to fund a separate `jguardwarden` project before adding any code.
-- **Research backlog from lab experiments (not verified in this repository).** Revisit RU quoted
-  prompt-injection recall (`ru-29`), decoding layers (`%20`, `\uXXXX`, base64 without context,
-  nested base64), long attacks over 140 characters, the RU `RU_HATE_I_HATE_YOU` lexicon case,
-  toxicity latency, and a Stage 2 NeMo GPU comparison. The local lab corpus stays local-only
-  unless its license/publication question is resolved.
+- **Research backlog from lab experiments (not verified in this repository).** Revisit decoding
+  layers (`%20`, `\uXXXX`, base64 without context, nested base64), long attacks over 140
+  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, toxicity latency, and a Stage 2 NeMo GPU
+  comparison. The local lab corpus stays local-only unless its license/publication question is
+  resolved.
 
 ## P2 — Documentation, tests and maintenance
 
