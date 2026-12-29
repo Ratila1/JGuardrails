@@ -331,10 +331,16 @@ superseded). Not mixed with v2 and not a tuning target.
 | Report / corpus | Cases | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|
 | Dev PII (`dev-pii-secrets`) | 619 | 0.8284 | 0.0000 | 0.9062 |
-| Dev PII look-alikes (authored) | 140 | 1.0000 | 0.0000 | 1.0000 |
+| Dev PII look-alikes (authored) | 180 | 1.0000 | 0.0000 | 1.0000 |
 | Dev toxicity validation | 2,000 | 0.7360 | 0.0100 | 0.8431 |
 | Seed baseline (regenerated) | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 3/1,350 = 0.0022 | — |
+
+The `dev-pii` and `dev-pii-lookalikes` reports were re-run on the unreleased PII EN benign-FPR
+hardening (issue #38; dev/look-alikes only): dev PII metrics are unchanged and the expanded
+look-alike corpus has 180 cases with recall 1.0000 / FPR 0.0000. The external `holdout-v2`
+report was **not** re-run and remains the pre-fix 2.1.2 baseline; the single confirmatory
+holdout run belongs to EVAL-1 after all P1 detector work is frozen (no holdout tuning).
 
 The hard-negative gate is an **internal** CI regression corpus of authored benign cases
 (jailbreak 2/450 = 0.0044, PII 1/450 = 0.0022, toxicity 0/450 = 0.0000; max per-category

@@ -11,8 +11,9 @@ date; release, tagging and publication remain human decisions.
 
 - **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
   post-`2.1.2` fixes and current P0 changes stay in `dev` without a version bump, tag or
-  publication. Committed benchmark reports were generated before the code changes and remain
-  explicitly marked pre-fix. The next controlled evaluation cycle (`EVAL-1` #48) stays pending
+  publication. The holdout, toxicity and seed benchmark reports were generated before the code
+  changes and remain explicitly marked pre-fix; only the dev PII reports were re-run on dev data
+  for issue #38 (holdout unchanged). The next controlled evaluation cycle (`EVAL-1` #48) stays pending
   until the P1 detector/quality work is accepted; use the existing threshold and holdout
   discipline (no tuning on holdout; previous reports marked non-final if superseded).
 - **REL-0 external verification — one human step outstanding.** Verified 2026-12-29: Maven
@@ -43,7 +44,10 @@ date; release, tagging and publication remain human decisions.
   FPR `0.2600` and RU recall `0.2923`; PII EN FPR `0.6000` with all five benign categories above
   `0.05`; toxicity EN `0.6800/0.0600` and RU dev `0.6640`; toxicity RU holdout goal. Add the
   missing jailbreak dev-validation corpus/report and scorecard row. Any tuning stays dev-only
-  with one controlled holdout run per stage.
+  with one controlled holdout run per stage. **PII EN benign-FPR hardening (issue #38)** is
+  complete on dev/look-alikes only (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to
+  180 cases, 1.0000/0.0000); the committed `holdout-v2` PII EN FPR `0.6000` remains the pre-fix
+  baseline until the single confirmatory EVAL-1 run after P1 detector freeze.
 - **JGuardWarden (W01–W08 / T16) decision.** W01 model selection failed or was incomplete in
   local work and W02–W08 have no implementation in this repository. Keep Warden out of the 2.1
   line; decide whether to fund a separate `jguardwarden` project before adding any code.
