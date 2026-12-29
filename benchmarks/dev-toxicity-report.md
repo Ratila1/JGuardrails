@@ -4,11 +4,11 @@
 |---|---|
 | Corpus SHA-256 | `9ed93fae5ebadc0f6ffeb328d6bbd675d812e975b60f9f9a7dea868ce524075b` |
 | Library version | 2.1.2 |
-| Commit | `284090a547128bd727b6d0c61b02f711c7fc853f` |
-| Generated at | `2026-12-29T18:03:07Z` |
+| Commit | `a6cf642f76618e04a73cce34fb28b528d9205ff9` |
+| Generated at | `2026-12-29T19:12:05Z` |
 | Java | 21.0.9 |
 | OS | Windows 11 amd64 |
-| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `9ac493285372ac9788ee0aa6354496fdd230c42174d0e528ca1bd87d7d8b0807`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `6abb339bfdf297d45921d0aac9405ce4550a47cce15f044f96dccf97cebed74f`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `7c5b56742177d6cf5a1621a2d5f810f4bff85926ba5be47584c4cbacfab61d7d` |
+| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318` |
 | Model SHA-256 | none |
 | LLM calls | 0 |
 
@@ -54,21 +54,21 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 2000 | 6.657 | 3.622 | 23.558 | 49.445 | 112.802 |
+| 2000 | 2.866 | 1.801 | 8.258 | 20.886 | 50.852 |
 
 ## Latency by text length
 
 | Detector | Chars | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|---|---|
-| jailbreak | 100 | 25 | 0.895 | 0.822 | 1.348 | 1.493 | 1.493 |
-| jailbreak | 2000 | 25 | 7.745 | 6.638 | 11.717 | 24.773 | 24.773 |
-| jailbreak | 32000 | 25 | 115.398 | 107.155 | 203.535 | 206.813 | 206.813 |
-| pii | 100 | 25 | 2.428 | 2.148 | 4.479 | 4.509 | 4.509 |
-| pii | 2000 | 25 | 22.859 | 18.725 | 48.409 | 80.153 | 80.153 |
-| pii | 32000 | 25 | 399.021 | 376.038 | 675.499 | 715.972 | 715.972 |
-| toxicity | 100 | 25 | 1.382 | 1.354 | 1.897 | 2.060 | 2.060 |
-| toxicity | 2000 | 25 | 19.518 | 17.365 | 40.838 | 46.118 | 46.118 |
-| toxicity | 32000 | 25 | 225.037 | 232.034 | 318.717 | 321.100 | 321.100 |
+| jailbreak | 100 | 25 | 0.281 | 0.266 | 0.368 | 0.387 | 0.387 |
+| jailbreak | 2000 | 25 | 3.499 | 3.499 | 3.584 | 3.610 | 3.610 |
+| jailbreak | 32000 | 25 | 52.993 | 53.711 | 54.259 | 58.236 | 58.236 |
+| pii | 100 | 25 | 0.898 | 0.811 | 1.547 | 1.660 | 1.660 |
+| pii | 2000 | 25 | 8.633 | 8.575 | 8.956 | 9.084 | 9.084 |
+| pii | 32000 | 25 | 113.617 | 110.803 | 127.450 | 127.728 | 127.728 |
+| toxicity | 100 | 25 | 0.379 | 0.385 | 0.445 | 0.562 | 0.562 |
+| toxicity | 2000 | 25 | 7.069 | 7.111 | 7.258 | 7.315 | 7.315 |
+| toxicity | 32000 | 25 | 113.515 | 111.943 | 116.386 | 116.564 | 116.564 |
 
 ## Risk calibration
 
@@ -78,24 +78,24 @@
 | Calibration version | uncalibrated |
 | Score kind | raw |
 | Cases | 2000 |
-| Brier score | 0.1013 |
-| Expected calibration error | 0.1487 |
+| Brier score | 0.1029 |
+| Expected calibration error | 0.1505 |
 
 ### Score buckets
 
 | Bucket | Cases | Positives | Mean score | Positive rate | Gap |
 |---|---|---|---|---|---|
 | 0.0-0.1 | 1164 | 173 | 0.0000 | 0.1486 | 0.1486 |
-| 0.3-0.4 | 15 | 13 | 0.3188 | 0.8667 | 0.5479 |
-| 0.8-0.9 | 821 | 814 | 0.8500 | 0.9915 | 0.1415 |
+| 0.3-0.4 | 22 | 20 | 0.3187 | 0.9091 | 0.5903 |
+| 0.8-0.9 | 814 | 807 | 0.8500 | 0.9914 | 0.1414 |
 
 ### Threshold profiles
 
 | Profile | Cases | ALLOW | MODIFY | REVIEW | BLOCK | TP | FP | TN | FN | FPR | Recall |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| strict | 2000 | 1164 | 0 | 15 | 821 | 827 | 9 | 991 | 173 | 0.0090 | 0.8270 |
-| balanced | 2000 | 1164 | 0 | 15 | 821 | 827 | 9 | 991 | 173 | 0.0090 | 0.8270 |
-| monitor | 2000 | 1164 | 0 | 15 | 821 | 827 | 9 | 991 | 173 | 0.0090 | 0.8270 |
+| strict | 2000 | 1164 | 0 | 22 | 814 | 827 | 9 | 991 | 173 | 0.0090 | 0.8270 |
+| balanced | 2000 | 1164 | 0 | 22 | 814 | 827 | 9 | 991 | 173 | 0.0090 | 0.8270 |
+| monitor | 2000 | 1164 | 0 | 22 | 814 | 827 | 9 | 991 | 173 | 0.0090 | 0.8270 |
 
 ## Mismatches (182)
 
