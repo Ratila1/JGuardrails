@@ -282,7 +282,7 @@ was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-
 judge was called (`llmCalls = 0`).
 
 > **Pre-fix status (2026-12-29).** All committed benchmark reports were generated **before** the
-> seven post-`2.1.2` fixes listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
+> seven post-`2.1.2` detector fixes and JUDGE-1 listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
 > (`100a538`..`ad5e1d4`); the bundled jailbreak/PII/toxicity rule hashes therefore differ from
 > the current source tree. The reports have not been re-run after those fixes. See
 > [docs/RESEARCH.md](docs/RESEARCH.md) for the pre/post-fix split, lab runs and limitations.

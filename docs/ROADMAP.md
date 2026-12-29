@@ -10,8 +10,8 @@ date; release, tagging and publication remain human decisions.
 ## P0 — Correctness of evidence and release state
 
 - **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
-  post-`2.1.2` fixes and current P0 changes stay in `dev` without a version bump, tag or
-  publication. Committed benchmark reports were generated before the code changes and remain
+  post-`2.1.2` detector fixes, JUDGE-1 and current P0 changes stay in `dev` without a version
+  bump, tag or publication. Committed benchmark reports were generated before the code changes and remain
   explicitly marked pre-fix. The next controlled evaluation cycle (`EVAL-1` #48) stays pending
   until the P1 detector/quality work is accepted; use the existing threshold and holdout
   discipline (no tuning on holdout; previous reports marked non-final if superseded).
