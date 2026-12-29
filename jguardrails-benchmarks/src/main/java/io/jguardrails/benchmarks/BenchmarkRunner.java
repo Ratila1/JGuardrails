@@ -52,12 +52,14 @@ public final class BenchmarkRunner {
             BenchmarkAction actual;
             io.jguardrails.risk.RiskAssessment riskAssessment = null;
             io.jguardrails.decision.DecisionAction decisionAction = null;
+            PiiCaseObservation piiObservation = null;
             if (evaluator instanceof DecisionAwareBenchmarkEvaluator detailedEvaluator) {
                 DecisionAwareBenchmarkEvaluator.Evaluation detailed =
                         detailedEvaluator.evaluateDetailed(benchmarkCase);
                 actual = detailed.action();
                 riskAssessment = detailed.riskAssessment();
                 decisionAction = detailed.decisionAction();
+                piiObservation = detailed.piiObservation();
             } else {
                 actual = evaluator.evaluate(benchmarkCase);
             }
@@ -69,7 +71,8 @@ public final class BenchmarkRunner {
 
             latencies[index++] = elapsed;
             outcomes.add(new BenchmarkOutcome(
-                    benchmarkCase, actual, elapsed, riskAssessment, decisionAction));
+                    benchmarkCase, actual, elapsed, riskAssessment, decisionAction,
+                    piiObservation));
 
             overall.record(benchmarkCase, actual);
             record(byDetector, benchmarkCase.detector(), benchmarkCase, actual);

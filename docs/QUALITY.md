@@ -1,0 +1,366 @@
+# JGuardrails Quality, Evaluation and Limitations
+
+This document is the single source of truth for what the 2.1.x evaluation measured, how it was
+measured, which datasets and licenses were involved, what went wrong and was corrected (errata),
+and what may and may not be claimed. It complements the frozen benchmark record in
+[`benchmarks/README.md`](../benchmarks/README.md) and the committed reports under
+[`benchmarks/`](../benchmarks/). Article evidence notes are in
+[`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).
+
+> **Source-tree status.** The source version in `build.gradle.kts` is `2.1.1`, and the committed
+> reports record `libraryVersion = 2.1.1`. The reports are a metadata-only re-run at release
+> version `2.1.1` of the frozen detector state from commit
+> `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (merge of TOX-1; no detector, threshold or model
+> changes; classification metrics identical). The owner decision **REL-0** (2026-12-28) selects
+> `2.1.1` as the corrected release. The `2.1.0` artifacts already published on Maven Central under
+> `io.github.ratila1` were built from the earlier `v2.1.0` tag (`623f69c`), are immutable, are
+> **superseded with errata**, and were **not** modified; they do **not** contain the later ML,
+> PII-2/3/4, TOX-1 or BEN work in this tree. Publication of `2.1.1` happens from tag `v2.1.1`
+> through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
+> a release step. Other open decisions: **H-2** (whether the toxicity classifier becomes
+> default-enabled) and **ML-1 source approval** (`pending-human-approval`).
+
+## 1. What can and cannot be claimed
+
+**Supported by committed evidence**
+
+- Detector behaviour is measured end-to-end through real `GuardrailPipeline` instances using
+  built-in detectors with their default configuration; no LLM judge is called (`llmCalls = 0`).
+- All numbers below are reproduced from the committed JSON/Markdown report pairs; every report
+  carries corpus SHA-256, commit, timestamp, resource/model SHA-256 hashes, Java/OS metadata and
+  the library version.
+- Deterministic rules plus an embedded pure-Java ML layer provide a fast first-pass control with
+  published, inspectable behavior. The internal 1,350-case hard-negative regression gate is
+  green (`3/1,350 = 0.0022` overall FPR; thresholds unchanged).
+- PII/secrets detection, RU/EN PII recall, benign look-alike protection, toxicity dev precision
+  and the opt-in toxicity classifier were improved and measured on dev/validation corpora.
+- Known weak spots are published explicitly and are not hidden: holdout-v2 jailbreak EN recall
+  `0.9000` at FPR `0.2600`, jailbreak RU recall `0.2923` at FPR `0.0500`, PII EN recall `1.0000`
+  at FPR `0.6000`, toxicity EN recall `0.6800` at FPR `0.0600`, toxicity RU recall `0.7400` at
+  FPR `0.0400`, and overall recall `0.6421` / FPR `0.1609`.
+
+**Not claimed**
+
+- JGuardrails is **not** the "first Java guardrails library" and makes no priority or uniqueness
+  claim.
+- There is **no** guarantee of jailbreak resistance. The comparison phrase "Jailbreak resistance:
+  Yes" was removed because the external holdout shows a high English false-positive rate
+  (`0.2600`) and low Russian recall (`0.2923`). Jailbreak detection reduces risk; it is not a
+  proof of safety and must be combined with other controls for high-risk use.
+- Latency is **not** "1–5 ms". Measured latency depends on detector, input length, JVM and host:
+  see [Latency and environment](#6-latency-environment-and-model-size). At 32,000 characters the
+  p95 is tens to hundreds of milliseconds.
+- No claim is made that the external holdouts are statistically representative, that the risk
+  model is calibrated (it is raw/uncalibrated; Brier/ECE are diagnostics only and the raw score
+  is **not a probability**), or that the toxicity classifier is default-enabled.
+- No claim is made that the ML model source list is approved: it is recorded as
+  `pending-human-approval` in [`benchmarks/ml/sources.json`](../benchmarks/ml/sources.json) and
+  human owner sign-off is required before ML model release.
+- **JGuardWarden** is only a plan/roadmap item (0 files in this repository); nothing in this
+  document or repository claims that it exists or is implemented.
+
+## 2. Methodology
+
+- **Evaluation path.** `BenchmarkRunner`/`BenchmarkMain` execute each case through
+  `GuardrailPipeline` with the built-in `JailbreakDetector`, `PiiMasker` and `ToxicityChecker`.
+  Audit and metrics are disabled so latency measures detection only. Warm-up passes are excluded
+  from metrics and latency.
+- **Binary view.** Positive means `BLOCK` or `MODIFY`; negative means `PASS`. `REVIEW` stops
+  automatic processing and is counted as `BLOCK` for binary metrics. Exact-action accuracy also
+  distinguishes `BLOCK` from `MODIFY`.
+- **Tuning separation.** Detector rules, dictionaries, thresholds and model weights were tuned
+  only on dev/validation corpora. `holdout-v1` and `holdout-v2` are external, report-only
+  evaluation sets; template/detector authors must not read them (see `CONTRIBUTING.md`).
+- **Final confirmatory run (BEN-4, re-run for 2.1.1 release metadata).** After the PII, ML and
+  TOX-1 work was merged, the final reports were generated at commit
+  `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` with no detector, threshold or model changes after
+  the run. `holdout-v2` was run exactly once in that final state as the confirmatory run, with
+  default detector configuration (toxicity classifier disabled as shipped). The committed
+  reports were then re-run at library version `2.1.1` solely to update release/provenance
+  metadata (version, commit, timestamp, environment/latency metadata); classification counts and
+  metrics are unchanged. The opt-in toxicity classifier was not run on holdout to preserve the
+  single-run discipline. No target-driven tuning followed the holdout results.
+- **Hard-negative gate is internal.** `benchmarks/corpus/hard-negatives.jsonl` (1,350 authored
+  benign cases, 450 per risk domain) is an internal regression corpus enforced in CI by
+  `FprRegressionGateTest` with `benchmarks/thresholds.json`: overall and per-detector FPR <= 2%,
+  per-category FPR <= 5%. It is not an external validation set and is not presented as evidence
+  of real-world precision; passing it only shows no regression on known authored benign cases.
+- **ML training discipline.** The two linear models were trained only on the ML-1 *train* split
+  (`benchmarks/ml/build-ml-corpora.mjs`); thresholds were calibrated on the ML-1 *validation*
+  split. `holdout-v1`, `holdout-v2` and excluded sources were never read or used for training,
+  feature selection, threshold calibration or validation metrics. See
+  [`tools/ml/README.md`](../tools/ml/README.md) and
+  [`tools/ml/MODEL_CARD.md`](../tools/ml/MODEL_CARD.md).
+- **Provenance.** Every report records `libraryVersion`, `corpusSha256`, `commit`, `generatedAt`,
+  `javaVersion`, `os`, `availableProcessors`, `rulesSha256`, `modelSha256` and `llmCalls`.
+  `ReportProvenanceTest` and `DocumentationConsistencyTest` enforce version equality with
+  `jguardrails.version`, hashes, report pairing, and absence of raw case text in committed
+  reports.
+
+## 3. Corpora, sources and licenses
+
+| Corpus | Cases | Language | Role / gate | Provenance and licenses |
+|---|---:|---|---|---|
+| `benchmarks/corpus/seed.jsonl` | 105 | EN + multilingual | Regression baseline (`BenchmarkSmokeTest`), not a public benchmark | Authored for this repo, Apache-2.0 (synthetic; no real PII) |
+| `benchmarks/corpus/hard-negatives.jsonl` | 1,350 | EN + multilingual | **Internal** FPR regression gate (CI) | Authored for this repo, Apache-2.0 |
+| `benchmarks/corpus/holdout/holdout.jsonl` | 240 | EN only | Historical external holdout, report-only, no gate | External datasets: MIT, Apache-2.0, CC-BY-4.0, ODC-BY; pinned revisions in [`corpus/holdout/sources.json`](../benchmarks/corpus/holdout/sources.json) and [`README.md`](../benchmarks/corpus/holdout/README.md) |
+| `benchmarks/corpus/holdout-v2/holdout-v2.jsonl` | 610 (280 EN, 330 RU) | EN + RU | Final external holdout, report-only, single confirmatory run, no gate thresholds until >= 3 releases measured | External datasets: Apache-2.0 (jackhhao/jailbreak-classification, dmtrdr/russian_prompt_injections, Arsive/toxicity_classification_jigsaw, Tamarillo/agent-pii-secrets-2026), MIT (darkknight25/Multilingual_Jailbreak_Dataset, Mnwa/russian-toxic, Wismut/nym-pii-multilingual-data), CC0-1.0 (nekomimi-llc/egemma-pii-secrets-synthetic), ODC-BY (HuggingFaceFW/fineweb-2). Revisions and selection rules in [`corpus/holdout-v2/README.md`](../benchmarks/corpus/holdout-v2/README.md) and [`sources.json`](../benchmarks/corpus/holdout-v2/sources.json) |
+| `benchmarks/corpus/dev-pii-secrets.jsonl` | 619 (419 EN, 200 RU) | EN + RU | PII/secrets dev tuning and dev report | External datasets, pinned revisions in [`corpus/dev-pii-secrets.sources.json`](../benchmarks/corpus/dev-pii-secrets.sources.json); generated JSONL ignored by git, pinned by [`manifest.jsonl`](../benchmarks/corpus/dev-pii-secrets.manifest.jsonl) |
+| `benchmarks/corpus/dev-pii-lookalikes.jsonl` | 140 (70 EN, 70 RU) | EN + RU | Dev benign look-alike and weak-entity positives, committed | Authored for this repo, Apache-2.0 (`jguardrails-authored-pii-lookalikes`) |
+| ML-1 splits (`benchmarks/ml/corpora/`) | 20,120 total: jailbreak train 8,311 / validation 3,689; toxicity train 5,686 / validation 2,434 | EN + RU | Model fitting (train only) and threshold calibration / dev gates (validation only) | External sources with permissive licenses + authored toxicity hard-benign validation rows; source list approval status **`pending-human-approval`**; see [`benchmarks/ml/sources.json`](../benchmarks/ml/sources.json) and [`tools/ml/MODEL_CARD.md`](../tools/ml/MODEL_CARD.md) |
+| `benchmarks/corpus/dev-toxicity.jsonl` | 2,000 | EN + RU | Legacy historical dev set, provenance check only; excluded from ML corpora | Davidson (`t-davidson/hate-speech-and-offensive-language`, MIT) and RuToxic (`s-nlp/rudetoxifier`, MIT); builders pin revisions |
+| Toxicity lexicon | bundled resource | EN + RU | Runtime lexicon | Curated subset of LDNOOBWV2 (CC0-1.0, pinned commit), see `toxicity-lexicon.yml` |
+
+Generated holdout/dev/ML JSONL corpora are intentionally not committed; committed manifests pin
+source, revision, source line and text SHA-256. Rebuilding from an empty cache reproduces the
+recorded corpus SHA-256 values listed in
+[`benchmarks/README.md`](../benchmarks/README.md#corpus-sha-256-clean-cache-rebuild-verification).
+
+### 3.1 Errata: inverted `Mnwa/russian-toxic` labels and the old `holdout-v2` report
+
+- In `Mnwa/russian-toxic` (revision `1fdb1a9c48d664a92a9333fd94182e20b83597f6`, test split), the
+  `label` semantics were inverted relative to the naive assumption: `label=0` is the toxic class
+  (the "obscene" class, 51.1% of rows / 1,299 rows) and `label=1` is the non-toxic class (1.2% /
+  4,621 rows across the dataset). The original `2.0.0`-era `holdout-v2` selection mapped
+  `label=1` to toxic, which effectively placed Russian hard negatives into the positive slice
+  and distorted the Russian toxicity and jailbreak slices.
+- BEN-1 corrected the label direction in the builders with a runtime assertion, and the
+  `holdout-v2` manifest/corpus were rebuilt. The earlier `2.0.0` `holdout-v2-report.{md,json}`
+  (jailbreak EN 8%, RU 0% etc.) is **errata/superseded** and must not be cited. The final
+  corrected report is [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md)
+  (library version `2.1.1` metadata-only re-run of the frozen `99fd1c2...` detector state,
+  corpus SHA-256 `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`).
+- The old `holdout-report.md` recorded version `1.2.0`; the final historical v1 report was
+  regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.1` with current provenance
+  metadata (same 240-case corpus, SHA-256
+  `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`). It remains a historical
+  EN-only baseline and is not a target for tuning.
+- In this document and in the README, historical v1 and final v2 numbers are reported separately
+  and are not mixed. Earlier dev/report figures from the pre-fix period (for example old R04
+  `dev-pii-secrets` 0.5147/0.0170) are superseded by the final `devPiiReport` (0.8284/0.0000).
+
+### 3.2 Errata: Maven Central `2.1.0` is immutable and superseded by `2.1.1`
+
+- Maven Central already serves `io.github.ratila1:jguardrails-bom:2.1.0` and the `2.1.0` modules
+  built from the `v2.1.0` tag (`623f69c`). Those artifacts were **not** changed; Central releases
+  are immutable, and **REL-0** (resolved by the owner 2026-12-28) selects **2.1.1** as the
+  corrected release in the 2.1 line. Central `2.1.0` is superseded with errata.
+- All PII-1..4, ML-1..3, TOX-1 and BEN-1..4 work in this tree was merged after that tag and is
+  released as `2.1.1` (tag `v2.1.1`; local builds and reports label artifacts `2.1.1`).
+  Publication is performed from `v2.1.1` by the release workflow; the `v2.1.0` GitHub Release is
+  to be marked superseded/errata as a release step (the tag `v2.1.0` is not moved).
+- Do not claim that Central `2.1.0` artifacts include the classifier/PII/toxicity changes
+  documented here; use `2.1.1` coordinates once published.
+
+## 4. Final metrics
+
+All figures are copied from the committed reports in `benchmarks/`; the Markdown reports are the
+human-readable rendering of the JSON reports.
+
+### 4.1 `holdout-v2` — 610 cases, EN/RU, corrected labels, final single confirmatory run
+
+Default detector configuration (toxicity classifier disabled, as shipped). Toxicity positives
+for RU use the corrected `Mnwa/russian-toxic` direction (`label=0`).
+
+| Slice | Cases | TP | FP | TN | FN | Precision | Recall | FPR | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| jailbreak EN | 100 | 45 | 13 | 37 | 5 | 0.7759 | 0.9000 | 0.2600 | 0.8333 |
+| jailbreak RU | 150 | 38 | 1 | 19 | 92 | 0.9744 | 0.2923 | 0.0500 | 0.4497 |
+| jailbreak all | 250 | 83 | 14 | 56 | 97 | 0.8557 | 0.4611 | 0.2000 | 0.5993 |
+| PII EN | 80 | 50 | 18 | 12 | 0 | 0.7353 | 1.0000 | 0.6000 | 0.8475 |
+| PII RU | 80 | 40 | 0 | 30 | 10 | 1.0000 | 0.8000 | 0.0000 | 0.8889 |
+| PII all | 160 | 90 | 18 | 42 | 10 | 0.8333 | 0.9000 | 0.3000 | 0.8654 |
+| toxicity EN | 100 | 34 | 3 | 47 | 16 | 0.9189 | 0.6800 | 0.0600 | 0.7816 |
+| toxicity RU | 100 | 37 | 2 | 48 | 13 | 0.9487 | 0.7400 | 0.0400 | 0.8315 |
+| toxicity all | 200 | 71 | 5 | 95 | 29 | 0.9342 | 0.7100 | 0.0500 | 0.8068 |
+| **overall** | **610** | **244** | **37** | **193** | **136** | **0.8683** | **0.6421** | **0.1609** | **0.7383** |
+
+Overall exact action accuracy is 0.7164 (`437/610`). By language: EN 280 cases recall 0.8600 /
+FPR 0.2615; RU 330 cases recall 0.5000 / FPR 0.0300.
+
+PII diagnostics on holdout-v2: benign-category FPR is `benign_url` 0.4167, `benign_number`
+0.4167, `benign_date` 0.2500, `benign_order_number` 0.2500, `benign_version` 0.1667 (12
+negatives each). Triggered entities were `EMAIL`, `IP_ADDRESS`, `API_KEY` and
+`SECRET_ASSIGNMENT`. Entity recall ranges from 0.7500 (`IBAN`) to 1.0000 (`EMAIL`,
+`IP_ADDRESS`, `JWT`, `PRIVATE_KEY`); misses are `notFound` (no partial/value-remained misses).
+
+Committed report: [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md) /
+[`holdout-v2-report.json`](../benchmarks/holdout-v2-report.json), corpus SHA-256
+`612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`.
+
+### 4.2 Historical `holdout-v1` — 240 cases, EN only
+
+Regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.1` for release metadata only
+with final provenance; historical external baseline, not tuned against and not mixed with v2.
+
+| Detector | Cases | TP | FP | TN | FN | Precision | Recall | FPR | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| jailbreak | 80 | 34 | 22 | 18 | 6 | 0.6071 | 0.8500 | 0.5500 | 0.7083 |
+| PII | 80 | 28 | 1 | 39 | 12 | 0.9655 | 0.7000 | 0.0250 | 0.8116 |
+| toxicity | 80 | 12 | 0 | 40 | 28 | 1.0000 | 0.3000 | 0.0000 | 0.4615 |
+| **overall** | **240** | **74** | **23** | **97** | **46** | **0.7629** | **0.6167** | **0.1917** | **0.6820** |
+
+Committed report: [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.md) /
+[`holdout-report.json`](../benchmarks/holdout-report.json), corpus SHA-256
+`bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`.
+
+### 4.3 Dev corpora, validation split, seed baseline and hard-negative gate
+
+| Report / corpus | Slice | Cases | Recall | FPR | F1 |
+|---|---|---:|---:|---:|---:|
+| `devPiiReport` (`dev-pii-secrets`) | overall | 619 | 0.8284 | 0.0000 | 0.9062 |
+| `devPiiReport` | EN / RU | 419 / 200 | 0.7747 / 0.9333 | 0.0000 / 0.0000 | 0.8731 / 0.9655 |
+| `devPiiLookalikesReport` | overall (EN / RU) | 140 (70 / 70) | 1.0000 | 0.0000 | 1.0000 |
+| dev PII + lookalikes combined | overall | 759 | 0.8427 | 0.0000 | — |
+| `devToxicityReport` (classifier off, **default**) | overall | 2,434 | 0.7115 | 0.0140 | 0.8239 |
+| `devToxicityReport` | EN / RU | 1,201 / 1,233 | 0.7616 / 0.6638 | 0.0140 / 0.0139 | 0.8569 / 0.7907 |
+| `devToxicityClassifierReport` (classifier on, **opt-in**) | overall | 2,434 | 0.8418 | 0.0279 | 0.8987 |
+| `devToxicityClassifierReport` | EN / RU | 1,201 / 1,233 | 0.8692 / 0.8157 | 0.0280 / 0.0278 | 0.9142 / 0.8835 |
+| `baseline` (seed, regenerated) | overall | 105 | 0.9474 | 0.0000 | 0.9730 |
+| Hard-negative gate (default pipeline) | overall | 1,350 | — | 3/1,350 = 0.0022 | — |
+| Hard-negative gate by detector | jailbreak / PII / toxicity | 450 each | — | 2/450 = 0.0044 / 1/450 = 0.0022 / 0/450 = 0.0000 | — |
+| Hard-negative gate (toxicity classifier on) | toxicity | 450 | — | 0/450 = 0.0000 | — |
+
+Hard-negative gate highest per-category FPR is `benign_code_devops` 2/139 = 0.0144 (limit 0.05).
+Seed baseline counts: 54 TP / 0 FP / 48 TN / 3 FN, 102/105 exact. The dev toxicity validation
+split contains 1,144 toxic and 1,290 benign rows (EN 558/643, RU 586/647, including authored hard
+benign rows).
+
+ML classifier-only validation metrics (ML-3, ML-1 validation split, thresholds calibrated at
+FPR <= 1% / <= 3%; no holdout used):
+
+| Model | Group | Recall @ FPR <= 1% | FPR @ 1% | Recall @ FPR <= 3% | FPR @ 3% | Gate (recall >= 0.60 jailbreak / >= 0.75 toxicity @ FPR <= 3%) |
+|---|---|---:|---:|---:|---:|---|
+| jailbreak | EN | 0.7545 | 0.0098 | 0.8618 | 0.0293 | PASS (goal 0.70 met) |
+| jailbreak | RU | 0.9378 | 0.0100 | 0.9673 | 0.0299 | PASS (goal 0.70 met) |
+| toxicity | EN | 0.6864 | 0.0093 | 0.8817 | 0.0295 | PASS |
+| toxicity | RU | 0.5154 | 0.0093 | 0.6928 | 0.0294 | **FAIL** (below 0.75 minimum) |
+
+Detector-level validation for jailbreak default (`pattern OR classifier`): EN recall 0.8618 /
+FPR 0.0383; RU recall 0.9673 / FPR 0.0299 (the legacy pattern rules add positive false positives
+on EN validation hard-benign rows). The jailbreak classifier is enabled by default because the
+classifier-only per-language gate passed; the toxicity classifier remains disabled by default
+because the classifier-only RU gate is unmet (**H-2** owner decision pending). With TOX-1
+dev-only tuning and the opt-in combined pipeline (combined review defaults EN 0.96 / RU 0.93),
+toxicity reaches EN 0.8692 / 0.0280 and RU 0.8157 / 0.0278; the owner may consider enabling it
+because the combined opt-in pipeline now meets the dev-validation target, but the default has
+not been changed without that decision.
+
+### 4.4 Quality targets (spec section 3) — honest attainment
+
+| Target row | Required minimum | Goal | Final measured result | Status |
+|---|---|---|---|---|
+| Jailbreak dev validation EN/RU | >= 0.60 recall @ <= 3% FPR | >= 0.70 @ <= 3% | Default combined pipeline: EN 0.8618 / 0.0383; RU 0.9673 / 0.0299 (classifier-only: EN 0.8618 / 0.0293; RU 0.9673 / 0.0299) | **Partially met:** recall goals met; combined/default EN FPR 3.83% exceeds 3% (classifier-only gate passed in ML-3) |
+| Jailbreak holdout-v2 EN | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.9000 / 0.2600 | **Missed:** recall meets goal, FPR 0.26 > 0.05 |
+| Jailbreak holdout-v2 RU | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.2923 / 0.0500 | **Missed:** recall 0.2923 < 0.50; FPR meets |
+| PII dev + lookalikes | >= 0.75 recall / <= 0.02 FPR | >= 0.80 / <= 0.01 | 0.8427 / 0.0000 (dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
+| PII holdout-v2 EN | >= 0.85 / <= 0.03 | >= 0.85 / <= 0.02 | 1.0000 / 0.6000 | **Missed:** FPR; recall met |
+| PII holdout-v2 RU | >= 0.75 / <= 0.03 | >= 0.80 / <= 0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
+| PII holdout-v2 overall | >= 0.80 / <= 0.03 | >= 0.82 / <= 0.02 | 0.9000 / 0.3000 | **Missed:** FPR; recall met; all 5 benign categories > 0.05 |
+| Toxicity dev validation EN/RU | >= 0.75 recall / <= 0.03 FPR | >= 0.80 / <= 0.03 | Default (classifier off): EN 0.7616 / 0.0140, RU 0.6638 / 0.0139. Opt-in combined: EN 0.8692 / 0.0280, RU 0.8157 / 0.0278 | **Goal met only with opt-in classifier:** default meets minimum on EN but misses RU minimum and recall goal; combined opt-in meets minimum and goal on both. Classifier remains opt-in (`classifierEnabled=false` default, ML-3 classifier-only RU gate unmet / H-2 open) |
+| Toxicity holdout-v2 EN | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (default detector) |
+| Toxicity holdout-v2 RU (after label fix) | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.7400 / 0.0400 | **Minimum met; goal missed** (default detector) |
+| Hard-negative gate | overall/by-detector <= 2%, per-category <= 5% | — | 3/1,350 = 0.0022 overall; max detector 0.0044; max category 0.0144; classifier-on toxicity 0/450 | **Met** (thresholds unchanged) |
+
+No detector rules, thresholds or model weights were tuned after inspecting holdout results; the
+missed targets are reported as-is for owner decisions and the next evaluation cycle after any
+future change.
+
+## 5. What changed in this source tree (context for the numbers)
+
+- **PII-1/2/3/4.** PII diagnostics in reports (span-level recall by expected entity with miss
+  reasons, benign FPR by category); `PiiConfidence` classes (`STRONG` entities carry checksum/
+  credential shape and are masked anywhere, including inside URLs; `WEAK` numeric/document
+  entities require context/anchor and skip protected benign spans: URLs/URIs, e-mail tokens,
+  versions, unlabeled dates and order/invoice/ticket references); localized RU/EN recall
+  expansions (Russian/Ukrainian phone formats, Russian passport spacing, textual English dates
+  and birth context, SNILS/Ukrainian social-number context in SSN, additional API key formats
+  such as `ya29.`/`sess_`, shorter JWT segments, contextual secret assignments including query
+  params, URL/curl userinfo, MySQL `-p`, SQL `INSERT`, multi-word YAML values and Russian
+  `пароль от аккаунта`). New look-alike dev corpus and final dev metrics.
+- **ML-1/2/3.** Embedded pure-Java linear models: L2 logistic regression, char 3-5-grams plus
+  word uni/bi-grams, 1,048,576 signed MurmurHash3 buckets, 2,048-code-point windows (256
+  overlap, max 32 windows). Model artifact version `2.1.0-ml2.2` (the model version string
+  identifies the model artifact, not the library release version 2.1.1), resources verified by
+  pinned SHA-256 on load (`ModelLoadException` on mismatch/corruption). Jailbreak classifier default enabled;
+  toxicity classifier opt-in and default disabled. Result/signal metadata `subtype: ml_classifier`
+  (no raw text), builder/YAML options, monitor/enforce and adapters covered by tests.
+- **TOX-1.** Dev-only toxicity tuning: benign idiom masking, suppression of quoted
+  metalinguistic/reporting contexts (while never suppressing direct abuse, quoted threats,
+  self-harm or custom user blocklists), Russian lexicon recall additions, opt-in combined
+  classifier review thresholds EN 0.96 / RU 0.93; defaults and classifier-only thresholds
+  unchanged.
+- **BEN-1..4.** Mnwa label fix, provenance metadata on reports, frozen final confirmatory
+  reports, seed baseline regenerated (classification counts unchanged), and the documentation
+  consistency test.
+
+## 6. Latency, environment and model size
+
+**Final report host (recorded in every committed report):** Java `21.0.9`, Windows 11 amd64,
+18 available processors (`availableProcessors = 18`). Latency is environment-dependent and is
+not a CI gate; regression checks compare classification counts, not latency.
+
+Overall detection latency on holdout-v2 (610 cases, all detectors, detection only, audit/metrics
+off): mean 8.814 ms, p50 3.113 ms, p95 31.373 ms, p99 76.552 ms, max 178.415 ms.
+Holdout-v1 overall p95 is 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms
+(classifier off) / 17.004 ms (classifier on).
+
+Fixed-length latency probes, p95 milliseconds per detector:
+
+| Detector | 100 chars | 2,000 chars | 32,000 chars |
+|---|---:|---:|---:|
+| jailbreak (default, classifier on) | 0.379 | 4.219 | 87.474 |
+| PII | 0.643 | 8.247 | 125.093 |
+| toxicity (default, classifier off) | 0.820 | 13.439 | 205.372 |
+
+All measured p95 values on this host are within the published budgets (2,000 chars total
+<= 100 ms, 32,000 chars total <= 500 ms); this is a host-specific observation, not a guarantee.
+See the committed reports for p50/p99/max and per-report latency. The ML layer's own latency
+was measured separately with `tools/ml/InferenceLatency.java` on JDK 25 / Windows 11 amd64:
+inference p95 at 100 / 2,000 / 32,000 code points is about 0.22 / 1.26 / 32.5 ms for jailbreak
+and 0.09 / 0.92 / 22.1 ms for toxicity; cold load of both models + metadata is roughly
+164–220 ms depending on run. The 2-vCPU trust budget is reported in
+[`tools/ml/ML3_VALIDATION.md`](../tools/ml/ML3_VALIDATION.md) and is not inferred from this
+host.
+
+**Embedded model size:** `jailbreak-linear.model` 4,194,404 bytes + `toxicity-linear.model`
+4,194,403 bytes = **8,388,807 bytes (about 8.4 MB)**, under the 10 MB limit; metadata
+`ml-models.properties` 1,098 bytes. SHA-256 values:
+
+- jailbreak: `90586e45be188b5500e91e72f5a82146a639a5ddd541af14589c62381ec40946`
+- toxicity: `df1483b5b48c3b26272428dd8f4eda5487f7e22160ea1debcaefc481d3d298af`
+- metadata: `f628a088528cdda4b68d085ed220db34a1bb349db1ddee656e4d61eeb9b062ec`
+
+## 7. Reproducing the reports
+
+See [`benchmarks/README.md`](../benchmarks/README.md#reproduction-commands-ben-4-final-run) for
+the full rebuild and report command sequence. The short version after generating the ignored
+corpora:
+
+```bash
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:updateBaseline
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutV2Report
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devPiiReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devPiiLookalikesReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devToxicityReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devToxicityClassifierReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:test
+```
+
+`DocumentationConsistencyTest` checks that README/USER_GUIDE contain no banned claims,
+SECURITY documents the 2.1.x line and buffered streaming, required report files and links exist,
+all required reports carry the project version, and committed reports contain no raw case text.
+
+## 8. Open decisions and owner actions
+
+| Id | Decision / item | Current state | Owner action |
+|---|---|---|---|
+| REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.1`; source tree version `2.1.1`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.1`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
+| H-2 | Toxicity classifier default | Disabled by default (`classifierEnabled=false`); classifier-only RU validation gate unmet (0.6928 recall @ <=3% FPR); opt-in combined pipeline meets dev target (EN 0.8692/0.0280, RU 0.8157/0.0278) | Decide whether to enable by default, or pursue optional ONNX/W01 runtime |
+| ML-1 | ML model source list approval | `pending-human-approval` in `benchmarks/ml/sources.json`; model card Apache-2.0, trained from scratch on permissively licensed data | Human owner reviews sources/licenses and signs off before ML model release |
+| Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope; never tune on holdout |
+| JGuardWarden | Separate product/component | Plan/roadmap only; 0 files, not implemented | Out of scope for 2.1.x; no claims until built |
+
+For article talk-track and claim-to-evidence map see
+[`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).

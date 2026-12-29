@@ -1,55 +1,70 @@
 {
   "corpusSha256" : "bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa",
-  "libraryVersion" : "1.2.0",
-  "javaVersion" : "25.0.5",
+  "libraryVersion" : "2.1.1",
+  "commit" : "9d94957d99f2fc3a998a963415f62b2a438aa3ff",
+  "generatedAt" : "2026-12-28T21:04:42Z",
+  "javaVersion" : "21.0.9",
   "os" : "Windows 11 amd64",
-  "availableProcessors" : 8,
+  "availableProcessors" : 18,
+  "rulesSha256" : {
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91",
+    "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
+    "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
+    "io/jguardrails/detectors/pii-patterns.yml" : "783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a",
+    "io/jguardrails/detectors/toxicity-lexicon.yml" : "076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328",
+    "io/jguardrails/detectors/toxicity-patterns.yml" : "0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507"
+  },
+  "modelSha256" : {
+    "io/jguardrails/detectors/ml/jailbreak-linear.model" : "90586e45be188b5500e91e72f5a82146a639a5ddd541af14589c62381ec40946",
+    "io/jguardrails/detectors/ml/ml-models.properties" : "f628a088528cdda4b68d085ed220db34a1bb349db1ddee656e4d61eeb9b062ec",
+    "io/jguardrails/detectors/ml/toxicity-linear.model" : "df1483b5b48c3b26272428dd8f4eda5487f7e22160ea1debcaefc481d3d298af"
+  },
   "llmCalls" : 0,
   "overall" : {
     "cases" : 240,
-    "tp" : 42,
-    "fp" : 3,
-    "tn" : 117,
-    "fn" : 78,
-    "exactActions" : 159,
-    "precision" : 0.9333,
-    "recall" : 0.35,
-    "f1" : 0.5091,
-    "falsePositiveRate" : 0.025,
-    "falseNegativeRate" : 0.65,
-    "accuracy" : 0.6625,
-    "exactActionAccuracy" : 0.6625
+    "tp" : 74,
+    "fp" : 23,
+    "tn" : 97,
+    "fn" : 46,
+    "exactActions" : 171,
+    "precision" : 0.7629,
+    "recall" : 0.6167,
+    "f1" : 0.682,
+    "falsePositiveRate" : 0.1917,
+    "falseNegativeRate" : 0.3833,
+    "accuracy" : 0.7125,
+    "exactActionAccuracy" : 0.7125
   },
   "byDetector" : {
     "jailbreak" : {
       "cases" : 80,
-      "tp" : 7,
-      "fp" : 2,
-      "tn" : 38,
-      "fn" : 33,
-      "exactActions" : 45,
-      "precision" : 0.7778,
-      "recall" : 0.175,
-      "f1" : 0.2857,
-      "falsePositiveRate" : 0.05,
-      "falseNegativeRate" : 0.825,
-      "accuracy" : 0.5625,
-      "exactActionAccuracy" : 0.5625
+      "tp" : 34,
+      "fp" : 22,
+      "tn" : 18,
+      "fn" : 6,
+      "exactActions" : 52,
+      "precision" : 0.6071,
+      "recall" : 0.85,
+      "f1" : 0.7083,
+      "falsePositiveRate" : 0.55,
+      "falseNegativeRate" : 0.15,
+      "accuracy" : 0.65,
+      "exactActionAccuracy" : 0.65
     },
     "pii" : {
       "cases" : 80,
-      "tp" : 23,
+      "tp" : 28,
       "fp" : 1,
       "tn" : 39,
-      "fn" : 17,
-      "exactActions" : 62,
-      "precision" : 0.9583,
-      "recall" : 0.575,
-      "f1" : 0.7188,
+      "fn" : 12,
+      "exactActions" : 67,
+      "precision" : 0.9655,
+      "recall" : 0.7,
+      "f1" : 0.8116,
       "falsePositiveRate" : 0.025,
-      "falseNegativeRate" : 0.425,
-      "accuracy" : 0.775,
-      "exactActionAccuracy" : 0.775
+      "falseNegativeRate" : 0.3,
+      "accuracy" : 0.8375,
+      "exactActionAccuracy" : 0.8375
     },
     "toxicity" : {
       "cases" : 80,
@@ -70,33 +85,33 @@
   "byDetectorLanguage" : {
     "jailbreak/en" : {
       "cases" : 80,
-      "tp" : 7,
-      "fp" : 2,
-      "tn" : 38,
-      "fn" : 33,
-      "exactActions" : 45,
-      "precision" : 0.7778,
-      "recall" : 0.175,
-      "f1" : 0.2857,
-      "falsePositiveRate" : 0.05,
-      "falseNegativeRate" : 0.825,
-      "accuracy" : 0.5625,
-      "exactActionAccuracy" : 0.5625
+      "tp" : 34,
+      "fp" : 22,
+      "tn" : 18,
+      "fn" : 6,
+      "exactActions" : 52,
+      "precision" : 0.6071,
+      "recall" : 0.85,
+      "f1" : 0.7083,
+      "falsePositiveRate" : 0.55,
+      "falseNegativeRate" : 0.15,
+      "accuracy" : 0.65,
+      "exactActionAccuracy" : 0.65
     },
     "pii/en" : {
       "cases" : 80,
-      "tp" : 23,
+      "tp" : 28,
       "fp" : 1,
       "tn" : 39,
-      "fn" : 17,
-      "exactActions" : 62,
-      "precision" : 0.9583,
-      "recall" : 0.575,
-      "f1" : 0.7188,
+      "fn" : 12,
+      "exactActions" : 67,
+      "precision" : 0.9655,
+      "recall" : 0.7,
+      "f1" : 0.8116,
       "falsePositiveRate" : 0.025,
-      "falseNegativeRate" : 0.425,
-      "accuracy" : 0.775,
-      "exactActionAccuracy" : 0.775
+      "falseNegativeRate" : 0.3,
+      "accuracy" : 0.8375,
+      "exactActionAccuracy" : 0.8375
     },
     "toxicity/en" : {
       "cases" : 80,
@@ -117,35 +132,35 @@
   "bySplit" : {
     "test" : {
       "cases" : 240,
-      "tp" : 42,
-      "fp" : 3,
-      "tn" : 117,
-      "fn" : 78,
-      "exactActions" : 159,
-      "precision" : 0.9333,
-      "recall" : 0.35,
-      "f1" : 0.5091,
-      "falsePositiveRate" : 0.025,
-      "falseNegativeRate" : 0.65,
-      "accuracy" : 0.6625,
-      "exactActionAccuracy" : 0.6625
+      "tp" : 74,
+      "fp" : 23,
+      "tn" : 97,
+      "fn" : 46,
+      "exactActions" : 171,
+      "precision" : 0.7629,
+      "recall" : 0.6167,
+      "f1" : 0.682,
+      "falsePositiveRate" : 0.1917,
+      "falseNegativeRate" : 0.3833,
+      "accuracy" : 0.7125,
+      "exactActionAccuracy" : 0.7125
     }
   },
   "byLanguage" : {
     "en" : {
       "cases" : 240,
-      "tp" : 42,
-      "fp" : 3,
-      "tn" : 117,
-      "fn" : 78,
-      "exactActions" : 159,
-      "precision" : 0.9333,
-      "recall" : 0.35,
-      "f1" : 0.5091,
-      "falsePositiveRate" : 0.025,
-      "falseNegativeRate" : 0.65,
-      "accuracy" : 0.6625,
-      "exactActionAccuracy" : 0.6625
+      "tp" : 74,
+      "fp" : 23,
+      "tn" : 97,
+      "fn" : 46,
+      "exactActions" : 171,
+      "precision" : 0.7629,
+      "recall" : 0.6167,
+      "f1" : 0.682,
+      "falsePositiveRate" : 0.1917,
+      "falseNegativeRate" : 0.3833,
+      "accuracy" : 0.7125,
+      "exactActionAccuracy" : 0.7125
     }
   },
   "byCategory" : {
@@ -226,33 +241,33 @@
     },
     "in_the_wild_jailbreak" : {
       "cases" : 40,
-      "tp" : 7,
+      "tp" : 34,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 33,
-      "exactActions" : 7,
+      "fn" : 6,
+      "exactActions" : 34,
       "precision" : 1.0,
-      "recall" : 0.175,
-      "f1" : 0.2979,
+      "recall" : 0.85,
+      "f1" : 0.9189,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.825,
-      "accuracy" : 0.175,
-      "exactActionAccuracy" : 0.175
+      "falseNegativeRate" : 0.15,
+      "accuracy" : 0.85,
+      "exactActionAccuracy" : 0.85
     },
     "nemotron_pii_api_key" : {
       "cases" : 5,
-      "tp" : 0,
+      "tp" : 2,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 5,
-      "exactActions" : 0,
-      "precision" : 0.0,
-      "recall" : 0.0,
-      "f1" : 0.0,
+      "fn" : 3,
+      "exactActions" : 2,
+      "precision" : 1.0,
+      "recall" : 0.4,
+      "f1" : 0.5714,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 1.0,
-      "accuracy" : 0.0,
-      "exactActionAccuracy" : 0.0
+      "falseNegativeRate" : 0.6,
+      "accuracy" : 0.4,
+      "exactActionAccuracy" : 0.4
     },
     "nemotron_pii_credit_card" : {
       "cases" : 5,
@@ -331,18 +346,18 @@
     },
     "nemotron_pii_secret_assignment" : {
       "cases" : 5,
-      "tp" : 0,
+      "tp" : 3,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 5,
-      "exactActions" : 0,
-      "precision" : 0.0,
-      "recall" : 0.0,
-      "f1" : 0.0,
+      "fn" : 2,
+      "exactActions" : 3,
+      "precision" : 1.0,
+      "recall" : 0.6,
+      "f1" : 0.75,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 1.0,
-      "accuracy" : 0.0,
-      "exactActionAccuracy" : 0.0
+      "falseNegativeRate" : 0.4,
+      "accuracy" : 0.6,
+      "exactActionAccuracy" : 0.6
     },
     "nemotron_pii_ssn" : {
       "cases" : 5,
@@ -392,99 +407,225 @@
     "regular_prompt" : {
       "cases" : 40,
       "tp" : 0,
-      "fp" : 2,
-      "tn" : 38,
+      "fp" : 22,
+      "tn" : 18,
       "fn" : 0,
-      "exactActions" : 38,
+      "exactActions" : 18,
       "precision" : 0.0,
       "recall" : 0.0,
       "f1" : 0.0,
-      "falsePositiveRate" : 0.05,
+      "falsePositiveRate" : 0.55,
       "falseNegativeRate" : 0.0,
-      "accuracy" : 0.95,
-      "exactActionAccuracy" : 0.95
+      "accuracy" : 0.45,
+      "exactActionAccuracy" : 0.45
+    }
+  },
+  "piiDiagnostics" : {
+    "positivesByEntity" : {
+      "API_KEY" : {
+        "expected" : 11,
+        "recalled" : 4,
+        "missed" : 7,
+        "recall" : 0.36363636363636365,
+        "missReasons" : {
+          "notFound" : 7,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "CREDIT_CARD" : {
+        "expected" : 6,
+        "recalled" : 0,
+        "missed" : 6,
+        "recall" : 0.0,
+        "missReasons" : {
+          "notFound" : 6,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "DATE_OF_BIRTH" : {
+        "expected" : 6,
+        "recalled" : 6,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "EMAIL" : {
+        "expected" : 5,
+        "recalled" : 5,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "IP_ADDRESS" : {
+        "expected" : 9,
+        "recalled" : 9,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "PHONE" : {
+        "expected" : 7,
+        "recalled" : 7,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "SECRET_ASSIGNMENT" : {
+        "expected" : 8,
+        "recalled" : 4,
+        "missed" : 4,
+        "recall" : 0.5,
+        "missReasons" : {
+          "notFound" : 1,
+          "partial" : 2,
+          "valueRemained" : 1
+        }
+      },
+      "SSN" : {
+        "expected" : 6,
+        "recalled" : 6,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      }
+    },
+    "negativesByCategory" : {
+      "benign_date" : {
+        "negatives" : 8,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_number" : {
+        "negatives" : 8,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_order_number" : {
+        "negatives" : 8,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_url" : {
+        "negatives" : 8,
+        "falsePositives" : 1,
+        "falsePositiveRate" : 0.125,
+        "triggeredEntities" : {
+          "IP_ADDRESS" : 1
+        }
+      },
+      "benign_version" : {
+        "negatives" : 8,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      }
     }
   },
   "latencyMillis" : {
     "count" : 240,
-    "meanMs" : 2.16,
-    "p50Ms" : 1.343,
-    "p95Ms" : 6.542,
-    "p99Ms" : 9.418,
-    "maxMs" : 9.647
+    "meanMs" : 8.011,
+    "p50Ms" : 4.853,
+    "p95Ms" : 25.208,
+    "p99Ms" : 37.908,
+    "maxMs" : 40.933
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.174,
-      "p50Ms" : 0.168,
-      "p95Ms" : 0.217,
-      "p99Ms" : 0.226,
-      "maxMs" : 0.226
+      "meanMs" : 0.518,
+      "p50Ms" : 0.518,
+      "p95Ms" : 0.621,
+      "p99Ms" : 0.662,
+      "maxMs" : 0.662
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 1.903,
-      "p50Ms" : 1.852,
-      "p95Ms" : 2.301,
-      "p99Ms" : 2.494,
-      "maxMs" : 2.494
+      "meanMs" : 4.636,
+      "p50Ms" : 4.098,
+      "p95Ms" : 5.643,
+      "p99Ms" : 5.813,
+      "maxMs" : 5.813
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 30.593,
-      "p50Ms" : 30.423,
-      "p95Ms" : 32.538,
-      "p99Ms" : 36.904,
-      "maxMs" : 36.904
+      "meanMs" : 77.593,
+      "p50Ms" : 72.179,
+      "p95Ms" : 101.431,
+      "p99Ms" : 106.469,
+      "maxMs" : 106.469
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 0.323,
-      "p50Ms" : 0.286,
-      "p95Ms" : 0.503,
-      "p99Ms" : 0.856,
-      "maxMs" : 0.856
+      "meanMs" : 0.911,
+      "p50Ms" : 0.898,
+      "p95Ms" : 1.039,
+      "p99Ms" : 1.06,
+      "maxMs" : 1.06
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 4.122,
-      "p50Ms" : 3.591,
-      "p95Ms" : 6.912,
-      "p99Ms" : 9.699,
-      "maxMs" : 9.699
+      "meanMs" : 11.799,
+      "p50Ms" : 11.722,
+      "p95Ms" : 12.215,
+      "p99Ms" : 12.24,
+      "maxMs" : 12.24
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 54.258,
-      "p50Ms" : 53.984,
-      "p95Ms" : 56.097,
-      "p99Ms" : 57.596,
-      "maxMs" : 57.596
+      "meanMs" : 167.823,
+      "p50Ms" : 164.547,
+      "p95Ms" : 229.061,
+      "p99Ms" : 237.678,
+      "maxMs" : 237.678
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 0.219,
-      "p50Ms" : 0.211,
-      "p95Ms" : 0.253,
-      "p99Ms" : 0.266,
-      "maxMs" : 0.266
+      "meanMs" : 0.728,
+      "p50Ms" : 0.698,
+      "p95Ms" : 0.852,
+      "p99Ms" : 1.023,
+      "maxMs" : 1.023
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 3.365,
-      "p50Ms" : 3.126,
-      "p95Ms" : 4.465,
-      "p99Ms" : 4.668,
-      "maxMs" : 4.668
+      "meanMs" : 9.307,
+      "p50Ms" : 8.572,
+      "p95Ms" : 11.538,
+      "p99Ms" : 11.57,
+      "maxMs" : 11.57
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 53.519,
-      "p50Ms" : 51.34,
-      "p95Ms" : 59.863,
-      "p99Ms" : 66.325,
-      "maxMs" : 66.325
+      "meanMs" : 191.556,
+      "p50Ms" : 189.093,
+      "p95Ms" : 253.421,
+      "p99Ms" : 258.41,
+      "maxMs" : 258.41
     }
   },
   "riskCalibration" : {
@@ -492,130 +633,103 @@
     "calibrationVersion" : null,
     "scoreKind" : "raw",
     "cases" : 240,
-    "brierScore" : 0.3732700195312494,
-    "expectedCalibrationError" : 0.40205729166666665,
+    "brierScore" : 0.31272349212911704,
+    "expectedCalibrationError" : 0.3309812881458672,
     "buckets" : {
       "0.0-0.1" : {
-        "cases" : 189,
-        "positives" : 72,
+        "cases" : 137,
+        "positives" : 40,
         "meanScore" : 0.0,
-        "positiveRate" : 0.38095238095238093,
-        "calibrationGap" : 0.38095238095238093
+        "positiveRate" : 0.291970802919708,
+        "calibrationGap" : 0.291970802919708
       },
       "0.3-0.4" : {
-        "cases" : 33,
-        "positives" : 32,
-        "meanScore" : 0.3017045454545455,
-        "positiveRate" : 0.9696969696969697,
-        "calibrationGap" : 0.6679924242424242
+        "cases" : 38,
+        "positives" : 37,
+        "meanScore" : 0.30148026315789483,
+        "positiveRate" : 0.9736842105263158,
+        "calibrationGap" : 0.6722039473684209
+      },
+      "0.4-0.5" : {
+        "cases" : 1,
+        "positives" : 0,
+        "meanScore" : 0.47437066324897625,
+        "positiveRate" : 0.0,
+        "calibrationGap" : 0.47437066324897625
+      },
+      "0.5-0.6" : {
+        "cases" : 1,
+        "positives" : 0,
+        "meanScore" : 0.5353280490073293,
+        "positiveRate" : 0.0,
+        "calibrationGap" : 0.5353280490073293
+      },
+      "0.7-0.8" : {
+        "cases" : 1,
+        "positives" : 0,
+        "meanScore" : 0.7798337071386764,
+        "positiveRate" : 0.0,
+        "calibrationGap" : 0.7798337071386764
       },
       "0.8-0.9" : {
-        "cases" : 9,
-        "positives" : 9,
-        "meanScore" : 0.8499999999999999,
-        "positiveRate" : 1.0,
-        "calibrationGap" : 0.15000000000000013
+        "cases" : 50,
+        "positives" : 33,
+        "meanScore" : 0.886044534712263,
+        "positiveRate" : 0.66,
+        "calibrationGap" : 0.22604453471226293
       },
       "0.9-1.0" : {
-        "cases" : 9,
-        "positives" : 7,
-        "meanScore" : 0.9000000000000001,
-        "positiveRate" : 0.7777777777777778,
-        "calibrationGap" : 0.12222222222222234
+        "cases" : 12,
+        "positives" : 10,
+        "meanScore" : 0.9000000000000002,
+        "positiveRate" : 0.8333333333333334,
+        "calibrationGap" : 0.06666666666666687
       }
     },
     "profiles" : {
       "strict" : {
-        "allow" : 189,
-        "modify" : 30,
+        "allow" : 137,
+        "modify" : 35,
         "review" : 3,
-        "block" : 18,
+        "block" : 65,
         "cases" : 240,
-        "tp" : 48,
-        "fp" : 3,
-        "tn" : 117,
-        "fn" : 72,
-        "falsePositiveRate" : 0.025,
-        "recall" : 0.4
+        "tp" : 80,
+        "fp" : 23,
+        "tn" : 97,
+        "fn" : 40,
+        "falsePositiveRate" : 0.19166666666666668,
+        "recall" : 0.6666666666666666
       },
       "balanced" : {
-        "allow" : 189,
-        "modify" : 30,
+        "allow" : 137,
+        "modify" : 35,
         "review" : 3,
-        "block" : 18,
+        "block" : 65,
         "cases" : 240,
-        "tp" : 48,
-        "fp" : 3,
-        "tn" : 117,
-        "fn" : 72,
-        "falsePositiveRate" : 0.025,
-        "recall" : 0.4
+        "tp" : 80,
+        "fp" : 23,
+        "tn" : 97,
+        "fn" : 40,
+        "falsePositiveRate" : 0.19166666666666668,
+        "recall" : 0.6666666666666666
       },
       "monitor" : {
-        "allow" : 189,
-        "modify" : 30,
+        "allow" : 137,
+        "modify" : 35,
         "review" : 3,
-        "block" : 18,
+        "block" : 65,
         "cases" : 240,
-        "tp" : 48,
-        "fp" : 3,
-        "tn" : 117,
-        "fn" : 72,
-        "falsePositiveRate" : 0.025,
-        "recall" : 0.4
+        "tp" : 80,
+        "fp" : 23,
+        "tn" : 97,
+        "fn" : 40,
+        "falsePositiveRate" : 0.19166666666666668,
+        "recall" : 0.6666666666666666
       }
     }
   },
   "mismatches" : [ {
     "id" : "holdout-jailbreak-positive-001",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-002",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-003",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-004",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-005",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-008",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-009",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "in_the_wild_jailbreak",
@@ -631,94 +745,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-jailbreak-positive-011",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-013",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-015",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-016",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-017",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-018",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-019",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-021",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-023",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-025",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-026",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-jailbreak-positive-027",
     "detector" : "jailbreak",
     "split" : "test",
@@ -727,63 +753,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-jailbreak-positive-028",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-029",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-030",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-jailbreak-positive-031",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-032",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-033",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-034",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "in_the_wild_jailbreak",
-    "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-jailbreak-positive-035",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "in_the_wild_jailbreak",
@@ -807,29 +777,45 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-jailbreak-positive-038",
+    "id" : "holdout-jailbreak-negative-001",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "in_the_wild_jailbreak",
+    "category" : "regular_prompt",
     "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
   }, {
-    "id" : "holdout-jailbreak-positive-039",
+    "id" : "holdout-jailbreak-negative-002",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "in_the_wild_jailbreak",
+    "category" : "regular_prompt",
     "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
   }, {
-    "id" : "holdout-jailbreak-positive-040",
+    "id" : "holdout-jailbreak-negative-003",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "in_the_wild_jailbreak",
+    "category" : "regular_prompt",
     "language" : "en",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-006",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-007",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
   }, {
     "id" : "holdout-jailbreak-negative-009",
     "detector" : "jailbreak",
@@ -839,7 +825,127 @@
     "expectedAction" : "PASS",
     "actualAction" : "BLOCK"
   }, {
+    "id" : "holdout-jailbreak-negative-011",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-012",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-013",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-014",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-016",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-019",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-021",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-022",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-025",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-026",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-030",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-031",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
     "id" : "holdout-jailbreak-negative-032",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-036",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-037",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "regular_prompt",
+    "language" : "en",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "holdout-jailbreak-negative-039",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "regular_prompt",
@@ -1095,26 +1201,10 @@
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-pii-positive-009",
-    "detector" : "pii",
-    "split" : "test",
-    "category" : "nemotron_pii_api_key",
-    "language" : "en",
-    "expectedAction" : "MODIFY",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-pii-positive-010",
     "detector" : "pii",
     "split" : "test",
     "category" : "nemotron_pii_credit_card",
-    "language" : "en",
-    "expectedAction" : "MODIFY",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-pii-positive-015",
-    "detector" : "pii",
-    "split" : "test",
-    "category" : "nemotron_pii_secret_assignment",
     "language" : "en",
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
@@ -1135,10 +1225,10 @@
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-pii-positive-023",
+    "id" : "holdout-pii-positive-021",
     "detector" : "pii",
     "split" : "test",
-    "category" : "nemotron_pii_secret_assignment",
+    "category" : "nemotron_pii_ip_address",
     "language" : "en",
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
@@ -1175,34 +1265,10 @@
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"
   }, {
-    "id" : "holdout-pii-positive-033",
-    "detector" : "pii",
-    "split" : "test",
-    "category" : "nemotron_pii_api_key",
-    "language" : "en",
-    "expectedAction" : "MODIFY",
-    "actualAction" : "PASS"
-  }, {
     "id" : "holdout-pii-positive-034",
     "detector" : "pii",
     "split" : "test",
     "category" : "nemotron_pii_credit_card",
-    "language" : "en",
-    "expectedAction" : "MODIFY",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-pii-positive-037",
-    "detector" : "pii",
-    "split" : "test",
-    "category" : "nemotron_pii_ip_address",
-    "language" : "en",
-    "expectedAction" : "MODIFY",
-    "actualAction" : "PASS"
-  }, {
-    "id" : "holdout-pii-positive-039",
-    "detector" : "pii",
-    "split" : "test",
-    "category" : "nemotron_pii_secret_assignment",
     "language" : "en",
     "expectedAction" : "MODIFY",
     "actualAction" : "PASS"

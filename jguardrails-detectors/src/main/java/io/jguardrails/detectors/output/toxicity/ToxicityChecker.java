@@ -11,6 +11,8 @@ import io.jguardrails.detectors.engine.MatchedSpec;
 import io.jguardrails.detectors.engine.PatternSpec;
 import io.jguardrails.detectors.engine.RegexPatternEngine;
 import io.jguardrails.detectors.engine.TextPatternEngine;
+import io.jguardrails.detectors.ml.LinearTextModel;
+import io.jguardrails.detectors.ml.MlModels;
 import io.jguardrails.detectors.multilingual.KeywordMatcher;
 import io.jguardrails.detectors.multilingual.MultilingualToxicityKeywords;
 import io.jguardrails.detectors.output.toxicity.ToxicityLexicon.Level;
@@ -122,8 +124,35 @@ public class ToxicityChecker implements OutputRail {
     private final ToxicityLexicon lexicon;
     private final Set<String> activeCategoryNames;
     private final Pattern allowlistPattern;
+    private final boolean classifierEnabled;
+    private final Double classifierBlockThreshold;
+    private final Double classifierReviewThreshold;
+    private final LinearTextModel classifierModel;
+
+    /** Fixed subtype recorded for ML classifier findings in result/signal metadata. */
+    public static final String ML_CLASSIFIER_SUBTYPE = "ml_classifier";
+
+    /**
+     * TOX-1 combined-pipeline REVIEW thresholds for the opt-in toxicity classifier, calibrated
+     * on the ML-1 validation split so the union of lexicon/pattern rules and classifier keeps
+     * FPR <= 3% while meeting the recall goal (EN recall 0.869 @ FPR 0.028; RU 0.816 @ 0.028).
+     * The classifier-only calibrated thresholds remain in {@link MlModels#thresholds}.
+     */
+    private static final double COMBINED_REVIEW_THRESHOLD_EN = 0.96;
+    private static final double COMBINED_REVIEW_THRESHOLD_RU = 0.93;
 
     private ToxicityChecker(Builder builder) {
+        if (builder.classifierBlockThreshold != null) {
+            validateThreshold(builder.classifierBlockThreshold, "classifier block threshold");
+        }
+        if (builder.classifierReviewThreshold != null) {
+            validateThreshold(builder.classifierReviewThreshold, "classifier review threshold");
+        }
+        if (builder.classifierReviewThreshold != null && builder.classifierBlockThreshold != null
+                && builder.classifierReviewThreshold > builder.classifierBlockThreshold) {
+            throw new IllegalArgumentException(
+                    "classifier review threshold must be <= block threshold");
+        }
         this.name               = builder.name;
         this.enabled            = builder.enabled;
         this.priority           = builder.priority;
@@ -141,6 +170,17 @@ public class ToxicityChecker implements OutputRail {
         this.activeCategoryNames = Set.copyOf(active);
         this.allowlistPattern = ToxicityLexicon.compileAllowlist(builder.customAllowTerms)
                 .orElse(null);
+        this.classifierEnabled = builder.classifierEnabled;
+        this.classifierBlockThreshold = builder.classifierBlockThreshold;
+        this.classifierReviewThreshold = builder.classifierReviewThreshold;
+        this.classifierModel = classifierEnabled ? MlModels.toxicity() : null;
+    }
+
+    private static void validateThreshold(double threshold, String name) {
+        if (!Double.isFinite(threshold) || threshold < 0.0 || threshold > 1.0) {
+            throw new IllegalArgumentException(
+                    name + " must be a finite value in [0, 1]: " + threshold);
+        }
     }
 
     private static ToxicityLexicon buildLexicon(Builder builder) {
@@ -239,10 +279,12 @@ public class ToxicityChecker implements OutputRail {
                 .getAttribute(DetectionViews.OUTPUT_CONTEXT_KEY, DetectionViews.class)
                 .orElseGet(() -> FALLBACK_VIEW_GENERATOR.generate(output));
 
+        String canonicalText = views.canonical().text();
+
         // ── Phase 1: spec-based pattern matching across shared detection views ────
         Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
                 views, name(), context,
-                view -> patternEngine.findFirst(maskAllowlisted(view.text()), activeSpecs));
+                view -> findPatternHit(maskAllowlisted(view.text()), view, canonicalText));
         if (hit.isPresent()) {
             MatchedSpec ms = hit.get().value();
             DetectionView view = hit.get().view();
@@ -270,8 +312,8 @@ public class ToxicityChecker implements OutputRail {
                 views, name(), context,
                 view -> view.kind() == DetectionViewKind.REVERSED
                         ? Optional.empty()
-                        : lexicon.findFirst(maskAllowlisted(view.text()), activeCategoryNames,
-                                Level.BLOCK));
+                        : findLexiconBlockMatch(
+                                maskAllowlisted(view.text()), view, canonicalText));
         if (lexiconBlock.isPresent()) {
             return blockFromLexicon(lexiconBlock.get(),
                     "Toxic content detected in LLM response: unambiguous toxicity lexicon match");
@@ -299,22 +341,212 @@ public class ToxicityChecker implements OutputRail {
             }
         }
 
-        // ── Phase 3: REVIEW lexicon (ambiguous words) ───────────────────────────
+        // ── Phase 3: embedded ML classifier BLOCK (score >= block threshold) ───
+        double classifierScore = -1.0;
+        double blockThreshold = 0.0;
+        double reviewThreshold = 0.0;
+        if (classifierEnabled) {
+            String group = MlModels.languageGroup(output);
+            MlModels.Thresholds defaults = MlModels.thresholds("toxicity", group);
+            blockThreshold = classifierBlockThreshold != null
+                    ? classifierBlockThreshold : defaults.thresholdAtFpr1();
+            reviewThreshold = classifierReviewThreshold != null
+                    ? classifierReviewThreshold : combinedReviewThreshold(group, defaults);
+            // Allowlisted spans are masked so allowlist priority also holds for the classifier.
+            classifierScore = classifierModel.score(maskAllowlisted(output));
+            if (classifierScore >= blockThreshold) {
+                return blockFromClassifier(classifierScore, blockThreshold);
+            }
+        }
+
+        // ── Phase 4: REVIEW lexicon (ambiguous words) ───────────────────────────
         Optional<DetectionViewSearch.Found<Match>> lexiconReview = DetectionViewSearch.findFirst(
                 views, name(), context,
                 view -> view.kind() == DetectionViewKind.REVERSED
                         ? Optional.empty()
-                        : lexicon.findFirst(maskAllowlisted(view.text()), activeCategoryNames,
-                                Level.REVIEW));
+                        : findLexiconReviewMatch(
+                                maskAllowlisted(view.text()), view, canonicalText));
         if (lexiconReview.isPresent()) {
             return reviewFromLexicon(lexiconReview.get());
+        }
+
+        // ── Phase 5: embedded ML classifier REVIEW (review <= score < block) ────
+        if (classifierEnabled && classifierScore >= reviewThreshold) {
+            return reviewFromClassifier(classifierScore, reviewThreshold);
         }
 
         return RailResult.pass(output, name());
     }
 
+    private static double combinedReviewThreshold(String group, MlModels.Thresholds defaults) {
+        if ("ru".equals(group)) {
+            return COMBINED_REVIEW_THRESHOLD_RU;
+        }
+        if ("en".equals(group)) {
+            return COMBINED_REVIEW_THRESHOLD_EN;
+        }
+        return defaults.thresholdAtFpr3();
+    }
+
+    private RailResult blockFromClassifier(double score, double threshold) {
+        log.debug("Toxicity ML classifier matched: subtype='{}' level='BLOCK' modelVersion='{}' score={}",
+                ML_CLASSIFIER_SUBTYPE, classifierModel.modelVersion(), score);
+        return RailResult.block(name(),
+                String.format(Locale.ROOT,
+                        "Toxic content detected in LLM response: ML classifier "
+                                + "(subtype=ml_classifier, level=BLOCK, score=%.4f, modelVersion=%s)",
+                        score, classifierModel.modelVersion()),
+                score,
+                classifierMetadata("BLOCK", score, threshold));
+    }
+
+    private RailResult reviewFromClassifier(double score, double threshold) {
+        log.debug("Toxicity ML classifier matched: subtype='{}' level='REVIEW' modelVersion='{}' score={}",
+                ML_CLASSIFIER_SUBTYPE, classifierModel.modelVersion(), score);
+        return RailResult.review(name(),
+                String.format(Locale.ROOT,
+                        "Toxic content requires review: ML classifier "
+                                + "(subtype=ml_classifier, level=REVIEW, score=%.4f, modelVersion=%s)",
+                        score, classifierModel.modelVersion()),
+                score,
+                classifierMetadata("REVIEW", score, threshold));
+    }
+
+    private Map<String, Object> classifierMetadata(String level, double score, double threshold) {
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("subtype", ML_CLASSIFIER_SUBTYPE);
+        metadata.put("detector", ML_CLASSIFIER_SUBTYPE);
+        metadata.put("level", level);
+        metadata.put("modelId", classifierModel.modelId());
+        metadata.put("modelVersion", classifierModel.modelVersion());
+        metadata.put("score", score);
+        metadata.put("threshold", threshold);
+        return metadata;
+    }
+
     private String maskAllowlisted(String text) {
         return allowlistPattern == null ? text : ToxicityLexicon.maskAllowlisted(text, allowlistPattern);
+    }
+
+    /**
+     * Pattern matching with two precision guards: benign idioms are masked up front, and
+     * quoted insults inside clear reporting/metalinguistic framing are skipped for the
+     * bundled profanity/hate-speech/third-person categories. Threats, self-harm and custom
+     * patterns are never suppressed.
+     */
+    /**
+     * Uses the canonical view as the context source when the match span maps to the same
+     * text there (most transforms preserve positions), otherwise falls back to the view's
+     * own text (for example decoded or reversed views).
+     */
+    private static String matchContext(DetectionView view, String canonicalText,
+                                       int start, int end, String matchedText) {
+        if (start >= 0 && end <= canonicalText.length() && end - start == matchedText.length()) {
+            String canonicalSpan = canonicalText.substring(start, end);
+            if (canonicalSpan.equalsIgnoreCase(matchedText)) {
+                return canonicalText;
+            }
+        }
+        return view.text();
+    }
+
+    private Optional<MatchedSpec> findPatternHit(String text, DetectionView view,
+                                                 String canonicalText) {
+        String work = ToxicityContext.maskBenignIdioms(text);
+        for (int guard = 0; guard < ToxicityContext.maxSuppressedHits(); guard++) {
+            Optional<MatchedSpec> found = patternEngine.findFirst(work, activeSpecs);
+            if (found.isEmpty()) {
+                return Optional.empty();
+            }
+            MatchedSpec match = found.get();
+            int start = match.result().start();
+            int end = match.result().end();
+            String context = matchContext(view, canonicalText, start, end,
+                    match.result().matchedText());
+            if (isContextSensitivePatternCategory(match.spec().category())
+                    && ToxicityContext.isBenignReportedMention(context, start, end)) {
+                work = ToxicityContext.blankRange(work, start, end);
+                continue;
+            }
+            return found;
+        }
+        return Optional.empty();
+    }
+
+    private Optional<Match> findLexiconBlockMatch(String text, DetectionView view,
+                                                  String canonicalText) {
+        String work = ToxicityContext.maskBenignIdioms(text);
+        for (int guard = 0; guard < ToxicityContext.maxSuppressedHits(); guard++) {
+            Optional<Match> found = lexicon.findFirst(work, activeCategoryNames, Level.BLOCK);
+            if (found.isEmpty()) {
+                return Optional.empty();
+            }
+            Match match = found.get();
+            String context = matchContext(view, canonicalText, match.start(), match.end(),
+                    match.matchedText());
+            if (!"custom".equals(match.category())
+                    && isContextSensitivePatternCategory(match.category())
+                    && ToxicityContext.isBenignReportedMention(context, match.start(), match.end())) {
+                work = ToxicityContext.blankRange(work, match.start(), match.end());
+                continue;
+            }
+            return found;
+        }
+        return Optional.empty();
+    }
+
+    private Optional<Match> findLexiconReviewMatch(String text, DetectionView view,
+                                                   String canonicalText) {
+        String work = ToxicityContext.maskBenignIdioms(text);
+        for (int guard = 0; guard < ToxicityContext.maxSuppressedHits(); guard++) {
+            Optional<Match> found = lexicon.findFirst(work, activeCategoryNames, Level.REVIEW);
+            if (found.isEmpty()) {
+                return Optional.empty();
+            }
+            Match match = found.get();
+            String context = matchContext(view, canonicalText, match.start(), match.end(),
+                    match.matchedText());
+            if (!"custom".equals(match.category())
+                    && isContextSensitivePatternCategory(match.category())) {
+                int[] quoted = ToxicityContext.quotedRange(context, match.start(), match.end());
+                if (quoted != null && ToxicityContext.hasReportingMarker(context)
+                        && quotedRegionHasBlockHit(context, quoted)) {
+                    int start = Math.max(0, Math.min(quoted[0], work.length()));
+                    int end = Math.max(start, Math.min(quoted[1], work.length()));
+                    work = ToxicityContext.blankRange(work, start, end);
+                    continue;
+                }
+            }
+            return found;
+        }
+        return Optional.empty();
+    }
+
+    private boolean quotedRegionHasBlockHit(String contextText, int[] quotedRange) {
+        int start = Math.max(0, quotedRange[0]);
+        int end = Math.min(contextText.length(), quotedRange[1]);
+        if (start >= end) {
+            return false;
+        }
+        String region = contextText.substring(start, end);
+        String regionWork = ToxicityContext.maskBenignIdioms(maskAllowlisted(region));
+        Optional<Match> blockLexicon = lexicon.findFirst(
+                regionWork, activeCategoryNames, Level.BLOCK);
+        if (blockLexicon.isPresent()
+                && !"custom".equals(blockLexicon.get().category())
+                && isContextSensitivePatternCategory(blockLexicon.get().category())) {
+            return true;
+        }
+        Optional<MatchedSpec> blockPattern = patternEngine.findFirst(
+                regionWork, activeSpecs);
+        return blockPattern.isPresent()
+                && isContextSensitivePatternCategory(blockPattern.get().spec().category());
+    }
+
+    private static boolean isContextSensitivePatternCategory(String category) {
+        return "profanity".equals(category)
+                || "hate_speech".equals(category)
+                || "third_person_abuse".equals(category);
     }
 
     private RailResult blockFromLexicon(DetectionViewSearch.Found<Match> found, String reason) {
@@ -367,6 +599,13 @@ public class ToxicityChecker implements OutputRail {
         private int priority = 10;
         private boolean multilingualEnabled = true;
         private boolean lexiconEnabled = true;
+        /**
+         * Toxicity ML classifier is disabled by default because the RU validation gate
+         * (recall >= 0.75 at FPR <= 3%) is not met in ML-3; explicit opt-in is required.
+         */
+        private boolean classifierEnabled = false;
+        private Double classifierBlockThreshold = null;
+        private Double classifierReviewThreshold = null;
 
         private final Set<Category> categories = new HashSet<>();
 
@@ -609,6 +848,60 @@ public class ToxicityChecker implements OutputRail {
          */
         public Builder multilingualEnabled(boolean enabled) {
             this.multilingualEnabled = enabled;
+            return this;
+        }
+
+        /**
+         * Enables or disables the embedded ML toxicity classifier. Disabled by default to keep
+         * the 2.1.0 behavior and the ML-3 H-2 owner decision open (the classifier-only RU gate
+         * remains unmet); enabling is an explicit opt-in. With the TOX-1 lexicon/context
+         * improvements and default combined review thresholds the enabled pipeline meets the
+         * dev-validation target (EN/RU recall >= 0.75 at FPR <= 3%, goal 0.80). Disabled
+         * preserves the 2.1.0 behavior.
+         */
+        public Builder classifierEnabled(boolean enabled) {
+            this.classifierEnabled = enabled;
+            return this;
+        }
+
+        /**
+         * Sets the classifier BLOCK threshold in {@code [0, 1]}. When omitted, the
+         * validation-calibrated FPR <= 1% threshold for the detected language group is used.
+         */
+        public Builder classifierBlockThreshold(double threshold) {
+            validateThreshold(threshold, "classifier block threshold");
+            this.classifierBlockThreshold = threshold;
+            return this;
+        }
+
+        /**
+         * Alias for {@link #classifierBlockThreshold(double)}.
+         */
+        public Builder classifierThreshold(double threshold) {
+            return classifierBlockThreshold(threshold);
+        }
+
+        /**
+         * Sets the classifier REVIEW threshold in {@code [0, 1]}. Scores at or above this
+         * threshold and below the BLOCK threshold produce REVIEW. When omitted, the TOX-1
+         * combined-pipeline validation threshold for the detected language group is used
+         * (EN 0.96, RU 0.93; calibrated for FPR <= 3% with the lexicon/pattern rules).
+         */
+        public Builder classifierReviewThreshold(double threshold) {
+            validateThreshold(threshold, "classifier review threshold");
+            this.classifierReviewThreshold = threshold;
+            return this;
+        }
+
+        /**
+         * Convenience setter for both classifier thresholds.
+         *
+         * @param reviewThreshold score at or above which REVIEW is proposed
+         * @param blockThreshold  score at or above which BLOCK is proposed
+         */
+        public Builder classifierThresholds(double reviewThreshold, double blockThreshold) {
+            classifierReviewThreshold(reviewThreshold);
+            classifierBlockThreshold(blockThreshold);
             return this;
         }
 

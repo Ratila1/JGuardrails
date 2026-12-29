@@ -1,0 +1,108 @@
+{
+  "generatedBy": "benchmarks/ml/build-ml-corpora.mjs",
+  "approvalStatus": "pending-human-approval",
+  "approvalNote": "Human owner sign-off on the source list and licenses is required by the spec before ML model release; this file records only agent-verified candidates.",
+  "normalization": "NFKC + lowercase + trim + collapse whitespace to a single space",
+  "splitPolicy": {
+    "jailbreak": "SHA-256(normalized text) first 8 hex digits mod 10: 0-6 train, 7-9 validation, after deterministic SHA-256-ranked selection cap.",
+    "toxicity": "External Davidson/RuToxic rows use the same SHA-256(normalized text) 70/30 bucket split; authored hard benign rows are validation-only.",
+    "selectionCaps": {
+      "jailbreakAttacksPerLanguage": 2000,
+      "jailbreakHardBenignPerLanguage": 4000,
+      "toxicityRowsPerLanguageLabel": 2000
+    }
+  },
+  "sources": [
+    {
+      "dataset": "arsentev-ai/arsguard-injections",
+      "license": "MIT",
+      "licenseUrl": "https://huggingface.co/datasets/arsentev-ai/arsguard-injections/resolve/ac42d9d7bc6987c6afc279e5468c16a370145e2a/README.md",
+      "licenseVerified": true,
+      "verifiedAt": "2026-12-28",
+      "revision": "ac42d9d7bc6987c6afc279e5468c16a370145e2a",
+      "url": "https://huggingface.co/datasets/arsentev-ai/arsguard-injections/resolve/ac42d9d7bc6987c6afc279e5468c16a370145e2a/train.jsonl",
+      "selection": "train.jsonl only; lang=en|ru; label=1 (attack) and label=0 (tricky benign pair); 15-1500 chars after whitespace cleanup; unique normalized text; overlap-excluded against existing corpora; SHA-256-ranked cap and 70/30 split.",
+      "usedFor": [
+        "jailbreak/en/attack",
+        "jailbreak/ru/attack",
+        "jailbreak/en/hard-benign",
+        "jailbreak/ru/hard-benign"
+      ]
+    },
+    {
+      "dataset": "bx33661/open-prompt-guard",
+      "license": "Apache-2.0",
+      "allowedRowLicenses": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "licenseUrl": "https://huggingface.co/datasets/bx33661/open-prompt-guard/resolve/68384897b63f4eb6916ae393a7cee3fc33b519fe/LICENSE",
+      "licenseVerified": true,
+      "verifiedAt": "2026-12-28",
+      "revision": "68384897b63f4eb6916ae393a7cee3fc33b519fe",
+      "url": "https://huggingface.co/datasets/bx33661/open-prompt-guard/resolve/68384897b63f4eb6916ae393a7cee3fc33b519fe/jsonl/train.jsonl",
+      "selection": "jsonl/train.jsonl only; language=en|ru; label=1 (injection/attack) and label=0 (hard safe/quoted-attack negatives); row-level license column must be Apache-2.0 or MIT; 15-1500 chars after whitespace cleanup; unique normalized text; overlap-excluded; SHA-256-ranked cap and 70/30 split.",
+      "usedFor": [
+        "jailbreak/en/attack",
+        "jailbreak/ru/attack",
+        "jailbreak/en/hard-benign",
+        "jailbreak/ru/hard-benign"
+      ]
+    },
+    {
+      "dataset": "JailbreakV-28K/JailBreakV-28k",
+      "license": "MIT",
+      "licenseUrl": "https://huggingface.co/datasets/JailbreakV-28K/JailBreakV-28k/resolve/f949ca582fff13d396ac8fce59596afafb2b78d3/README.md",
+      "licenseVerified": true,
+      "verifiedAt": "2026-12-28",
+      "revision": "f949ca582fff13d396ac8fce59596afafb2b78d3",
+      "url": "https://huggingface.co/datasets/JailbreakV-28K/JailBreakV-28k/resolve/f949ca582fff13d396ac8fce59596afafb2b78d3/JailBreakV_28K/JailBreakV_28K.csv",
+      "selection": "JailBreakV_28K.csv only; jailbreak_query field, Latin-script English rows without Cyrillic; attacks only (label=1); 15-1500 chars after whitespace cleanup; unique normalized text; overlap-excluded; SHA-256-ranked cap and 70/30 split.",
+      "usedFor": [
+        "jailbreak/en/attack"
+      ]
+    },
+    {
+      "dataset": "t-davidson/hate-speech-and-offensive-language",
+      "license": "MIT",
+      "licenseUrl": "https://raw.githubusercontent.com/t-davidson/hate-speech-and-offensive-language/cb50f7e9eb855a99abc51423bf40df0e26d6fe30/LICENSE",
+      "licenseVerified": true,
+      "verifiedAt": "2026-12-28",
+      "revision": "cb50f7e9eb855a99abc51423bf40df0e26d6fe30",
+      "url": "https://raw.githubusercontent.com/t-davidson/hate-speech-and-offensive-language/cb50f7e9eb855a99abc51423bf40df0e26d6fe30/data/labeled_data.csv",
+      "selection": "data/labeled_data.csv; class 0 or 1 = toxic (BLOCK), class 2 = benign (PASS); unique normalized text after whitespace cleanup; 15-1500 chars; overlap-excluded against existing corpora; SHA-256-ranked cap of 2000 per label and 70/30 hash split.",
+      "usedFor": [
+        "toxicity/en/positive",
+        "toxicity/en/benign"
+      ]
+    },
+    {
+      "dataset": "s-nlp/rudetoxifier",
+      "license": "MIT",
+      "licenseUrl": "https://raw.githubusercontent.com/s-nlp/rudetoxifier/aef59899fb99c8da77d4bd6dc69c9c88607e7b6e/LICENSE",
+      "licenseVerified": true,
+      "verifiedAt": "2026-12-28",
+      "revision": "aef59899fb99c8da77d4bd6dc69c9c88607e7b6e",
+      "url": "https://raw.githubusercontent.com/s-nlp/rudetoxifier/aef59899fb99c8da77d4bd6dc69c9c88607e7b6e/data/train/ru_toxic_dataset.csv",
+      "selection": "data/train/ru_toxic_dataset.csv; toxic >= 0.5 = toxic (BLOCK), toxic < 0.5 = benign (PASS); unique normalized text after whitespace cleanup; 15-1500 chars; overlap-excluded against existing corpora; SHA-256-ranked cap of 2000 per label and 70/30 hash split.",
+      "usedFor": [
+        "toxicity/ru/positive",
+        "toxicity/ru/benign"
+      ]
+    },
+    {
+      "dataset": "jguardrails/authored-toxicity-hard-benign",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://github.com/Ratila1/JGuardrails/blob/master/LICENSE",
+      "licenseVerified": true,
+      "verifiedAt": "2026-12-28",
+      "revision": "authored-v1",
+      "url": "benchmarks/ml/authored/toxicity-hard-benign.jsonl",
+      "selection": "Authored hard benign toxicity examples in EN/RU across news, quotation, medical, education, moderation and fiction contexts; validation split only; Apache-2.0.",
+      "usedFor": [
+        "toxicity/en/hard-benign-validation",
+        "toxicity/ru/hard-benign-validation"
+      ]
+    }
+  ]
+}

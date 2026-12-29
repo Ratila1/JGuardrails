@@ -48,6 +48,7 @@ class V2CorpusTest {
             "benchmarks/corpus/dev-toxicity.jsonl",
             "benchmarks/corpus/hard-negatives.jsonl",
             "benchmarks/corpus/known-limitations.jsonl",
+            "benchmarks/corpus/dev-pii-lookalikes.jsonl",
             DEV_CORPUS);
 
     @Test

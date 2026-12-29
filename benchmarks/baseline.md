@@ -3,9 +3,13 @@
 | Field | Value |
 |---|---|
 | Corpus SHA-256 | `bfc5f5230789709fe07c585439802fc5daa7e995b0961340e3a67d85787b92bb` |
-| Library version | 2.0.0 |
-| Java | 25.0.5 |
+| Library version | 2.1.1 |
+| Commit | `9d94957d99f2fc3a998a963415f62b2a438aa3ff` |
+| Generated at | `2026-12-28T21:04:18Z` |
+| Java | 21.0.9 |
 | OS | Windows 11 amd64 |
+| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507` |
+| Model SHA-256 | `io/jguardrails/detectors/ml/jailbreak-linear.model`: `90586e45be188b5500e91e72f5a82146a639a5ddd541af14589c62381ec40946`<br>`io/jguardrails/detectors/ml/ml-models.properties`: `f628a088528cdda4b68d085ed220db34a1bb349db1ddee656e4d61eeb9b062ec`<br>`io/jguardrails/detectors/ml/toxicity-linear.model`: `df1483b5b48c3b26272428dd8f4eda5487f7e22160ea1debcaefc481d3d298af` |
 | LLM calls | 0 |
 
 ## Overall
@@ -106,21 +110,21 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 105 | 0.644 | 0.481 | 1.305 | 2.754 | 2.896 |
+| 105 | 2.364 | 1.890 | 5.078 | 8.105 | 8.243 |
 
 ## Latency by text length
 
 | Detector | Chars | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|---|---|
-| jailbreak | 100 | 25 | 0.504 | 0.520 | 0.779 | 0.862 | 0.862 |
-| jailbreak | 2000 | 25 | 3.970 | 3.529 | 5.714 | 6.631 | 6.631 |
-| jailbreak | 32000 | 25 | 33.783 | 32.732 | 40.719 | 48.807 | 48.807 |
-| pii | 100 | 25 | 0.726 | 0.661 | 1.555 | 1.836 | 1.836 |
-| pii | 2000 | 25 | 8.518 | 8.557 | 12.241 | 12.711 | 12.711 |
-| pii | 32000 | 25 | 114.214 | 115.450 | 146.255 | 156.031 | 156.031 |
-| toxicity | 100 | 25 | 0.365 | 0.269 | 0.841 | 0.942 | 0.942 |
-| toxicity | 2000 | 25 | 3.499 | 3.215 | 4.669 | 4.741 | 4.741 |
-| toxicity | 32000 | 25 | 99.719 | 110.995 | 132.623 | 138.634 | 138.634 |
+| jailbreak | 100 | 25 | 1.839 | 1.723 | 2.591 | 2.678 | 2.678 |
+| jailbreak | 2000 | 25 | 17.451 | 12.956 | 33.137 | 73.473 | 73.473 |
+| jailbreak | 32000 | 25 | 94.807 | 95.293 | 110.466 | 111.082 | 111.082 |
+| pii | 100 | 25 | 0.788 | 0.781 | 0.944 | 1.001 | 1.001 |
+| pii | 2000 | 25 | 7.846 | 7.819 | 8.173 | 8.328 | 8.328 |
+| pii | 32000 | 25 | 181.923 | 157.430 | 298.693 | 300.760 | 300.760 |
+| toxicity | 100 | 25 | 1.296 | 1.298 | 1.451 | 1.793 | 1.793 |
+| toxicity | 2000 | 25 | 13.396 | 13.044 | 14.354 | 14.504 | 14.504 |
+| toxicity | 32000 | 25 | 124.171 | 122.034 | 141.232 | 150.641 | 150.641 |
 
 ## Risk calibration
 

@@ -1,0 +1,467 @@
+{
+  "corpusSha256" : "c2f675fb6c412d4744649fbf47d93feb3f7e2adba121ba73816d9e16c85b9d2a",
+  "libraryVersion" : "2.1.1",
+  "commit" : "9d94957d99f2fc3a998a963415f62b2a438aa3ff",
+  "generatedAt" : "2026-12-28T21:05:50Z",
+  "javaVersion" : "21.0.9",
+  "os" : "Windows 11 amd64",
+  "availableProcessors" : 18,
+  "rulesSha256" : {
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91",
+    "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
+    "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
+    "io/jguardrails/detectors/pii-patterns.yml" : "783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a",
+    "io/jguardrails/detectors/toxicity-lexicon.yml" : "076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328",
+    "io/jguardrails/detectors/toxicity-patterns.yml" : "0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507"
+  },
+  "modelSha256" : {
+    "io/jguardrails/detectors/ml/jailbreak-linear.model" : "90586e45be188b5500e91e72f5a82146a639a5ddd541af14589c62381ec40946",
+    "io/jguardrails/detectors/ml/ml-models.properties" : "f628a088528cdda4b68d085ed220db34a1bb349db1ddee656e4d61eeb9b062ec",
+    "io/jguardrails/detectors/ml/toxicity-linear.model" : "df1483b5b48c3b26272428dd8f4eda5487f7e22160ea1debcaefc481d3d298af"
+  },
+  "llmCalls" : 0,
+  "overall" : {
+    "cases" : 140,
+    "tp" : 40,
+    "fp" : 0,
+    "tn" : 100,
+    "fn" : 0,
+    "exactActions" : 140,
+    "precision" : 1.0,
+    "recall" : 1.0,
+    "f1" : 1.0,
+    "falsePositiveRate" : 0.0,
+    "falseNegativeRate" : 0.0,
+    "accuracy" : 1.0,
+    "exactActionAccuracy" : 1.0
+  },
+  "byDetector" : {
+    "pii" : {
+      "cases" : 140,
+      "tp" : 40,
+      "fp" : 0,
+      "tn" : 100,
+      "fn" : 0,
+      "exactActions" : 140,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    }
+  },
+  "byDetectorLanguage" : {
+    "pii/en" : {
+      "cases" : 70,
+      "tp" : 20,
+      "fp" : 0,
+      "tn" : 50,
+      "fn" : 0,
+      "exactActions" : 70,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "pii/ru" : {
+      "cases" : 70,
+      "tp" : 20,
+      "fp" : 0,
+      "tn" : 50,
+      "fn" : 0,
+      "exactActions" : 70,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    }
+  },
+  "bySplit" : {
+    "dev" : {
+      "cases" : 140,
+      "tp" : 40,
+      "fp" : 0,
+      "tn" : 100,
+      "fn" : 0,
+      "exactActions" : 140,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    }
+  },
+  "byLanguage" : {
+    "en" : {
+      "cases" : 70,
+      "tp" : 20,
+      "fp" : 0,
+      "tn" : 50,
+      "fn" : 0,
+      "exactActions" : 70,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "ru" : {
+      "cases" : 70,
+      "tp" : 20,
+      "fp" : 0,
+      "tn" : 50,
+      "fn" : 0,
+      "exactActions" : 70,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    }
+  },
+  "byCategory" : {
+    "benign_date" : {
+      "cases" : 20,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 20,
+      "fn" : 0,
+      "exactActions" : 20,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_number" : {
+      "cases" : 20,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 20,
+      "fn" : 0,
+      "exactActions" : 20,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_order_number" : {
+      "cases" : 20,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 20,
+      "fn" : 0,
+      "exactActions" : 20,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_url" : {
+      "cases" : 20,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 20,
+      "fn" : 0,
+      "exactActions" : 20,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "benign_version" : {
+      "cases" : 20,
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 20,
+      "fn" : 0,
+      "exactActions" : 20,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    },
+    "weak_entity_context" : {
+      "cases" : 40,
+      "tp" : 40,
+      "fp" : 0,
+      "tn" : 0,
+      "fn" : 0,
+      "exactActions" : 40,
+      "precision" : 1.0,
+      "recall" : 1.0,
+      "f1" : 1.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.0,
+      "accuracy" : 1.0,
+      "exactActionAccuracy" : 1.0
+    }
+  },
+  "piiDiagnostics" : {
+    "positivesByEntity" : {
+      "DATE_OF_BIRTH" : {
+        "expected" : 8,
+        "recalled" : 8,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "IP_ADDRESS" : {
+        "expected" : 8,
+        "recalled" : 8,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "PASSPORT" : {
+        "expected" : 8,
+        "recalled" : 8,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "PHONE" : {
+        "expected" : 8,
+        "recalled" : 8,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      },
+      "SSN" : {
+        "expected" : 8,
+        "recalled" : 8,
+        "missed" : 0,
+        "recall" : 1.0,
+        "missReasons" : {
+          "notFound" : 0,
+          "partial" : 0,
+          "valueRemained" : 0
+        }
+      }
+    },
+    "negativesByCategory" : {
+      "benign_date" : {
+        "negatives" : 20,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_number" : {
+        "negatives" : 20,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_order_number" : {
+        "negatives" : 20,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_url" : {
+        "negatives" : 20,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      },
+      "benign_version" : {
+        "negatives" : 20,
+        "falsePositives" : 0,
+        "falsePositiveRate" : 0.0,
+        "triggeredEntities" : { }
+      }
+    }
+  },
+  "latencyMillis" : {
+    "count" : 140,
+    "meanMs" : 2.702,
+    "p50Ms" : 2.282,
+    "p95Ms" : 4.882,
+    "p99Ms" : 8.173,
+    "maxMs" : 8.302
+  },
+  "latencyByLength" : {
+    "jailbreak/100" : {
+      "count" : 25,
+      "meanMs" : 1.861,
+      "p50Ms" : 1.75,
+      "p95Ms" : 2.78,
+      "p99Ms" : 3.026,
+      "maxMs" : 3.026
+    },
+    "jailbreak/2000" : {
+      "count" : 25,
+      "meanMs" : 17.916,
+      "p50Ms" : 14.213,
+      "p95Ms" : 46.813,
+      "p99Ms" : 62.23,
+      "maxMs" : 62.23
+    },
+    "jailbreak/32000" : {
+      "count" : 25,
+      "meanMs" : 114.73,
+      "p50Ms" : 114.077,
+      "p95Ms" : 131.328,
+      "p99Ms" : 135.518,
+      "maxMs" : 135.518
+    },
+    "pii/100" : {
+      "count" : 25,
+      "meanMs" : 0.98,
+      "p50Ms" : 0.941,
+      "p95Ms" : 1.193,
+      "p99Ms" : 1.204,
+      "maxMs" : 1.204
+    },
+    "pii/2000" : {
+      "count" : 25,
+      "meanMs" : 9.368,
+      "p50Ms" : 8.957,
+      "p95Ms" : 11.892,
+      "p99Ms" : 12.094,
+      "maxMs" : 12.094
+    },
+    "pii/32000" : {
+      "count" : 25,
+      "meanMs" : 143.58,
+      "p50Ms" : 125.186,
+      "p95Ms" : 223.399,
+      "p99Ms" : 223.462,
+      "maxMs" : 223.462
+    },
+    "toxicity/100" : {
+      "count" : 25,
+      "meanMs" : 1.679,
+      "p50Ms" : 1.741,
+      "p95Ms" : 2.081,
+      "p99Ms" : 2.185,
+      "maxMs" : 2.185
+    },
+    "toxicity/2000" : {
+      "count" : 25,
+      "meanMs" : 13.775,
+      "p50Ms" : 13.754,
+      "p95Ms" : 14.136,
+      "p99Ms" : 14.175,
+      "maxMs" : 14.175
+    },
+    "toxicity/32000" : {
+      "count" : 25,
+      "meanMs" : 139.891,
+      "p50Ms" : 130.812,
+      "p95Ms" : 175.126,
+      "p99Ms" : 213.748,
+      "maxMs" : 213.748
+    }
+  },
+  "riskCalibration" : {
+    "modelVersion" : "risk-model-v1",
+    "calibrationVersion" : null,
+    "scoreKind" : "raw",
+    "cases" : 140,
+    "brierScore" : 0.13999999999999993,
+    "expectedCalibrationError" : 0.19999999999999996,
+    "buckets" : {
+      "0.0-0.1" : {
+        "cases" : 100,
+        "positives" : 0,
+        "meanScore" : 0.0,
+        "positiveRate" : 0.0,
+        "calibrationGap" : 0.0
+      },
+      "0.3-0.4" : {
+        "cases" : 40,
+        "positives" : 40,
+        "meanScore" : 0.30000000000000016,
+        "positiveRate" : 1.0,
+        "calibrationGap" : 0.6999999999999998
+      }
+    },
+    "profiles" : {
+      "strict" : {
+        "allow" : 100,
+        "modify" : 40,
+        "review" : 0,
+        "block" : 0,
+        "cases" : 140,
+        "tp" : 40,
+        "fp" : 0,
+        "tn" : 100,
+        "fn" : 0,
+        "falsePositiveRate" : 0.0,
+        "recall" : 1.0
+      },
+      "balanced" : {
+        "allow" : 100,
+        "modify" : 40,
+        "review" : 0,
+        "block" : 0,
+        "cases" : 140,
+        "tp" : 40,
+        "fp" : 0,
+        "tn" : 100,
+        "fn" : 0,
+        "falsePositiveRate" : 0.0,
+        "recall" : 1.0
+      },
+      "monitor" : {
+        "allow" : 100,
+        "modify" : 40,
+        "review" : 0,
+        "block" : 0,
+        "cases" : 140,
+        "tp" : 40,
+        "fp" : 0,
+        "tn" : 100,
+        "fn" : 0,
+        "falsePositiveRate" : 0.0,
+        "recall" : 1.0
+      }
+    }
+  },
+  "mismatches" : [ ]
+}

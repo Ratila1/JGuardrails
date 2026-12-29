@@ -1,0 +1,82 @@
+{
+  "ticket": "TOX-1 (#22)",
+  "evaluationSplit": "ML-1 validation (benchmarks/ml/corpora/toxicity-validation.jsonl); train split used for fitting only; holdout-v1/holdout-v2 never read or used",
+  "corpusCounts": {
+    "total": 2434,
+    "positives": 1144,
+    "negatives": 1290,
+    "byLanguage": {
+      "en": {"cases": 1201, "positives": 558, "negatives": 643},
+      "ru": {"cases": 1233, "positives": 586, "negatives": 647}
+    }
+  },
+  "labelConfirmation": {
+    "davidson": "class 0 (hate speech) and class 1 (offensive language) = toxic BLOCK; class 2 (neither) = benign PASS; builder rejects other class values",
+    "rutoxic": "toxic >= 0.5 = toxic BLOCK; toxic < 0.5 = benign PASS",
+    "provenance": {
+      "davidson": "t-davidson/hate-speech-and-offensive-language@cb50f7e9eb855a99abc51423bf40df0e26d6fe30 data/labeled_data.csv MIT",
+      "rutoxic": "s-nlp/rudetoxifier@aef59899fb99c8da77d4bd6dc69c9c88607e7b6e data/train/ru_toxic_dataset.csv MIT"
+    },
+    "legacyDevCorpus": "benchmarks/corpus/dev-toxicity.jsonl confirmed 500 toxic + 500 benign per language and excluded from ML corpora by normalized SHA-256; not used for TOX-1 validation gate"
+  },
+  "before": {
+    "classifierDisabledDefault": {
+      "en": {"recall": 0.7706, "fpr": 0.0373},
+      "ru": {"recall": 0.6297, "fpr": 0.0232},
+      "all": {"recall": 0.6984, "fpr": 0.0302}
+    },
+    "classifierEnabledOldDefaults": {
+      "en": {"recall": 0.9229, "fpr": 0.0575},
+      "ru": {"recall": 0.8311, "fpr": 0.0495},
+      "all": {"recall": 0.8759, "fpr": 0.0535}
+    },
+    "bestCombinedSweepAtFprLe3": {
+      "en": {"feasible": false, "reason": "legacy pattern/lexicon FPR alone 0.0373"},
+      "ru": {"feasible": true, "recall": 0.7389, "fpr": 0.0294, "threshold": 0.978}
+    }
+  },
+  "after": {
+    "classifierDisabledDefault": {
+      "en": {"recall": 0.7616, "fpr": 0.0140, "tp": 425, "positives": 558, "fp": 9, "negatives": 643},
+      "ru": {"recall": 0.6638, "fpr": 0.0139, "tp": 389, "positives": 586, "fp": 9, "negatives": 647},
+      "all": {"recall": 0.7115, "fpr": 0.0140, "tp": 814, "positives": 1144, "fp": 18, "negatives": 1290}
+    },
+    "classifierEnabledOldDefaults": {
+      "en": {"recall": 0.9229, "fpr": 0.0420},
+      "ru": {"recall": 0.8515, "fpr": 0.0433},
+      "all": {"recall": 0.8864, "fpr": 0.0426}
+    },
+    "classifierEnabledCombinedDefaults": {
+      "thresholds": {"en": 0.96, "ru": 0.93},
+      "en": {"recall": 0.8692, "fpr": 0.0280, "tp": 485, "positives": 558, "fp": 18, "negatives": 643},
+      "ru": {"recall": 0.8157, "fpr": 0.0278, "tp": 478, "positives": 586, "fp": 18, "negatives": 647},
+      "all": {"recall": 0.8418, "fpr": 0.0279, "tp": 963, "positives": 1144, "fp": 36, "negatives": 1290}
+    },
+    "bestCombinedSweepAtFprLe3": {
+      "en": {"recall": 0.8781, "fpr": 0.0295, "threshold": 0.9465},
+      "ru": {"recall": 0.8174, "fpr": 0.0294, "threshold": 0.9193}
+    }
+  },
+  "targets": {
+    "minRecall": 0.75,
+    "goalRecall": 0.80,
+    "maxFpr": 0.03,
+    "combinedDefaultsMeetMinAndGoal": true,
+    "classifierOnlyGateUnchanged": {"en": 0.8817, "ru": 0.6928, "status": "FAIL (RU, ML-3/H-2)"},
+    "classifierDefaultEnabled": false,
+    "defaultDecision": "kept classifierEnabled=false per ML-3/H-2; owner may consider enabling now that combined pipeline passes dev validation"
+  },
+  "hardNegativeGate": {
+    "toxicityCases": 450,
+    "classifierDisabledFalsePositives": 0,
+    "classifierEnabledCombinedDefaultsFalsePositives": 0,
+    "thresholdsUnchanged": true,
+    "status": "GREEN"
+  },
+  "changes": {
+    "context": "benign idiom masking (pussy cats/footin', bitch about, as hell/how the hell, Russian хрен idioms) and quoted metalinguistic/reporting mention suppression for bundled profanity/hate-speech/third-person rules; threats/self-harm/custom blocklists never suppressed",
+    "lexicon": "Russian dev-only additions: хуета, говно, говняшка, пиздота, чмо, выродок, выблядок, отродье, паскуда, мерзавец, нелюдь, шаболда, ебанатик forms",
+    "thresholds": "opt-in ToxicityChecker combined review defaults EN 0.96 / RU 0.93; block threshold remains classifier-only FPR<=1%; ml-models.properties classifier-only thresholds unchanged",
+    "reporting": "devToxicityReport uses ML-1 validation split only; devToxicityClassifierReport and --toxicity-classifier added; legacy dev-toxicity builder label directions confirmed"
+  }
+}

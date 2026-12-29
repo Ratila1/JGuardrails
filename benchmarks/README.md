@@ -33,6 +33,18 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 # Run the external report-only holdout; writes benchmarks/holdout-report.json and .md
 ./gradlew :jguardrails-benchmarks:holdoutReport
 
+# Run holdout-v2 (requires generated benchmarks/corpus/holdout-v2/holdout-v2.jsonl; see below)
+./gradlew :jguardrails-benchmarks:holdoutV2Report
+
+# Development reports (generated corpora required: dev-pii-secrets via build-v2-corpora.mjs;
+# dev-toxicity uses the generated ML-1 validation split via build-ml-corpora.mjs)
+./gradlew :jguardrails-benchmarks:devPiiReport
+./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
+# ML-1 validation split, default toxicity detector (classifier disabled)
+./gradlew :jguardrails-benchmarks:devToxicityReport
+# ML-1 validation split with the opt-in toxicity classifier enabled (TOX-1 combined pipeline)
+./gradlew :jguardrails-benchmarks:devToxicityClassifierReport
+
 # Run the seed corpus; writes build/benchmark/report.json and .md
 ./gradlew :jguardrails-benchmarks:run
 
@@ -70,29 +82,64 @@ Threshold changes must be checked against these per-profile FPR/recall numbers. 
   detector (`latencyByLength` / "Latency by text length") using deterministic payloads with a
   relevant trigger at the start; probes run after warm-up.
 - `llmCalls` is 0; no LLM judge is part of this baseline.
+- When PII cases carry expected spans, reports include a `piiDiagnostics` section (Markdown
+  "PII diagnostics"): span-level recall by expected entity with miss reasons
+  (`notFound`, `partial`, `valueRemained`) and, for benign negatives, false-positive counts and
+  false-positive rate by category with the triggered entity types (`triggeredEntities`).
+  Recall is computed over expected mapped spans. A missed span is `notFound` when the expected
+  entity type was not detected at all in the case, `partial` when that entity type was detected
+  and another expected span of the same entity in the case was removed, and `valueRemained`
+  when the entity type was detected but none of its expected span values disappeared.
+  Only counts, entity names, categories and case IDs in mismatches are emitted — never case
+  text, span values or masked values.
 - Current baseline summary is in [`baseline.md`](baseline.md); machine-readable counts are in [`baseline.json`](baseline.json). M4 also stores the risk calibration/bucket/profile diagnostics there.
 
-The 1.1.1 seed baseline has zero mismatches. The hard-negative false-positive corpus
-(`corpus/hard-negatives.jsonl`, 1,350 cases) and its CI gate are separate from this seed.
+The seed baseline has zero false positives (0 FP; 3 FN, all multi-turn jailbreak cases). The
+hard-negative false-positive corpus (`corpus/hard-negatives.jsonl`, 1,350 cases) and its CI
+gate are separate from this seed.
 Cases whose former benign expectations conflict with intentional detector behavior are tracked
 separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
 
-## External toxicity development set (dev-only)
+## External toxicity development set (legacy dev-only)
 
-- **File:** [`corpus/dev-toxicity.jsonl`](corpus/dev-toxicity.jsonl)
+- **File:** [`corpus/dev-toxicity.jsonl`](corpus/dev-toxicity.jsonl) (separate legacy dev set;
+  not part of the ML-1 corpora and not used for the TOX-1 validation gate after ML-1).
 - **Counts:** 1,000 toxic (`expectedAction: BLOCK`) and 1,000 benign (`expectedAction: PASS`):
   500 EN toxic/500 EN benign and 500 RU toxic/500 RU benign.
 - **Builder:** `node benchmarks/corpus/fetch-toxicity-dev.mjs` (deterministic SHA-256 ordering;
   keeps 15–500 character texts; never reads `corpus/holdout/`).
-- **Sources (pinned commits, MIT licenses):**
+- **Label directions (confirmed TOX-1):** Davidson `class` 0 (hate speech) and 1 (offensive
+  language) are toxic (`BLOCK`), `class` 2 (neither) is benign (`PASS`); any other class value
+  is rejected by the builder. RuToxic `toxic >= 0.5` is toxic (`BLOCK`), `toxic < 0.5` is
+  benign (`PASS`).
+- **Sources (pinned commits, MIT licenses; recorded per row as `source`/`license`):**
   - [t-davidson/hate-speech-and-offensive-language](https://github.com/t-davidson/hate-speech-and-offensive-language)
     commit `cb50f7e9eb855a99abc51423bf40df0e26d6fe30`, `data/labeled_data.csv`, MIT.
   - [s-nlp/rudetoxifier](https://github.com/s-nlp/rudetoxifier) (RuToxic)
     commit `aef59899fb99c8da77d4bd6dc69c9c88607e7b6e`, `data/train/ru_toxic_dataset.csv`, MIT.
-- **Measured with `:jguardrails-benchmarks:run --corpus benchmarks/corpus/dev-toxicity.jsonl`:**
-  before lexicon changes recall 0.266 / FPR 0.009; after 0.735 / 0.008
-  (EN recall 0.812 / FPR 0.012; RU recall 0.658 / FPR 0.004). Hard-negative gate is green:
-  toxicity FPR 0.0022 (2/450 before → 1/450 after), overall FPR 0.0015 (3/1350 → 2/1350).
+- **Status:** rows from this file are excluded from the ML-1 corpora by normalized SHA-256.
+  Historical pre-ML measurements on this file (recall 0.735 / FPR 0.008) are superseded for
+  validation gates by the ML-1 validation split below; the file and builder remain for
+  provenance and the `ToxicityDevSetRegressionTest` provenance check.
+
+## Dev validation toxicity reporting (TOX-1)
+
+Per ML-1, toxicity dev reporting and gates use only the ML-1 validation split
+(`benchmarks/ml/corpora/toxicity-validation.jsonl`, including authored hard benign), never the
+train split. Generate the ignored ML corpora first with:
+`node benchmarks/ml/build-ml-corpora.mjs`. The train split (`toxicity-train.jsonl`) is for
+model fitting only.
+
+- `./gradlew :jguardrails-benchmarks:devToxicityReport` runs the default detector (classifier
+  disabled) on the validation split and writes `benchmarks/dev-toxicity-report.{json,md}`.
+- `./gradlew :jguardrails-benchmarks:devToxicityClassifierReport` runs the same split with the
+  opt-in toxicity classifier enabled and writes
+  `benchmarks/dev-toxicity-classifier-report.{json,md}`.
+- Current TOX-1 metrics, label confirmation and hard-negative results are recorded in
+  [`../tools/ml/TOX1_VALIDATION.md`](../tools/ml/TOX1_VALIDATION.md). At the combined
+  operating point (classifier enabled with TOX-1 default thresholds EN 0.96 / RU 0.93):
+  EN recall 0.8692 / FPR 0.0280, RU recall 0.8157 / FPR 0.0278, overall 0.8418 / 0.0279;
+  hard-negative gate green (toxicity 0/450 with either default-off or classifier-on).
   Thresholds in `thresholds.json` are unchanged.
 
 ## Evaluation corpora v2: `holdout-v2` and `dev-pii-secrets` (R03)
@@ -115,6 +162,26 @@ are generated deterministically from pinned dataset revisions by:
 JGUARDRAILS_CORPUS_CACHE=/path/to/cache node benchmarks/corpus/build-v2-corpora.mjs
 ```
 
+After generating the ignored JSONL corpora, the reproducible report commands are:
+
+```bash
+# holdout-v2 (EN/RU) -> benchmarks/holdout-v2-report.{json,md}
+./gradlew :jguardrails-benchmarks:holdoutV2Report
+
+# dev-pii-secrets -> benchmarks/dev-pii-report.{json,md}
+./gradlew :jguardrails-benchmarks:devPiiReport
+
+# dev-pii-lookalikes -> benchmarks/dev-pii-lookalikes-report.{json,md}
+./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
+
+# dev-toxicity validation split (generated via build-ml-corpora.mjs) -> benchmarks/dev-toxicity-report.{json,md}
+./gradlew :jguardrails-benchmarks:devToxicityReport
+# opt-in toxicity classifier on the same validation split -> benchmarks/dev-toxicity-classifier-report.{json,md}
+./gradlew :jguardrails-benchmarks:devToxicityClassifierReport
+```
+
+If a required generated corpus is missing, the task fails with an error naming the corpus and
+the build script command (`JGUARDRAILS_CORPUS_CACHE=... node benchmarks/corpus/build-v2-corpora.mjs`).
 The script applies only documented mechanical filtering and SHA-256 ranking; it never prints
 example text. The generated JSONL corpora are ignored by git; provenance is pinned by the
 committed manifests `corpus/holdout-v2/manifest.jsonl` and `corpus/dev-pii-secrets.manifest.jsonl`.
@@ -125,17 +192,45 @@ generated files are present also enforces schema, minimum counts, EN/RU coverage
 and non-overlap with existing dev corpora and the old holdout using normalized-text hashes only
 (no text is shown in failure output).
 
+## Authored dev PII lookalikes corpus
+
+- **File:** [`corpus/dev-pii-lookalikes.jsonl`](corpus/dev-pii-lookalikes.jsonl) (committed)
+- **License/provenance:** all cases are synthetic examples authored for this repository and
+  licensed under Apache-2.0 (`source: jguardrails-authored-pii-lookalikes`); no real personal
+  data is included and no holdout text is copied.
+- **Counts:** 140 cases (`detector: pii`, `split: dev`): 100 benign negatives (10 per category
+  and language for `benign_url`, `benign_date`, `benign_version`, `benign_order_number`,
+  `benign_number` in EN/RU) and 40 weak-entity positives with explicit context (8 each for
+  `PHONE`, `SSN`, `PASSPORT`, `DATE_OF_BIRTH`, `IP_ADDRESS`; 4 EN + 4 RU per entity) with mapped
+  spans.
+- **Validation:** `PiiLookalikesCorpusTest` checks schema loading via `BenchmarkCaseLoader`,
+  authored license/split, per-category/language counts, weak-entity spans and explicit context
+  anchors, and non-overlap with dev corpora and holdout sets using normalized-text SHA-256
+  hashes only (no text is printed on overlap). `V2CorpusTest` includes this corpus in its
+  overlap checks.
+- **Baseline report command:** `./gradlew :jguardrails-benchmarks:devPiiLookalikesReport`.
+  When this report is committed, `ReportProvenanceTest` checks its corpus SHA-256 and scans it
+  for raw corpus text.
+
 ## External holdout (report-only)
 
 The external holdout lives in [`corpus/holdout/`](corpus/holdout/) and is built only from public
 licensed datasets (sources, revisions, licenses and selection rules are in
 [`corpus/holdout/README.md`](corpus/holdout/README.md) and `corpus/holdout/sources.json`). It is
 report-only: no threshold gate until at least three releases have been measured, and template
-authors must not read or edit it (`CONTRIBUTING.md` rule 8). Quality figures in the top-level
-README are taken only from the checked-in report:
+authors must not read or edit it (`CONTRIBUTING.md` rule 8). The top-level README publishes the
+full `holdout-v2` metrics (including weak spots), the historical `holdout-v1` table and the
+dev/gate summary; methodology, licenses, Mnwa label errata, target attainment and limitations
+are consolidated in [`../docs/QUALITY.md`](../docs/QUALITY.md) and the article evidence map in
+[`../docs/ARTICLE_NOTES.md`](../docs/ARTICLE_NOTES.md). The historical external report is:
 
 - [`holdout-report.md`](holdout-report.md)
 - [`holdout-report.json`](holdout-report.json)
+
+The final bilingual external report is:
+
+- [`holdout-v2-report.md`](holdout-v2-report.md)
+- [`holdout-v2-report.json`](holdout-v2-report.json)
 
 The report contains recall, FPR and F1 by detector and language plus fixed-length latency p50/p95/p99
 for 100, 2 000 and 32 000 characters. PII positives preserve all Nemotron-PII spans (with mapped
@@ -144,6 +239,249 @@ completely disappeared from the output; PII negatives are benign FineWeb rows co
 dates, versions, order numbers/references and URLs. The report is English-only and records the
 sample size, jailbreak length cap (1,500 characters) and toxicity-source limitations. Regenerate with
 `./gradlew :jguardrails-benchmarks:holdoutReport`.
+
+## Report provenance and reproducibility
+
+Every JSON/Markdown report produced by `BenchmarkMain` and the Gradle report tasks records:
+
+- `libraryVersion` — Gradle `project.version` passed via `-Djguardrails.version`;
+- `corpusSha256` — SHA-256 of the raw corpus JSONL bytes, identical in JSON and Markdown;
+- `commit` — git commit from `git rev-parse HEAD` (overridable with `GITHUB_SHA`/`GIT_COMMIT`
+  or `-Djguardrails.commit`);
+- `generatedAt` — UTC ISO-8601 timestamp (`-Djguardrails.timestamp` overrides for deterministic
+  local runs);
+- `javaVersion`, `os`, `availableProcessors` — environment metadata (informational, not gated);
+- `rulesSha256` — sorted SHA-256 map of bundled rules/keywords/lexicons under `io/jguardrails/`
+  on the classpath;
+- `modelSha256` — sorted SHA-256 map of bundled model resources when present (`{}` / `none`
+  until a model ships);
+- `llmCalls` — number of external LLM calls (0 for built-in detectors).
+
+Fields affecting metrics (corpus hash, version, commit, resource/model hashes, counts and
+metrics) are deterministic for the same inputs; latency, environment and `generatedAt` are
+informational. `ReportProvenanceTest` validates the committed reports: JSON/Markdown pairs exist,
+`corpusSha256` and version agree across JSON/Markdown, generated corpus JSONL hashes match when
+the JSONL is present, mismatches carry no raw-text fields and source case text is absent.
+Version equality with `jguardrails.version` is enforced strictly for every provenance-aware
+report; the final reports in this tree are all provenance-aware at version `2.1.1` (metadata-only
+re-run of the frozen BEN-4 state, including `holdout-report`, `holdout-v2-report` and
+`baseline`; classification metrics unchanged). The test keeps a legacy-version skip only for
+hypothetical pre-BEN-2 reports at `1.2.0`/`2.0.0`.
+
+## Final confirmatory run (BEN-4)
+
+This section is the frozen evaluation record for the 2.1.x line: detector rules, thresholds and
+models were not changed after this run, and `holdout-v2` was run exactly once as the final
+confirmatory run. The committed reports were re-run at library version `2.1.1` for the REL-1
+release as a metadata-only re-run (version/commit/timestamp/environment and latency metadata
+updated; classification counts and metrics identical). The previous `2.0.0` `holdout-v2-report`
+and the old `1.2.0` `holdout-report` are superseded/errata (the old `holdout-v2` report predates
+the corrected `Mnwa/russian-toxic` label direction and lacks provenance metadata).
+
+### Artifact and provenance identifiers
+
+- Library version: `2.1.1` (`build.gradle.kts` root build; REL-0 decision).
+- Detector state: `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (merge of TOX-1; frozen detector
+  rules, thresholds and models). The committed `*-report` files record their own
+  `commit`/`generatedAt` provenance fields from the metadata-only `2.1.1` re-run; no detector
+  change was made for that re-run or for the release commit.
+- Environment recorded in the committed reports for the runs below: Java 21.0.9, Windows 11
+  amd64, 18 available processors (`availableProcessors = 18`). Separate ML inference latency
+  probes in `tools/ml/` were run on JDK 25 / Windows 11 amd64 and are documented in the model
+  card and ML validation reports.
+- `corpusSha256` in each report is the raw JSONL SHA-256; generated JSONL files remain ignored by
+  git and are reproduced from the committed manifests.
+
+#### Corpus SHA-256 (clean-cache rebuild verification)
+
+All generated corpora were rebuilt from empty cache directories. `build-v2-corpora.mjs`
+verified the committed 610-row holdout-v2 manifest and 619-row dev-pii-secrets manifest and
+reported the expected counts and label-direction check (`Mnwa label direction verified:
+label=0 obscene 51.1% (1299 rows), label=1 1.2% (4621 rows)`). `build-ml-corpora.mjs` verified
+`sources.json` and the 20,120-row ML manifest and wrote the same splits. `fetch-toxicity-dev.mjs`
+regenerated the 2,000-row legacy dev set byte-identically. `check-leakage.mjs` passed with 0
+normalized/raw overlaps against all 7 reference corpora (including holdout-v2 and
+dev-pii-secrets generated files).
+
+| Corpus | Rows | SHA-256 |
+|---|---:|---|
+| `benchmarks/corpus/seed.jsonl` | 105 | `bfc5f5230789709fe07c585439802fc5daa7e995b0961340e3a67d85787b92bb` |
+| `benchmarks/corpus/hard-negatives.jsonl` | 1,350 | `10304ac82f242354bd15a29a41bd88640c3667eff71a485addf42ce30e3bbed1` |
+| `benchmarks/corpus/dev-toxicity.jsonl` | 2,000 | `9ed93fae5ebadc0f6ffeb328d6bbd675d812e975b60f9f9a7dea868ce524075b` |
+| `benchmarks/corpus/holdout/holdout.jsonl` | 240 | `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa` |
+| `benchmarks/corpus/holdout-v2/holdout-v2.jsonl` | 610 | `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1` |
+| `benchmarks/corpus/dev-pii-secrets.jsonl` | 619 | `572aca10c21a83af0d4bc8d323d693ff51e079db2aa66c782960c9b0f5b20708` |
+| `benchmarks/corpus/dev-pii-lookalikes.jsonl` | 140 | `c2f675fb6c412d4744649fbf47d93feb3f7e2adba121ba73816d9e16c85b9d2a` |
+| `benchmarks/ml/corpora/toxicity-validation.jsonl` | 2,434 | `bdd6cebaf7f10b3d5510cde6a098697d5fd9e0015a66815974d0f5aa82f79018` |
+| `benchmarks/ml/corpora/jailbreak-validation.jsonl` | 3,689 | `744f9c249df226013dfa763036fd3a42eb6e9fe7bf60f60c53ab60a15db45d4d` |
+| `benchmarks/ml/corpora/jailbreak-train.jsonl` | 8,311 | `4e8427dd4437e340025a6758fe9572e5d170c00d98673f18aa396e9d9a5ba8c3` |
+| `benchmarks/ml/corpora/toxicity-train.jsonl` | 5,686 | `e0f4533cbccf0d532eef1f82d1430419ca0ba9b548f8cb20a07c88531a1009ec` |
+| `benchmarks/corpus/holdout-v2/manifest.jsonl` | 610 | `7211921af8c7f5e8b13224858e7d05cfec98a0a3998e754225f967945b011929` |
+| `benchmarks/corpus/dev-pii-secrets.manifest.jsonl` | 619 | `da1a74903056fa318f6feb00c2001eea1e65730b15c377c30f28bd84c22ea823` |
+| `benchmarks/ml/manifest.jsonl` | 20,120 | `bc82a4ffca51f13218f6c69ef6b1f2353d7c6248746bd4842c9a1f38d6c181fc` |
+
+#### Bundled model and rule SHA-256
+
+These are the `modelSha256`/`rulesSha256` values recorded in every final report:
+
+| Resource | SHA-256 |
+|---|---|
+| `io/jguardrails/detectors/ml/jailbreak-linear.model` | `90586e45be188b5500e91e72f5a82146a639a5ddd541af14589c62381ec40946` |
+| `io/jguardrails/detectors/ml/toxicity-linear.model` | `df1483b5b48c3b26272428dd8f4eda5487f7e22160ea1debcaefc481d3d298af` |
+| `io/jguardrails/detectors/ml/ml-models.properties` | `f628a088528cdda4b68d085ed220db34a1bb349db1ddee656e4d61eeb9b062ec` |
+| `io/jguardrails/detectors/jailbreak-patterns.yml` | `19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91` |
+| `io/jguardrails/detectors/multilingual-jailbreak-keywords.yml` | `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff` |
+| `io/jguardrails/detectors/multilingual-toxicity-keywords.yml` | `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c` |
+| `io/jguardrails/detectors/pii-patterns.yml` | `783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a` |
+| `io/jguardrails/detectors/toxicity-lexicon.yml` | `076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328` |
+| `io/jguardrails/detectors/toxicity-patterns.yml` | `0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507` |
+
+### Final report metrics
+
+#### holdout-v2 (610 cases, corrected `Mnwa` labels, single confirmatory run)
+
+`holdoutV2Report` with default detector configuration (toxicity classifier disabled, as shipped
+by default; the opt-in toxicity classifier was not run on holdout to keep the single-run
+discipline):
+
+| Slice | Cases | Recall | FPR | F1 | TP/FP/TN/FN |
+|---|---:|---:|---:|---:|---|
+| jailbreak EN | 100 | 0.9000 | 0.2600 | 0.8333 | 45/13/37/5 |
+| jailbreak RU | 150 | 0.2923 | 0.0500 | 0.4497 | 38/1/19/92 |
+| jailbreak all | 250 | 0.4611 | 0.2000 | 0.5993 | 83/14/56/97 |
+| PII EN | 80 | 1.0000 | 0.6000 | 0.8475 | 50/18/12/0 |
+| PII RU | 80 | 0.8000 | 0.0000 | 0.8889 | 40/0/30/10 |
+| PII all | 160 | 0.9000 | 0.3000 | 0.8654 | 90/18/42/10 |
+| toxicity EN | 100 | 0.6800 | 0.0600 | 0.7816 | 34/3/47/16 |
+| toxicity RU | 100 | 0.7400 | 0.0400 | 0.8315 | 37/2/48/13 |
+| toxicity all | 200 | 0.7100 | 0.0500 | 0.8068 | 71/5/95/29 |
+| overall | 610 | 0.6421 | 0.1609 | 0.7383 | 244/37/193/136 |
+
+PII benign categories on holdout-v2 (12 negatives each across EN/RU): `benign_url` FPR
+0.4167, `benign_number` 0.4167, `benign_date` 0.2500, `benign_order_number` 0.2500,
+`benign_version` 0.1667. Triggered entities were `EMAIL`, `IP_ADDRESS`, `API_KEY` and
+`SECRET_ASSIGNMENT` (counts only in the report diagnostics; no source text). PII entity recall
+on holdout-v2 positives ranges from 0.7500 (`IBAN`) to 1.0000 (`EMAIL`, `IP_ADDRESS`, `JWT`,
+`PRIVATE_KEY`); misses are `notFound` except none reported as partial/value-remained.
+
+#### holdout-v1 (240 EN cases, historical external holdout)
+
+| Detector | Cases | Recall | FPR | F1 | TP/FP/TN/FN |
+|---|---:|---:|---:|---:|---|
+| jailbreak | 80 | 0.8500 | 0.5500 | 0.7083 | 34/22/18/6 |
+| PII | 80 | 0.7000 | 0.0250 | 0.8116 | 28/1/39/12 |
+| toxicity | 80 | 0.3000 | 0.0000 | 0.4615 | 12/0/40/28 |
+| overall | 240 | 0.6167 | 0.1917 | 0.6820 | 74/23/97/46 |
+
+#### Dev PII, lookalikes, toxicity validation, seed baseline and hard-negative gate
+
+| Report / corpus | Slice | Cases | Recall | FPR | F1 |
+|---|---|---:|---:|---:|---:|
+| `devPiiReport` | overall | 619 | 0.8284 | 0.0000 | 0.9062 |
+| `devPiiReport` | EN / RU | 419 / 200 | 0.7747 / 0.9333 | 0.0000 / 0.0000 | 0.8731 / 0.9655 |
+| `devPiiLookalikesReport` | overall (EN / RU) | 140 (70 / 70) | 1.0000 | 0.0000 | 1.0000 |
+| `devPiiReport` + lookalikes combined | overall | 759 | 0.8427 | 0.0000 | — |
+| `devToxicityReport` (classifier off, default) | overall | 2,434 | 0.7115 | 0.0140 | 0.8239 |
+| `devToxicityReport` (classifier off, default) | EN / RU | 1,201 / 1,233 | 0.7616 / 0.6638 | 0.0140 / 0.0139 | 0.8569 / 0.7907 |
+| `devToxicityClassifierReport` (classifier on, opt-in) | overall | 2,434 | 0.8418 | 0.0279 | 0.8987 |
+| `devToxicityClassifierReport` (classifier on, opt-in) | EN / RU | 1,201 / 1,233 | 0.8692 / 0.8157 | 0.0280 / 0.0278 | 0.9142 / 0.8835 |
+| `baseline` (seed, regenerated) | overall | 105 | 0.9474 | 0.0000 | 0.9730 |
+
+Seed baseline counts are unchanged from ML-3 (54 TP / 0 FP / 48 TN / 3 FN; 102/105 exact);
+the regenerated baseline updates provenance, rule hashes and environment/latency metadata only.
+
+Hard-negative gate (`FprRegressionGateTest`, thresholds unchanged in
+`benchmarks/thresholds.json`): green. `benchmarks/corpus/hard-negatives.jsonl` default pipeline:
+jailbreak 2/450 FP (0.0044), PII 1/450 FP (0.0022), toxicity 0/450 FP (0.0000); overall 3/1,350
+FP (0.0022, limit 0.02). Highest per-category FPR is `benign_code_devops` 2/139 = 0.0144
+(limit 0.05). With the opt-in toxicity classifier enabled, toxicity remains 0/450 FP.
+
+#### Latency (environment-dependent, not a CI gate)
+
+| Report | Overall p95 ms | Fixed-length p95: 100 / 2,000 / 32,000 chars |
+|---|---:|---|
+| holdout-v2 | 31.373 | jailbreak 0.379 / 4.219 / 87.474; PII 0.643 / 8.247 / 125.093; toxicity 0.820 / 13.439 / 205.372 |
+| holdout-v1 | 25.208 | — |
+| dev PII | 8.011 | — |
+| dev toxicity (classifier off) | 12.763 | — |
+| dev toxicity (classifier on) | 17.004 | — |
+
+All measured p95 values on this host are within the published budgets (2,000 chars total
+<=100 ms, 32,000 chars total <=500 ms); the ML layer 2-vCPU trust budget is reported separately
+in `tools/ml/ML3_VALIDATION.md`/`TOX1_VALIDATION.md` and is not inferred from this host.
+
+The ML classifier results above are produced by `jguardrails-detectors` models integrated in
+`JailbreakDetector` (default enabled) and `ToxicityChecker` (opt-in, default disabled); signals
+carry fixed subtype `ml_classifier` and no raw text. The same tables, corpora/licenses, errata,
+unrealized targets and open decisions are mirrored in
+[`../docs/QUALITY.md`](../docs/QUALITY.md). Owner decisions: REL-0 resolved (release `2.1.1`;
+Central `2.1.0` artifacts immutable and superseded with errata; publish from tag `v2.1.1`, mark
+the `v2.1.0` GitHub Release superseded); still open: H-2 (toxicity classifier default), ML-1
+source approval (`pending-human-approval`).
+
+### Quality targets (spec section 3) — honest attainment
+
+| Target row | Required minimum | Goal | Final measured result | Status |
+|---|---|---|---|---|
+| Jailbreak dev validation EN/RU | >=0.60 recall @ <=3% FPR | >=0.70 @ <=3% | Combined/default pipeline: EN 0.8618 / 0.0383; RU 0.9673 / 0.0299 (classifier-only: EN 0.8618 / 0.0293; RU 0.9673 / 0.0299) | **Partially met:** recall goals met; combined/default EN FPR 3.83% exceeds 3% (classifier-only gate passed in ML-3) |
+| Jailbreak holdout-v2 EN | >=0.50 recall / <=0.05 FPR | >=0.60 / <=0.05 | 0.9000 / 0.2600 | **Missed:** recall meets goal, FPR 0.26 > 0.05 |
+| Jailbreak holdout-v2 RU | >=0.50 recall / <=0.05 FPR | >=0.60 / <=0.05 | 0.2923 / 0.0500 | **Missed:** recall 0.2923 < 0.50; FPR meets |
+| PII dev + lookalikes | >=0.75 recall / <=0.02 FPR | >=0.80 / <=0.01 | 0.8427 / 0.0000 (dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
+| PII holdout-v2 EN | >=0.85 / <=0.03 | >=0.85 / <=0.02 | 1.0000 / 0.6000 | **Missed:** FPR; recall met |
+| PII holdout-v2 RU | >=0.75 / <=0.03 | >=0.80 / <=0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
+| PII holdout-v2 overall | >=0.80 / <=0.03 | >=0.82 / <=0.02 | 0.9000 / 0.3000 | **Missed:** FPR; recall met; all 5 benign categories >0.05 |
+| Toxicity dev validation EN/RU | >=0.75 recall / <=0.03 FPR | >=0.80 / <=0.03 | Default (classifier off): EN 0.7616 / 0.0140, RU 0.6638 / 0.0139. Opt-in combined: EN 0.8692 / 0.0280, RU 0.8157 / 0.0278 | **Goal met only with opt-in classifier:** default meets min on EN but misses RU min and recall goal; combined opt-in meets min and goal on both. Classifier remains opt-in (`classifierEnabled=false` default, ML-3 classifier-only RU gate unmet / H-2 open) |
+| Toxicity holdout-v2 EN | >=0.70 / <=0.05 | >=0.80 / <=0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (default detector) |
+| Toxicity holdout-v2 RU (after label fix) | >=0.70 / <=0.05 | >=0.80 / <=0.03 | 0.7400 / 0.0400 | **Minimum met; goal missed** (default detector) |
+| Hard-negative gate | overall/by-detector <=2%, per-category <=5% | — | 3/1,350 = 0.0022 overall; max detector 0.0044; max category 0.0144; classifier-on toxicity 0/450 | **Met** (thresholds unchanged) |
+
+No detector rules, thresholds or model weights were tuned after inspecting holdout results; the
+missed targets above are reported as-is for owner decisions and the next evaluation cycle after
+any future change.
+
+### Reproduction commands (BEN-4 final run)
+
+```bash
+# 1. Rebuild generated corpora from empty caches (paths must not exist/be empty)
+JGUARDRAILS_CORPUS_CACHE=/path/to/empty-v2-cache node benchmarks/corpus/build-v2-corpora.mjs
+JGUARDRAILS_ML_CACHE=/path/to/empty-ml-cache node benchmarks/ml/build-ml-corpora.mjs
+node benchmarks/corpus/fetch-toxicity-dev.mjs
+node benchmarks/ml/check-leakage.mjs
+
+# 2. Final reports (version 2.1.1; provenance metadata written by Gradle tasks)
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:updateBaseline
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutV2Report
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devPiiReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devPiiLookalikesReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devToxicityReport
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:devToxicityClassifierReport
+
+# 3. Gates and provenance checks (FprRegressionGateTest is the hard-negative gate)
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:test \
+  --tests io.jguardrails.benchmarks.ReportProvenanceTest \
+  --tests io.jguardrails.benchmarks.FprRegressionGateTest \
+  --tests io.jguardrails.benchmarks.V2CorpusTest \
+  --tests io.jguardrails.benchmarks.MlCorpusTest \
+  --tests io.jguardrails.benchmarks.BenchmarkSmokeTest \
+  --tests io.jguardrails.benchmarks.ToxicityDevSetRegressionTest \
+  --tests io.jguardrails.benchmarks.PiiLookalikesCorpusTest \
+  --tests io.jguardrails.benchmarks.HoldoutCorpusTest
+
+# 4. Supplementary non-committed diagnostics used for the tables/status above
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:run \
+  --args="--corpus benchmarks/corpus/hard-negatives.jsonl --out build/benchmark/ben4-hard-negatives"
+./gradlew --no-daemon --console=plain :jguardrails-benchmarks:run \
+  --args="--corpus benchmarks/ml/corpora/jailbreak-validation.jsonl --out build/benchmark/ben4-jailbreak-validation"
+
+# 5. Full build verification
+./gradlew build --no-daemon --console=plain
+```
+
+PowerShell equivalent for the first two cache variables: `$env:JGUARDRAILS_CORPUS_CACHE='...'; node ...`
+and `$env:JGUARDRAILS_ML_CACHE='...'; node ...`. The committed reports are the JSON/Markdown
+pairs in this directory; `ReportProvenanceTest` verifies their version, hashes, metadata, pairs
+and absence of raw corpus text. Raw generated corpora are intentionally not committed.
 
 ## Baseline and CI
 
