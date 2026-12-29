@@ -11,6 +11,15 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
 
 ### Added
 
+- **Native LangChain4j guardrails (#34, [LC4J-1]).** `jguardrails-langchain4j` now provides
+  `GuardrailInputGuardrail` (`InputGuardrail`) and `GuardrailOutputGuardrail`
+  (`OutputGuardrail`) backed by the shared `GuardrailPipeline` and wired into LangChain4j
+  `AiServices` via `inputGuardrails(...)`/`outputGuardrails(...)`. MODIFY rewrites input or
+  output (preserving tool calls and guarding JSON tool arguments), while BLOCK/REVIEW fail
+  closed with `InputGuardrailException`/`OutputGuardrailException` and no retry or raw output.
+  Existing `GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`,
+  `GuardrailAiServiceInterceptor`, streaming and Spring AI paths are unchanged. Public API
+  changes are additive.
 - **Automatic reversible PII masking/re-identification in adapters (PII-ADAPT-1, #35).**
   Spring AI (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
   (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`,

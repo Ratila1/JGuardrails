@@ -68,7 +68,9 @@ vendor lock-in.
   v2.1.2 and historical v2.0.0 module baselines), no breaking public Java API changes vs 2.0.0,
   runnable Spring Boot example in `jguardrails-examples`.
 - **Streaming, adapters and controls:** Spring AI 1.x and LangChain4j 1.x adapters guard history,
-  tool calls/results and all output generations; streaming is buffered-and-guarded by default
+  tool calls/results and all output generations; LangChain4j 1.x also provides native
+  `InputGuardrail`/`OutputGuardrail` wrappers (`GuardrailInputGuardrail`/`GuardrailOutputGuardrail`)
+  for `AiServices` with fail-closed BLOCK/REVIEW and MODIFY semantics; streaming is buffered-and-guarded by default
   (`jguardrails.streaming=buffered`, bounded by `jguardrails.streaming-max-chars`, default
   100,000) with legacy eager `jguardrails.streaming=reject`; per-rail `enforce`/`monitor` modes,
   fail-closed configuration, multi-tenant policies, audit + MDC correlation ids, Micrometer/OTLP
@@ -245,7 +247,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | `jguardrails-detectors` | Built-in input/output rails, patterns and checksum detectors |
 | `jguardrails-llm` | Local-first LLM clients and escalation judge |
 | `jguardrails-spring-ai` | Spring AI 1.x `ChatClient` advisor integration |
-| `jguardrails-langchain4j` | LangChain4j 1.x `ChatModel`/`StreamingChatModel` wrappers |
+| `jguardrails-langchain4j` | LangChain4j 1.x `ChatModel`/`StreamingChatModel` wrappers and native `InputGuardrail`/`OutputGuardrail` wrappers |
 | `jguardrails-micrometer` | Micrometer / OTLP metrics adapter |
 | `jguardrails-benchmarks` | Benchmark runner, reports, red-team CLI and FPR regression gate |
 | `jguardrails-examples` | Runnable examples with no external dependencies |
@@ -263,7 +265,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 |---|---|---|
 | Java | 17+ (`options.release=17`) | 17, 21, 25 |
 | Spring AI | 1.0+ (`CallAdvisor`, `ChatClientRequest`, `ChatClientResponse`) | 1.1.8 |
-| LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`) | 1.25.0 |
+| LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`, `InputGuardrail`/`OutputGuardrail`) | 1.25.0 |
 | Jackson | 3.x (`tools.jackson.*`) | 3.1.4 |
 
 Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 2.1.x; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).

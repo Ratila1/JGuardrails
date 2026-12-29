@@ -47,11 +47,6 @@ date; release, tagging and publication remain human decisions.
 
 ## P1 — Unimplemented features from the specifications
 
-- **T17: native LangChain4j guardrails.** Implement `InputGuardrail`/`OutputGuardrail` wrappers
-  over `GuardrailPipeline` matching the pinned LangChain4j API and wire them into AI Services,
-  with a real AI Service + fake-model test. Currently only the manual
-  `GuardrailAiServiceInterceptor`-style path exists, and the module depends on
-  `langchain4j-core` for the existing integration.
 - **T18: reversible masking in adapters** is completed in the source tree by `PII-ADAPT-1`
   (#35); see `CHANGELOG.md`, `docs/USER_GUIDE.md` and `docs/PII_PROTECTION_REVIEW.md`.
 - **Quality targets and uncovered slices.** Close or explicitly re-baseline the missed targets
