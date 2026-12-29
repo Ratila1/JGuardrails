@@ -3,6 +3,7 @@ package io.jguardrails.benchmarks;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -18,15 +19,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Documentation consistency checks for the 2.1.x quality/claims cleanup (BEN-3/ART-1).
+ * Documentation consistency checks for the 2.1.x quality/claims cleanup (BEN-3/ART-1) and the
+ * documentation drift checks (DOCS-1/#45).
  *
  * <p>Reads only committed documentation, reports and authored/committed corpora. It never opens
- * holdout corpora.</p>
+ * holdout corpora and never uses the network.</p>
  */
 @DisplayName("Documentation consistency")
 class DocumentationConsistencyTest {
@@ -48,23 +51,34 @@ class DocumentationConsistencyTest {
             "benchmarks/corpus/dev-pii-lookalikes.jsonl",
             "benchmarks/corpus/dev-jailbreak.jsonl");
 
-    private static final List<String> DOCUMENTS_WITH_LINKS = List.of(
-            "README.md",
-            "docs/USER_GUIDE.md",
-            "docs/QUALITY.md",
-            "docs/ARTICLE_NOTES.md",
-            "SECURITY.md",
-            "RELEASE_NOTES.md",
-            "CHANGELOG.md",
-            "MIGRATION.md",
-            "benchmarks/README.md",
-            "docs/RESEARCH.md",
-            "docs/ROADMAP.md");
+    /** Ignored in .gitignore (internal/local/generated state); never part of the committed docs. */
+    private static final Set<String> EXCLUDED_DOCUMENT_DIRECTORIES = Set.of(
+            ".git", ".gradle", "build", ".idea", ".vscode", ".settings", "logs",
+            "jguardrails-lab", "nemo-bench");
+    private static final Set<String> EXCLUDED_TOP_LEVEL_DOCUMENTS = Set.of(
+            "ROADMAP.md", "review.md", "PLAN.md");
+    private static final List<String> STALE_VERSION_MARKERS = List.of(
+            "pending rel-0",
+            "rel-0 is proposed",
+            "rel-0: next release version",
+            "rel-0, open",
+            "open decision rel-0",
+            "open owner decision rel-0",
+            "next publication version",
+            "2.1.2 proposed",
+            "2.1.2` proposed");
 
     private static final Pattern MARKDOWN_LINK =
             Pattern.compile("\\[[^\\]]*\\]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)");
     private static final Pattern FENCED_CODE =
             Pattern.compile("(?ms)^```.*?^```");
+    private static final Pattern LIBRARY_VERSION_CLAIM = Pattern.compile(
+            "(?i)(?:\\b(?:library\\s+version)\\s*[:|]\\s*\\*{0,2}\\s*`?"
+                    + "|\\blibraryVersion\\s*[=:]\\s*`?"
+                    + "|release\\s+version\\s+`?)"
+                    + "([0-9]+\\.[0-9]+\\.[0-9]+)");
+    private static final Pattern CONTRADICTORY_SUPERSEDED_VERSION = Pattern.compile(
+            "(?i)`?2\\.1\\.0`?\\s+is\\s+the\\s+(?:corrected|current|selected)\\s+release");
 
     @Test
     @DisplayName("README and USER_GUIDE contain no banned unverified claims")
@@ -126,9 +140,118 @@ class DocumentationConsistencyTest {
                 .contains("docs/QUALITY.md")
                 .contains("docs/USER_GUIDE.md")
                 .contains("benchmarks/README.md");
-        for (String document : DOCUMENTS_WITH_LINKS) {
-            assertRelativeLinksResolve(document);
+    }
+
+    @Test
+    @DisplayName("all discovered Markdown documents resolve relative links offline")
+    void allDiscoveredMarkdownDocumentsResolveRelativeLinks() throws IOException {
+        List<String> documents = discoverMarkdownDocuments(root());
+        assertThat(documents)
+                .as("auto-discovered Markdown documentation")
+                .contains(
+                        "README.md",
+                        "docs/USER_GUIDE.md",
+                        "docs/QUALITY.md",
+                        "docs/ARTICLE_NOTES.md",
+                        "SECURITY.md",
+                        "RELEASE_NOTES.md",
+                        "CHANGELOG.md",
+                        "MIGRATION.md",
+                        "benchmarks/README.md",
+                        "docs/RESEARCH.md",
+                        "docs/ROADMAP.md");
+        List<String> broken = new ArrayList<>();
+        for (String document : documents) {
+            for (String target : brokenRelativeLinks(root(), document)) {
+                broken.add(document + " -> " + target);
+            }
         }
+        assertThat(broken).as("broken relative links in discovered Markdown docs").isEmpty();
+    }
+
+    @Test
+    @DisplayName("relative link checker detects broken links in future docs and ignores fenced code")
+    void relativeLinkCheckerDetectsBrokenLinksInFutureDocs(@TempDir Path tempRoot) throws IOException {
+        Files.createDirectories(tempRoot.resolve("docs"));
+        Files.writeString(tempRoot.resolve("docs/target.md"), "# Target\n");
+        Files.writeString(tempRoot.resolve("docs/future-guide.md"),
+                "[ok](target.md)\n"
+                        + "[anchor](#section)\n"
+                        + "[web](https://example.com/guide)\n"
+                        + "[missing](missing.md)\n"
+                        + "```md\n[in-code](does-not-exist.md)\n```\n");
+        Files.createDirectories(tempRoot.resolve("build"));
+        Files.writeString(tempRoot.resolve("build/generated.md"), "[ignored](missing.md)\n");
+        Files.createDirectories(tempRoot.resolve(".hidden"));
+        Files.writeString(tempRoot.resolve(".hidden/local.md"), "[ignored](missing.md)\n");
+        Files.writeString(tempRoot.resolve("ROADMAP.md"), "[ignored](missing.md)\n");
+
+        assertThat(discoverMarkdownDocuments(tempRoot))
+                .containsExactly("docs/future-guide.md", "docs/target.md");
+        assertThat(brokenRelativeLinks(tempRoot, "docs/future-guide.md"))
+                .containsExactly("missing.md");
+    }
+
+    @Test
+    @DisplayName("version and errata metadata agree across RESEARCH, ROADMAP and future docs")
+    void versionAndErrataMetadataAgreeAcrossDiscoveredDocuments() throws IOException {
+        String expectedVersion = System.getProperty("jguardrails.version");
+        assertThat(expectedVersion).as("jguardrails.version system property").isNotBlank();
+        List<String> violations = new ArrayList<>();
+        for (String document : discoverMarkdownDocuments(root())) {
+            violations.addAll(versionErrataViolations(document, read(document), expectedVersion));
+        }
+        assertThat(violations).as("version/errata consistency violations").isEmpty();
+    }
+
+    @Test
+    @DisplayName("version/errata checker detects report version mismatches and missing errata markers")
+    void versionErrataCheckerDetectsMismatchAndErrataDrift() {
+        String wrongReportVersion = "- **Library version:** `9.9.9`\n"
+                + "Old `2.0.0` `holdout-v2` and `1.2.0` `holdout-report` outputs are superseded errata.\n";
+        assertThat(versionErrataViolations("docs/RESEARCH.md", wrongReportVersion, "2.1.2"))
+                .anySatisfy(violation -> assertThat(violation)
+                        .contains("Library version").contains("9.9.9"));
+
+        String missingResearchErrata = "- **Library version:** `2.1.2`\n"
+                + "Old `2.0.0` `holdout-v2` and `1.2.0` `holdout-report` outputs remain valid.\n";
+        assertThat(versionErrataViolations("docs/RESEARCH.md", missingResearchErrata, "2.1.2"))
+                .anySatisfy(violation -> assertThat(violation)
+                        .contains("RESEARCH.md").contains("superseded errata"));
+
+        String staleRoadmap = "Current release is `2.1.2` (tag `v2.1.2`).\n"
+                + "Maven Central `2.1.0` is the current release.\n";
+        assertThat(versionErrataViolations("docs/ROADMAP.md", staleRoadmap, "2.1.2"))
+                .anySatisfy(violation -> assertThat(violation)
+                        .contains("ROADMAP.md"));
+
+        String futureDocMismatch = "# Future guide\n"
+                + "Maven Central `2.1.0` is the selected release and `libraryVersion = 9.9.9`.\n";
+        assertThat(versionErrataViolations("docs/FUTURE.md", futureDocMismatch, "2.1.2"))
+                .isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("legitimate metric and status updates do not trip version/errata checks")
+    void legitimateMetricUpdatesDoNotTripVersionErrataChecks() throws IOException {
+        String expectedVersion = System.getProperty("jguardrails.version");
+        String research = read("docs/RESEARCH.md");
+        String updatedResearch = research
+                .replace("0.6421", "0.7777")
+                .replace("0.1609", "0.1010")
+                .replace("90/90", "88/90")
+                .replace("31/80 = 38.75%", "20/80 = 25.00%");
+        assertThat(updatedResearch).isNotEqualTo(research);
+        assertThat(versionErrataViolations("docs/RESEARCH.md", updatedResearch, expectedVersion))
+                .isEmpty();
+
+        String roadmap = read("docs/ROADMAP.md");
+        String updatedRoadmap = roadmap
+                .replace("0.2600", "0.1000")
+                .replace("0.2923", "0.5000");
+        assertThat(updatedRoadmap).isNotEqualTo(roadmap);
+        assertThat(versionErrataViolations("docs/ROADMAP.md", updatedRoadmap, expectedVersion))
+                .isEmpty();
     }
 
     @TestFactory
@@ -257,7 +380,8 @@ class DocumentationConsistencyTest {
         assertThat(expectedVersion).as("release version decided in REL-0").isEqualTo("2.1.2");
         for (String document : List.of(
                 "README.md", "docs/USER_GUIDE.md", "docs/QUALITY.md", "SECURITY.md",
-                "MIGRATION.md", "RELEASE_NOTES.md", "CHANGELOG.md", "benchmarks/README.md")) {
+                "MIGRATION.md", "RELEASE_NOTES.md", "CHANGELOG.md", "benchmarks/README.md",
+                "docs/RESEARCH.md", "docs/ROADMAP.md")) {
             String text = read(document);
             assertThat(text)
                     .as("%s documents release %s", document, expectedVersion)
@@ -330,15 +454,49 @@ class DocumentationConsistencyTest {
         }
     }
 
-    private static void assertRelativeLinksResolve(String document) throws IOException {
-        String text = FENCED_CODE.matcher(read(document)).replaceAll("");
+    static List<String> discoverMarkdownDocuments(Path projectRoot) throws IOException {
+        Path root = projectRoot.toAbsolutePath().normalize();
+        try (Stream<Path> paths = Files.walk(root)) {
+            return paths
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString()
+                            .toLowerCase(Locale.ROOT).endsWith(".md"))
+                    .filter(path -> !isIgnoredDocument(root, path))
+                    .map(path -> root.relativize(path.toAbsolutePath().normalize())
+                            .toString().replace('\\', '/'))
+                    .sorted()
+                    .collect(Collectors.toList());
+        }
+    }
+
+    private static boolean isIgnoredDocument(Path root, Path file) {
+        Path relative = root.relativize(file.toAbsolutePath().normalize());
+        String relativePath = relative.toString().replace('\\', '/');
+        if (EXCLUDED_TOP_LEVEL_DOCUMENTS.contains(relativePath)
+                || relativePath.startsWith("benchmarks/ml/corpora/")) {
+            return true;
+        }
+        for (Path segment : relative) {
+            String name = segment.toString();
+            if (EXCLUDED_DOCUMENT_DIRECTORIES.contains(name) || name.startsWith(".")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static List<String> brokenRelativeLinks(Path projectRoot, String document) throws IOException {
+        Path root = projectRoot.toAbsolutePath().normalize();
+        Path documentPath = root.resolve(document).normalize();
+        String text = FENCED_CODE.matcher(
+                Files.readString(documentPath, StandardCharsets.UTF_8)).replaceAll("");
         Matcher matcher = MARKDOWN_LINK.matcher(text);
-        Path base = root().resolve(document).getParent();
+        Path base = documentPath.getParent();
         List<String> broken = new ArrayList<>();
         while (matcher.find()) {
             String target = matcher.group(1).trim();
-            if (target.startsWith("#") || target.startsWith("http://") || target.startsWith("https://")
-                    || target.startsWith("mailto:")) {
+            if (target.startsWith("#") || target.startsWith("http://")
+                    || target.startsWith("https://") || target.startsWith("mailto:")) {
                 continue;
             }
             String pathOnly = target;
@@ -354,9 +512,8 @@ class DocumentationConsistencyTest {
                 continue;
             }
             if (pathOnly.startsWith("/")) {
-                if (!root().resolve(pathOnly.substring(1)).toAbsolutePath().normalize()
-                        .startsWith(root().toAbsolutePath().normalize())
-                        || !Files.exists(root().resolve(pathOnly.substring(1)))) {
+                Path resolved = root.resolve(pathOnly.substring(1)).normalize();
+                if (!resolved.startsWith(root) || !Files.exists(resolved)) {
                     broken.add(target);
                 }
                 continue;
@@ -366,7 +523,84 @@ class DocumentationConsistencyTest {
                 broken.add(target);
             }
         }
-        assertThat(broken).as("broken relative links in %s", document).isEmpty();
+        return broken;
+    }
+
+    static List<String> versionErrataViolations(
+            String document, String text, String expectedVersion) {
+        List<String> violations = new ArrayList<>();
+        String lower = text.toLowerCase(Locale.ROOT);
+
+        for (String marker : STALE_VERSION_MARKERS) {
+            if (lower.contains(marker)) {
+                violations.add(document + ": contains stale resolved-release marker '" + marker + "'");
+            }
+        }
+        String dynamicProposed = expectedVersion.toLowerCase(Locale.ROOT) + " proposed";
+        if (lower.contains(dynamicProposed)
+                || lower.contains("`" + expectedVersion.toLowerCase(Locale.ROOT) + "` proposed")) {
+            violations.add(document + ": presents " + expectedVersion + " as proposed");
+        }
+
+        Matcher versionClaim = LIBRARY_VERSION_CLAIM.matcher(text);
+        while (versionClaim.find()) {
+            String claimed = versionClaim.group(1);
+            if (!claimed.equals(expectedVersion)) {
+                violations.add(document + ": version claim '" + versionClaim.group().trim()
+                        + "' does not equal project version " + expectedVersion);
+            }
+        }
+
+        boolean hasErrataMarker = lower.contains("errata") || lower.contains("superseded");
+        if (text.contains("2.0.0") && text.contains("holdout-v2") && !hasErrataMarker) {
+            violations.add(document
+                    + ": mentions old 2.0.0 holdout-v2 without an errata/superseded marker");
+        }
+        if (text.contains("1.2.0") && text.contains("holdout-report") && !hasErrataMarker) {
+            violations.add(document
+                    + ": mentions old 1.2.0 holdout-report without an errata/superseded marker");
+        }
+        if (text.contains("2.1.0") && lower.contains("central") && !hasErrataMarker) {
+            violations.add(document
+                    + ": mentions Central 2.1.0 without an errata/superseded marker");
+        }
+        if (CONTRADICTORY_SUPERSEDED_VERSION.matcher(text).find()) {
+            violations.add(document + ": contradicts the superseded 2.1.0 errata");
+        }
+
+        if ("docs/RESEARCH.md".equals(document)) {
+            if (!text.contains(expectedVersion)) {
+                violations.add("docs/RESEARCH.md must mention current project version "
+                        + expectedVersion);
+            }
+            if (!Pattern.compile("(?is)(?:2\\.0\\.0[^\\n]{0,120}holdout-v2"
+                    + "|holdout-v2[^\\n]{0,120}2\\.0\\.0).{0,160}superseded[^\\n]{0,20}errata")
+                    .matcher(text).find()) {
+                violations.add("docs/RESEARCH.md must mark the old 2.0.0 holdout-v2 output "
+                        + "as superseded errata");
+            }
+            if (!Pattern.compile("(?is)(?:1\\.2\\.0[^\\n]{0,120}holdout-report"
+                    + "|holdout-report[^\\n]{0,120}1\\.2\\.0).{0,160}superseded[^\\n]{0,20}errata")
+                    .matcher(text).find()) {
+                violations.add("docs/RESEARCH.md must mark the old 1.2.0 holdout-report output "
+                        + "as superseded errata");
+            }
+        }
+        if ("docs/ROADMAP.md".equals(document)) {
+            if (!text.contains(expectedVersion)) {
+                violations.add("docs/ROADMAP.md must mention current project version "
+                        + expectedVersion);
+            }
+            if (!text.contains("v" + expectedVersion)) {
+                violations.add("docs/ROADMAP.md must reference current release tag v"
+                        + expectedVersion);
+            }
+            if (text.contains("2.1.0") && lower.contains("central")
+                    && !(lower.contains("superseded") && lower.contains("errata"))) {
+                violations.add("docs/ROADMAP.md must mark Central 2.1.0 as superseded/errata");
+            }
+        }
+        return violations;
     }
 
     private static void collectFieldNames(JsonNode node, Set<String> names) {

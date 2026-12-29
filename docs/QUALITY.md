@@ -116,8 +116,9 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 - **Provenance.** Every report records `libraryVersion`, `corpusSha256`, `commit`, `generatedAt`,
   `javaVersion`, `os`, `availableProcessors`, `rulesSha256` and `llmCalls`.
   `ReportProvenanceTest` and `DocumentationConsistencyTest` enforce version equality with
-  `jguardrails.version`, hashes, report pairing, and absence of raw case text in committed
-  reports.
+  `jguardrails.version`, hashes, report pairing, absence of raw case text in committed reports,
+  relative links across auto-discovered Markdown docs, and version/errata consistency for
+  `docs/RESEARCH.md`/`docs/ROADMAP.md` (DOCS-1, #45) without hard-coding volatile metric numbers.
 
 ## 3. Corpora, sources and licenses
 
