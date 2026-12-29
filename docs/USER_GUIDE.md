@@ -41,11 +41,11 @@
 | | System prompt only | JGuardrails |
 |---|---|---|
 | Enforcement | Soft — the model can ignore it | Code-level deterministic rails plus an optional LLM judge; mitigation, not a guarantee |
-| Jailbreak detection | Not a control | Measured, imperfect: holdout-v2 EN recall 0.9000 at FPR 0.2600; RU recall 0.2923 at FPR 0.0500 |
+| Jailbreak detection | Not a control | Measured, imperfect: final holdout-v2 EN recall 0.0400 at FPR 0.0000; RU recall 0.0000 at FPR 0.0000 (severe recall regression vs pre-fix 0.9000 / 0.2923) |
 | PII masking | Not reliable | Built-in; holdout-v2 EN recall 1.0000 at FPR 0.6000, RU recall 0.8000 at FPR 0.0000 |
-| Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800/0.0600, RU 0.7400/0.0400) |
+| Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800/0.0600, RU 0.7800/0.0800) |
 | Audit trail | None | Audit log and metrics for blocks, modifications and monitor observations (raw text excluded by default) |
-| Added latency | No guardrail compute/inspection | Measured and host/length-dependent: holdout-v2 overall p95 31.4 ms; fixed-length p95 up to 205.4 ms at 32,000 characters |
+| Added latency | No guardrail compute/inspection | Measured and host/length-dependent: holdout-v2 overall p95 33.5 ms; fixed-length p95 up to 142.2 ms at 32,000 characters |
 | Framework dependency | LLM-specific | Framework-agnostic (Spring AI, LangChain4j, custom clients) |
 
 **Common problems JGuardrails addresses:**
@@ -60,7 +60,7 @@
 
 ### Known limitations
 
-- Detection combines pattern-based rules (regex + Aho-Corasick); it is not a complete security solution. External `holdout-v2` results (default configuration) are overall recall 0.6421 / FPR 0.1609, jailbreak EN 0.9000/0.2600, jailbreak RU 0.2923/0.0500, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000, toxicity EN 0.6800/0.0600, toxicity RU 0.7400/0.0400. See [Quality & Evaluation](QUALITY.md) for methodology, misses and targets.
+- Detection combines pattern-based rules (regex + Aho-Corasick); it is not a complete security solution. Final frozen EVAL-1 external `holdout-v2` results (default configuration, commit `526f660`) are overall recall 0.4342 / FPR 0.1087, jailbreak EN 0.0400/0.0000, jailbreak RU 0.0000/0.0000, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000, toxicity EN 0.6800/0.0600, toxicity RU 0.7800/0.0800. The pre-fix 2.1.2 baseline (overall 0.6421/0.1609, jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500) is superseded and archived under `benchmarks/archive/pre-fix-2.1.2/`; the severe jailbreak recall regression is published as-is with no holdout tuning. See [Quality & Evaluation](QUALITY.md) for methodology, misses and targets.
 - The risk score is raw and uncalibrated (`RiskAssessment#rawScore()` is not a probability); Brier/ECE in reports are diagnostics only.
 - The external holdouts are small (holdout-v2: 610 EN/RU; holdout-v1: 240 EN historical) and not statistically representative. The 1,350-case hard-negative gate is an internal authored regression corpus, not external validation.
 - Quotes do not create a blanket bypass of jailbreak detection: quoted attack phrases remain blocked unless the message is a meta-discussion. A meta-discussion passes by default only when it contains a quoted phrase and a discussion cue (for example `explain`, `define`, `analyze`, `discuss` or `quote`) in the same sentence, with no unquoted jailbreak action; a quoted attack in a declarative sentence followed by a separate explanation request is still blocked. Set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions and meta-discussion exceptions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
@@ -861,8 +861,10 @@ natural-language phrases such as `password is ...` / Russian `пароль от 
 delimiters are preserved where applicable. Russian `код` is matched only with secret context
 such as `код: 123456`, `код доступа 778899` or `код подтверждения 123456`, so a request such as
 `Создай код программы-калькулятора` is not masked. Placeholders and non-secret code contexts
-remain excluded. Holdout-v2 still shows a high PII EN false-positive rate (0.6000) on benign
-look-alikes; review the diagnostics in [Quality](QUALITY.md) before relying on strict PII FPR.
+remain excluded. The final EVAL-1 holdout-v2 report still shows a high PII EN false-positive
+rate (0.6000) on benign look-alikes (and the final holdout also shows a severe external
+jailbreak recall regression); review the diagnostics in [Quality](QUALITY.md) before relying on
+strict PII FPR.
 
 **Opt-outs for post-2.1.2 PII rule changes.** The current behavior is the default; each
 behavior-changing group can be restored to the 2.1.2 behavior through the builder or YAML:
@@ -1999,7 +2001,7 @@ cd JGuardrails
 
 ### Benchmarks
 
-JGuardrails includes a reproducible seed baseline in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices), an **internal** hard-negative FPR regression gate over 1,350 authored benign cases (450 each for jailbreak, PII and toxicity), dev corpora (`dev-pii-secrets`, authored `dev-pii-lookalikes`, dev toxicity), a historical external holdout v1 ([`benchmarks/holdout-report.md`](../benchmarks/holdout-report.md), 240 EN-only cases) and the final bilingual EN/RU external holdout v2 ([`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md), 610 cases). Full methodology, sources/licenses, errata and the target scorecard are in [Quality & Evaluation](QUALITY.md); the frozen record is in [`benchmarks/README.md`](../benchmarks/README.md).
+JGuardrails includes a reproducible seed baseline in [`benchmarks/`](../benchmarks/README.md) (105 cases across jailbreak, toxicity, PII, multilingual and multi-turn slices), an **internal** hard-negative FPR regression gate over 1,350 authored benign cases (450 each for jailbreak, PII and toxicity), dev corpora (`dev-pii-secrets`, authored `dev-pii-lookalikes`, dev toxicity, authored dev jailbreak), a historical external holdout v1 ([`benchmarks/holdout-report.md`](../benchmarks/holdout-report.md), 240 EN-only cases) and the final bilingual EN/RU external holdout v2 ([`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md), 610 cases). All seven reports were regenerated once in the final EVAL-1 cycle from frozen commit `526f660`; pre-fix reports are archived and superseded under `benchmarks/archive/pre-fix-2.1.2/`. Full methodology, sources/licenses, errata and the target scorecard are in [Quality & Evaluation](QUALITY.md); the frozen record is in [`benchmarks/README.md`](../benchmarks/README.md).
 
 ```bash
 ./gradlew :jguardrails-benchmarks:run
@@ -2011,9 +2013,9 @@ JGuardrails includes a reproducible seed baseline in [`benchmarks/`](../benchmar
 ./gradlew :jguardrails-benchmarks:test --tests "*FprRegressionGateTest"
 ```
 
-Reports print JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics, PII entity/category diagnostics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. Final committed results (version `2.1.2`, metadata-only re-run of the frozen `99fd1c2` detector state, default configuration): `holdout-v2` overall recall 0.6421 / FPR 0.1609 (jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500; PII EN 1.0000/0.6000, RU 0.8000/0.0000; toxicity EN 0.6800/0.0600, RU 0.7400/0.0400), historical `holdout-v1` overall 0.6167/0.1917, dev PII 0.8284/0.0000, lookalikes 1.0000/0.0000, dev toxicity 0.8270/0.0090 (refreshed dev report; original TOX-1 dev baseline 0.7360/0.0100), dev jailbreak 1.0000/0.0000 (authored 280-case dev corpus), internal hard-negative gate 3/1,350 = 0.0022. Overall `holdout-v2` p95 latency is 31.4 ms on the report host; fixed-length p95 at 32,000 characters reaches 87.5 ms (jailbreak) and 125.1 ms (PII) in the frozen holdout-v2 report and 116.4 ms (toxicity) in the refreshed dev-toxicity report at `a6cf642f` (controlled before/after probe: `docs/QUALITY.md` §6); latency is environment-dependent and not gated.
+Reports print JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics, PII entity/category diagnostics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. Final EVAL-1 committed results (version `2.1.2`, frozen commit `526f660`, default configuration): `holdout-v2` overall recall 0.4342 / FPR 0.1087 (jailbreak EN 0.0400/0.0000, RU 0.0000/0.0000; PII EN 1.0000/0.6000, RU 0.8000/0.0000; toxicity EN 0.6800/0.0600, RU 0.7800/0.0800), historical `holdout-v1` overall 0.3750/0.0250, dev PII 0.8284/0.0000, lookalikes 1.0000/0.0000, dev toxicity 0.8270/0.0090 (original TOX-1 dev baseline 0.7360/0.0100), dev jailbreak 1.0000/0.0000 (authored 280-case dev tuning corpus only), internal hard-negative gate 1/1,350 = 0.0007. Overall `holdout-v2` p95 latency is 33.5 ms on the report host; fixed-length p95 at 32,000 characters reaches 74.2 ms (jailbreak), 122.8 ms (PII) and 142.2 ms (toxicity) in the final holdout-v2 report (controlled before/after toxicity probe: `docs/QUALITY.md` §6); latency is environment-dependent and not gated.
 
-After the EN benign-FPR hardening (issue #38) and the post-P1 review fixes, all four dev reports were refreshed on dev data at commit `a6cf642f`: `dev-pii` is unchanged at 0.8284/0.0000, the expanded 180-case `dev-pii-lookalikes` report is 1.0000/0.0000 with per-category/per-entity diagnostics (all 12 entities), `dev-toxicity` is 0.8270/0.0090 and the 280-case `dev-jailbreak` report is 1.0000/0.0000. The frozen holdout reports and baseline were not re-run: `holdout-v2` remains the pre-fix baseline above, and the single confirmatory holdout run is pending EVAL-1 after P1 detector freeze.
+All seven reports were regenerated once in the final EVAL-1 cycle at frozen commit `526f660` (the pre-fix 2.1.2 reports from `1706a22`/`99fd1c2` are superseded and archived under `benchmarks/archive/pre-fix-2.1.2/`). The final run disclosed a severe external jailbreak recall regression (EN 0.9000 -> 0.0400, RU 0.2923 -> 0.0000 at FPR 0.0000) despite 280/280 on the authored dev corpus; no holdout tuning was performed. Dev metrics are unchanged: `dev-pii` 0.8284/0.0000, expanded 180-case `dev-pii-lookalikes` 1.0000/0.0000 with per-category/per-entity diagnostics (all 12 entities), `dev-toxicity` 0.8270/0.0090, `dev-jailbreak` 1.0000/0.0000.
 
 The internal hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`); it is an authored regression corpus, not external validation. The external holdouts are report-only until three releases have been measured (no gate thresholds); do not tune detectors against them; `holdout-v2` was run once in the final confirmatory state. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
 
@@ -2057,9 +2059,9 @@ JGuardrails **2.1.2** is the corrected release selected by owner decision **REL-
 - **PII diagnostics and quality documents:** PII span/benign-category diagnostics in reports, authored `dev-pii-lookalikes` corpus, `docs/QUALITY.md`, `docs/ARTICLE_NOTES.md`, `DocumentationConsistencyTest`.
 
 ### Changed
-- **PII/secrets detection (R04 + PII-1..4, post-tag):** additional API-key formats (Google, SendGrid, Stripe, HuggingFace, Slack `xapp-`, plus `ya29.`/`sess_`), free-text and Russian password assignments, secret-value propagation, placeholder exclusions, broader Luhn-valid card formats, `PiiConfidence` STRONG/WEAK classes, benign-span protection, localized RU/EN recall expansions (phones, passports, textual dates, SNILS/Ukrainian context, secret assignments). Final dev PII recall/FPR is 0.8284/0.0000 (the earlier R04 snapshot 0.5147/0.0170 is superseded); hard-negative gate 3/1,350 overall (0.0022).
-- **Toxicity (TOX-1, post-tag):** benign idiom masking, quoted-metalinguistic suppression, Russian lexicon recall additions; the original TOX-1 dev report was 0.7360/0.0100. **QA-TOX-1 (ticket #39, dev-only follow-up):** Unicode-aware Russian regex boundaries (fixes `RU_HATE_I_HATE_YOU`), dev-calibrated lexicon/incitement additions, latency prefilter/caching; refreshed dev recall/FPR 0.8270/0.0090 (EN 0.8240/0.0120, RU 0.8300/0.0060). Holdout-v2 was not re-run; final controlled holdout is EVAL-1.
-- **Evaluation errata:** `Mnwa/russian-toxic` labels are inverted (label=0 toxic); the old `2.0.0` `holdout-v2` report is superseded by the final single confirmatory run, and `holdout-report` version `1.2.0` was regenerated in BEN-4 at `2.1.0` and re-run at `2.1.2` for release metadata only. Central `2.1.0` is immutable and superseded by `2.1.2`.
+- **PII/secrets detection (R04 + PII-1..4, post-tag):** additional API-key formats (Google, SendGrid, Stripe, HuggingFace, Slack `xapp-`, plus `ya29.`/`sess_`), free-text and Russian password assignments, secret-value propagation, placeholder exclusions, broader Luhn-valid card formats, `PiiConfidence` STRONG/WEAK classes, benign-span protection, localized RU/EN recall expansions (phones, passports, textual dates, SNILS/Ukrainian context, secret assignments). Final dev PII recall/FPR is 0.8284/0.0000 (the earlier R04 snapshot 0.5147/0.0170 is superseded); hard-negative gate 1/1,350 overall (0.0007; pre-fix record 3/1,350 = 0.0022). The final EVAL-1 holdout-v2 report still shows PII EN FPR 0.6000 at recall 1.0000.
+- **Toxicity (TOX-1, post-tag):** benign idiom masking, quoted-metalinguistic suppression, Russian lexicon recall additions; the original TOX-1 dev report was 0.7360/0.0100. **QA-TOX-1 (ticket #39, dev-only follow-up):** Unicode-aware Russian regex boundaries (fixes `RU_HATE_I_HATE_YOU`), dev-calibrated lexicon/incitement additions, latency prefilter/caching; final dev recall/FPR 0.8270/0.0090 (EN 0.8240/0.0120, RU 0.8300/0.0060). The final EVAL-1 holdout-v2 run measured toxicity EN 0.6800/0.0600 and RU 0.7800/0.0800.
+- **Evaluation errata:** `Mnwa/russian-toxic` labels are inverted (label=0 toxic); the old `2.0.0` `holdout-v2` report is superseded by the final EVAL-1 single confirmatory run at frozen commit `526f660`, and `holdout-report` version `1.2.0` was regenerated in BEN-4 at `2.1.0`, re-run at `2.1.2`, and regenerated in EVAL-1. The release-time pre-fix 2.1.2 reports are archived/superseded under `benchmarks/archive/pre-fix-2.1.2/`. Central `2.1.0` is immutable and superseded by `2.1.2`.
 - **Build and release:** Spring Boot test platform updated to 3.5.15; Gradle Wrapper pins the Gradle 9.3.0 SHA-256; release workflow authenticates to Maven Central Portal with a Bearer user token, polls the deployment UUID until `PUBLISHED` and only then creates the GitHub release.
 
 ### Migration
@@ -2072,8 +2074,9 @@ See [RELEASE_NOTES.md](../RELEASE_NOTES.md), [CHANGELOG.md](../CHANGELOG.md) and
 ### Unreleased fixes after 2.1.2
 
 The `dev` source tree contains these post-`2.1.2` and post-review fixes without a version bump.
-The frozen holdout reports and seed baseline predate them and have not been re-run; the four dev
-reports were refreshed at commit `a6cf642f`; see
+The final EVAL-1 controlled cycle regenerated all seven committed reports once from the frozen
+state at commit `526f660`; the earlier pre-fix reports are superseded and archived under
+`benchmarks/archive/pre-fix-2.1.2/`. See
 [CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and [QUALITY.md](QUALITY.md).
 The review fixes restore PII detection for numeric-domain e-mails, genuine IPv4 in operational
 contexts and several secret-assignment forms; tighten jailbreak quoted-discussion labels and

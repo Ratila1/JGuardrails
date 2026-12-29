@@ -29,13 +29,15 @@ date; release, tagging and publication remain human decisions.
 ## P0 — Correctness of evidence and release state
 
 - **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
-  post-`2.1.2` detector fixes, JUDGE-1 and current P0 changes stay in `dev` without a version
-  bump, tag or publication. The frozen holdout reports and seed baseline were generated before
-  the code changes and remain explicitly marked pre-fix; the four dev reports were refreshed on
-  dev data at commit `a6cf642f` after the review fixes (holdout unchanged). The next controlled
-  evaluation cycle (`EVAL-1` #48) stays pending
-  until the P1 detector/quality work is accepted; use the existing threshold and holdout
-  discipline (no tuning on holdout; previous reports marked non-final if superseded).
+  post-`2.1.2` detector fixes, JUDGE-1 and current P0/P1 changes stay in `dev` without a version
+  bump, tag or publication. **EVAL-1 #48 final frozen cycle is complete** at base commit
+  `526f660`: all seven committed reports were regenerated once (final `holdout-v2` overall
+  `0.4342` recall / `0.1087` FPR; severe jailbreak recall regression EN `0.0400` / RU `0.0000`;
+  PII EN FPR `0.6000`; toxicity EN `0.6800` / `0.0600`, RU `0.7800` / `0.0800`), pre-fix 2.1.2
+  reports are marked superseded and archived under `benchmarks/archive/pre-fix-2.1.2/`, and the
+  hard-negative gate is green (`1/1,350 = 0.0007`, thresholds unchanged). Holdout was used only
+  for that single controlled run; no tuning followed, and the missed targets/regression need an
+  owner decision.
 - **REL-0 external verification — one human step outstanding.** Verified 2026-12-29: Maven
   Central metadata and all `io.github.ratila1:*:2.1.2` artifacts exist, GitHub Release `v2.1.2`
   assets/checksums match Central artifact SHA-256 values, and clean consumer builds from Central
@@ -51,19 +53,17 @@ date; release, tagging and publication remain human decisions.
 
 - **T18: reversible masking in adapters** is completed in the source tree by `PII-ADAPT-1`
   (#35); see `CHANGELOG.md`, `docs/USER_GUIDE.md` and `docs/PII_PROTECTION_REVIEW.md`.
-- **Quality targets and uncovered slices.** Close or explicitly re-baseline the missed targets
-  in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment): jailbreak EN
-  FPR `0.2600` and RU recall `0.2923`; PII EN FPR `0.6000` with all five benign categories above
-  `0.05`; toxicity holdout EN `0.6800/0.0600` and toxicity holdout RU goal. Dev RU toxicity was
-  raised to `0.8300/0.0060` by QA-TOX-1 (ticket #39, refreshed dev report); the holdout report
-  remains frozen and was not re-run. Any tuning stays dev-only with one controlled holdout run
-  per stage. **PII EN benign-FPR hardening (issue #38)** is complete on dev/look-alikes only
-  (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to 180 cases, 1.0000/0.0000) and was
-  refreshed after the post-P1 review fixes at `a6cf642f` (same metrics); the committed
-  `holdout-v2` PII EN FPR `0.6000` remains the pre-fix baseline until the single confirmatory
-  EVAL-1 run after P1 detector freeze. Jailbreak dev validation/report (QA-JB-1 #36 plus JB-3
-  #43) is complete on the authored 280-case dev corpus (280/280 exact, refreshed at `a6cf642f`;
-  §4.5).
+- **Quality targets and uncovered slices.** The final frozen EVAL-1 run at `526f660` measured the
+  reopened missed targets in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment):
+  jailbreak holdout-v2 EN recall `0.0400` / RU recall `0.0000` (both FPR `0.0000`; severe
+  regression from the pre-fix baseline `0.9000` / `0.2923`), PII EN FPR `0.6000` with all five
+  benign categories above `0.05`, toxicity holdout EN `0.6800` / `0.0600`, and toxicity holdout
+  RU `0.7800` / `0.0800` (recall minimum met, goal and FPR minimum missed). Dev metrics remain:
+  PII `0.8284/0.0000`, look-alikes 180 cases `1.0000/0.0000`, combined `0.8468/0.0000`;
+  toxicity `0.8270/0.0090` (EN `0.8240/0.0120`, RU `0.8300/0.0060`); authored jailbreak dev
+  280 cases `1.0000/0.0000` (dev fit only; did not generalize to holdout). Any future tuning
+  stays dev-only with a new controlled holdout cycle after freeze; the current final reports
+  would then be marked superseded. No detector changes were made after the EVAL-1 freeze.
 - **Research backlog from lab experiments (not verified in this repository).** Decoding layers
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3
@@ -78,10 +78,10 @@ date; release, tagging and publication remain human decisions.
 
 - Keep [docs/RESEARCH.md](RESEARCH.md) current after any new evaluation; do not rewrite history
   to make pre-fix reports look post-fix, and keep failed/invalid runs recorded separately.
-- `DocumentationConsistencyTest` (DOCS-1, #45) now auto-discovers Markdown documents, checks
-  relative links offline (including `RESEARCH.md`/`ROADMAP.md` and future docs), and verifies
-  version/errata consistency for those docs without hard-coding volatile metric numbers, so
-  legitimate metric/status updates do not require bypassing the check.
+- `DocumentationConsistencyTest` (DOCS-1, #45) auto-discovers tracked Markdown documents, checks
+  relative links offline (including `RESEARCH.md`/`ROADMAP.md`, archived docs and future docs),
+  verifies version/errata consistency and asserts the final EVAL-1 metrics/status in README,
+  QUALITY and RESEARCH.
 - Replace remaining `Thread.sleep`-based waiting in `JudgeOrchestratorTest`,
   `OllamaClientTest` and `OpenAiClientTest` with deterministic clock/condition-based tests.
 - Keep generated corpora, raw lab prompts/responses, local databases, model caches, `build/`

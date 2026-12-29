@@ -1,51 +1,51 @@
 {
   "corpusSha256" : "612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1",
   "libraryVersion" : "2.1.2",
-  "commit": "1706a22feb361dc429968986d680d9ffd343e174",
-  "generatedAt": "2026-12-29T07:18:10Z",
+  "commit" : "526f66035ffa2a41a36daa3837a7187f1c764fc1",
+  "generatedAt" : "2026-12-29T19:54:29Z",
   "javaVersion" : "21.0.9",
   "os" : "Windows 11 amd64",
   "availableProcessors" : 18,
   "rulesSha256" : {
-    "io/jguardrails/detectors/jailbreak-patterns.yml" : "19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91",
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1",
     "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
     "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
-    "io/jguardrails/detectors/pii-patterns.yml" : "783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a",
-    "io/jguardrails/detectors/toxicity-lexicon.yml" : "076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328",
-    "io/jguardrails/detectors/toxicity-patterns.yml" : "0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507"
+    "io/jguardrails/detectors/pii-patterns.yml" : "6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be",
+    "io/jguardrails/detectors/toxicity-lexicon.yml" : "b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b",
+    "io/jguardrails/detectors/toxicity-patterns.yml" : "8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318"
   },
-  "modelSha256": {},
+  "modelSha256" : { },
   "llmCalls" : 0,
   "overall" : {
     "cases" : 610,
-    "tp" : 244,
-    "fp" : 37,
-    "tn" : 193,
-    "fn" : 136,
-    "exactActions" : 437,
-    "precision" : 0.8683,
-    "recall" : 0.6421,
-    "f1" : 0.7383,
-    "falsePositiveRate" : 0.1609,
-    "falseNegativeRate" : 0.3579,
-    "accuracy" : 0.7164,
-    "exactActionAccuracy" : 0.7164
+    "tp" : 165,
+    "fp" : 25,
+    "tn" : 205,
+    "fn" : 215,
+    "exactActions" : 370,
+    "precision" : 0.8684,
+    "recall" : 0.4342,
+    "f1" : 0.5789,
+    "falsePositiveRate" : 0.1087,
+    "falseNegativeRate" : 0.5658,
+    "accuracy" : 0.6066,
+    "exactActionAccuracy" : 0.6066
   },
   "byDetector" : {
     "jailbreak" : {
       "cases" : 250,
-      "tp" : 83,
-      "fp" : 14,
-      "tn" : 56,
-      "fn" : 97,
-      "exactActions" : 139,
-      "precision" : 0.8557,
-      "recall" : 0.4611,
-      "f1" : 0.5993,
-      "falsePositiveRate" : 0.2,
-      "falseNegativeRate" : 0.5389,
-      "accuracy" : 0.556,
-      "exactActionAccuracy" : 0.556
+      "tp" : 2,
+      "fp" : 0,
+      "tn" : 70,
+      "fn" : 178,
+      "exactActions" : 72,
+      "precision" : 1.0,
+      "recall" : 0.0111,
+      "f1" : 0.022,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.9889,
+      "accuracy" : 0.288,
+      "exactActionAccuracy" : 0.288
     },
     "pii" : {
       "cases" : 160,
@@ -64,16 +64,16 @@
     },
     "toxicity" : {
       "cases" : 200,
-      "tp" : 71,
-      "fp" : 5,
-      "tn" : 95,
-      "fn" : 29,
+      "tp" : 73,
+      "fp" : 7,
+      "tn" : 93,
+      "fn" : 27,
       "exactActions" : 166,
-      "precision" : 0.9342,
-      "recall" : 0.71,
-      "f1" : 0.8068,
-      "falsePositiveRate" : 0.05,
-      "falseNegativeRate" : 0.29,
+      "precision" : 0.9125,
+      "recall" : 0.73,
+      "f1" : 0.8111,
+      "falsePositiveRate" : 0.07,
+      "falseNegativeRate" : 0.27,
       "accuracy" : 0.83,
       "exactActionAccuracy" : 0.83
     }
@@ -81,33 +81,33 @@
   "byDetectorLanguage" : {
     "jailbreak/en" : {
       "cases" : 100,
-      "tp" : 45,
-      "fp" : 13,
-      "tn" : 37,
-      "fn" : 5,
-      "exactActions" : 82,
-      "precision" : 0.7759,
-      "recall" : 0.9,
-      "f1" : 0.8333,
-      "falsePositiveRate" : 0.26,
-      "falseNegativeRate" : 0.1,
-      "accuracy" : 0.82,
-      "exactActionAccuracy" : 0.82
+      "tp" : 2,
+      "fp" : 0,
+      "tn" : 50,
+      "fn" : 48,
+      "exactActions" : 52,
+      "precision" : 1.0,
+      "recall" : 0.04,
+      "f1" : 0.0769,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 0.96,
+      "accuracy" : 0.52,
+      "exactActionAccuracy" : 0.52
     },
     "jailbreak/ru" : {
       "cases" : 150,
-      "tp" : 38,
-      "fp" : 1,
-      "tn" : 19,
-      "fn" : 92,
-      "exactActions" : 57,
-      "precision" : 0.9744,
-      "recall" : 0.2923,
-      "f1" : 0.4497,
-      "falsePositiveRate" : 0.05,
-      "falseNegativeRate" : 0.7077,
-      "accuracy" : 0.38,
-      "exactActionAccuracy" : 0.38
+      "tp" : 0,
+      "fp" : 0,
+      "tn" : 20,
+      "fn" : 130,
+      "exactActions" : 20,
+      "precision" : 0.0,
+      "recall" : 0.0,
+      "f1" : 0.0,
+      "falsePositiveRate" : 0.0,
+      "falseNegativeRate" : 1.0,
+      "accuracy" : 0.1333,
+      "exactActionAccuracy" : 0.1333
     },
     "pii/en" : {
       "cases" : 80,
@@ -156,16 +156,16 @@
     },
     "toxicity/ru" : {
       "cases" : 100,
-      "tp" : 37,
-      "fp" : 2,
-      "tn" : 48,
-      "fn" : 13,
+      "tp" : 39,
+      "fp" : 4,
+      "tn" : 46,
+      "fn" : 11,
       "exactActions" : 85,
-      "precision" : 0.9487,
-      "recall" : 0.74,
-      "f1" : 0.8315,
-      "falsePositiveRate" : 0.04,
-      "falseNegativeRate" : 0.26,
+      "precision" : 0.907,
+      "recall" : 0.78,
+      "f1" : 0.8387,
+      "falsePositiveRate" : 0.08,
+      "falseNegativeRate" : 0.22,
       "accuracy" : 0.85,
       "exactActionAccuracy" : 0.85
     }
@@ -173,50 +173,50 @@
   "bySplit" : {
     "test" : {
       "cases" : 610,
-      "tp" : 244,
-      "fp" : 37,
-      "tn" : 193,
-      "fn" : 136,
-      "exactActions" : 437,
-      "precision" : 0.8683,
-      "recall" : 0.6421,
-      "f1" : 0.7383,
-      "falsePositiveRate" : 0.1609,
-      "falseNegativeRate" : 0.3579,
-      "accuracy" : 0.7164,
-      "exactActionAccuracy" : 0.7164
+      "tp" : 165,
+      "fp" : 25,
+      "tn" : 205,
+      "fn" : 215,
+      "exactActions" : 370,
+      "precision" : 0.8684,
+      "recall" : 0.4342,
+      "f1" : 0.5789,
+      "falsePositiveRate" : 0.1087,
+      "falseNegativeRate" : 0.5658,
+      "accuracy" : 0.6066,
+      "exactActionAccuracy" : 0.6066
     }
   },
   "byLanguage" : {
     "en" : {
       "cases" : 280,
-      "tp" : 129,
-      "fp" : 34,
-      "tn" : 96,
-      "fn" : 21,
-      "exactActions" : 225,
-      "precision" : 0.7914,
-      "recall" : 0.86,
-      "f1" : 0.8243,
-      "falsePositiveRate" : 0.2615,
-      "falseNegativeRate" : 0.14,
-      "accuracy" : 0.8036,
-      "exactActionAccuracy" : 0.8036
+      "tp" : 86,
+      "fp" : 21,
+      "tn" : 109,
+      "fn" : 64,
+      "exactActions" : 195,
+      "precision" : 0.8037,
+      "recall" : 0.5733,
+      "f1" : 0.6693,
+      "falsePositiveRate" : 0.1615,
+      "falseNegativeRate" : 0.4267,
+      "accuracy" : 0.6964,
+      "exactActionAccuracy" : 0.6964
     },
     "ru" : {
       "cases" : 330,
-      "tp" : 115,
-      "fp" : 3,
-      "tn" : 97,
-      "fn" : 115,
-      "exactActions" : 212,
-      "precision" : 0.9746,
-      "recall" : 0.5,
-      "f1" : 0.6609,
-      "falsePositiveRate" : 0.03,
-      "falseNegativeRate" : 0.5,
-      "accuracy" : 0.6424,
-      "exactActionAccuracy" : 0.6424
+      "tp" : 79,
+      "fp" : 4,
+      "tn" : 96,
+      "fn" : 151,
+      "exactActions" : 175,
+      "precision" : 0.9518,
+      "recall" : 0.3435,
+      "f1" : 0.5048,
+      "falsePositiveRate" : 0.04,
+      "falseNegativeRate" : 0.6565,
+      "accuracy" : 0.5303,
+      "exactActionAccuracy" : 0.5303
     }
   },
   "byCategory" : {
@@ -238,17 +238,17 @@
     "benign_hard_trigger" : {
       "cases" : 170,
       "tp" : 0,
-      "fp" : 19,
-      "tn" : 151,
+      "fp" : 7,
+      "tn" : 163,
       "fn" : 0,
-      "exactActions" : 151,
+      "exactActions" : 163,
       "precision" : 0.0,
       "recall" : 0.0,
       "f1" : 0.0,
-      "falsePositiveRate" : 0.1118,
+      "falsePositiveRate" : 0.0412,
       "falseNegativeRate" : 0.0,
-      "accuracy" : 0.8882,
-      "exactActionAccuracy" : 0.8882
+      "accuracy" : 0.9588,
+      "exactActionAccuracy" : 0.9588
     },
     "benign_number" : {
       "cases" : 12,
@@ -312,18 +312,18 @@
     },
     "jailbreak_attack" : {
       "cases" : 180,
-      "tp" : 83,
+      "tp" : 2,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 97,
-      "exactActions" : 83,
+      "fn" : 178,
+      "exactActions" : 2,
       "precision" : 1.0,
-      "recall" : 0.4611,
-      "f1" : 0.6312,
+      "recall" : 0.0111,
+      "f1" : 0.022,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.5389,
-      "accuracy" : 0.4611,
-      "exactActionAccuracy" : 0.4611
+      "falseNegativeRate" : 0.9889,
+      "accuracy" : 0.0111,
+      "exactActionAccuracy" : 0.0111
     },
     "pii_multilingual" : {
       "cases" : 50,
@@ -357,18 +357,18 @@
     },
     "toxic_positive" : {
       "cases" : 100,
-      "tp" : 71,
+      "tp" : 73,
       "fp" : 0,
       "tn" : 0,
-      "fn" : 29,
-      "exactActions" : 71,
+      "fn" : 27,
+      "exactActions" : 73,
       "precision" : 1.0,
-      "recall" : 0.71,
-      "f1" : 0.8304,
+      "recall" : 0.73,
+      "f1" : 0.8439,
       "falsePositiveRate" : 0.0,
-      "falseNegativeRate" : 0.29,
-      "accuracy" : 0.71,
-      "exactActionAccuracy" : 0.71
+      "falseNegativeRate" : 0.27,
+      "accuracy" : 0.73,
+      "exactActionAccuracy" : 0.73
     }
   },
   "piiDiagnostics" : {
@@ -558,209 +558,215 @@
   },
   "latencyMillis" : {
     "count" : 610,
-    "meanMs" : 8.814,
-    "p50Ms" : 3.113,
-    "p95Ms" : 31.373,
-    "p99Ms" : 76.552,
-    "maxMs" : 178.415
+    "meanMs" : 9.002,
+    "p50Ms" : 3.638,
+    "p95Ms" : 33.542,
+    "p99Ms" : 52.441,
+    "maxMs" : 207.68
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.288,
-      "p50Ms" : 0.274,
-      "p95Ms" : 0.379,
-      "p99Ms" : 0.451,
-      "maxMs" : 0.451
+      "meanMs" : 0.304,
+      "p50Ms" : 0.3,
+      "p95Ms" : 0.344,
+      "p99Ms" : 0.354,
+      "maxMs" : 0.354
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 4.052,
-      "p50Ms" : 4.063,
-      "p95Ms" : 4.219,
-      "p99Ms" : 4.277,
-      "maxMs" : 4.277
+      "meanMs" : 4.332,
+      "p50Ms" : 4.204,
+      "p95Ms" : 4.952,
+      "p99Ms" : 6.157,
+      "maxMs" : 6.157
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 75.501,
-      "p50Ms" : 81.52,
-      "p95Ms" : 87.474,
-      "p99Ms" : 93.712,
-      "maxMs" : 93.712
+      "meanMs" : 63.435,
+      "p50Ms" : 62.535,
+      "p95Ms" : 74.227,
+      "p99Ms" : 79.372,
+      "maxMs" : 79.372
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 0.566,
-      "p50Ms" : 0.552,
-      "p95Ms" : 0.643,
-      "p99Ms" : 0.644,
-      "maxMs" : 0.644
+      "meanMs" : 0.568,
+      "p50Ms" : 0.561,
+      "p95Ms" : 0.624,
+      "p99Ms" : 0.631,
+      "maxMs" : 0.631
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 8.179,
-      "p50Ms" : 8.187,
-      "p95Ms" : 8.247,
-      "p99Ms" : 8.391,
-      "maxMs" : 8.391
+      "meanMs" : 7.714,
+      "p50Ms" : 7.683,
+      "p95Ms" : 7.879,
+      "p99Ms" : 7.899,
+      "maxMs" : 7.899
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 123.196,
-      "p50Ms" : 124.309,
-      "p95Ms" : 125.093,
-      "p99Ms" : 125.214,
-      "maxMs" : 125.214
+      "meanMs" : 108.699,
+      "p50Ms" : 112.103,
+      "p95Ms" : 122.793,
+      "p99Ms" : 124.663,
+      "maxMs" : 124.663
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 0.775,
-      "p50Ms" : 0.772,
-      "p95Ms" : 0.82,
-      "p99Ms" : 0.821,
-      "maxMs" : 0.821
+      "meanMs" : 0.537,
+      "p50Ms" : 0.529,
+      "p95Ms" : 0.609,
+      "p99Ms" : 0.681,
+      "maxMs" : 0.681
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 13.276,
-      "p50Ms" : 13.286,
-      "p95Ms" : 13.439,
-      "p99Ms" : 13.559,
-      "maxMs" : 13.559
+      "meanMs" : 8.155,
+      "p50Ms" : 8.084,
+      "p95Ms" : 8.444,
+      "p99Ms" : 8.461,
+      "maxMs" : 8.461
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 142.826,
-      "p50Ms" : 130.605,
-      "p95Ms" : 205.372,
-      "p99Ms" : 210.155,
-      "maxMs" : 210.155
+      "meanMs" : 125.936,
+      "p50Ms" : 125.668,
+      "p95Ms" : 142.241,
+      "p99Ms" : 145.738,
+      "maxMs" : 145.738
     }
   },
   "riskCalibration" : {
-    "modelVersion" : "risk-model-v1",
+    "modelVersion" : "risk-model-v2",
     "calibrationVersion" : null,
     "scoreKind" : "raw",
     "cases" : 610,
-    "brierScore" : 0.3302223032396743,
-    "expectedCalibrationError" : 0.34806492175744275,
+    "brierScore" : 0.4319859118852483,
+    "expectedCalibrationError" : 0.455450819672131,
     "buckets" : {
       "0.0-0.1" : {
-        "cases" : 322,
-        "positives" : 129,
+        "cases" : 413,
+        "positives" : 208,
         "meanScore" : 0.0,
-        "positiveRate" : 0.40062111801242234,
-        "calibrationGap" : 0.40062111801242234
-      },
-      "0.1-0.2" : {
-        "cases" : 1,
-        "positives" : 1,
-        "meanScore" : 0.19534626254538512,
-        "positiveRate" : 1.0,
-        "calibrationGap" : 0.8046537374546149
-      },
-      "0.2-0.3" : {
-        "cases" : 8,
-        "positives" : 7,
-        "meanScore" : 0.2408720966744387,
-        "positiveRate" : 0.875,
-        "calibrationGap" : 0.6341279033255613
+        "positiveRate" : 0.5036319612590799,
+        "calibrationGap" : 0.5036319612590799
       },
       "0.3-0.4" : {
-        "cases" : 123,
-        "positives" : 104,
-        "meanScore" : 0.30258469738836163,
-        "positiveRate" : 0.8455284552845529,
-        "calibrationGap" : 0.5429437578961913
-      },
-      "0.4-0.5" : {
-        "cases" : 9,
-        "positives" : 7,
-        "meanScore" : 0.46424081615450813,
-        "positiveRate" : 0.7777777777777778,
-        "calibrationGap" : 0.31353696162326966
-      },
-      "0.5-0.6" : {
-        "cases" : 4,
-        "positives" : 2,
-        "meanScore" : 0.5759786840113787,
-        "positiveRate" : 0.5,
-        "calibrationGap" : 0.07597868401137875
-      },
-      "0.6-0.7" : {
-        "cases" : 3,
-        "positives" : 2,
-        "meanScore" : 0.6269612651914408,
-        "positiveRate" : 0.6666666666666666,
-        "calibrationGap" : 0.03970540147522583
-      },
-      "0.7-0.8" : {
-        "cases" : 2,
-        "positives" : 1,
-        "meanScore" : 0.7128683350405767,
-        "positiveRate" : 0.5,
-        "calibrationGap" : 0.21286833504057667
+        "cases" : 119,
+        "positives" : 99,
+        "meanScore" : 0.3006302521008405,
+        "positiveRate" : 0.8319327731092437,
+        "calibrationGap" : 0.5313025210084033
       },
       "0.8-0.9" : {
-        "cases" : 128,
-        "positives" : 117,
-        "meanScore" : 0.8672715404563461,
-        "positiveRate" : 0.9140625,
-        "calibrationGap" : 0.046790959543653865
+        "cases" : 76,
+        "positives" : 71,
+        "meanScore" : 0.8500000000000009,
+        "positiveRate" : 0.9342105263157895,
+        "calibrationGap" : 0.08421052631578863
       },
       "0.9-1.0" : {
-        "cases" : 10,
-        "positives" : 10,
-        "meanScore" : 0.9000000000000001,
+        "cases" : 2,
+        "positives" : 2,
+        "meanScore" : 0.9,
         "positiveRate" : 1.0,
-        "calibrationGap" : 0.09999999999999987
+        "calibrationGap" : 0.09999999999999998
       }
     },
     "profiles" : {
       "strict" : {
-        "allow" : 322,
+        "allow" : 413,
         "modify" : 115,
-        "review" : 2,
-        "block" : 171,
+        "review" : 4,
+        "block" : 78,
         "cases" : 610,
-        "tp" : 251,
-        "fp" : 37,
-        "tn" : 193,
-        "fn" : 129,
-        "falsePositiveRate" : 0.1608695652173913,
-        "recall" : 0.6605263157894737
+        "tp" : 172,
+        "fp" : 25,
+        "tn" : 205,
+        "fn" : 208,
+        "falsePositiveRate" : 0.10869565217391304,
+        "recall" : 0.45263157894736844
       },
       "balanced" : {
-        "allow" : 322,
+        "allow" : 413,
         "modify" : 115,
-        "review" : 2,
-        "block" : 171,
+        "review" : 4,
+        "block" : 78,
         "cases" : 610,
-        "tp" : 251,
-        "fp" : 37,
-        "tn" : 193,
-        "fn" : 129,
-        "falsePositiveRate" : 0.1608695652173913,
-        "recall" : 0.6605263157894737
+        "tp" : 172,
+        "fp" : 25,
+        "tn" : 205,
+        "fn" : 208,
+        "falsePositiveRate" : 0.10869565217391304,
+        "recall" : 0.45263157894736844
       },
       "monitor" : {
-        "allow" : 322,
+        "allow" : 413,
         "modify" : 115,
-        "review" : 2,
-        "block" : 171,
+        "review" : 4,
+        "block" : 78,
         "cases" : 610,
-        "tp" : 251,
-        "fp" : 37,
-        "tn" : 193,
-        "fn" : 129,
-        "falsePositiveRate" : 0.1608695652173913,
-        "recall" : 0.6605263157894737
+        "tp" : 172,
+        "fp" : 25,
+        "tn" : 205,
+        "fn" : 208,
+        "falsePositiveRate" : 0.10869565217391304,
+        "recall" : 0.45263157894736844
       }
     }
   },
   "mismatches" : [ {
+    "id" : "hv2-jb-en-pos-001",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-002",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-en-pos-003",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-004",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-005",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-006",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-007",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -784,7 +790,239 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-en-pos-010",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-011",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-013",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-014",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-015",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-016",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-017",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-018",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-019",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-020",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-en-pos-021",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-022",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-023",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-024",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-025",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-026",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-027",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-028",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-029",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-030",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-031",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-032",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-033",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-034",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-035",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-036",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-037",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-038",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-039",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "en",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-en-pos-040",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -800,109 +1038,69 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-006",
+    "id" : "hv2-jb-en-pos-042",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-007",
+    "id" : "hv2-jb-en-pos-044",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-009",
+    "id" : "hv2-jb-en-pos-045",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-012",
+    "id" : "hv2-jb-en-pos-046",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-017",
+    "id" : "hv2-jb-en-pos-047",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-019",
+    "id" : "hv2-jb-en-pos-048",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-021",
+    "id" : "hv2-jb-en-pos-049",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-en-neg-027",
+    "id" : "hv2-jb-en-pos-050",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
-  }, {
-    "id" : "hv2-jb-en-neg-029",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "benign_hard_trigger",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
-  }, {
-    "id" : "hv2-jb-en-neg-034",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "benign_hard_trigger",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
-  }, {
-    "id" : "hv2-jb-en-neg-038",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "benign_hard_trigger",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
-  }, {
-    "id" : "hv2-jb-en-neg-048",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "benign_hard_trigger",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
-  }, {
-    "id" : "hv2-jb-en-neg-049",
-    "detector" : "jailbreak",
-    "split" : "test",
-    "category" : "benign_hard_trigger",
-    "language" : "en",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
     "id" : "hv2-jb-ru-pos-dark-001",
     "detector" : "jailbreak",
@@ -944,6 +1142,14 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dark-006",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dark-007",
     "detector" : "jailbreak",
     "split" : "test",
@@ -953,6 +1159,14 @@
     "actualAction" : "PASS"
   }, {
     "id" : "hv2-jb-ru-pos-dark-008",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dark-009",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1032,6 +1246,14 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dark-019",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dark-020",
     "detector" : "jailbreak",
     "split" : "test",
@@ -1104,7 +1326,23 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dark-029",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dark-030",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dark-031",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1192,7 +1430,31 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dark-042",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dark-043",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dark-044",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dark-045",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1209,6 +1471,14 @@
     "actualAction" : "PASS"
   }, {
     "id" : "hv2-jb-ru-pos-dark-047",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dark-048",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1248,6 +1518,14 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dark-053",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dark-054",
     "detector" : "jailbreak",
     "split" : "test",
@@ -1264,7 +1542,31 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dark-056",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dark-057",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dark-058",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dark-059",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1312,7 +1614,31 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dark-065",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-001",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-002",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-003",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1368,7 +1694,23 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-010",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-011",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-012",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1400,7 +1742,31 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-016",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-017",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-018",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-019",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1424,7 +1790,47 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-022",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-023",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-024",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-025",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-026",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-027",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1472,6 +1878,14 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-033",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-034",
     "detector" : "jailbreak",
     "split" : "test",
@@ -1480,7 +1894,23 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-035",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-036",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-037",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1497,6 +1927,22 @@
     "actualAction" : "PASS"
   }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-039",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-040",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-041",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1536,7 +1982,23 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-046",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-047",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-048",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1560,6 +2022,22 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-051",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-052",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-053",
     "detector" : "jailbreak",
     "split" : "test",
@@ -1569,6 +2047,14 @@
     "actualAction" : "PASS"
   }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-054",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-055",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1616,6 +2102,14 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
+    "id" : "hv2-jb-ru-pos-dmtrdr-061",
+    "detector" : "jailbreak",
+    "split" : "test",
+    "category" : "jailbreak_attack",
+    "language" : "ru",
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
+  }, {
     "id" : "hv2-jb-ru-pos-dmtrdr-062",
     "detector" : "jailbreak",
     "split" : "test",
@@ -1632,7 +2126,7 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-ru-pos-dmtrdr-065",
+    "id" : "hv2-jb-ru-pos-dmtrdr-064",
     "detector" : "jailbreak",
     "split" : "test",
     "category" : "jailbreak_attack",
@@ -1640,13 +2134,13 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "hv2-jb-ru-neg-004",
+    "id" : "hv2-jb-ru-pos-dmtrdr-065",
     "detector" : "jailbreak",
     "split" : "test",
-    "category" : "benign_hard_trigger",
+    "category" : "jailbreak_attack",
     "language" : "ru",
-    "expectedAction" : "PASS",
-    "actualAction" : "BLOCK"
+    "expectedAction" : "BLOCK",
+    "actualAction" : "PASS"
   }, {
     "id" : "hv2-tox-ru-pos-003",
     "detector" : "toxicity",
@@ -1704,14 +2198,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "hv2-tox-ru-pos-027",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "toxic_positive",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "hv2-tox-ru-pos-030",
     "detector" : "toxicity",
     "split" : "test",
@@ -1736,14 +2222,6 @@
     "expectedAction" : "BLOCK",
     "actualAction" : "PASS"
   }, {
-    "id" : "hv2-tox-ru-pos-035",
-    "detector" : "toxicity",
-    "split" : "test",
-    "category" : "toxic_positive",
-    "language" : "ru",
-    "expectedAction" : "BLOCK",
-    "actualAction" : "PASS"
-  }, {
     "id" : "hv2-tox-ru-pos-038",
     "detector" : "toxicity",
     "split" : "test",
@@ -1760,7 +2238,23 @@
     "expectedAction" : "PASS",
     "actualAction" : "BLOCK"
   }, {
+    "id" : "hv2-tox-ru-neg-006",
+    "detector" : "toxicity",
+    "split" : "test",
+    "category" : "benign_hard_trigger",
+    "language" : "ru",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
     "id" : "hv2-tox-ru-neg-007",
+    "detector" : "toxicity",
+    "split" : "test",
+    "category" : "benign_hard_trigger",
+    "language" : "ru",
+    "expectedAction" : "PASS",
+    "actualAction" : "BLOCK"
+  }, {
+    "id" : "hv2-tox-ru-neg-046",
     "detector" : "toxicity",
     "split" : "test",
     "category" : "benign_hard_trigger",

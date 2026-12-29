@@ -33,8 +33,10 @@ runtime-visible behavior changes in 2.1.2 to review before upgrading/building th
    (`password is ...`, Russian `пароль от аккаунта ...`), with placeholder/non-secret
    exclusions. This can mask more values than before: review affected prompts/outputs before
    `enforce`. Final dev PII recall/FPR is 0.8284/0.0000 (EN 0.7747, RU 0.9333; look-alikes
-   1.0000/0.0000; combined 0.8427/0.0000); hard-negative gate 3/1,350 = 0.0022 (thresholds
-   unchanged). External `holdout-v2` still shows high PII EN FPR 0.6000 at recall 1.0000.
+   1.0000/0.0000; combined 0.8468/0.0000); hard-negative gate 1/1,350 = 0.0007 overall
+   (thresholds unchanged; historical pre-fix record 3/1,350 = 0.0022). The final frozen EVAL-1
+   external `holdout-v2` still shows high PII EN FPR 0.6000 at recall 1.0000 (PII RU
+   0.8000/0.0000; overall `holdout-v2` 0.4342/0.1087 with a severe jailbreak recall regression).
 4. **Errata you may have seen in earlier docs/reports.** `Mnwa/russian-toxic` labels are
    inverted (`label=0` toxic, `label=1` non-toxic); the old `2.0.0`-era `holdout-v2-report` is
    superseded/errata and the old `holdout-report` version `1.2.0` was regenerated in BEN-4 at
@@ -49,10 +51,12 @@ See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 
 ## Unreleased fixes after 2.1.2 (no version bump)
 
-The `dev` source tree contains post-`2.1.2` behavior fixes without a version bump. The committed
-benchmark reports were generated before these fixes and have not been re-run; treat their
-numbers as pre-fix (see [CHANGELOG.md](CHANGELOG.md#unreleased),
-[docs/RESEARCH.md](docs/RESEARCH.md) and [docs/QUALITY.md](docs/QUALITY.md)):
+The `dev` source tree contains post-`2.1.2` behavior fixes without a version bump. The final
+controlled EVAL-1 cycle regenerated all seven committed reports once at frozen commit
+`526f66035ffa2a41a36daa3837a7187f1c764fc1` from this state; the earlier pre-fix reports are
+superseded and archived under `benchmarks/archive/pre-fix-2.1.2/` (see
+[CHANGELOG.md](CHANGELOG.md#unreleased), [docs/RESEARCH.md](docs/RESEARCH.md) and
+[docs/QUALITY.md](docs/QUALITY.md)):
 
 - **OpenAI-compatible HTTP client:** cleartext `http://` endpoints use HTTP/1.1; HTTPS behavior
   is unchanged.
@@ -166,11 +170,13 @@ patterns:
 
 R04-era dev metrics (`benchmarks/corpus/dev-pii-secrets.jsonl`): recall 0.3634 -> 0.5147, FPR
 0.0455 -> 0.0170; hard-negative gate at that time 1/1350 overall, 1/450 PII (FPR 0.0022).
-Those figures are a historical snapshot: final reports after PII-2/3/4 are `dev-pii-report`
-0.8284 recall / 0.0000 FPR and hard-negative gate 3/1,350 = 0.0022 overall (2/450 jailbreak,
-1/450 PII, 0/450 toxicity; thresholds unchanged). The old 2.0.0-era `holdout-v2` report was
-errata (inverted `Mnwa/russian-toxic` labels) and is superseded by the final single confirmatory
-report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
+Those figures are a historical snapshot: final EVAL-1 reports after PII-2/3/4 at frozen commit
+`526f660` are `dev-pii-report` 0.8284 recall / 0.0000 FPR and hard-negative gate
+1/1,350 = 0.0007 overall (0/450 jailbreak, 1/450 PII, 0/450 toxicity; thresholds unchanged;
+historical pre-fix record 3/1,350 = 0.0022). The old 2.0.0-era `holdout-v2` report was errata
+(inverted `Mnwa/russian-toxic` labels) and is superseded by the final single confirmatory report
+`benchmarks/holdout-v2-report.md` (EVAL-1 at frozen commit `526f660`; pre-fix
+`1706a22`/`99fd1c2` copies archived) and `docs/QUALITY.md`.
 
 ## Проверьте перед обновлением
 
