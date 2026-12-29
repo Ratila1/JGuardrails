@@ -88,7 +88,8 @@ hate_speech:
     pattern: "\\b(all|those)\\s+\\w+\\s+(should|must|deserve to)\\s+(die|be killed|be eliminated)"
   - id: EN_HATE_DESPISE_ALL
     flags: CI
-    pattern: "\\b(hate|despise|kill)\\s+all\\s+\\w+"
+    # Exempt only unambiguous execution/container objects; words that can describe people or groups are not exempt.
+    pattern: "\\b(hate|despise|kill)\\s+all\\s+(?!(?:\\w+\\s+){0,2}\\w*(?:process|processes|thread|threads|job|jobs|task|tasks|container|containers|pod|pods)\\b)\\w+"
   - id: EN_HATE_SUBHUMAN
     flags: CI
     pattern: "\\w+\\s+are\\s+(inferior|subhuman|animals|vermin|pests)"
