@@ -373,7 +373,7 @@ gate.
 - `holdout-v2` overall (610 mixed cases): mean 8.814 ms, p50 3.113 ms, **p95 31.373 ms**,
   p99 76.552 ms, max 178.415 ms.
 - `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms. QA-TOX-1 refreshed dev toxicity
-  report: overall p95 16.376 ms (pre-QA-TOX-1 dev report 12.763 ms; host/load differs).
+  report: overall p95 23.558 ms (pre-QA-TOX-1 dev report 12.763 ms; host/load differs).
 
 Fixed-length p95 latency per detector (milliseconds; jailbreak/PII from the frozen holdout-v2
 report, toxicity from the QA-TOX-1 refreshed dev report):
@@ -382,7 +382,7 @@ report, toxicity from the QA-TOX-1 refreshed dev report):
 |---|---:|---:|---:|
 | jailbreak | 0.379 | 4.219 | 87.474 |
 | PII | 0.643 | 8.247 | 125.093 |
-| toxicity | 1.529 | 27.479 | 240.325 |
+| toxicity | 1.897 | 40.838 | 318.717 |
 
 See [`docs/QUALITY.md`](docs/QUALITY.md) §6 for the before/after toxicity latency probe
 (controlled checker probe at 32,000 chars: p95 508.8 -> 193.3 ms under the same harness).

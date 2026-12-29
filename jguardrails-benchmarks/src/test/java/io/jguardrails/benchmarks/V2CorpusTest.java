@@ -51,6 +51,7 @@ class V2CorpusTest {
             "benchmarks/corpus/hard-negatives.jsonl",
             "benchmarks/corpus/known-limitations.jsonl",
             "benchmarks/corpus/dev-pii-lookalikes.jsonl",
+            "benchmarks/corpus/dev-jailbreak.jsonl",
             DEV_CORPUS);
 
     @Test
@@ -280,6 +281,7 @@ class V2CorpusTest {
                 "benchmarks/corpus/hard-negatives.jsonl",
                 "benchmarks/corpus/known-limitations.jsonl",
                 "benchmarks/corpus/dev-pii-lookalikes.jsonl",
+                "benchmarks/corpus/dev-jailbreak.jsonl",
                 "benchmarks/corpus/holdout/holdout.jsonl");
         for (String file : committedCorpora) {
             Set<String> committedHashes = normalizedHashes(BenchmarkCaseLoader.load(root.resolve(file)));

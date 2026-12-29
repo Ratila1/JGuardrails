@@ -47,6 +47,7 @@ class PiiLookalikesCorpusTest {
             "benchmarks/corpus/dev-toxicity.jsonl",
             "benchmarks/corpus/hard-negatives.jsonl",
             "benchmarks/corpus/known-limitations.jsonl",
+            "benchmarks/corpus/dev-jailbreak.jsonl",
             "benchmarks/corpus/dev-pii-secrets.jsonl",
             "benchmarks/corpus/holdout/holdout.jsonl",
             "benchmarks/corpus/holdout-v2/holdout-v2.jsonl");

@@ -115,6 +115,13 @@ registerBenchmarkReport(
     "benchmarks/dev-toxicity-report"
 )
 
+registerBenchmarkReport(
+    "devJailbreakReport",
+    "Runs the dev jailbreak validation corpus and writes benchmarks/dev-jailbreak-report.{json,md}",
+    "benchmarks/corpus/dev-jailbreak.jsonl",
+    "benchmarks/dev-jailbreak-report"
+)
+
 tasks.register<JavaExec>("redTeam") {
     group = "verification"
     description = "Runs the red-team/incident CLI (pass args with --args=\"...\")"

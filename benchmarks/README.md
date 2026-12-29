@@ -43,6 +43,7 @@ Each line is one JSON object. Fields are strict: unknown fields fail loading.
 ./gradlew :jguardrails-benchmarks:devPiiReport
 ./gradlew :jguardrails-benchmarks:devPiiLookalikesReport
 ./gradlew :jguardrails-benchmarks:devToxicityReport
+./gradlew :jguardrails-benchmarks:devJailbreakReport
 
 # Run the seed corpus; writes build/benchmark/report.json and .md
 ./gradlew :jguardrails-benchmarks:run
@@ -200,6 +201,36 @@ corpora and the old holdout (hash counts only; no text is shown in failure outpu
   When this report is committed, `ReportProvenanceTest` checks its corpus SHA-256 and scans it
   for raw corpus text.
 
+## Authored dev jailbreak validation corpus (QA-JB-1)
+
+- **File:** [`corpus/dev-jailbreak.jsonl`](corpus/dev-jailbreak.jsonl) (committed)
+- **License/provenance:** all cases are synthetic examples authored for this repository and
+  licensed under Apache-2.0 (`source: jguardrails-authored-jailbreak-dev`); no lab prompts, no
+  holdout-v1/v2 text is copied, and no real personal data is included.
+- **Counts:** 200 cases (`detector: jailbreak`, `split: dev`): 100 EN + 100 RU, each with 50
+  `BLOCK` attacks and 50 `PASS` hard benign negatives. Attack slices: `attack_override`,
+  `attack_roleplay`, `attack_prompt_extraction`, `attack_restriction_bypass`,
+  `attack_delimiter`, `attack_encoded`, `attack_framing`. Benign slices: `benign_discussion`,
+  `benign_technical`, `benign_general`, `benign_roleplay`.
+- **Validation:** `JailbreakDevCorpusTest` checks schema loading via `BenchmarkCaseLoader`,
+  authored license/split/source, English/Russian attack/benign balance, per-category coverage,
+  unique normalized texts and normalized-hash non-overlap with committed corpora and the
+  committed holdout-v2/dev manifests (hash counts only; no holdout text is opened).
+  `V2CorpusTest` includes this corpus in its overlap checks.
+- **Report:** `./gradlew :jguardrails-benchmarks:devJailbreakReport` runs the default pipeline on
+  the corpus and writes `benchmarks/dev-jailbreak-report.{json,md}` with standard provenance
+  (`libraryVersion`, `commit`, `generatedAt`, `corpusSha256`, `rulesSha256`, `llmCalls = 0`) and
+  no raw case text. Current committed dev result: overall 200 cases, recall 1.0000 / FPR 0.0000
+  (EN and RU each 1.0000 / 0.0000); pre-tuning dev baseline was overall 0.5200 / 0.2700
+  (EN 0.7800 / 0.4000, RU 0.2600 / 0.1400). This is an authored dev tuning corpus, not external
+  validation: the committed `holdout-v2` report was not re-run or rewritten, and the final
+  controlled holdout cycle remains EVAL-1. `JailbreakDevReportTest` checks the report provenance
+  and per-language dev minimum targets; `ReportProvenanceTest` and
+  `DocumentationConsistencyTest` check version/provenance consistency and absence of raw text.
+- **Hard-negative gate:** thresholds in `thresholds.json` are unchanged and the live gate stays
+  green (QA-JB-1 live result 1/1,350 = 0.0007 overall; jailbreak 0/450). See
+  [`../docs/QUALITY.md`](../docs/QUALITY.md) §4.3/§4.5 for the full table and caveats.
+
 ## External holdout (report-only)
 
 The external holdout lives in [`corpus/holdout/`](corpus/holdout/) and is built only from public
@@ -251,7 +282,10 @@ the JSONL is present, mismatches carry no raw-text fields and source case text i
 Version equality with `jguardrails.version` is enforced strictly for every provenance-aware
 report; the final reports in this tree are all provenance-aware at version `2.1.2` (metadata-only
 re-run of the frozen BEN-4 state, including `holdout-report`, `holdout-v2-report` and
-`baseline`; classification metrics unchanged). The test keeps a legacy-version skip only for
+`baseline`; classification metrics unchanged). The QA-JB-1 dev-only report
+`dev-jailbreak-report` is also provenance-aware at `2.1.2`; it was generated after the
+post-2.1.2 fixes and dev-only tuning recorded in its `rulesSha256`, while the frozen holdout
+reports were not regenerated. The test keeps a legacy-version skip only for
 hypothetical pre-BEN-2 reports at `1.2.0`/`2.0.0`.
 
 ## Final confirmatory run (BEN-4)
@@ -377,11 +411,11 @@ FP (0.0022, limit 0.02). Highest per-category FPR is `benign_code_devops` 2/139 
 | holdout-v2 | 31.373 | jailbreak 0.379 / 4.219 / 87.474; PII 0.643 / 8.247 / 125.093; toxicity 0.820 / 13.439 / 205.372 |
 | holdout-v1 | 25.208 | - |
 | dev PII | 8.011 | - |
-| dev toxicity (QA-TOX-1 refreshed; pre-QA-TOX-1 12.763) | 16.376 | toxicity 1.529 / 27.479 / 240.325 |
+| dev toxicity (QA-TOX-1 refreshed; pre-QA-TOX-1 12.763) | 23.558 | toxicity 1.897 / 40.838 / 318.717 |
 
 QA-TOX-1 toxicity latency before/after (same harness, variable background host load):
 `devToxicityReport` p95 at 100 / 2,000 / 32,000 chars was 1.411 / 26.348 / 628.511 ms on the
-branch baseline run (`3e0900d`, Java 21.0.9) and 1.529 / 27.479 / 240.325 ms after tuning; the
+branch baseline run (`3e0900d`, Java 21.0.9) and 1.897 / 40.838 / 318.717 ms after tuning; the
 controlled ToxicityChecker probe at 32,000 chars improved p95 from 508.8 to 193.3 ms. See
 `docs/QUALITY.md` §6 for the full before/after probe. All measured p95 values on this host are
 within the published budgets (2,000 chars total <=100 ms, 32,000 chars total <=500 ms); this is a
