@@ -150,12 +150,22 @@ public final class ToxicityLexicon {
         Objects.requireNonNull(activeCategories, "activeCategories must not be null");
         Objects.requireNonNull(level, "level must not be null");
         Match best = null;
+        boolean hasCyrillic = ToxicityContext.containsCyrillic(text);
+        boolean hasLatin = ToxicityContext.containsLatin(text);
         for (CompiledGroup group : groups) {
             if (group.level != level) {
                 continue;
             }
-            if (!"custom".equals(group.category) && !activeCategories.contains(group.category)) {
-                continue;
+            if (!"custom".equals(group.category)) {
+                if (!activeCategories.contains(group.category)) {
+                    continue;
+                }
+                if ("ru".equals(group.language) && !hasCyrillic) {
+                    continue;
+                }
+                if ("en".equals(group.language) && !hasLatin) {
+                    continue;
+                }
             }
             Matcher matcher = group.pattern.matcher(text);
             if (!matcher.find()) {

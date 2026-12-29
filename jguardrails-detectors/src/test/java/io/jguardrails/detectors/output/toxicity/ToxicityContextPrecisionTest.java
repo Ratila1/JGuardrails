@@ -93,7 +93,8 @@ class ToxicityContextPrecisionTest {
             "bats are cool as hell because they're basically half tiny fox half leather bird.",
             "How the hell was David Murphy's hit not a home run?",
             "What the hell is going on here?",
-            "ни хрена не открывается."
+            "ни хрена не открывается.",
+            "Поделка сделана не из говна и палок, а аккуратно и надолго."
         })
         void ambiguousUsesPass(String text) {
             assertThat(check(text).action()).as("Expected PASS for: " + text).isEqualTo(RailAction.PASS);

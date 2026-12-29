@@ -54,20 +54,23 @@ date; release, tagging and publication remain human decisions.
 - **Quality targets and uncovered slices.** Close or explicitly re-baseline the missed targets
   in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment): jailbreak EN
   FPR `0.2600` and RU recall `0.2923`; PII EN FPR `0.6000` with all five benign categories above
-  `0.05`; toxicity EN `0.6800/0.0600` and RU dev `0.6640`; toxicity RU holdout goal. Add the
-  missing jailbreak dev-validation corpus/report and scorecard row. Any tuning stays dev-only
-  with one controlled holdout run per stage. **PII EN benign-FPR hardening (issue #38)** is
-  complete on dev/look-alikes only (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to
-  180 cases, 1.0000/0.0000); the committed `holdout-v2` PII EN FPR `0.6000` remains the pre-fix
-  baseline until the single confirmatory EVAL-1 run after P1 detector freeze.
+  `0.05`; toxicity holdout EN `0.6800/0.0600` and toxicity holdout RU goal. Dev RU toxicity was
+  raised to `0.8300/0.0060` by QA-TOX-1 (ticket #39, refreshed dev report); the holdout report
+  remains frozen and was not re-run. Any tuning stays dev-only with one controlled holdout run
+  per stage. **PII EN benign-FPR hardening (issue #38)** is complete on dev/look-alikes only
+  (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to 180 cases, 1.0000/0.0000); the
+  committed `holdout-v2` PII EN FPR `0.6000` remains the pre-fix baseline until the single
+  confirmatory EVAL-1 run after P1 detector freeze. Jailbreak dev validation/report (QA-JB-1
+  #36 plus JB-3 #43) is complete on the authored 280-case dev corpus (§4.5).
 - **Research backlog from lab experiments (not verified in this repository).** Decoding layers
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3
   (#43) and measured in [QUALITY.md](QUALITY.md) §4.5 (`%20` and Unicode escape gaps fixed;
   long-attack patterns improved on dev; embedded/wrapped base64 and depth >2 remain explicit
-  limits). Still open: the RU `RU_HATE_I_HATE_YOU` lexicon case and toxicity latency. The NeMo
-  comparison is completed and its aggregates are recorded in [RESEARCH.md](RESEARCH.md) section
-  3. The local lab corpus stays local-only unless its license/publication question is resolved.
+  limits). QA-TOX-1 (#39) addressed the RU `RU_HATE_I_HATE_YOU` lexicon case and dev toxicity
+  latency. The NeMo comparison is completed and its aggregates are recorded in
+  [RESEARCH.md](RESEARCH.md) section 3. The local lab corpus stays local-only unless its
+  license/publication question is resolved.
 
 ## P2 — Documentation, tests and maintenance
 

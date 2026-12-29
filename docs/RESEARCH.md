@@ -34,8 +34,13 @@ reports were re-run later for issue #38; see §1.3):
 - **Configuration:** default built-in `JailbreakDetector`, `PiiMasker`, `ToxicityChecker` through
   `GuardrailPipeline`; audit and metrics off; `llmCalls = 0` (no model judge).
 - **Environment:** Java `21.0.9`, Windows 11 amd64, 18 available processors.
-- **Post-fix status:** **pre-fix**. The reports predate commits `100a538`, `4ec5bd5`, `3a9e956`,
-  `d0d4c89`, `38eb576`, `7c13705`, `ad5e1d4` and later unreleased fixes such as `f343a23`.
+- **Post-fix status:** **pre-fix** for `holdout-v2`, `holdout-v1`, PII and baseline reports. Those
+  reports predate commits `100a538`, `4ec5bd5`, `3a9e956`, `d0d4c89`, `38eb576`, `7c13705`,
+  `ad5e1d4` and later unreleased fixes such as `f343a23`. **Exception:**
+  `benchmarks/dev-toxicity-report.{json,md}` was regenerated after QA-TOX-1 (ticket #39) and
+  records the current dev-only measurement; the holdout-v2 report was not rewritten and remains
+  frozen. Also, the dev PII reports were re-run on dev data only for issue #38 (§1.3); `holdout-v2`
+  remains pending EVAL-1.
   The bundled rule hashes differ from the post-fix tree:
 
 | Resource | Hash recorded in reports | Hash at `ad5e1d4` |
@@ -96,20 +101,21 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
 | `dev-pii-secrets` | 619 (419 EN / 200 RU) | Default `PiiMasker` | Overall recall `0.8284`, FPR `0.0000`, F1 `0.9062`, exact `543/619`; EN `0.7747/0.0000`, RU `0.9333/0.0000` (re-run for #38, metrics unchanged) |
 | `dev-pii-lookalikes` | 180 (106 EN / 74 RU) | Authored ambiguous benign + weak/strong positives | Recall `1.0000`, FPR `0.0000`, exact `180/180` (expanded and re-run for #38) |
 | Dev PII combined | 799 | `dev-pii-secrets` + look-alikes | Recall `0.8468`, FPR `0.0000` (re-run for #38 on dev only) |
-| `dev-toxicity` | 2,000 (1,000 toxic / 1,000 benign; 1,000 EN / 1,000 RU) | Default `ToxicityChecker` | Recall `0.7360`, FPR `0.0100`, F1 `0.8431`, exact `1726/2000`; EN `0.8080/0.0120`, RU `0.6640/0.0080`; p95 `12.763 ms` |
+| `dev-toxicity` (QA-TOX-1 refreshed) | 2,000 (1,000 toxic / 1,000 benign; 1,000 EN / 1,000 RU) | Default `ToxicityChecker` | Recall `0.8270`, FPR `0.0090`, F1 `0.9009`, exact `1818/2000`; EN `0.8240/0.0120` (F1 `0.8976`), RU `0.8300/0.0060` (F1 `0.9041`). Pre-QA-TOX-1 baseline was `0.7360/0.0100` (EN `0.8080/0.0120`, RU `0.6640/0.0080`) |
 | Seed baseline | 105 | Default pipeline | 54 TP / 0 FP / 48 TN / 3 FN; precision `1.0000`, recall `0.9474`, FPR `0.0000`, F1 `0.9730`, exact `102/105` |
 | Hard-negative gate (internal) | 1,350 (450 per detector) | Default pipeline + `thresholds.json` | `3/1,350 = 0.0022` overall; jailbreak `2/450 = 0.0044`, PII `1/450 = 0.0022`, toxicity `0/450 = 0.0000`; max category `benign_code_devops 2/139 = 0.0144` |
 
-- **Status:** holdout, toxicity and seed reports are pre-fix; dev corpora are tuning data, not
+- **Status:** holdout, dev PII and seed reports are pre-fix; dev corpora are tuning data, not
   external validation; the hard-negative gate is an internal authored regression corpus.
   Thresholds were unchanged. **Issue #38 (PII EN benign-FPR hardening, dev-only):** the
   `dev-pii` and `dev-pii-lookalikes` reports were re-run at commit
   `a1ea36c2ea664383833f2f3f1e93276a96e6ca7e` (generatedAt `2026-12-29T17:35Z`): `dev-pii`
   metrics are unchanged (0.8284 / 0.0000), the look-alike corpus grew to 180 cases with recall
-  1.0000 / FPR 0.0000 across all benign categories and all 12 entities. The external
-  `holdout-v2` report was **not** re-run; its single confirmatory run remains pending EVAL-1
-  after P1 detector freeze (no holdout tuning). The §1.1 holdout numbers stay the pre-fix
-  baseline.
+  1.0000 / FPR 0.0000 across all benign categories and all 12 entities. The dev toxicity report
+  was refreshed post-2.1.2 by QA-TOX-1 (ticket #39, dev-only tuning; holdout-v2 not re-run).
+  The external `holdout-v2` report was **not** re-run; its single confirmatory run remains
+  pending EVAL-1 after P1 detector freeze (no holdout tuning). The §1.1 holdout numbers stay the
+  pre-fix baseline.
 - **Dev PII latency:** p95 `8.011 ms`.
 - **PII entity `holdout-v2` diagnostics (pre-fix):** recall ranged `0.7500` (`IBAN`) to `1.0000`
   (`EMAIL`, `IP_ADDRESS`, `JWT`, `PRIVATE_KEY`); misses were `notFound` (no partial/value-remaining
@@ -118,9 +124,11 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
 - **Artifacts:** `benchmarks/baseline.{md,json}`, `benchmarks/dev-pii-report.{md,json}`,
   `benchmarks/dev-pii-lookalikes-report.{md,json}`, `benchmarks/dev-toxicity-report.{md,json}`,
   `benchmarks/thresholds.json`.
-
-- **Latency probes (pre-fix, p95 ms):** jailbreak `0.379 / 4.219 / 87.474`, PII `0.643 / 8.247 /
-  125.093`, toxicity `0.820 / 13.439 / 205.372` at 100 / 2,000 / 32,000 characters respectively.
+- **Latency probes (p95 ms at 100 / 2,000 / 32,000 chars):** frozen holdout-v2 report:
+  jailbreak `0.379 / 4.219 / 87.474`, PII `0.643 / 8.247 / 125.093`, toxicity
+  `0.820 / 13.439 / 205.372`; QA-TOX-1 refreshed dev toxicity report: toxicity
+  `1.897 / 40.838 / 318.717` (overall dev toxicity p95 `23.558 ms`; controlled before/after
+  probe in `docs/QUALITY.md` §6). Host/load dependent; not a CI gate.
 
 ### 1.4 Authored dev jailbreak validation (QA-JB-1 #36 + JB-3 #43, post-fix, dev-only)
 

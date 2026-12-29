@@ -5,11 +5,13 @@ All notable changes are documented here. The project follows semantic versioning
 ## [Unreleased]
 
 Post-`2.1.2` source-tree fixes from 2026-12-29, **no version bump**: no tag, release or
-publication is implied by this section. The holdout, toxicity and seed reports in `benchmarks/`
-were generated before these fixes and were not re-run; the dev PII reports were re-run on dev
-data only for issue #38 (see [docs/QUALITY.md](docs/QUALITY.md) §5.2). The `holdout-v2`
-confirmatory run remains pending EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md) and
-[docs/QUALITY.md](docs/QUALITY.md). No breaking public Java API changes.
+publication is implied by this section. The committed holdout and baseline reports in
+`benchmarks/` were generated before these fixes and were not re-run; the dev toxicity report was
+refreshed by QA-TOX-1 (ticket #39), the dev jailbreak report was refreshed by JB-3 (#43), and
+the dev PII reports were re-run on dev data only for issue #38 (see
+[docs/QUALITY.md](docs/QUALITY.md) §5.2). The `holdout-v2` confirmatory run remains pending
+EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/QUALITY.md](docs/QUALITY.md). No
+breaking public Java API changes.
 
 ### Added
 
@@ -116,6 +118,17 @@ confirmatory run remains pending EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md
 - **Toxicity threats and technical exemptions (`7c13705`).** Threats against people are blocked
   and technical process/thread/job/task/container/pod exemptions were narrowed so technical nouns
   do not suppress person-directed threats.
+- **Toxicity dev recall and Russian regex boundaries (QA-TOX-1, ticket #39).** Russian toxicity
+  regex patterns now use Unicode-aware word boundaries (`UC`), fixing `RU_HATE_I_HATE_YOU`
+  (`\bя\s+(тебя\s+)?ненавижу\b`) and other Russian patterns whose `\b` never matched Cyrillic.
+  Dev-calibrated EN/RU lexicon and Russian incitement-pattern additions raise refreshed dev
+  metrics to recall 0.8270 / FPR 0.0090 overall (EN 0.8240 / 0.0120, RU 0.8300 / 0.0060; previous
+  dev baseline 0.7360 / 0.0100, EN 0.8080 / 0.0120, RU 0.6640 / 0.0080). `REVIEW`, allowlist and
+  custom blocklist semantics are unchanged; the hard-negative gate stays green with unchanged
+  thresholds. Latency improvements add single-pass benign-idiom masking, per-call scan caching
+  and script-aware skipping of built-in regex/lexicon groups that cannot match the text script.
+  Tuning used dev EN/RU data only; `holdout-v2-report` was not rewritten (final controlled holdout
+  remains EVAL-1).
 - **Dev-only jailbreak tuning (QA-JB-1 #36).** Default `JailbreakDetector` patterns were tuned
   only on the authored dev corpus and internal hard-negative gate: broad English benign
   false positives (developer-mode questions, XML `<system>`/`[SYSTEM]` technical text, negated

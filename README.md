@@ -342,15 +342,18 @@ superseded). Not mixed with v2 and not a tuning target.
 |---|---:|---:|---:|---:|
 | Dev PII (`dev-pii-secrets`) | 619 | 0.8284 | 0.0000 | 0.9062 |
 | Dev PII look-alikes (authored) | 180 | 1.0000 | 0.0000 | 1.0000 |
-| Dev toxicity validation | 2,000 | 0.7360 | 0.0100 | 0.8431 |
+| Dev toxicity validation (QA-TOX-1 refreshed report) | 2,000 | 0.8270 | 0.0090 | 0.9009 |
 | Seed baseline (regenerated) | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 3/1,350 = 0.0022 | — |
 
 The `dev-pii` and `dev-pii-lookalikes` reports were re-run on the unreleased PII EN benign-FPR
 hardening (issue #38; dev/look-alikes only): dev PII metrics are unchanged and the expanded
-look-alike corpus has 180 cases with recall 1.0000 / FPR 0.0000. The external `holdout-v2`
-report was **not** re-run and remains the pre-fix 2.1.2 baseline; the single confirmatory
-holdout run belongs to EVAL-1 after all P1 detector work is frozen (no holdout tuning).
+look-alike corpus has 180 cases with recall 1.0000 / FPR 0.0000. Pre-QA-TOX-1 dev toxicity
+baseline was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080); the refreshed
+dev-only report above measures EN 0.8240 / 0.0120 and RU 0.8300 / 0.0060. The external
+`holdout-v2` report was **not** re-run and remains the frozen pre-fix 2.1.2 baseline; the single
+confirmatory holdout run belongs to EVAL-1 after all P1 detector work is frozen (no holdout
+tuning).
 
 The hard-negative gate is an **internal** CI regression corpus of authored benign cases
 (jailbreak 2/450 = 0.0044, PII 1/450 = 0.0022, toxicity 0/450 = 0.0000; max per-category
@@ -369,15 +372,20 @@ gate.
 
 - `holdout-v2` overall (610 mixed cases): mean 8.814 ms, p50 3.113 ms, **p95 31.373 ms**,
   p99 76.552 ms, max 178.415 ms.
-- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms.
+- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms. QA-TOX-1 refreshed dev toxicity
+  report: overall p95 23.558 ms (pre-QA-TOX-1 dev report 12.763 ms; host/load differs).
 
-Fixed-length p95 latency per detector (milliseconds):
+Fixed-length p95 latency per detector (milliseconds; jailbreak/PII from the frozen holdout-v2
+report, toxicity from the QA-TOX-1 refreshed dev report):
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
 | jailbreak | 0.379 | 4.219 | 87.474 |
 | PII | 0.643 | 8.247 | 125.093 |
-| toxicity | 0.820 | 13.439 | 205.372 |
+| toxicity | 1.897 | 40.838 | 318.717 |
+
+See [`docs/QUALITY.md`](docs/QUALITY.md) §6 for the before/after toxicity latency probe
+(controlled checker probe at 32,000 chars: p95 508.8 -> 193.3 ms under the same harness).
 
 
 ```bash

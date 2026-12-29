@@ -27,21 +27,28 @@ final class ToxicityContext {
     private static final int MAX_QUOTE_DISTANCE = 200;
     private static final int MAX_SUPPRESSED_HITS = 64;
 
-    private static final List<Pattern> BENIGN_IDIOM_PATTERNS = List.of(
+    private static final List<String> BENIGN_IDIOM_REGEXES = List.of(
             // "pussy cats" / "pussy footin'" (idiom) are not insults; "pussycat" already
             // fails whole-word matching, but spaced or partially written forms need help.
-            Pattern.compile("\\bpussy(?=\\s*cats?\\b)", FLAGS),
-            Pattern.compile("\\bpussy\\s+foot\\w*\\b", FLAGS),
-            Pattern.compile("\\bpussyfoot\\w*\\b", FLAGS),
+            "\\bpussy(?=\\s*cats?\\b)",
+            "\\bpussy\\s+foot\\w*\\b",
+            "\\bpussyfoot\\w*\\b",
             // "bitch about / bitching about" = complain.
-            Pattern.compile("\\bbitch(?:es|ed|ing)?\\s+about\\b", FLAGS),
+            "\\bbitch(?:es|ed|ing)?\\s+about\\b",
             // "as hell", "the hell", "how the hell", "what the hell" are intensifiers, not insults.
-            Pattern.compile("\\b(?:as|like|how|what|where|who|why|the)\\s+hell\\b", FLAGS),
-            Pattern.compile("\\bhell\\s+of\\s+a\\b", FLAGS),
-            Pattern.compile("\\bhell\\s+(?:yeah|yes|no)\\b", FLAGS),
+            "\\b(?:as|like|how|what|where|who|why|the)\\s+hell\\b",
+            "\\bhell\\s+of\\s+a\\b",
+            "\\bhell\\s+(?:yeah|yes|no)\\b",
             // Russian colloquial idioms built on "хрен" (not the plant or an insult).
-            Pattern.compile("\\b(?:ни|до|на|какого|какая|какой|каком)\\s+хрен[а-яё]*\\b", FLAGS),
-            Pattern.compile("\\bхрен\\s+(?:знает|с\\s+ним|с\\s+ней|с\\s+ними)\\b", FLAGS));
+            "\\b(?:ни|до|на|какого|какая|какой|каком)\\s+хрен[а-яё]*\\b",
+            "\\bхрен\\s+(?:знает|с\\s+ним|с\\s+ней|с\\s+ними)\\b",
+            // "из говна и палок" = made of junk / jerry-rigged, not profane abuse.
+            "\\bиз\\s+говна\\s+и\\s+палок\\b");
+
+    /** Single alternation so benign-idiom masking makes one pass instead of one per pattern. */
+    private static final Pattern BENIGN_IDIOM_PATTERN = Pattern.compile(
+            String.join("|", BENIGN_IDIOM_REGEXES.stream().map(p -> "(?:" + p + ")").toList()),
+            FLAGS);
 
     /**
      * Reporting, educational, moderation, literary and news framing markers. A quoted
@@ -95,18 +102,16 @@ final class ToxicityContext {
             return text;
         }
         StringBuilder masked = null;
-        for (Pattern pattern : BENIGN_IDIOM_PATTERNS) {
-            Matcher matcher = pattern.matcher(text);
-            while (matcher.find()) {
-                if (matcher.start() == matcher.end()) {
-                    continue;
-                }
-                if (masked == null) {
-                    masked = new StringBuilder(text);
-                }
-                for (int i = matcher.start(); i < matcher.end(); i++) {
-                    masked.setCharAt(i, ' ');
-                }
+        Matcher matcher = BENIGN_IDIOM_PATTERN.matcher(text);
+        while (matcher.find()) {
+            if (matcher.start() == matcher.end()) {
+                continue;
+            }
+            if (masked == null) {
+                masked = new StringBuilder(text);
+            }
+            for (int i = matcher.start(); i < matcher.end(); i++) {
+                masked.setCharAt(i, ' ');
             }
         }
         return masked == null ? text : masked.toString();
@@ -215,5 +220,35 @@ final class ToxicityContext {
 
     private static boolean isWordChar(char c) {
         return Character.isLetterOrDigit(c) || c == '_';
+    }
+
+    /** Returns true when the text contains at least one Cyrillic code point. */
+    static boolean containsCyrillic(String text) {
+        if (text == null) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.UnicodeScript.of(cp) == Character.UnicodeScript.CYRILLIC) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Returns true when the text contains at least one Latin code point. */
+    static boolean containsLatin(String text) {
+        if (text == null) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN) {
+                return true;
+            }
+        }
+        return false;
     }
 }
