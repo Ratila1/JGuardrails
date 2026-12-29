@@ -38,6 +38,13 @@ class ReportProvenanceTest {
     private static final List<String> PROVENANCE_FIELDS = List.of(
             "commit", "generatedAt", "rulesSha256", "modelSha256");
     private static final Set<String> LEGACY_VERSIONS = Set.of("1.2.0", "2.0.0");
+    /** Reports intentionally left at the frozen pre-fix 2.1.2 measurement state. */
+    private static final Set<String> FROZEN_PRE_FIX_REPORTS = Set.of(
+            "baseline", "holdout-report", "holdout-v2-report");
+    /** Dev reports refreshed from the current committed rule state. */
+    private static final List<String> REFRESHED_DEV_REPORTS = List.of(
+            "dev-pii-report", "dev-pii-lookalikes-report",
+            "dev-toxicity-report", "dev-jailbreak-report");
     private static final Set<String> ALLOWED_MISMATCH_FIELDS = Set.of(
             "id", "detector", "split", "category", "language",
             "expectedAction", "actualAction");
@@ -87,6 +94,38 @@ class ReportProvenanceTest {
         for (String hash : provenance.rulesSha256().values()) {
             assertThat(report.toMarkdown()).contains(hash);
         }
+    }
+
+    @Test
+    @DisplayName("every committed report is explicitly classified as refreshed or frozen pre-fix")
+    void everyCommittedReportIsClassifiedForProvenanceFreshness() throws IOException {
+        Set<String> classified = new TreeSet<>(FROZEN_PRE_FIX_REPORTS);
+        classified.addAll(REFRESHED_DEV_REPORTS);
+        assertThat(classified).containsAll(reportPrefixes());
+        assertThat(FROZEN_PRE_FIX_REPORTS).doesNotContainAnyElementsOf(REFRESHED_DEV_REPORTS);
+    }
+
+    @TestFactory
+    @DisplayName("refreshed dev reports record the current bundled resource hashes")
+    Stream<DynamicTest> refreshedDevReportsMatchCurrentResourceHashes() throws IOException {
+        ReportProvenance current = ReportProvenance.capture("current", "2026-01-01T00:00:00Z");
+        return REFRESHED_DEV_REPORTS.stream().map(prefix -> DynamicTest.dynamicTest(prefix, () -> {
+            JsonNode json = readJson(prefix);
+            Map<String, String> recordedRules = new LinkedHashMap<>();
+            json.get("rulesSha256").properties()
+                    .forEach(entry -> recordedRules.put(entry.getKey(),
+                            entry.getValue().asString()));
+            Map<String, String> recordedModels = new LinkedHashMap<>();
+            json.get("modelSha256").properties()
+                    .forEach(entry -> recordedModels.put(entry.getKey(),
+                            entry.getValue().asString()));
+            assertThat(recordedRules)
+                    .as("rulesSha256 in refreshed dev report %s vs current resources", prefix)
+                    .isEqualTo(current.rulesSha256());
+            assertThat(recordedModels)
+                    .as("modelSha256 in refreshed dev report %s vs current resources", prefix)
+                    .isEqualTo(current.modelSha256());
+        }));
     }
 
     @Test

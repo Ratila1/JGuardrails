@@ -1,6 +1,7 @@
 package io.jguardrails.detectors.input.pii;
 
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.pipeline.GuardrailPipeline;
 
 import java.util.Collection;
@@ -22,9 +23,12 @@ import java.util.Set;
  * {@link ReversiblePiiMasker#reidentify(String, RailContext, PiiEntity...)} calls remain under
  * the caller's control.</p>
  *
- * <p>Missing or blank {@code sessionId} on a pipeline with a reversible masker is treated as a
- * contract violation by the adapters; {@link #isSessionMissing(RailContext)} lets them fail
- * closed before/after calling the model.</p>
+ * <p>Only enabled {@link RailMode#ENFORCE} reversible maskers participate in session
+ * requirements and automatic restoration. A {@link RailMode#MONITOR} masker is observed by the
+ * pipeline but never modifies input or requires a session from the adapters. Missing or blank
+ * {@code sessionId} on a pipeline with an enforcing reversible masker is treated as a contract
+ * violation by the adapters; {@link #isSessionMissing(RailContext)} lets them fail closed
+ * before/after calling the model.</p>
  */
 public final class ReversiblePiiAdapterSupport {
 
@@ -47,6 +51,7 @@ public final class ReversiblePiiAdapterSupport {
                 .filter(ReversiblePiiMasker.class::isInstance)
                 .map(ReversiblePiiMasker.class::cast)
                 .filter(ReversiblePiiMasker::isEnabled)
+                .filter(masker -> pipeline.inputRailMode(masker.name()) == RailMode.ENFORCE)
                 .toList();
         EnumSet<PiiEntity> validated = EnumSet.noneOf(PiiEntity.class);
         if (reidentifyEntities != null) {

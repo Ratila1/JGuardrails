@@ -16,6 +16,7 @@ import io.jguardrails.core.BlockedRequestException;
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.detectors.input.pii.ReversiblePiiMasker;
@@ -279,6 +280,32 @@ class ReversiblePiiAdapterTest {
                 .doesNotContain("alice@example.com");
         assertThat(handler.partials).isEmpty();
         assertThat(handler.error.get()).isNull();
+    }
+
+    @Test
+    @DisplayName("blocking: monitor-mode reversible masker without sessionId does not block or modify")
+    void blockingMonitorReversibleMaskerWithoutSessionDoesNotBlock() {
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(PiiEntity.EMAIL)
+                .build();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(masker, RailMode.MONITOR)
+                .blockedResponse("Blocked safely")
+                .build();
+        AtomicReference<String> forwardedInput = new AtomicReference<>();
+        ChatModel delegate = LangchainTestSupport.model(messages -> {
+            forwardedInput.set(((UserMessage) messages.get(0)).singleText());
+            return ChatResponse.builder()
+                    .aiMessage(AiMessage.from("Contact alice@example.com"))
+                    .build();
+        });
+        GuardrailChatModelFilter filter = new GuardrailChatModelFilter(
+                delegate, pipeline, messages -> RailContext.empty(), Set.of(PiiEntity.EMAIL));
+
+        ChatResponse response = filter.chat(request(UserMessage.from("Email alice@example.com")));
+
+        assertThat(forwardedInput.get()).isEqualTo("Email alice@example.com");
+        assertThat(response.aiMessage().text()).isEqualTo("Contact alice@example.com");
     }
 
     @Test

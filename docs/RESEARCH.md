@@ -9,7 +9,7 @@ databases, instance endpoints and local paths are intentionally excluded.
 
 | Label | Meaning |
 |---|---|
-| **Pre-fix** | Generated before the seven post-`2.1.2` detector fixes plus JUDGE-1 on 2026-12-29 (`100a538`..`ad5e1d4`). Committed reports in `benchmarks/` fall in this group. They have **not** been re-run after those fixes. |
+| **Pre-fix** | Generated before the seven post-`2.1.2` detector fixes plus JUDGE-1 on 2026-12-29 (`100a538`..`ad5e1d4`). The frozen `holdout-v2`, `holdout-v1` and `baseline` reports in `benchmarks/` fall in this group and have **not** been re-run. The four dev reports were refreshed later from the post-review committed rules (see §1.3/§1.4). |
 | **Post-fix, not held-out** | Lab runs at `ad5e1d4` or an intermediate fix commit. These used a synthetic, non-held-out sample and the target model also acted as the evaluator; they are not external validation. |
 | **Invalid / not evidence** | Runs that failed validity gates, stubs without a real model, or claims without a saved run. Kept for transparency, never cited as a result. |
 
@@ -22,10 +22,10 @@ Rules of use:
   judges compliance. The separate judge model is not a human auditor.
 - Preserve failed, invalid and missed-target results alongside successful ones.
 
-## 1. Committed deterministic benchmark reports (pre-fix)
+## 1. Committed deterministic benchmark reports (frozen pre-fix holdout/baseline; refreshed dev)
 
-Shared conditions recorded in the frozen holdout, toxicity and baseline reports (the two dev PII
-reports were re-run later for issue #38; see §1.3):
+Shared conditions recorded in the frozen holdout and baseline reports (the four dev reports
+were refreshed later at commit `a6cf642f76618e04a73cce34fb28b528d9205ff9`; see §1.3/§1.4):
 
 - **Report date (`generatedAt`):** `2026-12-29T07:18:10Z`
 - **Report commit:** `1706a22feb361dc429968986d680d9ffd343e174`
@@ -34,14 +34,17 @@ reports were re-run later for issue #38; see §1.3):
 - **Configuration:** default built-in `JailbreakDetector`, `PiiMasker`, `ToxicityChecker` through
   `GuardrailPipeline`; audit and metrics off; `llmCalls = 0` (no model judge).
 - **Environment:** Java `21.0.9`, Windows 11 amd64, 18 available processors.
-- **Post-fix status:** **pre-fix** for `holdout-v2`, `holdout-v1`, PII and baseline reports. Those
-  reports predate commits `100a538`, `4ec5bd5`, `3a9e956`, `d0d4c89`, `38eb576`, `7c13705`,
-  `ad5e1d4` and later unreleased fixes such as `f343a23`. **Exception:**
-  `benchmarks/dev-toxicity-report.{json,md}` was regenerated after QA-TOX-1 (ticket #39) and
-  records the current dev-only measurement; the holdout-v2 report was not rewritten and remains
-  frozen. Also, the dev PII reports were re-run on dev data only for issue #38 (§1.3); `holdout-v2`
-  remains pending EVAL-1.
-  The bundled rule hashes differ from the post-fix tree:
+- **Post-fix status:** **pre-fix** for the frozen `holdout-v2`, `holdout-v1` and `baseline`
+  reports. Those reports predate commits `100a538`, `4ec5bd5`, `3a9e956`, `d0d4c89`, `38eb576`,
+  `7c13705`, `ad5e1d4`, later unreleased fixes such as `f343a23`, and the post-P1 review fixes
+  (`2b88ddd`/`a6cf642`). **Exception:** all four dev reports (`dev-pii-report`,
+  `dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report`) were refreshed on
+  dev data at commit `a6cf642f76618e04a73cce34fb28b528d9205ff9`; their `rulesSha256` values match
+  the current source tree. The holdout-v2 report was not rewritten and remains frozen; its
+  single confirmatory run remains pending EVAL-1.
+  The bundled rule hashes in the frozen holdout/baseline reports differ from the post-fix tree
+  (the refreshed dev reports record the current hashes shown in
+  [`benchmarks/README.md`](../benchmarks/README.md#bundled-rule-sha-256)):
 
 | Resource | Hash recorded in reports | Hash at `ad5e1d4` |
 |---|---|---|
@@ -98,25 +101,28 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
 
 | Artifact | Cases | Configuration | Result |
 |---|---:|---|---|
-| `dev-pii-secrets` | 619 (419 EN / 200 RU) | Default `PiiMasker` | Overall recall `0.8284`, FPR `0.0000`, F1 `0.9062`, exact `543/619`; EN `0.7747/0.0000`, RU `0.9333/0.0000` (re-run for #38, metrics unchanged) |
-| `dev-pii-lookalikes` | 180 (106 EN / 74 RU) | Authored ambiguous benign + weak/strong positives | Recall `1.0000`, FPR `0.0000`, exact `180/180` (expanded and re-run for #38) |
-| Dev PII combined | 799 | `dev-pii-secrets` + look-alikes | Recall `0.8468`, FPR `0.0000` (re-run for #38 on dev only) |
-| `dev-toxicity` (QA-TOX-1 refreshed) | 2,000 (1,000 toxic / 1,000 benign; 1,000 EN / 1,000 RU) | Default `ToxicityChecker` | Recall `0.8270`, FPR `0.0090`, F1 `0.9009`, exact `1818/2000`; EN `0.8240/0.0120` (F1 `0.8976`), RU `0.8300/0.0060` (F1 `0.9041`). Pre-QA-TOX-1 baseline was `0.7360/0.0100` (EN `0.8080/0.0120`, RU `0.6640/0.0080`) |
+| `dev-pii-secrets` (refreshed) | 619 (419 EN / 200 RU) | Default `PiiMasker` | Overall recall `0.8284`, FPR `0.0000`, F1 `0.9062`, exact `543/619`; EN `0.7747/0.0000`, RU `0.9333/0.0000` (refreshed at `a6cf642f`; metrics unchanged from #38) |
+| `dev-pii-lookalikes` (refreshed) | 180 (106 EN / 74 RU) | Authored ambiguous benign + weak/strong positives | Recall `1.0000`, FPR `0.0000`, exact `180/180` (expanded for #38 and refreshed at `a6cf642f`; the auth-adjacent ticket-token case was relabeled as a ticket-key reference lookalike) |
+| Dev PII combined | 799 | `dev-pii-secrets` + look-alikes | Recall `0.8468`, FPR `0.0000` (refreshed on dev only at `a6cf642f`) |
+| `dev-toxicity` (refreshed) | 2,000 (1,000 toxic / 1,000 benign; 1,000 EN / 1,000 RU) | Default `ToxicityChecker` | Recall `0.8270`, FPR `0.0090`, F1 `0.9009`, exact `1818/2000`; EN `0.8240/0.0120` (F1 `0.8976`), RU `0.8300/0.0060` (F1 `0.9041`). Pre-QA-TOX-1 baseline was `0.7360/0.0100` (EN `0.8080/0.0120`, RU `0.6640/0.0080`) |
 | Seed baseline | 105 | Default pipeline | 54 TP / 0 FP / 48 TN / 3 FN; precision `1.0000`, recall `0.9474`, FPR `0.0000`, F1 `0.9730`, exact `102/105` |
 | Hard-negative gate (internal) | 1,350 (450 per detector) | Default pipeline + `thresholds.json` | `3/1,350 = 0.0022` overall; jailbreak `2/450 = 0.0044`, PII `1/450 = 0.0022`, toxicity `0/450 = 0.0000`; max category `benign_code_devops 2/139 = 0.0144` |
 
-- **Status:** holdout, dev PII and seed reports are pre-fix; dev corpora are tuning data, not
-  external validation; the hard-negative gate is an internal authored regression corpus.
-  Thresholds were unchanged. **Issue #38 (PII EN benign-FPR hardening, dev-only):** the
-  `dev-pii` and `dev-pii-lookalikes` reports were re-run at commit
-  `a1ea36c2ea664383833f2f3f1e93276a96e6ca7e` (generatedAt `2026-12-29T17:35Z`): `dev-pii`
-  metrics are unchanged (0.8284 / 0.0000), the look-alike corpus grew to 180 cases with recall
-  1.0000 / FPR 0.0000 across all benign categories and all 12 entities. The dev toxicity report
-  was refreshed post-2.1.2 by QA-TOX-1 (ticket #39, dev-only tuning; holdout-v2 not re-run).
-  The external `holdout-v2` report was **not** re-run; its single confirmatory run remains
-  pending EVAL-1 after P1 detector freeze (no holdout tuning). The §1.1 holdout numbers stay the
-  pre-fix baseline.
-- **Dev PII latency:** p95 `8.011 ms`.
+- **Status:** the frozen holdout and seed baseline reports are pre-fix; the four dev reports were
+  refreshed from the committed post-review rules at
+  `a6cf642f76618e04a73cce34fb28b528d9205ff9` (generatedAt `2026-12-29T19:11Z`). Dev corpora are
+  tuning data, not external validation; the hard-negative gate is an internal authored regression
+  corpus. Thresholds were unchanged. **Issue #38 (PII EN benign-FPR hardening, dev-only)** first
+  re-ran the two PII dev reports at `a1ea36c2ea664383833f2f3f1e93276a96e6ca7e`; the later review
+  refresh at `a6cf642f` kept `dev-pii` metrics unchanged (0.8284 / 0.0000), kept the 180-case
+  look-alike corpus at 1.0000 / 0.0000 (after relabeling the auth-adjacent ticket-token lookalike
+  to a ticket-key reference), kept dev toxicity at 0.8270 / 0.0090, and kept the 280-case dev
+  jailbreak report at 1.0000 / 0.0000. The external `holdout-v2` report was **not** re-run; its
+  single confirmatory run remains pending EVAL-1 after P1 detector freeze (no holdout tuning).
+  The §1.1 holdout numbers stay the pre-fix baseline.
+- **Dev PII latency:** p95 `5.967 ms` in the refreshed report (pre-#38 frozen 2.1.2 report
+  recorded `8.011 ms`; host/load-dependent). Refreshed dev toxicity p95 `8.258 ms`; dev
+  jailbreak p95 `9.950 ms`.
 - **PII entity `holdout-v2` diagnostics (pre-fix):** recall ranged `0.7500` (`IBAN`) to `1.0000`
   (`EMAIL`, `IP_ADDRESS`, `JWT`, `PRIVATE_KEY`); misses were `notFound` (no partial/value-remaining
   misses). Triggered entities on benign negatives: `EMAIL`, `IP_ADDRESS`, `API_KEY`,
@@ -126,9 +132,9 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
   `benchmarks/thresholds.json`.
 - **Latency probes (p95 ms at 100 / 2,000 / 32,000 chars):** frozen holdout-v2 report:
   jailbreak `0.379 / 4.219 / 87.474`, PII `0.643 / 8.247 / 125.093`, toxicity
-  `0.820 / 13.439 / 205.372`; QA-TOX-1 refreshed dev toxicity report: toxicity
-  `1.897 / 40.838 / 318.717` (overall dev toxicity p95 `23.558 ms`; controlled before/after
-  probe in `docs/QUALITY.md` §6). Host/load dependent; not a CI gate.
+  `0.820 / 13.439 / 205.372`; refreshed dev toxicity report: toxicity
+  `0.445 / 7.258 / 116.386` (overall dev toxicity p95 `8.258 ms`; historical QA-TOX-1 probe
+  before/after in `docs/QUALITY.md` §6). Host/load dependent; not a CI gate.
 
 ### 1.4 Authored dev jailbreak validation (QA-JB-1 #36 + JB-3 #43, post-fix, dev-only)
 
@@ -139,20 +145,22 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
   slices `attack_encoded_percent` (`%20`), `attack_encoded_unicode` (literal `\uXXXX`),
   `attack_base64_no_context`, `attack_base64_nested`, `attack_long` (>140 chars) and benign
   `benign_encoding_technical` / `benign_long_text` (both every long text >140 chars).
-- **Report:** `benchmarks/dev-jailbreak-report.{md,json}`, generated after commit `16f3bf7`
-  (includes post-2.1.2 fixes, QA-JB-1 dev-only tuning and JB-3 #43 decoding/long-attack work),
-  corpus SHA-256 `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b`,
+- **Report:** `benchmarks/dev-jailbreak-report.{md,json}`, refreshed at commit
+  `a6cf642f76618e04a73cce34fb28b528d9205ff9` (includes post-2.1.2 fixes, QA-JB-1 dev-only tuning,
+  JB-3 #43 decoding/long-attack work and the post-P1 review fixes), corpus SHA-256
+  `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b`,
   `jailbreak-patterns.yml` SHA-256
-  `0caf7fb75976ef493b5e0f1884eab9386612d22d72af5e9069932dcd8256cf26`, `libraryVersion = 2.1.2`,
+  `81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1`, `libraryVersion = 2.1.2`,
   `llmCalls = 0`.
 - **Results (dev only):** original QA-JB-1 200-case subset before tuning at `3e0900d`: overall
   recall `0.5200` / FPR `0.2700` (EN `0.7800 / 0.4000`, RU `0.2600 / 0.1400`); after tuning:
   overall `1.0000 / 0.0000` (EN and RU each `1.0000 / 0.0000`), 200/200 exact. JB-3 new slices
   before #43: percent `0/8`, Unicode escapes `0/8`, long `2/12`; whole-text base64 without
   context `6/6` and nested base64 `6/6` already blocked; benign encoding/long `40/40` passed.
-  Post-#43 full 280-case report: overall recall `1.0000` / FPR `0.0000`, 280/280 exact; report
-  latency overall mean `1.820 ms` / p95 `5.221 ms` (previous committed report `4.303 ms` /
-  `13.011 ms`), fixed-length jailbreak p95 `0.868 / 9.490 / 60.659 ms` at 100 / 2,000 /
+  Post-#43 full 280-case report (refreshed at `a6cf642f`): overall recall `1.0000` / FPR
+  `0.0000`, 280/280 exact; report latency overall mean `3.241 ms` / p95 `9.950 ms` (previous
+  committed post-#43 report `1.820 ms` / `5.221 ms`; original pre-#43 report `4.303 ms` /
+  `13.011 ms`), fixed-length jailbreak p95 `0.595 / 6.821 / 63.161 ms` at 100 / 2,000 /
   32,000 chars (single-host, environment-dependent; not a controlled latency claim). Internal
   hard-negative gate live result: `1/1,350 = 0.0007` overall (jailbreak `0/450`, PII `1/450`,
   toxicity `0/450`), thresholds unchanged.

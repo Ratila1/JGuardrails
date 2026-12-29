@@ -67,7 +67,7 @@ class PiiBenignSpanHardeningTest {
                 "Order token: 48291034 was updated.",
                 "Invoice key: INV-2024-004512",
                 "Reference key: 2025-004512 was archived.",
-                "Ticket token: 82731 is pending.",
+                "Ticket key: 82731 is pending.",
                 "Order ID: 48291034 is ready.",
                 "Backup completed 2024-03-15 on the server."
         };

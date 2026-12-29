@@ -30,10 +30,10 @@ date; release, tagging and publication remain human decisions.
 
 - **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
   post-`2.1.2` detector fixes, JUDGE-1 and current P0 changes stay in `dev` without a version
-  bump, tag or publication. The holdout, toxicity and seed benchmark reports were generated
-  before the code changes and remain explicitly marked pre-fix; only the dev PII reports were
-  re-run on dev data for issue #38 (holdout unchanged). The next controlled evaluation cycle
-  (`EVAL-1` #48) stays pending
+  bump, tag or publication. The frozen holdout reports and seed baseline were generated before
+  the code changes and remain explicitly marked pre-fix; the four dev reports were refreshed on
+  dev data at commit `a6cf642f` after the review fixes (holdout unchanged). The next controlled
+  evaluation cycle (`EVAL-1` #48) stays pending
   until the P1 detector/quality work is accepted; use the existing threshold and holdout
   discipline (no tuning on holdout; previous reports marked non-final if superseded).
 - **REL-0 external verification — one human step outstanding.** Verified 2026-12-29: Maven
@@ -58,10 +58,12 @@ date; release, tagging and publication remain human decisions.
   raised to `0.8300/0.0060` by QA-TOX-1 (ticket #39, refreshed dev report); the holdout report
   remains frozen and was not re-run. Any tuning stays dev-only with one controlled holdout run
   per stage. **PII EN benign-FPR hardening (issue #38)** is complete on dev/look-alikes only
-  (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to 180 cases, 1.0000/0.0000); the
-  committed `holdout-v2` PII EN FPR `0.6000` remains the pre-fix baseline until the single
-  confirmatory EVAL-1 run after P1 detector freeze. Jailbreak dev validation/report (QA-JB-1
-  #36 plus JB-3 #43) is complete on the authored 280-case dev corpus (§4.5).
+  (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to 180 cases, 1.0000/0.0000) and was
+  refreshed after the post-P1 review fixes at `a6cf642f` (same metrics); the committed
+  `holdout-v2` PII EN FPR `0.6000` remains the pre-fix baseline until the single confirmatory
+  EVAL-1 run after P1 detector freeze. Jailbreak dev validation/report (QA-JB-1 #36 plus JB-3
+  #43) is complete on the authored 280-case dev corpus (280/280 exact, refreshed at `a6cf642f`;
+  §4.5).
 - **Research backlog from lab experiments (not verified in this repository).** Decoding layers
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3

@@ -1,7 +1,9 @@
 package io.jguardrails.detectors.input.pii;
 
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.pipeline.GuardrailPipeline;
+import io.jguardrails.pipeline.PipelineExecutionResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,6 +78,55 @@ class ReversiblePiiAdapterSupportTest {
         assertThatThrownBy(() -> support.reidentify(tokenized, RailContext.empty()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("sessionId");
+    }
+
+    @Test
+    @DisplayName("monitor-mode reversible masker does not block modify or require a session")
+    void monitorModeReversibleMaskerDoesNotParticipate() {
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(PiiEntity.EMAIL)
+                .build();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(masker, RailMode.MONITOR)
+                .build();
+        ReversiblePiiAdapterSupport support =
+                new ReversiblePiiAdapterSupport(pipeline, Set.of(PiiEntity.EMAIL));
+
+        assertThat(support.hasReversibleMaskers()).isFalse();
+        assertThat(support.isSessionMissing(RailContext.empty())).isFalse();
+        assertThat(support.reidentify("Contact <EMAIL_1>", RailContext.empty()))
+                .isEqualTo("Contact <EMAIL_1>");
+        PipelineExecutionResult result =
+                pipeline.processInput("Email alice@example.com", RailContext.empty());
+        assertThat(result.isStopped()).isFalse();
+        assertThat(result.getText()).isEqualTo("Email alice@example.com");
+    }
+
+    @Test
+    @DisplayName("only enforce-mode reversible maskers require a session")
+    void onlyEnforceModeMaskersRequireSession() {
+        ReversiblePiiMasker monitor = ReversiblePiiMasker.builder()
+                .name("monitor-masker")
+                .entities(PiiEntity.EMAIL)
+                .build();
+        ReversiblePiiMasker enforce = ReversiblePiiMasker.builder()
+                .name("enforce-masker")
+                .entities(PiiEntity.EMAIL)
+                .build();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(monitor, RailMode.MONITOR)
+                .addInputRail(enforce, RailMode.ENFORCE)
+                .build();
+        ReversiblePiiAdapterSupport support =
+                new ReversiblePiiAdapterSupport(pipeline, Set.of(PiiEntity.EMAIL));
+
+        assertThat(support.hasReversibleMaskers()).isTrue();
+        assertThat(support.isSessionMissing(RailContext.empty())).isTrue();
+        assertThat(support.isSessionMissing(SESSION)).isFalse();
+
+        RailContext session = RailContext.builder().sessionId("session-1").build();
+        String tokenized = enforce.process("Email alice@example.com", session).text();
+        assertThat(support.reidentify(tokenized, session)).contains("alice@example.com");
     }
 
     @Test

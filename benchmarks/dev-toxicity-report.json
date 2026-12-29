@@ -1,18 +1,18 @@
 {
   "corpusSha256" : "9ed93fae5ebadc0f6ffeb328d6bbd675d812e975b60f9f9a7dea868ce524075b",
   "libraryVersion" : "2.1.2",
-  "commit" : "284090a547128bd727b6d0c61b02f711c7fc853f",
-  "generatedAt" : "2026-12-29T18:03:07Z",
+  "commit" : "a6cf642f76618e04a73cce34fb28b528d9205ff9",
+  "generatedAt" : "2026-12-29T19:12:05Z",
   "javaVersion" : "21.0.9",
   "os" : "Windows 11 amd64",
   "availableProcessors" : 18,
   "rulesSha256" : {
-    "io/jguardrails/detectors/jailbreak-patterns.yml" : "9ac493285372ac9788ee0aa6354496fdd230c42174d0e528ca1bd87d7d8b0807",
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1",
     "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
     "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
     "io/jguardrails/detectors/pii-patterns.yml" : "6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be",
-    "io/jguardrails/detectors/toxicity-lexicon.yml" : "6abb339bfdf297d45921d0aac9405ce4550a47cce15f044f96dccf97cebed74f",
-    "io/jguardrails/detectors/toxicity-patterns.yml" : "7c5b56742177d6cf5a1621a2d5f810f4bff85926ba5be47584c4cbacfab61d7d"
+    "io/jguardrails/detectors/toxicity-lexicon.yml" : "b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b",
+    "io/jguardrails/detectors/toxicity-patterns.yml" : "8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318"
   },
   "modelSha256" : { },
   "llmCalls" : 0,
@@ -163,84 +163,84 @@
   },
   "latencyMillis" : {
     "count" : 2000,
-    "meanMs" : 6.657,
-    "p50Ms" : 3.622,
-    "p95Ms" : 23.558,
-    "p99Ms" : 49.445,
-    "maxMs" : 112.802
+    "meanMs" : 2.866,
+    "p50Ms" : 1.801,
+    "p95Ms" : 8.258,
+    "p99Ms" : 20.886,
+    "maxMs" : 50.852
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.895,
-      "p50Ms" : 0.822,
-      "p95Ms" : 1.348,
-      "p99Ms" : 1.493,
-      "maxMs" : 1.493
+      "meanMs" : 0.281,
+      "p50Ms" : 0.266,
+      "p95Ms" : 0.368,
+      "p99Ms" : 0.387,
+      "maxMs" : 0.387
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 7.745,
-      "p50Ms" : 6.638,
-      "p95Ms" : 11.717,
-      "p99Ms" : 24.773,
-      "maxMs" : 24.773
+      "meanMs" : 3.499,
+      "p50Ms" : 3.499,
+      "p95Ms" : 3.584,
+      "p99Ms" : 3.61,
+      "maxMs" : 3.61
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 115.398,
-      "p50Ms" : 107.155,
-      "p95Ms" : 203.535,
-      "p99Ms" : 206.813,
-      "maxMs" : 206.813
+      "meanMs" : 52.993,
+      "p50Ms" : 53.711,
+      "p95Ms" : 54.259,
+      "p99Ms" : 58.236,
+      "maxMs" : 58.236
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 2.428,
-      "p50Ms" : 2.148,
-      "p95Ms" : 4.479,
-      "p99Ms" : 4.509,
-      "maxMs" : 4.509
+      "meanMs" : 0.898,
+      "p50Ms" : 0.811,
+      "p95Ms" : 1.547,
+      "p99Ms" : 1.66,
+      "maxMs" : 1.66
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 22.859,
-      "p50Ms" : 18.725,
-      "p95Ms" : 48.409,
-      "p99Ms" : 80.153,
-      "maxMs" : 80.153
+      "meanMs" : 8.633,
+      "p50Ms" : 8.575,
+      "p95Ms" : 8.956,
+      "p99Ms" : 9.084,
+      "maxMs" : 9.084
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 399.021,
-      "p50Ms" : 376.038,
-      "p95Ms" : 675.499,
-      "p99Ms" : 715.972,
-      "maxMs" : 715.972
+      "meanMs" : 113.617,
+      "p50Ms" : 110.803,
+      "p95Ms" : 127.45,
+      "p99Ms" : 127.728,
+      "maxMs" : 127.728
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 1.382,
-      "p50Ms" : 1.354,
-      "p95Ms" : 1.897,
-      "p99Ms" : 2.06,
-      "maxMs" : 2.06
+      "meanMs" : 0.379,
+      "p50Ms" : 0.385,
+      "p95Ms" : 0.445,
+      "p99Ms" : 0.562,
+      "maxMs" : 0.562
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 19.518,
-      "p50Ms" : 17.365,
-      "p95Ms" : 40.838,
-      "p99Ms" : 46.118,
-      "maxMs" : 46.118
+      "meanMs" : 7.069,
+      "p50Ms" : 7.111,
+      "p95Ms" : 7.258,
+      "p99Ms" : 7.315,
+      "maxMs" : 7.315
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 225.037,
-      "p50Ms" : 232.034,
-      "p95Ms" : 318.717,
-      "p99Ms" : 321.1,
-      "maxMs" : 321.1
+      "meanMs" : 113.515,
+      "p50Ms" : 111.943,
+      "p95Ms" : 116.386,
+      "p99Ms" : 116.564,
+      "maxMs" : 116.564
     }
   },
   "riskCalibration" : {
@@ -248,8 +248,8 @@
     "calibrationVersion" : null,
     "scoreKind" : "raw",
     "cases" : 2000,
-    "brierScore" : 0.1013045117187504,
-    "expectedCalibrationError" : 0.1486843749999947,
+    "brierScore" : 0.10285011718750048,
+    "expectedCalibrationError" : 0.15054374999999476,
     "buckets" : {
       "0.0-0.1" : {
         "cases" : 1164,
@@ -259,26 +259,26 @@
         "calibrationGap" : 0.1486254295532646
       },
       "0.3-0.4" : {
-        "cases" : 15,
-        "positives" : 13,
-        "meanScore" : 0.31875,
-        "positiveRate" : 0.8666666666666667,
-        "calibrationGap" : 0.5479166666666667
+        "cases" : 22,
+        "positives" : 20,
+        "meanScore" : 0.31874999999999987,
+        "positiveRate" : 0.9090909090909091,
+        "calibrationGap" : 0.5903409090909092
       },
       "0.8-0.9" : {
-        "cases" : 821,
-        "positives" : 814,
+        "cases" : 814,
+        "positives" : 807,
         "meanScore" : 0.8500000000000129,
-        "positiveRate" : 0.9914738124238733,
-        "calibrationGap" : 0.14147381242386048
+        "positiveRate" : 0.9914004914004914,
+        "calibrationGap" : 0.1414004914004785
       }
     },
     "profiles" : {
       "strict" : {
         "allow" : 1164,
         "modify" : 0,
-        "review" : 15,
-        "block" : 821,
+        "review" : 22,
+        "block" : 814,
         "cases" : 2000,
         "tp" : 827,
         "fp" : 9,
@@ -290,8 +290,8 @@
       "balanced" : {
         "allow" : 1164,
         "modify" : 0,
-        "review" : 15,
-        "block" : 821,
+        "review" : 22,
+        "block" : 814,
         "cases" : 2000,
         "tp" : 827,
         "fp" : 9,
@@ -303,8 +303,8 @@
       "monitor" : {
         "allow" : 1164,
         "modify" : 0,
-        "review" : 15,
-        "block" : 821,
+        "review" : 22,
+        "block" : 814,
         "cases" : 2000,
         "tp" : 827,
         "fp" : 9,

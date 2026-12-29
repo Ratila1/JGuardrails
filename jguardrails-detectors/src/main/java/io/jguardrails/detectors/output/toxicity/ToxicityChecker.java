@@ -168,8 +168,10 @@ public class ToxicityChecker implements OutputRail {
                 ? EnumSet.allOf(Category.class) : builder.categories);
         this.multilingualEnabled = builder.multilingualEnabled;
         this.activeSpecs        = buildActiveSpecs(builder, this.categories);
-        this.activeSpecsNoCyrillic = excludeSpecs(activeSpecs, BUILTIN_CYRILLIC_REGEX_IDS);
-        this.activeSpecsNoLatin    = excludeSpecs(activeSpecs, BUILTIN_LATIN_REGEX_IDS);
+        this.activeSpecsNoCyrillic = excludeSpecs(activeSpecs,
+                scriptFilterableIds(builder, BUILTIN_CYRILLIC_REGEX_IDS));
+        this.activeSpecsNoLatin    = excludeSpecs(activeSpecs,
+                scriptFilterableIds(builder, BUILTIN_LATIN_REGEX_IDS));
         this.patternEngine      = buildEngine(builder);
         this.multilingualMatcher = buildKeywordMatcher(builder, this.categories);
         this.lexicon            = buildLexicon(builder);
@@ -180,6 +182,33 @@ public class ToxicityChecker implements OutputRail {
         this.activeCategoryNames = Set.copyOf(active);
         this.allowlistPattern = ToxicityLexicon.compileAllowlist(builder.customAllowTerms)
                 .orElse(null);
+    }
+
+    /**
+     * Script-based skipping is only valid for unmodified built-in regex specs. Custom engines
+     * and file-overridden specs (even when keyed by a built-in id) are always evaluated.
+     */
+    private static Set<String> scriptFilterableIds(Builder builder, Set<String> builtinIds) {
+        if (builder.engineOverride != null || builder.overrideSpecs != null
+                || builder.overrideEnginePatterns != null) {
+            return Set.of();
+        }
+        Set<String> overridden = new HashSet<>();
+        for (Map.Entry<String, Pattern> entry : builder.customWordEntries) {
+            overridden.add(entry.getKey());
+        }
+        for (String id : builder.extraEnginePatterns.keySet()) {
+            overridden.add(id);
+        }
+        for (PatternSpec spec : builder.extraSpecs) {
+            overridden.add(spec.id());
+        }
+        if (overridden.isEmpty()) {
+            return builtinIds;
+        }
+        Set<String> filtered = new HashSet<>(builtinIds);
+        filtered.removeAll(overridden);
+        return Set.copyOf(filtered);
     }
 
     private static List<PatternSpec> excludeSpecs(List<PatternSpec> specs, Set<String> excludedIds) {

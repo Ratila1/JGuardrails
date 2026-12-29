@@ -8,6 +8,7 @@ import io.jguardrails.core.GuardrailException;
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.OutputRail;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.core.RailResult;
 import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.detectors.input.pii.ReversiblePiiMasker;
@@ -278,6 +279,35 @@ class ReversiblePiiAdapterTest {
         assertThat(responses.get(0).chatResponse().getResult().getOutput().getText())
                 .isEqualTo("Blocked safely")
                 .doesNotContain("alice@example.com");
+    }
+
+    @Test
+    @DisplayName("blocking: monitor-mode reversible masker without sessionId does not block or modify")
+    void blockingMonitorReversibleMaskerWithoutSessionDoesNotBlock() {
+        ReversiblePiiMasker masker = ReversiblePiiMasker.builder()
+                .entities(PiiEntity.EMAIL)
+                .build();
+        GuardrailPipeline pipeline = GuardrailPipeline.builder()
+                .addInputRail(masker, RailMode.MONITOR)
+                .addOutputRail(recorder(new AtomicReference<>()))
+                .blockedResponse("Blocked safely")
+                .build();
+        GuardrailAdvisor advisor = new GuardrailAdvisor(
+                pipeline, request -> RailContext.empty(), Set.of(PiiEntity.EMAIL));
+        AtomicReference<ChatClientRequest> forwarded = new AtomicReference<>();
+        CallAdvisorChain chain = mock(CallAdvisorChain.class);
+        when(chain.nextCall(any(ChatClientRequest.class))).thenAnswer(invocation -> {
+            forwarded.set(invocation.getArgument(0));
+            return response("Contact alice@example.com");
+        });
+
+        ChatClientResponse response = advisor.adviseCall(
+                request("Email alice@example.com"), chain);
+
+        UserMessage sent = (UserMessage) forwarded.get().prompt().getInstructions().get(0);
+        assertThat(sent.getText()).isEqualTo("Email alice@example.com");
+        assertThat(response.chatResponse().getResult().getOutput().getText())
+                .isEqualTo("Contact alice@example.com");
     }
 
     @Test

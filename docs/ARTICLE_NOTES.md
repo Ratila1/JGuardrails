@@ -7,12 +7,14 @@ All numbers must be re-checked against the committed reports in `benchmarks/` an
 that already-published Maven Central `2.1.0` artifacts contain the post-tag changes released in
 `2.1.2` (Central `2.1.0` is immutable and superseded with errata).
 
-> **Post-2.1.2 fixes update:** the committed report numbers referenced below are **pre-fix** —
-> they predate the seven unreleased detector fixes (`100a538`..`ad5e1d4`) and JUDGE-1, and
-> have not been re-run. See
+> **Post-2.1.2 fixes update:** the frozen holdout/baseline numbers referenced below are
+> **pre-fix**: they predate the seven unreleased detector fixes (`100a538`..`ad5e1d4`), JUDGE-1
+> and the post-P1 review fixes, and have not been re-run. The four dev reports (`dev-pii`,
+> `dev-pii-lookalikes`, `dev-toxicity`, `dev-jailbreak`) were refreshed at commit
+> `a6cf642f76618e04a73cce34fb28b528d9205ff9` and match the current rules. See
 > [`RESEARCH.md`](RESEARCH.md) for provenance/post-fix status and
-> [`CHANGELOG.md`](../CHANGELOG.md#unreleased) for the fixes. Do not present pre-fix numbers as
-> post-fix measurements.
+> [`CHANGELOG.md`](../CHANGELOG.md#unreleased) for the fixes. Do not present pre-fix holdout
+> numbers as post-fix measurements.
 
 ## Narrative: «Maven Central, BOM и честная внешняя проверка»
 
