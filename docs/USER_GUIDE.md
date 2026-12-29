@@ -74,7 +74,7 @@
 - OpenTelemetry export is provided through the Micrometer adapter (`jguardrails-micrometer` + Micrometer OTLP registry); there is no direct OpenTelemetry SDK/API adapter in this repository.
 - `JsonSyntaxValidator` checks JSON syntax only. `JsonSchemaOutputValidator` validates an explicit strict JSON Schema subset (types, properties, required, additionalProperties, items, enum, const, bounds, pattern) at output; unsupported schema keywords (`allOf`, `anyOf`, `oneOf`, `$ref`, etc.) fail closed at rail build time. `JsonSchemaValidator` remains a deprecated syntax-only alias.
 - Officially tuned and tested languages for jailbreak/toxicity (regex): EN / RU / DE / FR / ES / PL / IT. Keyword detection also covers JA / ZH / AR / HI / TR / KO.
-- Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent and HTML entities) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded base64/hex tokens are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
+- Normalization v2 covers common obfuscation (Unicode tricks, homoglyphs, leet, spacing, ROT13, reversal, base64/base64url, hex, percent, HTML entities and literal `\uXXXX` escapes) for jailbreak and toxicity detection. Obfuscated PII is still detected on the original text only; embedded/wrapped base64/hex tokens and encodings nested deeper than the configured decode depth (default 2) are not decoded by default, and sophisticated semantic or context-dependent attacks can still pass.
 - The risk model is hand-tuned and **uncalibrated**: `RiskAssessment#rawScore()` is a relative score, not a probability. Calibration diagnostics (Brier/ECE) are reported by the benchmark, but no calibrated score is exposed yet.
 - Legacy rail `BLOCK` results are hard-deny signals and are never overridden by a threshold profile; legacy `REVIEW` results map to a `require-review` signal (no hard-deny). Soft signals from explicit `GuardrailStage`s use the configured `strict`/`balanced`/`monitor` thresholds; `REVIEW` stops automatic processing and must be handled by the application.
 - Policy facts such as `user.role`, `tenant`, `topic`, `document.type`, `channel` and `turn.role` come from trusted `PolicyFacts` supplied by the application; `conversation.length`, `turn.role` and `document.type` can be derived from the application-assigned `ConversationContext` provenance. Rule priorities must be unique; duplicate ids/priorities, unknown fields/facts/operators/actions/profiles and invalid value types fail at load time.
@@ -114,10 +114,10 @@ Before rails run, the pipeline builds a bounded set of **detection views** from 
 - zero-width characters, bidi controls, variation selectors and Unicode tags
 - whitespace/punctuation tricks, spaced letters and an extended leet alphabet
 - ROT13 and reversed text
-- base64/base64url, hex, percent-encoding and HTML entities
+- base64/base64url, hex, percent-encoding, HTML entities and literal `\uXXXX` Unicode escapes
 - emoji markers and mixed-script observations
 
-Every view records its id, ordered transformation chain, decode depth and source span. PII masking still runs on the original text only. Whole-text encoded payloads are decoded up to the configured depth; embedded base64/hex tokens are deliberately not decoded by default because a technical sentence can quote an encoded example (the seed corpus contains such a benign case).
+Every view records its id, ordered transformation chain, decode depth and source span. PII masking still runs on the original text only. Percent and literal `\uXXXX` escapes decode within text; whole-text base64/hex payloads are decoded up to the configured depth. Embedded/wrapped base64/hex tokens and encodings nested deeper than the configured depth (default 2) are deliberately not decoded by default because a technical sentence can quote an encoded example (the seed corpus contains such a benign case).
 
 Generation is bounded by `DetectionViewLimits`: input size, number of views, decode depth, view size and time spent on optional views. When a limit stops work early, `DetectionViews#limitsReached()` and the `viewLimits` metric record why.
 

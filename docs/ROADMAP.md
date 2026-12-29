@@ -60,11 +60,14 @@ date; release, tagging and publication remain human decisions.
   complete on dev/look-alikes only (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to
   180 cases, 1.0000/0.0000); the committed `holdout-v2` PII EN FPR `0.6000` remains the pre-fix
   baseline until the single confirmatory EVAL-1 run after P1 detector freeze.
-- **Research backlog from lab experiments (not verified in this repository).** Revisit decoding
-  layers (`%20`, `\uXXXX`, base64 without context, nested base64), long attacks over 140
-  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, and toxicity latency. The NeMo comparison
-  is completed and its aggregates are recorded in [RESEARCH.md](RESEARCH.md) section 3. The local
-  lab corpus stays local-only unless its license/publication question is resolved.
+- **Research backlog from lab experiments (not verified in this repository).** Decoding layers
+  (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
+  attacks over 140 characters were converted into authored dev-validation slices for JB-3
+  (#43) and measured in [QUALITY.md](QUALITY.md) §4.5 (`%20` and Unicode escape gaps fixed;
+  long-attack patterns improved on dev; embedded/wrapped base64 and depth >2 remain explicit
+  limits). Still open: the RU `RU_HATE_I_HATE_YOU` lexicon case and toxicity latency. The NeMo
+  comparison is completed and its aggregates are recorded in [RESEARCH.md](RESEARCH.md) section
+  3. The local lab corpus stays local-only unless its license/publication question is resolved.
 
 ## P2 — Documentation, tests and maintenance
 
