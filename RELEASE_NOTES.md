@@ -114,7 +114,8 @@ These changes are released in **2.1.2** and measured in the final confirmatory r
   workflow. Mark the `v2.1.0` GitHub Release superseded/errata as a release step.
 - **PII rules** may mask more values (confidence classes, RU/EN recall expansions); review
   affected prompts/outputs before `enforce`.
-- **JGuardWarden** is only a roadmap item (not implemented; 0 files).
+- **JGuardWarden** is a separate project in its own repository outside the 2.1 line (not
+  implemented in this repository; 0 files). See [`docs/JGUARDWARDEN_DECISION.md`](docs/JGUARDWARDEN_DECISION.md).
 
 ## Migration
 
