@@ -22,8 +22,11 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 > a release step.
 >
 > **Post-2.1.2 fixes (Unreleased).** Seven post-`2.1.2` fixes (`100a538`..`ad5e1d4`) change
-> detector rule resources and runtime behavior; the committed reports above were generated
-> before them and have **not** been re-run. Treat every metric in this document as **pre-fix**;
+> detector rule resources and runtime behavior; the committed holdout/PII/baseline reports were
+> generated before them and have **not** been re-run. Treat every holdout/PII metric in this
+> document as **pre-fix**. **Exception:** `benchmarks/dev-toxicity-report.{json,md}` was
+> regenerated after the QA-TOX-1 (ticket #39) dev-only toxicity tuning described in §5/§6; its
+> dev metrics are the current post-fix dev measurement. The holdout reports were not rewritten;
 > see [`docs/RESEARCH.md`](RESEARCH.md) for the post-fix lab status and
 > [`docs/ROADMAP.md`](ROADMAP.md) for the pending evaluation.
 
@@ -207,8 +210,8 @@ Committed report: [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.
 | `devPiiReport` | EN / RU | 419 / 200 | 0.7747 / 0.9333 | 0.0000 / 0.0000 | 0.8731 / 0.9655 |
 | `devPiiLookalikesReport` | overall (EN / RU) | 140 (70 / 70) | 1.0000 | 0.0000 | 1.0000 |
 | dev PII + lookalikes combined | overall | 759 | 0.8427 | 0.0000 | — |
-| `devToxicityReport` (default) | overall | 2,000 | 0.7360 | 0.0100 | 0.8431 |
-| `devToxicityReport` | EN / RU | 1,000 / 1,000 | 0.8080 / 0.6640 | 0.0120 / 0.0080 | 0.8879 / 0.7943 |
+| `devToxicityReport` (default, QA-TOX-1) | overall | 2,000 | 0.8270 | 0.0090 | 0.9009 |
+| `devToxicityReport` (default, QA-TOX-1) | EN / RU | 1,000 / 1,000 | 0.8240 / 0.8300 | 0.0120 / 0.0060 | 0.8976 / 0.9041 |
 | `baseline` (seed, regenerated) | overall | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (default pipeline) | overall | 1,350 | — | 3/1,350 = 0.0022 | — |
 | Hard-negative gate by detector | jailbreak / PII / toxicity | 450 each | — | 2/450 = 0.0044 / 1/450 = 0.0022 / 0/450 = 0.0000 | — |
@@ -216,8 +219,12 @@ Committed report: [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.
 Hard-negative gate highest per-category FPR is `benign_code_devops` 2/139 = 0.0144 (limit 0.05).
 Seed baseline counts: 54 TP / 0 FP / 48 TN / 3 FN, 102/105 exact. The external dev toxicity
 corpus `benchmarks/corpus/dev-toxicity.jsonl` contains 2,000 rows: 1,000 toxic / 1,000 benign
-(500/500 EN and 500/500 RU); the regenerated `devToxicityReport` measures 0.7360 recall /
-0.0100 FPR overall.
+(500/500 EN and 500/500 RU); the QA-TOX-1 refreshed `devToxicityReport` measures 0.8270 recall /
+0.0090 FPR overall (TP/FP/TN/FN 827/9/991/173, exact `1818/2000`; EN 412/6/494/88, RU
+415/3/496/85). The pre-QA-TOX-1 dev toxicity figures were 0.7360 recall / 0.0100 FPR overall
+(EN 0.8080 / 0.0120, RU 0.6640 / 0.0080); they are kept here as the before-tuning baseline and
+are superseded by the refreshed dev report only. Tuning used dev EN/RU rows only; no holdout
+example was opened or used.
 
 
 ### 4.4 Quality targets (spec section 3) — honest attainment
@@ -230,7 +237,7 @@ corpus `benchmarks/corpus/dev-toxicity.jsonl` contains 2,000 rows: 1,000 toxic /
 | PII holdout-v2 EN | >= 0.85 / <= 0.03 | >= 0.85 / <= 0.02 | 1.0000 / 0.6000 | **Missed:** FPR; recall met |
 | PII holdout-v2 RU | >= 0.75 / <= 0.03 | >= 0.80 / <= 0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
 | PII holdout-v2 overall | >= 0.80 / <= 0.03 | >= 0.82 / <= 0.02 | 0.9000 / 0.3000 | **Missed:** FPR; recall met; all 5 benign categories > 0.05 |
-| Toxicity dev validation EN/RU | >= 0.75 recall / <= 0.03 FPR | >= 0.80 / <= 0.03 | Default detector: EN 0.8080 / 0.0120, RU 0.6640 / 0.0080 | **Partially met:** EN meets minimum and recall goal; RU misses minimum (0.6640 < 0.75) |
+| Toxicity dev validation EN/RU | >= 0.75 recall / <= 0.03 FPR | >= 0.80 / <= 0.03 | Default detector (QA-TOX-1): EN 0.8240 / 0.0120, RU 0.8300 / 0.0060 | **Met** (minimum and recall goal for both EN and RU; FPR not worse than baseline) |
 | Toxicity holdout-v2 EN | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (default detector) |
 | Toxicity holdout-v2 RU (after label fix) | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.7400 / 0.0400 | **Minimum met; goal missed** (default detector) |
 | Hard-negative gate | overall/by-detector <= 2%, per-category <= 5% | — | 3/1,350 = 0.0022 overall; max detector 0.0044; max category 0.0144 | **Met** (thresholds unchanged) |
@@ -254,6 +261,18 @@ future change.
 - **TOX-1.** Dev-only toxicity tuning: benign idiom masking, suppression of quoted
   metalinguistic/reporting contexts (while never suppressing direct abuse, quoted threats,
   self-harm or custom user blocklists), Russian lexicon recall additions; defaults unchanged.
+- **QA-TOX-1 (ticket #39, dev-only follow-up).** Russian toxicity regex patterns now use
+  Unicode-aware boundaries (`UC` instead of `U`) so `\b` works on Cyrillic; this fixes the
+  `RU_HATE_I_HATE_YOU` case (`\bя\s+(тебя\s+)?ненавижу\b`, previously dead on Cyrillic) and
+  other Russian profanity/hate/threat patterns. Dev-calibrated EN/RU lexicon and Russian
+  incitement-pattern additions raise RU recall from 0.6640 to 0.8300 and EN recall from 0.8080
+  to 0.8240 without increasing FPR (overall 0.0100 -> 0.0090; RU 0.0080 -> 0.0060; EN 0.0120
+  unchanged). `REVIEW`/allowlist/custom-list semantics are unchanged. Latency work: single-pass
+  benign-idiom masking, per-call masking/spec caching, and script-aware skipping of built-in
+  regex specs/lexicon groups that cannot match the text's script. Limits: dev is a small social
+  media corpus and not representative; holdout-v2 was **not** re-run for QA-TOX-1 and its
+  committed report remains the frozen pre-fix measurement; final controlled holdout is EVAL-1
+  after all P1 detector work is frozen.
 - **BEN-1..4.** Mnwa label fix, provenance metadata on reports, frozen final confirmatory
   reports, seed baseline regenerated (classification counts unchanged), and the documentation
   consistency test.

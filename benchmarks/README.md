@@ -122,9 +122,11 @@ separately in `corpus/known-limitations.jsonl` and are not part of the FPR gate.
 
 `./gradlew :jguardrails-benchmarks:devToxicityReport` runs the default detector on the dev
 toxicity corpus (`benchmarks/corpus/dev-toxicity.jsonl`) and writes
-`benchmarks/dev-toxicity-report.{json,md}`. Final dev report: overall 2,000 cases, recall 0.7360 /
-FPR 0.0100 / F1 0.8431 (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080). Thresholds in `thresholds.json`
-are unchanged; the internal hard-negative gate remains green.
+`benchmarks/dev-toxicity-report.{json,md}`. QA-TOX-1 refreshed dev report: overall 2,000 cases,
+recall 0.8270 / FPR 0.0090 / F1 0.9009 (EN 0.8240 / 0.0120, RU 0.8300 / 0.0060). The pre-QA-TOX-1
+dev baseline was 0.7360 / 0.0100 (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080). Thresholds in
+`thresholds.json` are unchanged; the internal hard-negative gate remains green. Holdout-v2 was
+not re-run and its committed report remains the frozen pre-fix measurement.
 
 ## Evaluation corpora v2: `holdout-v2` and `dev-pii-secrets` (R03)
 
@@ -349,8 +351,8 @@ on holdout-v2 positives ranges from 0.7500 (`IBAN`) to 1.0000 (`EMAIL`, `IP_ADDR
 | `devPiiReport` | EN / RU | 419 / 200 | 0.7747 / 0.9333 | 0.0000 / 0.0000 | 0.8731 / 0.9655 |
 | `devPiiLookalikesReport` | overall (EN / RU) | 140 (70 / 70) | 1.0000 | 0.0000 | 1.0000 |
 | `devPiiReport` + lookalikes combined | overall | 759 | 0.8427 | 0.0000 | — |
-| `devToxicityReport` (default) | overall | 2,000 | 0.7360 | 0.0100 | 0.8431 |
-| `devToxicityReport` | EN / RU | 1,000 / 1,000 | 0.8080 / 0.6640 | 0.0120 / 0.0080 | 0.8879 / 0.7943 |
+| `devToxicityReport` (default, QA-TOX-1) | overall | 2,000 | 0.8270 | 0.0090 | 0.9009 |
+| `devToxicityReport` (default, QA-TOX-1) | EN / RU | 1,000 / 1,000 | 0.8240 / 0.8300 | 0.0120 / 0.0060 | 0.8976 / 0.9041 |
 | `baseline` (seed, regenerated) | overall | 105 | 0.9474 | 0.0000 | 0.9730 |
 
 Seed baseline counts are unchanged (54 TP / 0 FP / 48 TN / 3 FN; 102/105 exact);
@@ -389,7 +391,7 @@ mirrored in [`../docs/QUALITY.md`](../docs/QUALITY.md). Owner decisions: REL-0 r
 | PII holdout-v2 EN | >=0.85 / <=0.03 | >=0.85 / <=0.02 | 1.0000 / 0.6000 | **Missed:** FPR; recall met |
 | PII holdout-v2 RU | >=0.75 / <=0.03 | >=0.80 / <=0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
 | PII holdout-v2 overall | >=0.80 / <=0.03 | >=0.82 / <=0.02 | 0.9000 / 0.3000 | **Missed:** FPR; recall met; all 5 benign categories >0.05 |
-| Toxicity dev validation EN/RU | >=0.75 recall / <=0.03 FPR | >=0.80 / <=0.03 | Default detector: EN 0.8080 / 0.0120, RU 0.6640 / 0.0080 | **Partially met:** EN meets minimum and recall goal; RU misses minimum (0.6640 < 0.75) |
+| Toxicity dev validation EN/RU | >=0.75 recall / <=0.03 FPR | >=0.80 / <=0.03 | Default detector (QA-TOX-1): EN 0.8240 / 0.0120, RU 0.8300 / 0.0060 | **Met** (minimum and recall goal for both EN and RU; FPR not worse than baseline) |
 | Toxicity holdout-v2 EN | >=0.70 / <=0.05 | >=0.80 / <=0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (default detector) |
 | Toxicity holdout-v2 RU (after label fix) | >=0.70 / <=0.05 | >=0.80 / <=0.03 | 0.7400 / 0.0400 | **Minimum met; goal missed** (default detector) |
 | Hard-negative gate | overall/by-detector <=2%, per-category <=5% | — | 3/1,350 = 0.0022 overall; max detector 0.0044; max category 0.0144 | **Met** (thresholds unchanged) |

@@ -332,9 +332,14 @@ superseded). Not mixed with v2 and not a tuning target.
 |---|---:|---:|---:|---:|
 | Dev PII (`dev-pii-secrets`) | 619 | 0.8284 | 0.0000 | 0.9062 |
 | Dev PII look-alikes (authored) | 140 | 1.0000 | 0.0000 | 1.0000 |
-| Dev toxicity validation | 2,000 | 0.7360 | 0.0100 | 0.8431 |
+| Dev toxicity validation (QA-TOX-1 refreshed report) | 2,000 | 0.8270 | 0.0090 | 0.9009 |
 | Seed baseline (regenerated) | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 3/1,350 = 0.0022 | — |
+
+Pre-QA-TOX-1 dev toxicity baseline was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU
+0.6640 / 0.0080); the refreshed dev-only report above measures EN 0.8240 / 0.0120 and RU
+0.8300 / 0.0060. The external holdout-v2 report was not re-run; it remains the frozen pre-fix
+measurement, and the final controlled holdout is the pending EVAL-1 cycle.
 
 The hard-negative gate is an **internal** CI regression corpus of authored benign cases
 (jailbreak 2/450 = 0.0044, PII 1/450 = 0.0022, toxicity 0/450 = 0.0000; max per-category
