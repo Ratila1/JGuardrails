@@ -56,11 +56,11 @@ date; release, tagging and publication remain human decisions.
   `0.05`; toxicity EN `0.6800/0.0600` and RU dev `0.6640`; toxicity RU holdout goal. Add the
   missing jailbreak dev-validation corpus/report and scorecard row. Any tuning stays dev-only
   with one controlled holdout run per stage.
-- **Research backlog from lab experiments (not verified in this repository).** Revisit RU quoted
-  prompt-injection recall (`ru-29`), decoding layers (`%20`, `\uXXXX`, base64 without context,
-  nested base64), long attacks over 140 characters, the RU `RU_HATE_I_HATE_YOU` lexicon case,
-  toxicity latency, and a Stage 2 NeMo GPU comparison. The local lab corpus stays local-only
-  unless its license/publication question is resolved.
+- **Research backlog from lab experiments (not verified in this repository).** Revisit decoding
+  layers (`%20`, `\uXXXX`, base64 without context, nested base64), long attacks over 140
+  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, toxicity latency, and a Stage 2 NeMo GPU
+  comparison. The local lab corpus stays local-only unless its license/publication question is
+  resolved.
 
 ## P2 — Documentation, tests and maintenance
 

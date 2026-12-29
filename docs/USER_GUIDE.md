@@ -2027,8 +2027,8 @@ benchmark reports predate them and have not been re-run; see
   keys (`date-like-phone-masking`, `trailing-delimiter-isolation`,
   `russian-code-secret-context`).
 - Jailbreak fixes: quoted prompt-injection meta-discussion is allowed only with a same-sentence
-  discussion cue and no unquoted attack action; quoted attacks followed by a separate
-  explanation request are rejected.
+  discussion cue (EN/RU) and no unquoted attack action (EN/RU); quoted attacks followed by a
+  separate explanation request are rejected.
 - Toxicity fix: threats/hate against people and groups remain blocked; only unambiguous
   technical process/thread/job/task/container/pod objects are exempted. Restore the 2.1.2
   legacy pattern with `ToxicityChecker.Builder.technicalObjectExemptions(false)` or YAML
