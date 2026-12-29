@@ -16,7 +16,8 @@ import java.util.function.Function;
  * identifiers from the application (for example from an authenticated principal or request
  * metadata): {@code sessionId}, {@code userId} and the {@code tenant} policy fact. The
  * {@link ReversiblePiiMasker} rail requires this bean at startup because it scopes its vault by
- * session and user.</p>
+ * session and user; adapters fail closed when the supplied context lacks a non-blank
+ * {@code sessionId}.</p>
  *
  * <pre>{@code
  * @Bean

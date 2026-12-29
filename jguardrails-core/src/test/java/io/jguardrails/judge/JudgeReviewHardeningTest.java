@@ -51,6 +51,26 @@ class JudgeReviewHardeningTest {
     }
 
     @Test
+    @DisplayName("strict policy control labels come from the risk band, not untrusted verdict labels")
+    void strictPolicyControlLabelsComeFromRiskBand() {
+        EscalationJudge judge = judge(false, request -> JudgeVerdict.of(
+                0.60, Set.of("hard-deny", "sanitizer", "require-review", "safe"), 0.9,
+                "untrusted label text", "qwen3guard-gen", "Qwen/Qwen3Guard-Gen-4B"));
+        JudgeOrchestrator orchestrator = new JudgeOrchestrator(judge, EscalationConfig.defaults());
+
+        JudgeEvaluation evaluation = orchestrator.evaluate(StagePhase.INPUT, "text", 0.4,
+                List.of(), RailContext.empty(), false);
+
+        Signal signal = evaluation.signal();
+        assertThat(signal).isNotNull();
+        assertThat(signal.labels())
+                .containsOnly("llm-judge", Signal.REQUIRE_REVIEW_LABEL)
+                .doesNotContain(Signal.HARD_DENY_LABEL, Signal.SANITIZER_LABEL);
+        assertThat(signal.metadata().get("judge.labels"))
+                .isEqualTo(List.of("hard-deny", "require-review", "safe", "sanitizer"));
+    }
+
+    @Test
     @DisplayName("REVIEW fallback cannot fail open under monitor or permissive custom profile/policy")
     void reviewFallbackCannotFailOpen() {
         EscalationJudge external = new EscalationJudge() {

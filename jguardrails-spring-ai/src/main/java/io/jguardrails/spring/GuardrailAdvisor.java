@@ -2,6 +2,7 @@ package io.jguardrails.spring;
 
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -9,6 +10,7 @@ import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -51,6 +53,17 @@ public class GuardrailAdvisor implements CallAdvisor {
     public GuardrailAdvisor(GuardrailPipeline pipeline,
                             Function<ChatClientRequest, RailContext> contextFactory) {
         this(pipeline, DEFAULT_ORDER, contextFactory, false);
+    }
+
+    /**
+     * Creates an advisor with a context factory and an explicit allow-list of entity types
+     * that may be restored in model responses after output rails.
+     */
+    public GuardrailAdvisor(GuardrailPipeline pipeline,
+                            Function<ChatClientRequest, RailContext> contextFactory,
+                            Set<PiiEntity> reidentifyEntities) {
+        this(pipeline, DEFAULT_ORDER, contextFactory, false, OnBlock.RESPOND,
+                reidentifyEntities);
     }
 
     /** Creates an advisor with explicit ordering and a context factory. */
@@ -106,8 +119,19 @@ public class GuardrailAdvisor implements CallAdvisor {
     public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
                             Function<ChatClientRequest, RailContext> contextFactory,
                             boolean guardSystemMessages, OnBlock onBlock) {
+        this(pipeline, order, contextFactory, guardSystemMessages, onBlock, Set.of());
+    }
+
+    /**
+     * Creates an advisor with ordering, context factory, system-message, on-block and
+     * re-identification allow-list options.
+     */
+    public GuardrailAdvisor(GuardrailPipeline pipeline, int order,
+                            Function<ChatClientRequest, RailContext> contextFactory,
+                            boolean guardSystemMessages, OnBlock onBlock,
+                            Set<PiiEntity> reidentifyEntities) {
         this.support = new GuardrailAdvisorSupport(
-                pipeline, contextFactory, guardSystemMessages, onBlock);
+                pipeline, contextFactory, guardSystemMessages, onBlock, reidentifyEntities);
         this.order = order;
     }
 
@@ -131,6 +155,10 @@ public class GuardrailAdvisor implements CallAdvisor {
 
     OnBlock onBlock() {
         return support.onBlock();
+    }
+
+    Set<PiiEntity> reidentifyEntities() {
+        return support.reidentifyEntities();
     }
 
     @Override

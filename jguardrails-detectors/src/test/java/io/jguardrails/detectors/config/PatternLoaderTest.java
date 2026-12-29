@@ -91,7 +91,7 @@ class PatternLoaderTest {
         void threatsCountMatches() {
             List<Pattern> patterns = PatternLoader.loadPatterns(
                     PatternLoader.TOXICITY_RESOURCE, "threats");
-            assertEquals(19, patterns.size());
+            assertEquals(21, patterns.size());
         }
 
         @Test
@@ -524,8 +524,8 @@ class PatternLoaderTest {
         void loadSpecs_toxicityThreats_returnsCorrectCount() {
             List<PatternSpec> specs = PatternLoader.loadSpecs(
                     PatternLoader.TOXICITY_RESOURCE, "threats");
-            // 19 REGEX + 5 EN KEYWORD + 6 JA KEYWORD = 30
-            assertEquals(30, specs.size());
+            // 21 REGEX + 5 EN KEYWORD + 6 JA KEYWORD = 32
+            assertEquals(32, specs.size());
         }
 
         @Test
@@ -600,8 +600,8 @@ class PatternLoaderTest {
             RegexPatternEngine engine = PatternLoader.buildRegexEngine(
                     PatternLoader.TOXICITY_RESOURCE,
                     "profanity", "hate_speech", "threats", "self_harm", "third_person_abuse");
-            // 18 + 31 + 19 + 14 + 24 = 106
-            assertEquals(106, engine.size());
+            // 18 + 31 + 21 + 14 + 24 = 108
+            assertEquals(108, engine.size());
         }
 
         @Test

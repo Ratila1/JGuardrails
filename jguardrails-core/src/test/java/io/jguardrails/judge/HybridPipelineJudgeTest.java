@@ -148,8 +148,10 @@ class HybridPipelineJudgeTest {
         assertThat(result.getPolicyEvaluation().orElseThrow().llmJudgeRequested()).isTrue();
         assertThat(result.getPolicyEvaluation().orElseThrow().facts())
                 .containsEntry("channel", "web");
+        // High-risk verdict (0.9) is fail-closed hard-deny under the default strict
+        // verdict policy; the verdict is no longer diluted below the block threshold.
         assertThat(result.getDecision().orElseThrow().action())
-                .isEqualTo(DecisionAction.REVIEW);
+                .isEqualTo(DecisionAction.BLOCK);
     }
 
     @Test

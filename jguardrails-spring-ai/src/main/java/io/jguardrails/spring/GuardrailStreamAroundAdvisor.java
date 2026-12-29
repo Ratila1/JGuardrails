@@ -3,6 +3,7 @@ package io.jguardrails.spring;
 import io.jguardrails.core.GuardrailException;
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -23,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
@@ -81,6 +83,17 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
     public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline,
                                         Function<ChatClientRequest, RailContext> contextFactory) {
         this(pipeline, 0, "buffered", DEFAULT_MAX_CHARS, contextFactory, false);
+    }
+
+    /**
+     * Creates a buffered streaming advisor with a context factory and an explicit allow-list of
+     * entity types that may be restored in model responses after output rails.
+     */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline,
+                                        Function<ChatClientRequest, RailContext> contextFactory,
+                                        Set<PiiEntity> reidentifyEntities) {
+        this(pipeline, 0, "buffered", DEFAULT_MAX_CHARS, contextFactory, false, OnBlock.RESPOND,
+                reidentifyEntities);
     }
 
     /** Creates a buffered streaming advisor with ordering and a context factory. */
@@ -168,6 +181,19 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
                                         String streaming, int maxChars,
                                         Function<ChatClientRequest, RailContext> contextFactory,
                                         boolean guardSystemMessages, OnBlock onBlock) {
+        this(pipeline, order, streaming, maxChars, contextFactory, guardSystemMessages, onBlock,
+                Set.of());
+    }
+
+    /**
+     * Creates a streaming advisor with explicit mode, buffer limit, context factory,
+     * system-message guarding, on-block and re-identification allow-list options.
+     */
+    public GuardrailStreamAroundAdvisor(GuardrailPipeline pipeline, int order,
+                                        String streaming, int maxChars,
+                                        Function<ChatClientRequest, RailContext> contextFactory,
+                                        boolean guardSystemMessages, OnBlock onBlock,
+                                        Set<PiiEntity> reidentifyEntities) {
         this.mode = parseMode(streaming);
         if (this.mode == Mode.BUFFERED && pipeline == null) {
             throw new GuardrailException("Buffered streaming requires a GuardrailPipeline");
@@ -177,7 +203,7 @@ public class GuardrailStreamAroundAdvisor implements StreamAdvisor {
         }
         this.support = pipeline == null
                 ? null : new GuardrailAdvisorSupport(pipeline, contextFactory,
-                        guardSystemMessages, onBlock);
+                        guardSystemMessages, onBlock, reidentifyEntities);
         this.order = order;
         this.maxChars = maxChars;
     }

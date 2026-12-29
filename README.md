@@ -50,9 +50,12 @@ vendor lock-in.
   and localized secret assignments. PII diagnostics (entity recall, benign-category FPR) are in
   the reports. `HASH` uses keyed HMAC-SHA256; optional `ReversiblePiiMasker`/`PiiVault` supports
   TTL-bounded session tokenization scoped by `userId` and `sessionId`. The Spring AI and
-  LangChain4j adapters currently tokenize PII on input but do not restore tokens in responses
-  automatically; call `reidentify` explicitly with the originating context and an entity
-  allow-list when restoration is needed.
+  LangChain4j adapters (blocking and buffered streaming) automatically re-identify tokens in
+  model responses after output rails strictly from an explicit non-secret allow-list; the
+  default allow-list is empty (tokens stay masked). Secret entities (`API_KEY`, `JWT`,
+  `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are never restored automatically and are rejected in
+  allow-list configuration; direct programmatic `ReversiblePiiMasker.reidentify` remains an
+  explicit caller-controlled API. Missing/blank `sessionId` fails processing.
 - **Toxicity controls and `REVIEW`:** curated EN/RU BLOCK/REVIEW lexicon, custom block/allow
   lists, dev-tuned benign idiom masking and quoted-metalinguistic suppression. `REVIEW` stops
   the request like `BLOCK` while `isReviewRequired()` distinguishes it.
@@ -65,7 +68,9 @@ vendor lock-in.
   v2.1.2 and historical v2.0.0 module baselines), no breaking public Java API changes vs 2.0.0,
   runnable Spring Boot example in `jguardrails-examples`.
 - **Streaming, adapters and controls:** Spring AI 1.x and LangChain4j 1.x adapters guard history,
-  tool calls/results and all output generations; streaming is buffered-and-guarded by default
+  tool calls/results and all output generations; LangChain4j 1.x also provides native
+  `InputGuardrail`/`OutputGuardrail` wrappers (`GuardrailInputGuardrail`/`GuardrailOutputGuardrail`)
+  for `AiServices` with fail-closed BLOCK/REVIEW and MODIFY semantics; streaming is buffered-and-guarded by default
   (`jguardrails.streaming=buffered`, bounded by `jguardrails.streaming-max-chars`, default
   100,000) with legacy eager `jguardrails.streaming=reject`; per-rail `enforce`/`monitor` modes,
   fail-closed configuration, multi-tenant policies, audit + MDC correlation ids, Micrometer/OTLP
@@ -221,7 +226,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | **Input & output rails** | Jailbreak/prompt-injection detection (patterns), PII & secret masking, toxicity checks (lexicon/patterns), topic and length filters, JSON syntax/schema validation |
 | **High-confidence PII** | `STRONG` checksum/credential entities (Luhn+BIN cards incl. Discover/JCB, IBAN mod-97, API keys, JWTs, PEM private keys, secret assignments) and context-gated `WEAK` entities (phones, passports, DOB, IP, SSN) that skip protected benign spans |
 | **PII hashing** | `PiiMaskingStrategy.HASH` → keyed HMAC-SHA256 `[ENTITY:hmac-sha256:keyVersion:64hex]`; configure `JGUARDRAILS_PII_HMAC_SECRET`, system property or builder secret |
-| **Reversible masking** | Optional `ReversiblePiiMasker`/`PiiVault`: tokenized `<ENTITY_n>` placeholders, TTL, per-session bound, field-controlled re-identification, no raw PII in metadata |
+| **Reversible masking** | Optional `ReversiblePiiMasker`/`PiiVault`: tokenized `<ENTITY_n>` placeholders, TTL, per-session bound, field-controlled re-identification, no raw PII in metadata; adapters re-identify only explicit non-secret allow-lists after output rails (default empty) |
 | **Decision layer** | Explainable risk scoring, named/custom threshold profiles, fail-closed defaults and structured `Decision` reasons; raw score is uncalibrated and not a probability |
 | **Policy engine** | Strict YAML v1 policies over trusted facts, dry-run/explain, multi-tenant bundles, policy fingerprint/diff and audit events |
 | **Context & provenance** | Immutable bounded `ConversationContext` with trust levels, documents, tool calls/results and contextual facts |
@@ -242,10 +247,15 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | `jguardrails-detectors` | Built-in input/output rails, patterns and checksum detectors |
 | `jguardrails-llm` | Local-first LLM clients and escalation judge |
 | `jguardrails-spring-ai` | Spring AI 1.x `ChatClient` advisor integration |
-| `jguardrails-langchain4j` | LangChain4j 1.x `ChatModel`/`StreamingChatModel` wrappers |
+| `jguardrails-langchain4j` | LangChain4j 1.x `ChatModel`/`StreamingChatModel` wrappers and native `InputGuardrail`/`OutputGuardrail` wrappers |
 | `jguardrails-micrometer` | Micrometer / OTLP metrics adapter |
 | `jguardrails-benchmarks` | Benchmark runner, reports, red-team CLI and FPR regression gate |
 | `jguardrails-examples` | Runnable examples with no external dependencies |
+
+> **Not a module here:** **JGuardWarden** is a separate project in its own repository
+> ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), a standalone guardrails
+> service powered by JGuardrails core, kept outside the 2.1 line. This repository contains no
+> Warden code, modules or artifacts; see the [WDN-1 decision](docs/JGUARDWARDEN_DECISION.md).
 
 ---
 
@@ -255,7 +265,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 |---|---|---|
 | Java | 17+ (`options.release=17`) | 17, 21, 25 |
 | Spring AI | 1.0+ (`CallAdvisor`, `ChatClientRequest`, `ChatClientResponse`) | 1.1.8 |
-| LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`) | 1.25.0 |
+| LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`, `InputGuardrail`/`OutputGuardrail`) | 1.25.0 |
 | Jackson | 3.x (`tools.jackson.*`) | 3.1.4 |
 
 Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 2.1.x; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
@@ -282,7 +292,7 @@ was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-
 judge was called (`llmCalls = 0`).
 
 > **Pre-fix status (2026-12-29).** All committed benchmark reports were generated **before** the
-> seven post-`2.1.2` fixes listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
+> seven post-`2.1.2` detector fixes and JUDGE-1 listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
 > (`100a538`..`ad5e1d4`); the bundled jailbreak/PII/toxicity rule hashes therefore differ from
 > the current source tree. The reports have not been re-run after those fixes. See
 > [docs/RESEARCH.md](docs/RESEARCH.md) for the pre/post-fix split, lab runs and limitations.
@@ -331,15 +341,19 @@ superseded). Not mixed with v2 and not a tuning target.
 | Report / corpus | Cases | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|
 | Dev PII (`dev-pii-secrets`) | 619 | 0.8284 | 0.0000 | 0.9062 |
-| Dev PII look-alikes (authored) | 140 | 1.0000 | 0.0000 | 1.0000 |
+| Dev PII look-alikes (authored) | 180 | 1.0000 | 0.0000 | 1.0000 |
 | Dev toxicity validation (QA-TOX-1 refreshed report) | 2,000 | 0.8270 | 0.0090 | 0.9009 |
 | Seed baseline (regenerated) | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 3/1,350 = 0.0022 | — |
 
-Pre-QA-TOX-1 dev toxicity baseline was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU
-0.6640 / 0.0080); the refreshed dev-only report above measures EN 0.8240 / 0.0120 and RU
-0.8300 / 0.0060. The external holdout-v2 report was not re-run; it remains the frozen pre-fix
-measurement, and the final controlled holdout is the pending EVAL-1 cycle.
+The `dev-pii` and `dev-pii-lookalikes` reports were re-run on the unreleased PII EN benign-FPR
+hardening (issue #38; dev/look-alikes only): dev PII metrics are unchanged and the expanded
+look-alike corpus has 180 cases with recall 1.0000 / FPR 0.0000. Pre-QA-TOX-1 dev toxicity
+baseline was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080); the refreshed
+dev-only report above measures EN 0.8240 / 0.0120 and RU 0.8300 / 0.0060. The external
+`holdout-v2` report was **not** re-run and remains the frozen pre-fix 2.1.2 baseline; the single
+confirmatory holdout run belongs to EVAL-1 after all P1 detector work is frozen (no holdout
+tuning).
 
 The hard-negative gate is an **internal** CI regression corpus of authored benign cases
 (jailbreak 2/450 = 0.0044, PII 1/450 = 0.0022, toxicity 0/450 = 0.0000; max per-category
@@ -358,15 +372,20 @@ gate.
 
 - `holdout-v2` overall (610 mixed cases): mean 8.814 ms, p50 3.113 ms, **p95 31.373 ms**,
   p99 76.552 ms, max 178.415 ms.
-- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms.
+- `holdout-v1` overall p95 25.208 ms; dev PII p95 8.011 ms. QA-TOX-1 refreshed dev toxicity
+  report: overall p95 16.376 ms (pre-QA-TOX-1 dev report 12.763 ms; host/load differs).
 
-Fixed-length p95 latency per detector (milliseconds):
+Fixed-length p95 latency per detector (milliseconds; jailbreak/PII from the frozen holdout-v2
+report, toxicity from the QA-TOX-1 refreshed dev report):
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
 | jailbreak | 0.379 | 4.219 | 87.474 |
 | PII | 0.643 | 8.247 | 125.093 |
-| toxicity | 0.820 | 13.439 | 205.372 |
+| toxicity | 1.529 | 27.479 | 240.325 |
+
+See [`docs/QUALITY.md`](docs/QUALITY.md) §6 for the before/after toxicity latency probe
+(controlled checker probe at 32,000 chars: p95 508.8 -> 193.3 ms under the same harness).
 
 
 ```bash
@@ -396,7 +415,9 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 - Do not use `PiiMaskingStrategy.HASH` without a configured secret (`JGUARDRAILS_PII_HMAC_SECRET`,
   system property or builder) if tokens must be stable across restarts; otherwise an ephemeral
   key is used. `ReversiblePiiMasker` keeps raw values only in a bounded, TTL-expiring in-memory
-  vault; never log raw values or expose the vault across untrusted boundaries.
+  vault; adapters restore only explicit non-secret allow-listed entities after output rails
+  (empty default) and never log raw values or expose the vault across untrusted boundaries.
+  Never configure secrets in an automatic allow-list and never log restored values.
 - Monitor mode records observations without blocking or modifying; enforcement remains the
   default and is separate from the `monitor` threshold profile.
 - The multi-turn benchmark slice is small and does not replace full conversation monitoring.
@@ -412,6 +433,7 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 | [Quality & Evaluation](docs/QUALITY.md) | Methodology, corpora/licenses, Mnwa label errata, all final metrics, targets, latency, limitations, open decisions |
 | [Research Results](docs/RESEARCH.md) | Pre/post-fix provenance, benchmark and lab numbers, evaluator=target caveat, unsuccessful runs, NeMo status |
 | [Roadmap](docs/ROADMAP.md) | Open P0/P1/P2 work left from the removed specifications and known doc/test gaps |
+| [JGuardWarden Decision](docs/JGUARDWARDEN_DECISION.md) | WDN-1: separate project/repository outside the 2.1 line; not implemented in this repository |
 | [Article Evidence Notes](docs/ARTICLE_NOTES.md) | Claim → report/test/commit map, narrative and errata story (article not published) |
 | [Compatibility](docs/COMPATIBILITY.md) | Supported Java/framework versions and API migration mappings |
 | [Migration Guide](MIGRATION.md) | Breaking changes, behavior changes and upgrade notes |

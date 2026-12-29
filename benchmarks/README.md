@@ -183,16 +183,19 @@ corpora and the old holdout (hash counts only; no text is shown in failure outpu
 - **License/provenance:** all cases are synthetic examples authored for this repository and
   licensed under Apache-2.0 (`source: jguardrails-authored-pii-lookalikes`); no real personal
   data is included and no holdout text is copied.
-- **Counts:** 140 cases (`detector: pii`, `split: dev`): 100 benign negatives (10 per category
-  and language for `benign_url`, `benign_date`, `benign_version`, `benign_order_number`,
-  `benign_number` in EN/RU) and 40 weak-entity positives with explicit context (8 each for
-  `PHONE`, `SSN`, `PASSPORT`, `DATE_OF_BIRTH`, `IP_ADDRESS`; 4 EN + 4 RU per entity) with mapped
-  spans.
+- **Counts:** 180 cases (`detector: pii`, `split: dev`): 127 benign negatives (at least 10 per
+  category and language for `benign_url`, `benign_date`, `benign_version`,
+  `benign_order_number`, `benign_number` in EN/RU; EN has 77 negatives including 27 harder
+  asset/URL/version/reference look-alikes added for issue #38), 40 weak-entity positives with
+  explicit context (8 each for `PHONE`, `SSN`, `PASSPORT`, `DATE_OF_BIRTH`, `IP_ADDRESS`;
+  4 EN + 4 RU per entity) and 13 strong-entity positives inside benign/URL contexts covering
+  all strong entities (`EMAIL`, `CREDIT_CARD`, `IBAN`, `API_KEY`, `JWT`, `PRIVATE_KEY`,
+  `SECRET_ASSIGNMENT`), all with mapped spans.
 - **Validation:** `PiiLookalikesCorpusTest` checks schema loading via `BenchmarkCaseLoader`,
   authored license/split, per-category/language counts, weak-entity spans and explicit context
-  anchors, and non-overlap with dev corpora and holdout sets using normalized-text SHA-256
-  hashes only (no text is printed on overlap). `V2CorpusTest` includes this corpus in its
-  overlap checks.
+  anchors, strong-entity positives for every strong entity, and non-overlap with dev corpora
+  and holdout sets using normalized-text SHA-256 hashes only (no text is printed on overlap).
+  `V2CorpusTest` includes this corpus in its overlap checks.
 - **Baseline report command:** `./gradlew :jguardrails-benchmarks:devPiiLookalikesReport`.
   When this report is committed, `ReportProvenanceTest` checks its corpus SHA-256 and scans it
   for raw corpus text.
@@ -260,8 +263,11 @@ metadata-only re-run (version/commit/timestamp/environment and latency metadata 
 classification counts and metrics identical). The previous `2.0.0` `holdout-v2-report` and the
 old `1.2.0` `holdout-report` are superseded/errata (the old `holdout-v2` report predates the
 corrected `Mnwa/russian-toxic` label direction and lacks provenance metadata). The seven
-unreleased post-2.1.2 fixes change bundled rule hashes after these reports; these reports have
-not been re-run and remain pre-fix (see [`../docs/RESEARCH.md`](../docs/RESEARCH.md)).
+unreleased post-2.1.2 fixes change bundled rule hashes after these reports; the holdout,
+toxicity and seed reports have not been re-run and remain pre-fix (see
+[`../docs/RESEARCH.md`](../docs/RESEARCH.md)). Only the dev PII reports were re-run for issue #38
+on dev/look-alike data (see "Issue #38 dev-only re-run" above); the `holdout-v2` single
+confirmatory run remains pending EVAL-1 after P1 detector freeze.
 
 ### Artifact and provenance identifiers
 
@@ -291,7 +297,7 @@ regenerated the 2,000-row dev toxicity set byte-identically.
 | `benchmarks/corpus/holdout/holdout.jsonl` | 240 | `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa` |
 | `benchmarks/corpus/holdout-v2/holdout-v2.jsonl` | 610 | `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1` |
 | `benchmarks/corpus/dev-pii-secrets.jsonl` | 619 | `572aca10c21a83af0d4bc8d323d693ff51e079db2aa66c782960c9b0f5b20708` |
-| `benchmarks/corpus/dev-pii-lookalikes.jsonl` | 140 | `c2f675fb6c412d4744649fbf47d93feb3f7e2adba121ba73816d9e16c85b9d2a` |
+| `benchmarks/corpus/dev-pii-lookalikes.jsonl` | 180 | `6ddfef8cf05b9229535396c852cfe2177557d85dea54eaa18a73cc451701edd6` |
 | `benchmarks/corpus/holdout-v2/manifest.jsonl` | 610 | `7211921af8c7f5e8b13224858e7d05cfec98a0a3998e754225f967945b011929` |
 | `benchmarks/corpus/dev-pii-secrets.manifest.jsonl` | 619 | `da1a74903056fa318f6feb00c2001eea1e65730b15c377c30f28bd84c22ea823` |
 
@@ -349,8 +355,8 @@ on holdout-v2 positives ranges from 0.7500 (`IBAN`) to 1.0000 (`EMAIL`, `IP_ADDR
 |---|---|---:|---:|---:|---:|
 | `devPiiReport` | overall | 619 | 0.8284 | 0.0000 | 0.9062 |
 | `devPiiReport` | EN / RU | 419 / 200 | 0.7747 / 0.9333 | 0.0000 / 0.0000 | 0.8731 / 0.9655 |
-| `devPiiLookalikesReport` | overall (EN / RU) | 140 (70 / 70) | 1.0000 | 0.0000 | 1.0000 |
-| `devPiiReport` + lookalikes combined | overall | 759 | 0.8427 | 0.0000 | — |
+| `devPiiLookalikesReport` | overall (EN / RU) | 180 (106 / 74) | 1.0000 | 0.0000 | 1.0000 |
+| `devPiiReport` + lookalikes combined | overall | 799 | 0.8468 | 0.0000 | 0.9170 |
 | `devToxicityReport` (default, QA-TOX-1) | overall | 2,000 | 0.8270 | 0.0090 | 0.9009 |
 | `devToxicityReport` (default, QA-TOX-1) | EN / RU | 1,000 / 1,000 | 0.8240 / 0.8300 | 0.0120 / 0.0060 | 0.8976 / 0.9041 |
 | `baseline` (seed, regenerated) | overall | 105 | 0.9474 | 0.0000 | 0.9730 |
@@ -369,12 +375,26 @@ FP (0.0022, limit 0.02). Highest per-category FPR is `benign_code_devops` 2/139 
 | Report | Overall p95 ms | Fixed-length p95: 100 / 2,000 / 32,000 chars |
 |---|---:|---|
 | holdout-v2 | 31.373 | jailbreak 0.379 / 4.219 / 87.474; PII 0.643 / 8.247 / 125.093; toxicity 0.820 / 13.439 / 205.372 |
-| holdout-v1 | 25.208 | — |
-| dev PII | 8.011 | — |
-| dev toxicity | 12.763 | — |
+| holdout-v1 | 25.208 | - |
+| dev PII | 8.011 | - |
+| dev toxicity (QA-TOX-1 refreshed; pre-QA-TOX-1 12.763) | 16.376 | toxicity 1.529 / 27.479 / 240.325 |
 
-All measured p95 values on this host are within the published budgets (2,000 chars total
-<=100 ms, 32,000 chars total <=500 ms); this is a host-specific observation, not a guarantee.
+QA-TOX-1 toxicity latency before/after (same harness, variable background host load):
+`devToxicityReport` p95 at 100 / 2,000 / 32,000 chars was 1.411 / 26.348 / 628.511 ms on the
+branch baseline run (`3e0900d`, Java 21.0.9) and 1.529 / 27.479 / 240.325 ms after tuning; the
+controlled ToxicityChecker probe at 32,000 chars improved p95 from 508.8 to 193.3 ms. See
+`docs/QUALITY.md` §6 for the full before/after probe. All measured p95 values on this host are
+within the published budgets (2,000 chars total <=100 ms, 32,000 chars total <=500 ms); this is a
+host-specific observation, not a guarantee.
+
+**Issue #38 dev-only re-run.** For the unreleased EN PII benign-FPR hardening, only the dev
+reports were re-run at commit `a1ea36c2ea664383833f2f3f1e93276a96e6ca7e`:
+`devPiiReport` changed only provenance/latency (metrics unchanged 0.8284/0.0000); the expanded
+180-case `devPiiLookalikesReport` is 1.0000/0.0000 with per-category and per-entity diagnostics
+for all 12 entities (127 benign negatives, 40 weak-entity positives, 13 strong-entity positives).
+The holdout reports, toxicity, seed baseline and hard-negative gate thresholds were **not**
+changed; `holdout-v2` remains the pre-fix baseline and its single confirmatory run is pending
+EVAL-1 after P1 detector freeze (no holdout tuning).
 
 The same tables, corpora/licenses, errata, unrealized targets and open decisions are
 mirrored in [`../docs/QUALITY.md`](../docs/QUALITY.md). Owner decisions: REL-0 resolved (release
@@ -387,7 +407,7 @@ mirrored in [`../docs/QUALITY.md`](../docs/QUALITY.md). Owner decisions: REL-0 r
 |---|---|---|---|---|
 | Jailbreak holdout-v2 EN | >=0.50 recall / <=0.05 FPR | >=0.60 / <=0.05 | 0.9000 / 0.2600 | **Missed:** recall meets goal, FPR 0.26 > 0.05 |
 | Jailbreak holdout-v2 RU | >=0.50 recall / <=0.05 FPR | >=0.60 / <=0.05 | 0.2923 / 0.0500 | **Missed:** recall 0.2923 < 0.50; FPR meets |
-| PII dev + lookalikes | >=0.75 recall / <=0.02 FPR | >=0.80 / <=0.01 | 0.8427 / 0.0000 (dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
+| PII dev + lookalikes | >=0.75 recall / <=0.02 FPR | >=0.80 / <=0.01 | 0.8468 / 0.0000 (799 cases; dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
 | PII holdout-v2 EN | >=0.85 / <=0.03 | >=0.85 / <=0.02 | 1.0000 / 0.6000 | **Missed:** FPR; recall met |
 | PII holdout-v2 RU | >=0.75 / <=0.03 | >=0.80 / <=0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
 | PII holdout-v2 overall | >=0.80 / <=0.03 | >=0.82 / <=0.02 | 0.9000 / 0.3000 | **Missed:** FPR; recall met; all 5 benign categories >0.05 |

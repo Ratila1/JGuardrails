@@ -39,6 +39,7 @@ spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-start
 spring-boot-test = { module = "org.springframework.boot:spring-boot-test", version.ref = "spring-boot" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test", version.ref = "spring-boot" }
 langchain4j-core = { module = "dev.langchain4j:langchain4j-core", version.ref = "langchain4j" }
+langchain4j = { module = "dev.langchain4j:langchain4j", version.ref = "langchain4j" }
 micrometer-core = { module = "io.micrometer:micrometer-core", version.ref = "micrometer" }
 
 [plugins]

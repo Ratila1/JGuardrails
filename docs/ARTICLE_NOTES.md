@@ -8,7 +8,8 @@ that already-published Maven Central `2.1.0` artifacts contain the post-tag chan
 `2.1.2` (Central `2.1.0` is immutable and superseded with errata).
 
 > **Post-2.1.2 fixes update:** the committed report numbers referenced below are **pre-fix** —
-> they predate the seven unreleased fixes (`100a538`..`ad5e1d4`) and have not been re-run. See
+> they predate the seven unreleased detector fixes (`100a538`..`ad5e1d4`) and JUDGE-1, and
+> have not been re-run. See
 > [`RESEARCH.md`](RESEARCH.md) for provenance/post-fix status and
 > [`CHANGELOG.md`](../CHANGELOG.md#unreleased) for the fixes. Do not present pre-fix numbers as
 > post-fix measurements.
@@ -44,8 +45,12 @@ Suggested honest story arc:
    риск-скор не калиброван (не вероятность); латентность зависит от длины/хоста (p95 31.4 мс
    на holdout-v2, до 205.4 мс p95 на 32 000 символах); hard-negative gate — внутренний
    регрессионный корпус, а не внешняя валидация.
-6. **JGuardWarden — только roadmap.** Отдельный продукт/компонент не реализован (0 файлов в
-   репозитории). В статье о нём можно говорить только как о плане, без обещаний и скриншотов.
+6. **JGuardWarden — отдельный проект вне линии 2.1.** Решением владельца (WDN-1, 2026-12-29)
+   Warden вынесен в отдельный репозиторий
+   [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden) (standalone guardrails
+   service powered by JGuardrails core); в этом репозитории он остаётся только roadmap/планом —
+   0 файлов, кода нет. В статье о нём можно говорить только как о плане/отдельном проекте, без
+   обещаний и скриншотов.
 
 ## Claim → evidence map
 
@@ -58,13 +63,13 @@ Suggested honest story arc:
 | Mnwa label errata and corrected holdout-v2 | `docs/QUALITY.md` §3.1, `benchmarks/corpus/holdout-v2/README.md` + `sources.json`, `benchmarks/corpus/build-v2-corpora.mjs` | builder runtime label-direction check; `V2CorpusTest` | `bfa9b6b` (BEN-1), final reports `1dcfdea` |
 | Reproducible report provenance (hashes, commit, version, no raw text) | `benchmarks/README.md`, all `benchmarks/*-report.json` | `ReportProvenanceTest`, `DocumentationConsistencyTest`, `V2CorpusTest` | `75cf378` (BEN-2), `1dcfdea` (BEN-4) |
 | Hard-negative gate is internal regression corpus, green at 3/1,350 (0.0022), thresholds unchanged | `benchmarks/README.md`, `benchmarks/thresholds.json`, `benchmarks/corpus/hard-negatives.jsonl` | `FprRegressionGateTest` | `1dcfdea` / CI |
-| Dev PII 0.8284 recall / 0.0000 FPR; lookalikes 1.0000/0.0000; combined 0.8427/0.0000 | `benchmarks/dev-pii-report.{md,json}`, `benchmarks/dev-pii-lookalikes-report.{md,json}`, `docs/QUALITY.md` | `PiiDiagnosticsTest`, `PiiLookalikesCorpusTest`, `PiiSpanEvaluationTest`, `ReportProvenanceTest` | PII work `88bd994`, `d428f1e`, `d2235b7`; final reports `1dcfdea` |
+| Dev PII 0.8284 recall / 0.0000 FPR; lookalikes 1.0000/0.0000 (180 cases); combined 0.8468/0.0000 (799) after #38 dev-only EN benign-FPR hardening; holdout confirmatory run pending EVAL-1 | `benchmarks/dev-pii-report.{md,json}`, `benchmarks/dev-pii-lookalikes-report.{md,json}`, `docs/QUALITY.md` | `PiiDiagnosticsTest`, `PiiLookalikesCorpusTest`, `PiiSpanEvaluationTest`, `ReportProvenanceTest`, `PiiBenignSpanHardeningTest` | PII work `88bd994`, `d428f1e`, `d2235b7`; #38 `a1ea36c`; final holdout reports `1dcfdea` |
 | Dev toxicity 0.8270 recall / 0.0090 FPR (EN 0.8240/0.0120, RU 0.8300/0.0060); pre-QA-TOX-1 baseline 0.7360/0.0100 | `benchmarks/dev-toxicity-report.{md,json}`, `docs/QUALITY.md` | `ToxicityDevSetRegressionTest`, `ReportProvenanceTest`, `ToxicityRussianPatternsTest` | `7a10b69` (TOX-1, merge `99fd1c2`); QA-TOX-1 ticket #39 refresh; holdout-v2 not re-run (EVAL-1 pending) |
 | PII STRONG/WEAK confidence classes and benign-span protection; RU/EN recall expansions; new secret formats | `docs/USER_GUIDE.md`, `docs/QUALITY.md`, `pii-patterns.yml`, Java PII classes | `PiiPrecisionTest`, `PiiLocalizationRecallTest`, `PiiSecretFormatsTest`, `PiiLongInputSafetyTest`, `PiiDiagnosticsTest` | `d428f1e` (PII-2), `d2235b7` (PII-3/4) |
 | Streaming buffered by default, `jguardrails.streaming=reject` restores eager refusal | `docs/STREAMING.md`, `SECURITY.md` | Streaming/advisor/filter tests | 2.0.0 work / `623f69c` |
 | Latency is measured and host/length-dependent (not 1–5 ms) | `benchmarks/holdout-v2-report.md`, `holdout-report.md`, `dev-*-report.md`, `baseline.md` | `ReportProvenanceTest` validates structure, latency is informational only (not gated) | `1dcfdea` |
 | Banned unverified claims removed from README/USER_GUIDE; SECURITY aligned to 2.1.x | `README.md`, `docs/USER_GUIDE.md`, `SECURITY.md` | `DocumentationConsistencyTest` | ticket #24 commit |
-| JGuardWarden is only a plan/roadmap (not implemented) | `docs/QUALITY.md`, spec `Out of Scope` (issue #13), repository has 0 Warden files | `DocumentationConsistencyTest` wording check + absence of Warden code | n/a |
+| JGuardWarden is a separate project/repository outside the 2.1 line (not implemented in this repository) | `docs/JGUARDWARDEN_DECISION.md`, `docs/QUALITY.md`, `docs/ROADMAP.md`, spec `Out of Scope` (issue #13), repository has 0 Warden files | `DocumentationConsistencyTest` wording check + absence of Warden code | ticket #40 (WDN-1) |
 
 ## Errata to repeat accurately
 
@@ -97,5 +102,6 @@ Suggested honest story arc:
 - Latency is environment-dependent (host: Java 21.0.9, Windows 11 amd64, 18 processors);
   p95 31.4 ms overall on holdout-v2 and up to 205.4 ms p95 at 32,000 chars.
 - Multi-turn slice is small; PII works on original text only (no decoding of obfuscated PII);
-  Warden is roadmap only.
+  Warden is a separate project outside this repository (roadmap/plan only here, not implemented
+  in this repository).
 - The article itself is **not published**; this file is internal preparation material.

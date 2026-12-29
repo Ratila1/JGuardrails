@@ -34,6 +34,8 @@ final class PiiBenignSpans {
     static final Pattern VERSION_CONTEXT = Pattern.compile(
             "(?iu)(?<![\\p{L}])(?:version|release|runtime|app|application|build|firmware|"
                     + "driver|kernel|library|api|revision|patch|update|upgrade|"
+                    + "install(?:ed|ing|s)?|runs?|running|ships?|shipped|models?|platform|"
+                    + "sdk|plugin|extension|module|package|tag|snapshot|image|os|"
                     + "верси\\p{L}*|прошив\\p{L}*|сборк\\p{L}*|релиз\\p{L}*|ядр\\p{L}*|"
                     + "драйвер\\p{L}*|библиотек\\p{L}*|приложени\\p{L}*|обновлени\\p{L}*|"
                     + "исправлени\\p{L}*)\\s*$");

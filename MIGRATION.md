@@ -75,6 +75,42 @@ numbers as pre-fix (see [CHANGELOG.md](CHANGELOG.md#unreleased),
 - **Judge fallback metadata:** `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
   (backward-compatible constructor retained); `JudgeException` adds matching getters and
   constructor. There are no breaking public Java API changes.
+- **Judge verdict policy and explicit weight (JUDGE-1):** the default risk model is now
+  `risk-model-v2` and gives the `llm-judge` category an explicit weight of `1.0` instead of the
+  implicit `0.50` default weight, so verdict risk is no longer halved before the decision
+  engine. `EscalationConfig.Builder.verdictPolicy(JudgeVerdictPolicy)` and YAML
+  `llm-judge.verdict-policy` select `strict` (new default) or `score-only`:
+  - `strict` stops a `[0.50, 0.75)` verdict (Qwen3Guard `Controversial` = `0.50`) as fail-closed
+    `REVIEW` with a `require-review` label and a `>= 0.75` verdict (Qwen3Guard `Unsafe` = `0.95`)
+    as `BLOCK` with a `hard-deny` label. This overrides a sanitizer `MODIFY`, monitor/permissive
+    profiles and policy `ALLOW`; `Safe` (`0.05`) still allows. A stopped output returns the
+    blocked response, not the model text.
+  - `score-only` is an explicit opt-out: the verdict only contributes its weighted score and
+    normal threshold/policy/sanitizer precedence applies (a lenient profile can allow, a
+    sanitizer can keep `MODIFY`).
+  - Fallback behavior (`ignore`, `review`, `block`) and malformed/empty handling are unchanged.
+    New additive class `io.jguardrails.llm.Qwen3GuardJudge` maps `Safety: Safe|Controversial|Unsafe`
+    to `0.05|0.50|0.95` and reports malformed/empty/conflicting responses as `invalid-response`.
+  - Migration impact: a judge verdict previously diluted to `0.25` (`Controversial`) or `0.475`
+    (`Unsafe`) now stops; `Unsafe` reports `BLOCK` rather than `REVIEW` under the default
+    profile. Review existing judge configurations and audit expectations; no public method
+    signature was removed or changed (binary-compatible additions only). See
+    [`docs/RESEARCH.md`](docs/RESEARCH.md) section 2.4 for the lab `sample-170` strict projection
+    (`90/90` attacks stopped, `31/80` projected FPR) and its non-held-out/PII-masking caveats.
+- **Automatic reversible PII re-identification in adapters (PII-ADAPT-1, #35).** Spring AI
+  blocking/streaming (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
+  blocking/streaming (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`) plus
+  `GuardrailAiServiceInterceptor` now restore `<ENTITY_n>` placeholders in accepted model
+  output only after output rails, strictly from an explicit allow-list. The default allow-list
+  is empty, so existing configurations keep placeholders masked. Spring Boot:
+  `jguardrails.reidentify-entities` accepts a list of entity names (for example `EMAIL` or
+  `EMAIL,PHONE`). Java: new constructor overloads accept `Set<PiiEntity>` on those adapter
+  types. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are never
+  restored automatically and listing one in an allow-list fails fast; direct programmatic
+  `ReversiblePiiMasker.reidentify` retains its existing explicit caller-controlled behavior.
+  Missing/blank `sessionId` fails processing when reversible masking is active. New additive
+  API: `GuardrailPipeline.getInputRails()`, `PiiEntity.isSecret()`,
+  `ReversiblePiiAdapterSupport`. Adapter logs, metrics and errors contain no raw PII.
 
 ## Upgrading from 2.0.0
 
@@ -201,10 +237,14 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
   `ConversationContext` derivation. Populate the history yourself on the returned `RailContext`
   (for example via a `ConversationContext`), otherwise context-aware stages such as
   `ContextualProvenanceStage` see no earlier turns.
-- **`reversible-pii-mask`/`reversible-pii-masker` does not restore values in adapters yet.**
-  Both Spring AI and LangChain4j adapters tokenize matching input values but currently return
-  model responses without re-identifying `<ENTITY_n>` tokens. Call
-  `ReversiblePiiMasker.reidentify(text, context)` yourself if needed, or use `PiiMasker`.
+- **`reversible-pii-mask`/`reversible-pii-masker` adapter restoration (updated by
+  PII-ADAPT-1, #35).** Spring AI and LangChain4j adapters tokenize input and automatically
+  re-identify `<ENTITY_n>` tokens in accepted model output only after output rails, strictly
+  from an explicit non-secret allow-list (empty default). Configure
+  `jguardrails.reidentify-entities` for Spring Boot or pass `Set<PiiEntity>` to the adapter
+  constructors; secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are
+  rejected and never restored automatically. Direct `ReversiblePiiMasker.reidentify` remains
+  an explicit manual API.
 - **Disabling `response_format: {"type":"json_object"}`.** `OpenAiClient` enables JSON object
   mode by default. Build the client manually with
   `OpenAiClient.builder()...jsonObjectResponseFormat(false).build()` and pass it to
@@ -450,8 +490,10 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
   removes empty sessions during `cleanupExpired()`, and throttles cleanup triggered by
   `tokenize` to at most once per minute. `ReversiblePiiMasker.Builder` exposes `maxSessions(int)`.
 - `reversible-pii-mask`/`reversible-pii-masker` tokenizes values in Spring AI and LangChain4j
-  pipelines, but the adapters do not currently restore tokens in model responses. Restore
-  explicitly with `ReversiblePiiMasker.reidentify(text, context)` or use `PiiMasker`.
+  pipelines; since PII-ADAPT-1 (#35) adapters also restore tokens in accepted model output
+  after output rails from an explicit non-secret allow-list (empty default; secret entities
+  rejected). Explicit programmatic `ReversiblePiiMasker.reidentify(text, context)` remains
+  available and unchanged; `PiiMasker` remains the non-reversible alternative.
 
 ## Breaking changes in 1.1.1 (from 1.1.0)
 

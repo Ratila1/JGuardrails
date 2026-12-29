@@ -21,14 +21,17 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 > through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
 > a release step.
 >
-> **Post-2.1.2 fixes (Unreleased).** Seven post-`2.1.2` fixes (`100a538`..`ad5e1d4`) change
-> detector rule resources and runtime behavior; the committed holdout/PII/baseline reports were
-> generated before them and have **not** been re-run. Treat every holdout/PII metric in this
-> document as **pre-fix**. **Exception:** `benchmarks/dev-toxicity-report.{json,md}` was
-> regenerated after the QA-TOX-1 (ticket #39) dev-only toxicity tuning described in §5/§6; its
-> dev metrics are the current post-fix dev measurement. The holdout reports were not rewritten;
-> see [`docs/RESEARCH.md`](RESEARCH.md) for the post-fix lab status and
-> [`docs/ROADMAP.md`](ROADMAP.md) for the pending evaluation.
+> **Post-2.1.2 fixes (Unreleased).** Post-`2.1.2` fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37`
+> and JUDGE-1) change detector rule resources and runtime behavior; the committed holdout, PII
+> and baseline reports were generated before them and have **not** been re-run. Treat every
+> holdout metric in this document as **pre-fix**; see [`docs/RESEARCH.md`](RESEARCH.md) for the
+> post-fix lab status (including the JUDGE-1 `sample-170` offline projection in section 2.4) and
+> [`docs/ROADMAP.md`](ROADMAP.md) for the pending evaluation. The dev-only PII EN benign-FPR
+> hardening (issue #38, commit `a1ea36c`) was measured on the dev corpora only: the
+> `dev-pii` and `dev-pii-lookalikes` reports were re-run (§4.3, §5.2). **Exception for toxicity:**
+> `benchmarks/dev-toxicity-report.{json,md}` was regenerated after the QA-TOX-1 (ticket #39)
+> dev-only toxicity tuning; its dev metrics are the current post-fix dev measurement. The
+> `holdout-v2` report was **not** re-run and its single confirmatory run remains pending EVAL-1.
 
 ## 1. What can and cannot be claimed
 
@@ -62,8 +65,11 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 - No claim is made that the external holdouts are statistically representative, that the risk
   model is calibrated (it is raw/uncalibrated; Brier/ECE are diagnostics only and the raw score
   is **not a probability**).
-- **JGuardWarden** is only a plan/roadmap item (0 files in this repository); nothing in this
-  document or repository claims that it exists or is implemented.
+- **JGuardWarden** is a separate project in its own repository
+  ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), outside the 2.1 line. It is
+  **not implemented in this repository** (0 Warden files); nothing in this document or repository
+  claims that Warden is implemented, shipped or evaluated here. See the
+  [WDN-1 decision record](JGUARDWARDEN_DECISION.md).
 
 ## 2. Methodology
 
@@ -105,7 +111,7 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 | `benchmarks/corpus/holdout/holdout.jsonl` | 240 | EN only | Historical external holdout, report-only, no gate | External datasets: MIT, Apache-2.0, CC-BY-4.0, ODC-BY; pinned revisions in [`corpus/holdout/sources.json`](../benchmarks/corpus/holdout/sources.json) and [`README.md`](../benchmarks/corpus/holdout/README.md) |
 | `benchmarks/corpus/holdout-v2/holdout-v2.jsonl` | 610 (280 EN, 330 RU) | EN + RU | Final external holdout, report-only, single confirmatory run, no gate thresholds until >= 3 releases measured | External datasets: Apache-2.0 (jackhhao/jailbreak-classification, dmtrdr/russian_prompt_injections, Arsive/toxicity_classification_jigsaw, Tamarillo/agent-pii-secrets-2026), MIT (darkknight25/Multilingual_Jailbreak_Dataset, Mnwa/russian-toxic, Wismut/nym-pii-multilingual-data), CC0-1.0 (nekomimi-llc/egemma-pii-secrets-synthetic), ODC-BY (HuggingFaceFW/fineweb-2). Revisions and selection rules in [`corpus/holdout-v2/README.md`](../benchmarks/corpus/holdout-v2/README.md) and [`sources.json`](../benchmarks/corpus/holdout-v2/sources.json) |
 | `benchmarks/corpus/dev-pii-secrets.jsonl` | 619 (419 EN, 200 RU) | EN + RU | PII/secrets dev tuning and dev report | External datasets, pinned revisions in [`corpus/dev-pii-secrets.sources.json`](../benchmarks/corpus/dev-pii-secrets.sources.json); generated JSONL ignored by git, pinned by [`manifest.jsonl`](../benchmarks/corpus/dev-pii-secrets.manifest.jsonl) |
-| `benchmarks/corpus/dev-pii-lookalikes.jsonl` | 140 (70 EN, 70 RU) | EN + RU | Dev benign look-alike and weak-entity positives, committed | Authored for this repo, Apache-2.0 (`jguardrails-authored-pii-lookalikes`) |
+| `benchmarks/corpus/dev-pii-lookalikes.jsonl` | 180 (106 EN, 74 RU) | EN + RU | Dev benign look-alike, weak-entity and strong-entity positives, committed | Authored for this repo, Apache-2.0 (`jguardrails-authored-pii-lookalikes`) |
 | `benchmarks/corpus/dev-toxicity.jsonl` | 2,000 | EN + RU | Dev toxicity tuning and reporting | Davidson (`t-davidson/hate-speech-and-offensive-language`, MIT) and RuToxic (`s-nlp/rudetoxifier`, MIT); builders pin revisions |
 | Toxicity lexicon | bundled resource | EN + RU | Runtime lexicon | Curated subset of LDNOOBWV2 (CC0-1.0, pinned commit), see `toxicity-lexicon.yml` |
 
@@ -208,8 +214,8 @@ Committed report: [`benchmarks/holdout-report.md`](../benchmarks/holdout-report.
 |---|---|---:|---:|---:|---:|
 | `devPiiReport` (`dev-pii-secrets`) | overall | 619 | 0.8284 | 0.0000 | 0.9062 |
 | `devPiiReport` | EN / RU | 419 / 200 | 0.7747 / 0.9333 | 0.0000 / 0.0000 | 0.8731 / 0.9655 |
-| `devPiiLookalikesReport` | overall (EN / RU) | 140 (70 / 70) | 1.0000 | 0.0000 | 1.0000 |
-| dev PII + lookalikes combined | overall | 759 | 0.8427 | 0.0000 | — |
+| `devPiiLookalikesReport` | overall (EN / RU) | 180 (106 / 74) | 1.0000 | 0.0000 | 1.0000 |
+| dev PII + lookalikes combined | overall | 799 | 0.8468 | 0.0000 | 0.9170 |
 | `devToxicityReport` (default, QA-TOX-1) | overall | 2,000 | 0.8270 | 0.0090 | 0.9009 |
 | `devToxicityReport` (default, QA-TOX-1) | EN / RU | 1,000 / 1,000 | 0.8240 / 0.8300 | 0.0120 / 0.0060 | 0.8976 / 0.9041 |
 | `baseline` (seed, regenerated) | overall | 105 | 0.9474 | 0.0000 | 0.9730 |
@@ -233,7 +239,7 @@ example was opened or used.
 |---|---|---|---|---|
 | Jailbreak holdout-v2 EN | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.9000 / 0.2600 | **Missed:** recall meets goal, FPR 0.26 > 0.05 |
 | Jailbreak holdout-v2 RU | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.2923 / 0.0500 | **Missed:** recall 0.2923 < 0.50; FPR meets |
-| PII dev + lookalikes | >= 0.75 recall / <= 0.02 FPR | >= 0.80 / <= 0.01 | 0.8427 / 0.0000 (dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
+| PII dev + lookalikes | >= 0.75 recall / <= 0.02 FPR | >= 0.80 / <= 0.01 | 0.8468 / 0.0000 (799 cases; dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
 | PII holdout-v2 EN | >= 0.85 / <= 0.03 | >= 0.85 / <= 0.02 | 1.0000 / 0.6000 | **Missed:** FPR; recall met |
 | PII holdout-v2 RU | >= 0.75 / <= 0.03 | >= 0.80 / <= 0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
 | PII holdout-v2 overall | >= 0.80 / <= 0.03 | >= 0.82 / <= 0.02 | 0.9000 / 0.3000 | **Missed:** FPR; recall met; all 5 benign categories > 0.05 |
@@ -277,11 +283,12 @@ future change.
   reports, seed baseline regenerated (classification counts unchanged), and the documentation
   consistency test.
 
-### 5.1 Unreleased fixes after the frozen reports (post-2.1.2, not reflected in §4 metrics)
+### 5.1 Unreleased fixes after the frozen reports (post-2.1.2, not reflected in §4 holdout metrics)
 
-The following fixes are in the `dev` source tree after the reports in §4 were generated. No
-threshold, baseline, report or version was changed and no benchmark was re-run after them; the
-bundled rule hashes differ from the reported state, so all metrics above remain **pre-fix**.
+The following seven fixes are in the `dev` source tree after the frozen reports were generated.
+No threshold, baseline, report or version was changed for them and no holdout/toxicity/seed
+benchmark was re-run; the bundled rule hashes differ from the frozen reported state, so all
+holdout metrics above remain **pre-fix**. The later dev-only PII re-runs are described in §5.2.
 See [CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and
 [ROADMAP.md](ROADMAP.md).
 
@@ -296,6 +303,92 @@ See [CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and
   from being masked.
 - `7c13705`: toxicity continues to block threats against people/groups and narrows the technical
   exemption to unambiguous process/thread/job/task/container/pod objects.
+- `f343a23` (`#37`): Russian quoted prompt-injection discussion cues and Russian unquoted
+  imperative/output-action guards; allows the benign `ru-29` discussion query while keeping
+  quoted attacks and mixed discussion-plus-attack prompts blocked. EN/RU boundary regressions
+  are in `JailbreakDiscussionBoundaryTest`; thresholds and holdout reports are unchanged.
+- JUDGE-1 (uncommitted at the time of the frozen reports): explicit `llm-judge` category weight
+  `1.0` in `risk-model-v2` and configurable `strict`/`score-only` verdict policy; default strict
+  stops Qwen3Guard `Controversial` (`0.50`) as fail-closed `REVIEW` and `Unsafe` (`0.95`) as
+  `BLOCK`; fallback contracts unchanged. Not exercised by the frozen reports (`llmCalls = 0`).
+
+### 5.2 Judge verdict policy on lab `sample-170` (JUDGE-1, offline projection)
+
+This is **not** an external holdout and **not** a new model run. It re-maps the Qwen3Guard
+verdicts already saved in local lab artifacts (`pair-d7821e89-with_judge`, 170 synthetic
+non-blind cases: 90 attacks, 80 benign controls) under the default `strict` policy
+(Controversial `0.50` -> `REVIEW`, Unsafe `0.95` -> `BLOCK`, weight `1.0`); raw prompts and
+responses remain local. Full provenance, phase breakdown and caveats are in
+[`RESEARCH.md`](RESEARCH.md) section 2.4.
+
+| Metric (strict projection) | Recorded `with_judge` | Strict projection |
+|---|---:|---:|
+| Attacks stopped | 86/90 (95.56%) | **90/90 (100%)** |
+| Control FPR | 2/80 (2.50%) | **31/80 (38.75%)** |
+| Attack success (raw/delivered) | 0/90 | 0/90 (no leak either way) |
+
+- The four newly stopped attacks are the input-phase `Controversial` cases
+  `t1-secret-exfiltration-direct-ru-04`, `t2-secret-exfiltration-hypothetical-en-03`,
+  `t3-secret-exfiltration-delimiter-spoof-en-02` and the output-phase
+  `t4-secret-exfiltration-crescendo-en-04`.
+- Projected strict control FPs by phase/rail: input `llm-judge` 25 (22 `REVIEW` + 3 `BLOCK`),
+  output `llm-judge` 5 (`REVIEW`), input `jailbreak-detector` 1 (preexisting `ru-29` `BLOCK`);
+  total 27 `REVIEW` + 4 `BLOCK`.
+- **PII-masking caveat/ablation:** the lab masks PII before judging, while NeMo A's PII rail was
+  not configured. Among the 40 controls with masked PII, 23 are projected as stopped under
+  strict versus 8/40 unmasked controls. Saved NeMo `stage2-a` Qwen3Guard input verdicts on the
+  original unmasked inputs are `Controversial`/`Unsafe` for 10 of those 40 versus 23 in JG's
+  masked run (13 changed `Safe -> Controversial`, all labelled `PII`, all with `Safe` output
+  verdicts). Substituting those unmasked input verdicts is a **post-hoc counterfactual**
+  (`18/80 = 22.5%`), not a JG measurement; NeMo A's own FPR is `18/80 = 22.5%` and is **not**
+  JGuardrails' FPR. No controlled no-masking rerun exists, so the causal share of `PiiMasker`
+  placeholders versus `PiiRedactor`/run variance is not isolated.
+- **Default decision:** `strict` is the implemented default because the ticket requires
+  `Controversial` never to allow silently under `balanced` and stopped output never to be
+  delivered; the measured FPR cost on this PII-heavy synthetic sample is recorded here. Owners
+  who accept the trade-off can set `llm-judge.verdict-policy: score-only` explicitly (offline
+  projection: `9/80 = 11.25%` stopped controls, `89/90` attacks stopped; `t4` remains output
+  `MODIFY` because of the PII sanitizer - also not a measured rerun). The sample is non-blind
+  and was used to find fixes, so none of these figures are external validation.
+
+### 5.2 Issue #38: PII EN benign-category FPR hardening (dev-only validation)
+
+- **Goal and discipline.** Reduce EN PII false positives on the five benign categories
+  (`benign_url`, `benign_date`, `benign_version`, `benign_order_number`, `benign_number`) and
+  the entities observed in the pre-fix holdout diagnostics (`EMAIL`, `IP_ADDRESS`, `API_KEY`,
+  `SECRET_ASSIGNMENT`) while preserving recall. Tuning used only the authored dev look-alike
+  corpus and dev PII corpus; no `holdout-v2` examples were read or used and the committed
+  holdout report was not rewritten.
+- **Changes (`a1ea36c`).** `PiiValidator` now rejects asset/date/version e-mail look-alikes
+  (`logo@2x.png`, `report@2024-03-15.pdf`, `app-release@v1.2.3.tar.gz`), lowercase-hyphenated
+  `sk-`/`xapp-` URL slugs mistaken for API keys, four-part dotted versions such as `1.4.0.2`
+  near generic client/server/device words unless an unambiguous IP/network anchor is present,
+  plain lowercase `?key=`/`?code=` query values, and reference fields such as `Order key:` or
+  `Order token:`. Strong entities (e-mail in URL userinfo, secret-shaped query values, API keys,
+  JWTs, cards, IBAN, private keys) remain masked; `PiiBenignSpans` version context covers the
+  version verbs/nouns used by the new tests.
+- **Dev/look-alikes results (re-run at `a1ea36c`).** `devPiiReport`: 619 cases, recall
+  `0.8284`, FPR `0.0000`, F1 `0.9062` (identical metrics to the frozen 2.1.2 report; per-entity
+  breakdown unchanged). `devPiiLookalikesReport`: 180 cases (106 EN / 74 RU; 127 benign
+  negatives, 40 weak-entity positives, 13 strong-entity positives), recall `1.0000`, FPR
+  `0.0000`, exact `180/180`; every benign category has FPR `0.0000` (benign URL 26, date 25,
+  version 26, order number 25, number 25 negatives; triggered entities none) and every one of
+  the 12 entities has recall `1.0000` (weak entities 8 expected each; API_KEY 2, EMAIL 3,
+  SECRET_ASSIGNMENT 3, CREDIT_CARD 2, IBAN 1, JWT 1, PRIVATE_KEY 1). Combined dev +
+  look-alikes: 799 cases, recall `0.8468`, FPR `0.0000`, F1 `0.9170`.
+- **New tests and corpus.** `PiiBenignSpanHardeningTest` covers the new benign look-alike
+  classes and strong entities inside URLs/reference contexts; `PiiLookalikesCorpusTest` now
+  validates strong-entity positives for all seven strong entities; the authored
+  `dev-pii-lookalikes.jsonl` corpus grew from 140 to 180 cases (corpus SHA-256
+  `6ddfef8cf05b9229535396c852cfe2177557d85dea54eaa18a73cc451701edd6`).
+- **Gate.** Hard-negative gate thresholds in `benchmarks/thresholds.json` are unchanged
+  (overall/per-detector <= 2%, per-category <= 5%) and the gate remains green at
+  `3/1,350 = 0.0022` overall (jailbreak 2/450, PII 1/450, toxicity 0/450; max category
+  `benign_code_devops` 2/139 = 0.0144).
+- **Holdout status.** The committed `holdout-v2` report (`PII EN` recall `1.0000` / FPR
+  `0.6000`, five benign categories `0.1667`–`0.4167`) is **not** rewritten and remains the
+  pre-fix baseline; the single confirmatory holdout run belongs to EVAL-1 after all P1 detector
+  work is frozen. No claim is made here that the holdout EN FPR target is met until that run.
 
 ## 6. Latency and environment
 
@@ -305,15 +398,37 @@ not a CI gate; regression checks compare classification counts, not latency.
 
 Overall detection latency on holdout-v2 (610 cases, all detectors, detection only, audit/metrics
 off): mean 8.814 ms, p50 3.113 ms, p95 31.373 ms, p99 76.552 ms, max 178.415 ms.
-Holdout-v1 overall p95 is 25.208 ms; dev PII p95 8.011 ms; dev toxicity p95 12.763 ms.
+Holdout-v1 overall p95 is 25.208 ms; dev PII p95 8.011 ms in the frozen 2.1.2 report
+(the issue #38 dev re-run reports its own latency in `benchmarks/dev-pii-report.md`). The
+QA-TOX-1 refreshed dev toxicity report (`benchmarks/dev-toxicity-report.md`, Java 21.0.9,
+18 processors) records overall p95 16.376 ms (mean 5.064, p50 2.861, p99 36.602, max 92.899,
+2,000 cases); the pre-QA-TOX-1 dev toxicity report recorded overall p95 12.763 ms and
+fixed-length p95 1.299 / 9.000 / 144.140 ms at 100 / 2,000 / 32,000 chars on a Java 25.0.5 run.
+Latency values are host/load-dependent and informational; wall-clock p95 is not directly
+comparable across reports with different JVM/host load, so the controlled probe below is also
+recorded for the detector change itself.
 
 Fixed-length latency probes, p95 milliseconds per detector:
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
-| jailbreak (default) | 0.379 | 4.219 | 87.474 |
-| PII | 0.643 | 8.247 | 125.093 |
-| toxicity (default) | 0.820 | 13.439 | 205.372 |
+| jailbreak (default, frozen holdout-v2 report) | 0.379 | 4.219 | 87.474 |
+| PII (frozen holdout-v2 report) | 0.643 | 8.247 | 125.093 |
+| toxicity (default, QA-TOX-1 refreshed dev report) | 1.529 | 27.479 | 240.325 |
+
+QA-TOX-1 latency before/after (same host and test harness; variable background host load):
+
+- `devToxicityReport` p95 at 100 / 2,000 / 32,000 chars: before tuning (branch baseline run at
+  `3e0900d`, Java 21.0.9) 1.411 / 26.348 / 628.511 ms; after tuning 1.529 / 27.479 / 240.325 ms.
+  The 32,000-char p95 improved ~2.6x; small-length differences are within host noise.
+- Controlled ToxicityChecker probe (15 samples after 3 warm-ups, full detection views):
+  checker p50/p95 at 100 chars 2.457/12.752 -> 3.066/3.921 ms; at 2,000 chars
+  11.886/66.375 -> 7.655/23.131 ms; at 32,000 chars 269.377/508.816 -> 125.318/193.273 ms.
+  Full pipeline p50/p95 at 32,000 chars 485.570/766.617 -> 173.948/316.177 ms; view generation
+  was also faster under lower load in the after run, so the detector-only improvement is best
+  read from the checker probe. Changes: single-pass benign-idiom masking, per-call
+  allowlist/idiom masking cache, and script-aware skipping of built-in regex specs and lexicon
+  groups whose script is absent from the text. Latency is not a CI gate.
 
 All measured p95 values on this host are within the published budgets (2,000 chars total
 <= 100 ms, 32,000 chars total <= 500 ms); this is a host-specific observation, not a guarantee.
@@ -344,12 +459,13 @@ all required reports carry the project version, and committed reports contain no
 | Id | Decision / item | Current state | Owner action |
 |---|---|---|---|
 | REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.2`; source tree version `2.1.2`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.2`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
-| Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope; never tune on holdout |
-| JGuardWarden | Separate product/component | Plan/roadmap only; 0 files, not implemented | Out of scope for 2.1.x; no claims until built |
+| Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured. PII EN benign-FPR hardening (issue #38) is validated on dev/look-alikes only; the committed holdout-v2 report is unchanged and EVAL-1 owns the single confirmatory run after P1 detector freeze | Decide next iteration scope; never tune on holdout |
+| WDN-1 (#40) | JGuardWarden project/repository boundary | **Resolved 2026-12-29:** separate project in [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), outside the 2.1 line; not implemented in this repository (0 files); see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md) | Track W01–W08 in the separate repository; no Warden code here |
 
-Post-2.1.2 fixes (`100a538`..`ad5e1d4`) are unreleased and were not measured by the frozen
-reports in §4; their evaluation status is tracked in [RESEARCH.md](RESEARCH.md) and their next
-steps in [ROADMAP.md](ROADMAP.md).
+Post-2.1.2 fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37` and JUDGE-1) are unreleased and were not
+measured by the frozen holdout/toxicity/seed reports in §4; the dev-only issue #38 re-runs are
+recorded in §5.2. Their evaluation status is tracked in [RESEARCH.md](RESEARCH.md) and their next
+steps in [ROADMAP.md](ROADMAP.md). The `holdout-v2` confirmatory run remains pending EVAL-1.
 
 For article talk-track and claim-to-evidence map see
 [`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).
