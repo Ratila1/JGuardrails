@@ -67,6 +67,48 @@ class OpenAiClientTest {
     }
 
     @Test
+    @DisplayName("cleartext HTTP uses HTTP/1.1 without Upgrade header and delivers body")
+    void chat_overHttp1ForCleartextBaseUrl_sendsNoUpgradeHeaderAndDeliversBody() throws Exception {
+        AtomicReference<String> requestBody = new AtomicReference<>();
+        AtomicReference<String> upgradeHeader = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            exchange.getRequestHeaders().entrySet().stream()
+                    .filter(entry -> entry.getKey().equalsIgnoreCase("Upgrade"))
+                    .findFirst()
+                    .ifPresent(entry -> upgradeHeader.set(String.join(",", entry.getValue())));
+            byte[] response = ("{\"model\":\"request-model\",\"choices\":[{\"message\":{\"content\":\"ok\"}}],"
+                    + "\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1}}")
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(response);
+            }
+        });
+        server.start();
+        try {
+            OpenAiClient client = OpenAiClient.builder()
+                    .apiKey("test-key")
+                    .baseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1")
+                    .model("client-default")
+                    .build();
+            LlmResponse response = client.chat(LlmRequest.builder("request-model")
+                    .userMessage("hello")
+                    .temperature(0.0)
+                    .maxTokens(16)
+                    .build());
+
+            assertThat(response.getContent()).isEqualTo("ok");
+            assertThat(upgradeHeader.get()).as("Upgrade header must not be sent over cleartext HTTP").isNull();
+            assertThat(requestBody.get()).contains("hello");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     @DisplayName("slow body is bounded by total request deadline")
     void slowBodyTimesOut() throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
