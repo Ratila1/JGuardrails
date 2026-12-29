@@ -61,8 +61,9 @@ vendor lock-in.
   corrected `Mnwa/russian-toxic` label direction (errata: the old `holdout-v2` report is
   superseded), regenerated historical `holdout-v1` report, and an internal 1,350-case
   hard-negative regression gate (not an external validation set).
-- **Release confidence:** `verifyBinaryCompatibility` (japicmp against pinned v2.0.0 modules), no
-  breaking public Java API changes vs 2.0.0, runnable Spring Boot example in `jguardrails-examples`.
+- **Release confidence:** `verifyBinaryCompatibility` (japicmp against pinned previous-version
+  v2.1.2 and historical v2.0.0 module baselines), no breaking public Java API changes vs 2.0.0,
+  runnable Spring Boot example in `jguardrails-examples`.
 - **Streaming, adapters and controls:** Spring AI 1.x and LangChain4j 1.x adapters guard history,
   tool calls/results and all output generations; streaming is buffered-and-guarded by default
   (`jguardrails.streaming=buffered`, bounded by `jguardrails.streaming-max-chars`, default

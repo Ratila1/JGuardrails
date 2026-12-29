@@ -9,30 +9,21 @@ date; release, tagging and publication remain human decisions.
 
 ## P0 — Correctness of evidence and release state
 
-- **Post-2.1.2 fixes and evaluation record.** Seven post-`2.1.2` fixes are committed
-  (`100a538`, `4ec5bd5`, `3a9e956`, `d0d4c89`, `38eb576`, `7c13705`, `ad5e1d4`) without a
-  version bump. The committed benchmark reports were generated before them and have not been
-  re-run; they are explicitly marked pre-fix. Decide the next release/version scope, then run
-  the next controlled evaluation cycle with the existing threshold and holdout discipline
-  (no tuning on holdout; previous reports marked non-final if superseded).
-- **REL-0 external verification.** The repository-side 2.1.2 preparation is done; human release
-  steps remain: verify Maven Central metadata/artifacts and GitHub Release for `v2.1.2`, run a
-  clean-install test from Central on JDK 17 and 21, and mark the `v2.1.0` GitHub Release as
-  superseded/errata (do not move the `v2.1.0` tag). Release workflows, tags and publication are
-  intentionally out of scope for maintenance pushes to `dev`.
-- **Automatic corpus-overlap gate in CI.** `V2CorpusTest` checks normalized-hash overlap only
-  when generated holdout/dev JSONL files are present, and normal CI does not generate those
-  files. Restore an automatic overlap check that works from committed manifests/hashes without
-  requiring local corpora, and keep the builder's label-direction assertion covered.
-- **Previous-version binary-compatibility baseline.** The only pinned japicmp baseline is
-  v2.0.0. Add the previous patch/minor baseline when a release is prepared so patch releases
-  are checked against the immediately preceding published version.
-- **PII/toxicity rule opt-outs.** The specification required runtime-visible default changes
-  from new PII/toxicity rules to be switchable. Document and test an opt-out/configuration path
-  for the post-2.1.2 rule changes before advertising them as default-upgrade-safe.
-- **Human sign-off on PII storage/protection.** The specification's 2.1 readiness checklist
-  requires a human review of how PII is stored and protected (vault/TTL, logs, reports, adapter
-  handling). Record the sign-off before the next release.
+- **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
+  post-`2.1.2` fixes and current P0 changes stay in `dev` without a version bump, tag or
+  publication. Committed benchmark reports were generated before the code changes and remain
+  explicitly marked pre-fix. The next controlled evaluation cycle (`EVAL-1` #48) stays pending
+  until the P1 detector/quality work is accepted; use the existing threshold and holdout
+  discipline (no tuning on holdout; previous reports marked non-final if superseded).
+- **REL-0 external verification — one human step outstanding.** Verified 2026-12-29: Maven
+  Central metadata and all `io.github.ratila1:*:2.1.2` artifacts exist, GitHub Release `v2.1.2`
+  assets/checksums match Central artifact SHA-256 values, and clean consumer builds from Central
+  with BOM `2.1.2` passed on JDK 17 and 21 (JDK 21 runtime check passed). The `v2.1.0` tag was
+  not moved. Remaining human step: mark GitHub Release `v2.1.0` as superseded/errata with a
+  pointer to `2.1.2`.
+- **P1 prerequisite before next release.** PII human sign-off is recorded as **approved with
+  conditions** in [`PII_PROTECTION_REVIEW.md`](PII_PROTECTION_REVIEW.md): complete `PII-ADAPT-1`
+  (#35, automatic reversible masking/re-identification in adapters) before the next release.
 
 ## P1 — Unimplemented features from the specifications
 

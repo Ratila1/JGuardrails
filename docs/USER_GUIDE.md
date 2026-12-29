@@ -856,6 +856,18 @@ such as `код: 123456`, `код доступа 778899` or `код подтве
 remain excluded. Holdout-v2 still shows a high PII EN false-positive rate (0.6000) on benign
 look-alikes; review the diagnostics in [Quality](QUALITY.md) before relying on strict PII FPR.
 
+**Opt-outs for post-2.1.2 PII rule changes.** The current behavior is the default; each
+behavior-changing group can be restored to the 2.1.2 behavior through the builder or YAML:
+`dateLikePhoneMasking(false)` / `date-like-phone-masking: false` (phone containing a date-like
+substring is not masked), `trailingDelimiterIsolation(false)` /
+`trailing-delimiter-isolation: false` (trailing `<|...|>` delimiters are treated as part of a
+secret match) and `russianCodeSecretContext(false)` / `russian-code-secret-context: false`
+(bare Russian `код` free-text assignments are masked without the secret-context guard). The
+same builder methods are available on `OutputPiiScanner.Builder` and
+`ReversiblePiiMasker.Builder`; the YAML keys apply to `pii-mask`, `output-pii-scan` and
+`reversible-pii-masker`/`reversible-pii-mask`. Prefer the current defaults for new deployments
+and use these switches only for a controlled migration.
+
 ```java
 PiiMasker masker = PiiMasker.builder()
     .entities(
@@ -994,7 +1006,7 @@ ToxicityChecker checker = ToxicityChecker.builder()
     .build();
 ```
 
-Custom lists accept EN/RU single words (with wordforms) and multi-word phrases. Builder aliases: `addBlockedWord`, `addBlockedPhrase`, `blocklist`/`blockList`, `addAllowedWord`, `addAllowedPhrase`, `allowlist`/`allowList`; `lexiconEnabled(false)` disables only the bundled lexicon while custom lists remain active. In Spring YAML (`toxicity-check`) use `blocklist`/`allowlist` (or `custom-block-list`/`custom-allow-list`) and `lexicon-enabled`.
+Custom lists accept EN/RU single words (with wordforms) and multi-word phrases. Builder aliases: `addBlockedWord`, `addBlockedPhrase`, `blocklist`/`blockList`, `addAllowedWord`, `addAllowedPhrase`, `allowlist`/`allowList`; `lexiconEnabled(false)` disables only the bundled lexicon while custom lists remain active. In Spring YAML (`toxicity-check`) use `blocklist`/`allowlist` (or `custom-block-list`/`custom-allow-list`) and `lexicon-enabled`. The post-2.1.2 technical-object exemption for `hate/despise/kill all ...` is on by default; `technicalObjectExemptions(false)` in the builder or `technical-object-exemptions: false` in YAML restores the 2.1.2 legacy pattern that also flags technical process/thread/job/task/container/pod phrases.
 
 **Supported languages:**
 - Regex patterns: EN / RU / FR / DE / ES / PL / IT
@@ -1276,6 +1288,10 @@ jguardrails:
           - CREDIT_CARD
           - IBAN
         strategy: redact        # redact | mask-partial | hash
+        # optional post-2.1.2 opt-outs (defaults preserve current behavior):
+        # date-like-phone-masking: true
+        # trailing-delimiter-isolation: true
+        # russian-code-secret-context: true
 
     - type: topic-filter
       enabled: true
@@ -1304,6 +1320,7 @@ jguardrails:
           - THREATS
           - SELF_HARM
           - THIRD_PERSON_ABUSE
+        # technical-object-exemptions: true  # false restores the 2.1.2 legacy pattern
 
     - type: output-pii-scan
       enabled: true
@@ -1978,7 +1995,7 @@ JGuardrails **2.1.2** is the corrected release selected by owner decision **REL-
 ### Added
 - **Maven Central and BOM:** `jguardrails-bom` aligns versions of `jguardrails-core`, `jguardrails-detectors`, `jguardrails-llm`, `jguardrails-spring-ai`, `jguardrails-langchain4j` and `jguardrails-micrometer`; signed Central Portal bundle, sources, javadoc and CycloneDX 1.5 SBOM.
 - **Spring Boot example:** `jguardrails-examples` provides a runnable Spring AI app with a deterministic local fake `ChatModel`, blocking `/api/chat` and SSE `/api/chat/stream` endpoints, and smoke coverage for blocking, PII masking, history and tool calls.
-- **Binary compatibility gate:** `verifyBinaryCompatibility` runs japicmp against pinned v2.0.0 module JARs during `build`.
+- **Binary compatibility gate:** `verifyBinaryCompatibility` runs japicmp against pinned v2.1.2 and v2.0.0 module JAR baselines during `build`.
 - **Manifest-pinned evaluation corpora (v2):** bilingual EN/RU `holdout-v2` (610 cases, final corrected labels) and `dev-pii-secrets` (619 cases) corpora reproduced from committed manifests with source, revision, line and text SHA-256 provenance; the 240-case `holdout-v1` historical report was also regenerated with provenance.
 - **PII diagnostics and quality documents:** PII span/benign-category diagnostics in reports, authored `dev-pii-lookalikes` corpus, `docs/QUALITY.md`, `docs/ARTICLE_NOTES.md`, `DocumentationConsistencyTest`.
 
@@ -2004,12 +2021,18 @@ benchmark reports predate them and have not been re-run; see
 - OpenAI-compatible HTTP clients use HTTP/1.1 for cleartext `http://` endpoints; HTTPS behavior
   is unchanged.
 - PII fixes: phone masking inside date-like spans and delimiter-only secret false positives were
-  corrected, and Russian `код` now requires secret-assignment context.
+  corrected, and Russian `код` now requires secret-assignment context. The three changes are
+  switchable via `PiiMasker`/`OutputPiiScanner`/`ReversiblePiiMasker` builder flags
+  (`dateLikePhoneMasking`, `trailingDelimiterIsolation`, `russianCodeSecretContext`) and YAML
+  keys (`date-like-phone-masking`, `trailing-delimiter-isolation`,
+  `russian-code-secret-context`).
 - Jailbreak fixes: quoted prompt-injection meta-discussion is allowed only with a same-sentence
   discussion cue and no unquoted attack action; quoted attacks followed by a separate
   explanation request are rejected.
 - Toxicity fix: threats/hate against people and groups remain blocked; only unambiguous
-  technical process/thread/job/task/container/pod objects are exempted.
+  technical process/thread/job/task/container/pod objects are exempted. Restore the 2.1.2
+  legacy pattern with `ToxicityChecker.Builder.technicalObjectExemptions(false)` or YAML
+  `technical-object-exemptions: false`.
 - Judge fallback metadata: `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
   (backward-compatible constructor retained); `JudgeException` adds matching getters and
   constructor. No breaking public Java API changes.

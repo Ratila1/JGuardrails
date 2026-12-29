@@ -261,43 +261,52 @@ dependencies {
     japicmpClasspath("com.github.siom79.japicmp:japicmp:1.1.0")
 }
 
-val binaryCompatibilityBaseline = layout.projectDirectory.dir("gradle/binary-compatibility/v2.0.0")
+val binaryCompatibilityBaselines = linkedMapOf(
+    "v2.1.2" to layout.projectDirectory.dir("gradle/binary-compatibility/v2.1.2"),
+    "v2.0.0" to layout.projectDirectory.dir("gradle/binary-compatibility/v2.0.0")
+)
 val verifyBinaryCompatibility = tasks.register("verifyBinaryCompatibility") {
     group = "verification"
-    description = "Checks binary compatibility of published modules against the v2.0.0 baseline with japicmp"
+    description = "Checks binary compatibility of published modules against all pinned baselines " +
+        "(${binaryCompatibilityBaselines.keys.joinToString()}) with japicmp"
 }
 
 publishableProjects.forEach { module ->
     val taskSuffix = module.removePrefix("jguardrails-")
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         .replace("-", "")
-    val verifyModuleTask = tasks.register<JavaExec>("verifyBinaryCompatibility$taskSuffix") {
-        group = "verification"
-        description = "Checks binary compatibility of $module against v2.0.0"
-        dependsOn(":$module:jar")
-        classpath = japicmpClasspath
-        mainClass.set("japicmp.JApiCmp")
-        val oldJar = binaryCompatibilityBaseline.file("$module.jar")
-        val newJar = project(":$module").tasks.named<Jar>("jar").flatMap { it.archiveFile }
-        val dependencyClasspath = project(":$module").configurations.named("compileClasspath").map { it.asPath }
-        inputs.file(oldJar)
-        inputs.file(newJar)
-        inputs.files(project(":$module").configurations.named("compileClasspath"))
-        outputs.cacheIf { true }
-        doFirst {
-            val extraClasspath = dependencyClasspath.get()
-            args(
-                "--old", oldJar.asFile.absolutePath,
-                "--new", newJar.get().asFile.absolutePath,
-                "--old-classpath", extraClasspath,
-                "--new-classpath", extraClasspath,
-                "--only-modified",
-                "--report-only-summary",
-                "--error-on-binary-incompatibility"
-            )
+    binaryCompatibilityBaselines.forEach { (baselineVersion, baselineDir) ->
+        val baselineSuffix = "AgainstV" + baselineVersion.removePrefix("v").replace(".", "")
+        val verifyModuleTask = tasks.register<JavaExec>(
+            "verifyBinaryCompatibility$taskSuffix$baselineSuffix"
+        ) {
+            group = "verification"
+            description = "Checks binary compatibility of $module against $baselineVersion"
+            dependsOn(":$module:jar")
+            classpath = japicmpClasspath
+            mainClass.set("japicmp.JApiCmp")
+            val oldJar = baselineDir.file("$module.jar")
+            val newJar = project(":$module").tasks.named<Jar>("jar").flatMap { it.archiveFile }
+            val dependencyClasspath = project(":$module").configurations.named("compileClasspath").map { it.asPath }
+            inputs.file(oldJar)
+            inputs.file(newJar)
+            inputs.files(project(":$module").configurations.named("compileClasspath"))
+            outputs.cacheIf { true }
+            doFirst {
+                val extraClasspath = dependencyClasspath.get()
+                args(
+                    "--old", oldJar.asFile.absolutePath,
+                    "--new", newJar.get().asFile.absolutePath,
+                    "--old-classpath", extraClasspath,
+                    "--new-classpath", extraClasspath,
+                    "--only-modified",
+                    "--report-only-summary",
+                    "--error-on-binary-incompatibility"
+                )
+            }
         }
+        verifyBinaryCompatibility.configure { dependsOn(verifyModuleTask) }
     }
-    verifyBinaryCompatibility.configure { dependsOn(verifyModuleTask) }
 }
 
 tasks.named("check") { dependsOn(verifyBinaryCompatibility) }

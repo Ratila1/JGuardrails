@@ -97,6 +97,10 @@ import java.util.regex.Pattern;
 public class ToxicityChecker implements OutputRail {
 
     private static final Logger log = LoggerFactory.getLogger(ToxicityChecker.class);
+    static final String LEGACY_TECHNICAL_OBJECT_PATTERN_ID = "EN_HATE_DESPISE_ALL_LEGACY";
+    private static final Pattern LEGACY_TECHNICAL_OBJECT_PATTERN = Pattern.compile(
+            "\\b(hate|despise|kill)\\s+all\\s+\\w+",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
     /** Toxicity categories that can be individually enabled. */
     public enum Category {
@@ -162,6 +166,11 @@ public class ToxicityChecker implements OutputRail {
             if (categories.contains(Category.THREATS))            specs.addAll(ToxicityPatterns.THREATS_SPECS);
             if (categories.contains(Category.SELF_HARM))          specs.addAll(ToxicityPatterns.SELF_HARM_SPECS);
             if (categories.contains(Category.THIRD_PERSON_ABUSE)) specs.addAll(ToxicityPatterns.THIRD_PERSON_ABUSE_SPECS);
+            if (categories.contains(Category.HATE_SPEECH)
+                    && !builder.technicalObjectExemptions
+                    && builder.engineOverride == null) {
+                specs.add(new PatternSpec(LEGACY_TECHNICAL_OBJECT_PATTERN_ID, "hate_speech"));
+            }
         }
         // Inline custom blocked words (auto-id)
         for (Map.Entry<String, Pattern> e : builder.customWordEntries) {
@@ -189,6 +198,9 @@ public class ToxicityChecker implements OutputRail {
             rb.register(e.getKey(), e.getValue());
         }
         rb.registerAll(builder.extraEnginePatterns);
+        if (!builder.technicalObjectExemptions) {
+            rb.register(LEGACY_TECHNICAL_OBJECT_PATTERN_ID, LEGACY_TECHNICAL_OBJECT_PATTERN);
+        }
         RegexPatternEngine regexEngine = rb.build();
 
         // ── Keyword sub-engine ────────────────────────────────────────────────
@@ -490,6 +502,7 @@ public class ToxicityChecker implements OutputRail {
         private int priority = 10;
         private boolean multilingualEnabled = true;
         private boolean lexiconEnabled = true;
+        private boolean technicalObjectExemptions = true;
 
         private final Set<Category> categories = new HashSet<>();
 
@@ -676,6 +689,17 @@ public class ToxicityChecker implements OutputRail {
          */
         public Builder lexiconEnabled(boolean enabled) {
             this.lexiconEnabled = enabled;
+            return this;
+        }
+
+        /**
+         * Controls the post-2.1.2 narrow technical-object exemptions for
+         * {@code hate/despise/kill all ...}. When {@code true} (default), unambiguous
+         * process/thread/job/task/container/pod objects are exempt; {@code false} restores the
+         * 2.1.2 legacy pattern that blocks those technical phrases as well.
+         */
+        public Builder technicalObjectExemptions(boolean enabled) {
+            this.technicalObjectExemptions = enabled;
             return this;
         }
 

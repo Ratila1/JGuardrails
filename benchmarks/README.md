@@ -167,12 +167,13 @@ the build script command (`JGUARDRAILS_CORPUS_CACHE=... node benchmarks/corpus/b
 The script applies only documented mechanical filtering and SHA-256 ranking; it never prints
 example text. The generated JSONL corpora are ignored by git; provenance is pinned by the
 committed manifests `corpus/holdout-v2/manifest.jsonl` and `corpus/dev-pii-secrets.manifest.jsonl`.
-Each manifest entry records the source dataset, pinned revision, source row line and SHA-256 of
-the case text. Re-running the script verifies the committed manifests before writing the files.
-`V2CorpusTest` always enforces source/license provenance and manifest integrity, and when the
-generated files are present also enforces schema, minimum counts, EN/RU coverage, content hashes
-and non-overlap with existing dev corpora and the old holdout using normalized-text hashes only
-(no text is shown in failure output).
+Each manifest entry records the source dataset, pinned revision, source row line, SHA-256 of
+the case text and SHA-256 of its normalized text. Re-running the script verifies the committed
+manifests before writing the files. `V2CorpusTest` always enforces source/license provenance,
+manifest integrity and the normalized-hash overlap gate from the committed manifests without
+requiring the generated corpora, and when the generated files are present also enforces schema,
+minimum counts, EN/RU coverage, content hashes and full-corpus non-overlap with existing dev
+corpora and the old holdout (hash counts only; no text is shown in failure output).
 
 ## Authored dev PII lookalikes corpus
 

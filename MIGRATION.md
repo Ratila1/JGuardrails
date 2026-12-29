@@ -58,14 +58,20 @@ numbers as pre-fix (see [CHANGELOG.md](CHANGELOG.md#unreleased),
   is unchanged.
 - **PII/secrets:** phone masking no longer converts spans inside date-like text, delimiter-only
   secret matches are excluded, and Russian `код` requires secret-assignment context (ordinary
-  code prompts such as `Создай код программы-калькулятора` are not masked).
+  code prompts such as `Создай код программы-калькулятора` are not masked). Each change can be
+  reverted to the 2.1.2 behavior at runtime: `dateLikePhoneMasking(false)`,
+  `trailingDelimiterIsolation(false)`, `russianCodeSecretContext(false)` on `PiiMasker`,
+  `OutputPiiScanner` and `ReversiblePiiMasker` builders; YAML keys
+  `date-like-phone-masking`, `trailing-delimiter-isolation` and `russian-code-secret-context`
+  are accepted by `pii-mask`, `output-pii-scan` and `reversible-pii-masker`/`reversible-pii-mask`.
 - **Jailbreak:** quoted prompt-injection meta-discussion is allowed only when a discussion cue
   appears in the same sentence as the quote and there is no unquoted jailbreak action; quoted
   attacks followed by a separate explanation request remain blocked. Set
   `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to disable these exceptions.
 - **Toxicity:** threats/hate against people and groups remain blocked; the technical-object
   exemption in `EN_HATE_DESPISE_ALL` is limited to unambiguous process/thread/job/task/container/pod
-  objects.
+  objects. Set `ToxicityChecker.Builder.technicalObjectExemptions(false)` (YAML
+  `technical-object-exemptions: false`) to restore the 2.1.2 legacy pattern.
 - **Judge fallback metadata:** `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
   (backward-compatible constructor retained); `JudgeException` adds matching getters and
   constructor. There are no breaking public Java API changes.
@@ -73,7 +79,7 @@ numbers as pre-fix (see [CHANGELOG.md](CHANGELOG.md#unreleased),
 ## Upgrading from 2.0.0
 
 JGuardrails 2.1.x has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
-checks against the pinned v2.0.0 modules. Use Maven Central under group `io.github.ratila1` and
+checks against the pinned v2.1.2 previous-version and v2.0.0 historical modules. Use Maven Central under group `io.github.ratila1` and
 import the BOM to align all module versions. Use BOM `2.1.2` for this release (the published
 `2.1.0` artifacts were built from tag `v2.1.0`, are immutable, and are superseded with errata;
 see the decision note above):

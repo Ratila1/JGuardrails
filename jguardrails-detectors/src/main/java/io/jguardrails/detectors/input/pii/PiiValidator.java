@@ -121,7 +121,13 @@ public final class PiiValidator {
     }
 
     public static boolean isValid(PiiEntity entity, String value, String text, int start, int end) {
-        if (PiiBenignSpans.isProtectedForWeakEntity(entity, text, start, end)) {
+        return isValid(entity, value, text, start, end, PiiValidationOptions.DEFAULTS);
+    }
+
+    static boolean isValid(PiiEntity entity, String value, String text, int start, int end,
+                           PiiValidationOptions options) {
+        if (PiiBenignSpans.isProtectedForWeakEntity(entity, text, start, end,
+                options.dateLikePhoneMasking())) {
             return false;
         }
         return switch (entity) {
@@ -132,7 +138,7 @@ public final class PiiValidator {
             case SSN -> hasSsnContext(text, start, end);
             case DATE_OF_BIRTH -> hasBirthContext(text, start);
             case PASSPORT -> hasPassportContext(text, start, end);
-            case SECRET_ASSIGNMENT -> isValidSecretAssignment(value, text, start);
+            case SECRET_ASSIGNMENT -> isValidSecretAssignment(value, text, start, options);
             default -> true;
         };
     }
@@ -428,16 +434,21 @@ public final class PiiValidator {
     }
 
     static String secretAssignmentValue(String matched) {
+        return secretAssignmentValue(matched, PiiValidationOptions.DEFAULTS);
+    }
+
+    static String secretAssignmentValue(String matched, PiiValidationOptions options) {
         int start = secretAssignmentValueOffset(matched);
-        int end = secretAssignmentValueEnd(matched);
+        int end = secretAssignmentValueEnd(matched, options);
         if (start <= 0 || end <= start || end > matched.length()) {
             return "";
         }
         return matched.substring(start, end);
     }
 
-    private static boolean isValidSecretAssignment(String matched, String text, int matchStart) {
-        String value = secretAssignmentValue(matched);
+    private static boolean isValidSecretAssignment(String matched, String text, int matchStart,
+                                                   PiiValidationOptions options) {
+        String value = secretAssignmentValue(matched, options);
         if (value.isEmpty()) {
             if (matched.chars().anyMatch(Character::isWhitespace)) {
                 return false;
@@ -483,6 +494,9 @@ public final class PiiValidator {
             return false;
         }
         if (!hasExplicitSeparator) {
+            if (options.russianCodeSecretContext() && isBareRussianCodePhrase(matched)) {
+                return false;
+            }
             if (CODE_KEY.matcher(keyPart).find()) {
                 if (isExcludedCodeContext(text, matchStart)) {
                     return false;
@@ -501,7 +515,7 @@ public final class PiiValidator {
                 if (trimmed.length() < 6) {
                     return false;
                 }
-                if (!hasSecretSignal(trimmed)) {
+                if (!hasSecretSignal(trimmed, options.trailingDelimiterIsolation())) {
                     return false;
                 }
             }
@@ -631,7 +645,13 @@ public final class PiiValidator {
     }
 
     private static boolean hasSecretSignal(String value) {
-        int end = trimTrailingDelimiterMarkers(value, value.length());
+        return hasSecretSignal(value, true);
+    }
+
+    private static boolean hasSecretSignal(String value, boolean trailingDelimiterIsolation) {
+        int end = trailingDelimiterIsolation
+                ? trimTrailingDelimiterMarkers(value, value.length())
+                : value.length();
         while (end > 0 && ".?!,;:".indexOf(value.charAt(end - 1)) >= 0) {
             end--;
         }
@@ -720,6 +740,10 @@ public final class PiiValidator {
      * quote when the value is quoted.
      */
     static int secretAssignmentValueEnd(String matched) {
+        return secretAssignmentValueEnd(matched, PiiValidationOptions.DEFAULTS);
+    }
+
+    static int secretAssignmentValueEnd(String matched, PiiValidationOptions options) {
         if (isSqlInsert(matched)) {
             int[] range = sqlValueRange(matched);
             return range == null ? -1 : range[1];
@@ -728,13 +752,27 @@ public final class PiiValidator {
         if (start < 1 || start >= matched.length()) {
             return -1;
         }
-        int end = trimTrailingDelimiterMarkers(matched, matched.length());
+        int end = options.trailingDelimiterIsolation()
+                ? trimTrailingDelimiterMarkers(matched, matched.length())
+                : matched.length();
         char quote = matched.charAt(start - 1);
         if ((quote == '"' || quote == '\'')
                 && end > start && matched.charAt(end - 1) == quote) {
             return end - 1;
         }
         return end > start ? end : -1;
+    }
+
+    private static boolean isBareRussianCodePhrase(String matched) {
+        String lower = matched.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("код")) {
+            return false;
+        }
+        if (lower.length() > 3 && Character.isLetterOrDigit(lower.charAt(3))) {
+            return false;
+        }
+        String rest = lower.substring(3).stripLeading();
+        return !(rest.startsWith("доступа") || rest.startsWith("подтверждения"));
     }
 
     private static boolean hasBirthContext(String text, int start) {

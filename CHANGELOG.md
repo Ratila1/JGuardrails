@@ -9,6 +9,23 @@ publication is implied by this section. The committed benchmark reports in `benc
 generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RESEARCH.md) and
 [docs/QUALITY.md](docs/QUALITY.md) for the pre-fix status. No breaking public Java API changes.
 
+### Added
+
+- **Runtime opt-outs for post-2.1.2 PII/toxicity rule changes.** `PiiMasker`,
+  `OutputPiiScanner` and `ReversiblePiiMasker` expose `dateLikePhoneMasking(boolean)`,
+  `trailingDelimiterIsolation(boolean)` and `russianCodeSecretContext(boolean)` builder
+  switches (default `true` = current behavior). `ToxicityChecker` exposes
+  `technicalObjectExemptions(boolean)` (default `true`). The Spring AI `RailFactory` accepts
+  the corresponding YAML keys `date-like-phone-masking`, `trailing-delimiter-isolation`,
+  `russian-code-secret-context` and `technical-object-exemptions`; `false` restores the 2.1.2
+  behavior. Documentation and tests cover both modes.
+- **Automatic normalized-hash overlap gate from committed manifests.** Holdout/dev manifests
+  now pin `normalizedSha256`; `V2CorpusTest` verifies uniqueness and overlap from committed
+  manifests without requiring generated corpora, alongside the existing generated-corpus
+  checks.
+- **Previous-version binary-compatibility baseline.** The pinned v2.1.2 module JARs are
+  checked alongside v2.0.0 by `verifyBinaryCompatibility` during `build`.
+
 ### Fixed
 
 - **HTTP/1.1 for cleartext OpenAI endpoints (`100a538`).** The OpenAI-compatible client now uses

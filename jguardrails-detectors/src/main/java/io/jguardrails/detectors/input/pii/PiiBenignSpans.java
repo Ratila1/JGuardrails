@@ -58,6 +58,11 @@ final class PiiBenignSpans {
      * weak (ambiguous numeric/document format). Strong entities bypass benign-span protection.
      */
     static boolean isProtectedForWeakEntity(PiiEntity entity, String text, int start, int end) {
+        return isProtectedForWeakEntity(entity, text, start, end, true);
+    }
+
+    static boolean isProtectedForWeakEntity(PiiEntity entity, String text, int start, int end,
+                                            boolean dateLikePhoneMasking) {
         if (!entity.requiresContext()) {
             return false;
         }
@@ -79,7 +84,8 @@ final class PiiBenignSpans {
         if (isInsideVersion(text, start, end)) {
             return true;
         }
-        return entity != PiiEntity.DATE_OF_BIRTH && isInsideDate(text, start, end);
+        return entity != PiiEntity.DATE_OF_BIRTH
+                && isInsideDate(text, start, end, dateLikePhoneMasking);
     }
 
     /** Returns {@code true} when a version-like dotted number starts at or overlaps the match. */
@@ -197,14 +203,18 @@ final class PiiBenignSpans {
         return false;
     }
 
-    private static boolean isInsideDate(String text, int start, int end) {
+    private static boolean isInsideDate(String text, int start, int end,
+                                        boolean dateLikePhoneMasking) {
         int from = Math.max(0, start - 20);
         int to = Math.min(text.length(), end + 20);
         Matcher matcher = DATE_TOKEN.matcher(text.substring(from, to));
         while (matcher.find()) {
             int dateStart = from + matcher.start();
             int dateEnd = from + matcher.end();
-            if (dateStart <= start && end <= dateEnd) {
+            boolean overlapsOrContains = dateLikePhoneMasking
+                    ? dateStart <= start && end <= dateEnd
+                    : start < dateEnd && end > dateStart;
+            if (overlapsOrContains) {
                 return true;
             }
         }

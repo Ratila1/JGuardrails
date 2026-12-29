@@ -468,6 +468,7 @@ function manifestEntries(rows) {
       revision: pinnedRevision(source),
       line: Number(lineText),
       sha256: sha256(row.text),
+      normalizedSha256: textHash(row.text),
     };
   });
 }
@@ -487,7 +488,7 @@ function verifyOrWriteManifest(file, rows) {
   for (let i = 0; i < generated.length; i++) {
     const expected = generated[i];
     const actual = committed[i] || {};
-    for (const field of ['id', 'source', 'revision', 'line', 'sha256']) {
+    for (const field of ['id', 'source', 'revision', 'line', 'sha256', 'normalizedSha256']) {
       if (actual[field] !== expected[field]) {
         throw new Error(
           `Manifest mismatch for ${rel} row ${i + 1} (${expected.id}): `
@@ -545,7 +546,7 @@ function buildReadme(holdoutCounts, devCounts) {
     '',
     '## Separation',
     '',
-    'The generated JSONL is not committed; provenance and text hashes are pinned in `manifest.jsonl`, which `build-v2-corpora.mjs` verifies before writing the corpus. `V2CorpusTest` always checks the manifest and, when the generated JSONL exists, checks that normalized texts are unique inside this corpus and do not overlap the existing dev corpora, `dev-pii-secrets.jsonl`, or the old holdout. The overlap test reports only hash counts; it never prints example text.',
+    'The generated JSONL is not committed; provenance, raw text hashes and normalized text hashes are pinned in `manifest.jsonl`, which `build-v2-corpora.mjs` verifies before writing the corpus. `V2CorpusTest` always checks the manifest and the normalized-hash overlap gate from the committed manifests without requiring generated corpora; when the generated JSONL exists, it also checks schema, counts and full-corpus uniqueness/overlap against the existing dev corpora, `dev-pii-secrets.jsonl`, and the old holdout. The overlap test reports only hash counts; it never prints example text.',
     '',
     'The separate tuning corpus is `benchmarks/corpus/dev-pii-secrets.jsonl` (see its sources JSON and `benchmarks/README.md`). It is the only corpus used for R04 tuning.',
     '',

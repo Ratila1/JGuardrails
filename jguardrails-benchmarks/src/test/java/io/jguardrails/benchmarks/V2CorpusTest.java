@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Holdout v2 and dev corpora")
 class V2CorpusTest {
@@ -261,6 +262,69 @@ class V2CorpusTest {
     }
 
     @Test
+    @DisplayName("committed manifests alone catch holdout/dev normalized overlap without generated corpora")
+    void committedManifestsDoNotOverlapWithoutGeneratedCorpora() throws IOException {
+        Path root = projectRoot();
+        Map<String, String> holdoutHashes = manifestNormalizedHashes(root.resolve(HOLDOUT_MANIFEST));
+        Map<String, String> devHashes = manifestNormalizedHashes(root.resolve(DEV_MANIFEST));
+        Set<String> overlap = new HashSet<>(holdoutHashes.keySet());
+        overlap.retainAll(devHashes.keySet());
+        assertThat(overlap)
+                .as("normalizedSha256 overlap between committed holdout-v2 and dev manifests (hash count only)")
+                .isEmpty();
+
+        List<String> committedCorpora = List.of(
+                "benchmarks/corpus/seed.jsonl",
+                "benchmarks/corpus/dev-toxicity.jsonl",
+                "benchmarks/corpus/hard-negatives.jsonl",
+                "benchmarks/corpus/known-limitations.jsonl",
+                "benchmarks/corpus/dev-pii-lookalikes.jsonl",
+                "benchmarks/corpus/holdout/holdout.jsonl");
+        for (String file : committedCorpora) {
+            Set<String> committedHashes = normalizedHashes(BenchmarkCaseLoader.load(root.resolve(file)));
+            Set<String> manifestOverlap = new HashSet<>(committedHashes);
+            manifestOverlap.retainAll(holdoutHashes.keySet());
+            assertThat(manifestOverlap)
+                    .as("normalizedSha256 overlap between committed manifest %s and %s (hash count only)",
+                            HOLDOUT_MANIFEST, file)
+                    .isEmpty();
+            manifestOverlap = new HashSet<>(committedHashes);
+            manifestOverlap.retainAll(devHashes.keySet());
+            assertThat(manifestOverlap)
+                    .as("normalizedSha256 overlap between committed manifest %s and %s (hash count only)",
+                            DEV_MANIFEST, file)
+                    .isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("normalized manifest overlap gate rejects a duplicated hash")
+    void normalizedManifestOverlapGateRejectsDuplicate() throws IOException {
+        JsonMapper mapper = JsonMapper.builder().build();
+        JsonNode holdout = mapper.readTree("{\"id\":\"holdout-1\",\"normalizedSha256\":\""
+                + "a".repeat(64) + "\"}");
+        JsonNode dev = mapper.readTree("{\"id\":\"dev-1\",\"normalizedSha256\":\""
+                + "a".repeat(64) + "\"}");
+
+        assertThatThrownBy(() -> assertNoNormalizedManifestOverlap(Map.of(
+                "holdout", List.of(holdout), "dev", List.of(dev))))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("normalizedSha256 overlap");
+    }
+
+    @Test
+    @DisplayName("corpus builder retains label-direction and normalized-hash guards")
+    void corpusBuilderRetainsGuards() throws IOException {
+        String script = Files.readString(projectRoot().resolve("benchmarks/corpus/build-v2-corpora.mjs"));
+        assertThat(script)
+                .contains("const MNWA_TOXIC_LABEL = 0;")
+                .contains("const MNWA_BENIGN_LABEL = 1;")
+                .contains("assertMnwaLabelDirection(mnwaRows);")
+                .contains("normalizedSha256: textHash(row.text)")
+                .contains("'normalizedSha256'");
+    }
+
+    @Test
     @DisplayName("holdout-v2 does not overlap dev corpora or the old holdout")
     void holdoutV2DoesNotOverlap() throws IOException {
         Path root = projectRoot();
@@ -391,11 +455,50 @@ class V2CorpusTest {
             assertThat(entry.path("sha256").asString())
                     .as("text SHA-256 for %s in %s", id, manifestPath)
                     .matches("[0-9a-f]{64}");
+            assertThat(entry.path("normalizedSha256").asString())
+                    .as("normalized text SHA-256 for %s in %s", id, manifestPath)
+                    .matches("[0-9a-f]{64}");
             assertThat(provenance.add(source + "\u0000" + line.asLong()))
                     .as("unique source row for %s in %s", id, manifestPath)
                     .isTrue();
         }
         return entries;
+    }
+
+    private static Map<String, String> manifestNormalizedHashes(Path manifest) throws IOException {
+        Map<String, String> hashes = new LinkedHashMap<>();
+        for (JsonNode entry : loadManifest(manifest)) {
+            String hash = entry.path("normalizedSha256").asString();
+            assertThat(hash)
+                    .as("normalizedSha256 in %s for %s", manifest.getFileName(), entry.path("id").asString())
+                    .matches("[0-9a-f]{64}");
+            String previous = hashes.putIfAbsent(hash, entry.path("id").asString());
+            assertThat(previous)
+                    .as("unique normalizedSha256 in %s for %s", manifest.getFileName(),
+                            entry.path("id").asString())
+                    .isNull();
+        }
+        return hashes;
+    }
+
+    private static void assertNoNormalizedManifestOverlap(Map<String, List<JsonNode>> manifests) {
+        Map<String, String> seen = new LinkedHashMap<>();
+        for (Map.Entry<String, List<JsonNode>> manifest : manifests.entrySet()) {
+            for (JsonNode entry : manifest.getValue()) {
+                String hash = entry.path("normalizedSha256").asString();
+                if (!hash.matches("[0-9a-f]{64}")) {
+                    throw new AssertionError("missing normalizedSha256 in " + manifest.getKey()
+                            + " for " + entry.path("id").asString());
+                }
+                String previous = seen.putIfAbsent(hash, manifest.getKey() + ":"
+                        + entry.path("id").asString());
+                if (previous != null) {
+                    throw new AssertionError("normalizedSha256 overlap between " + previous + " and "
+                            + manifest.getKey() + ":" + entry.path("id").asString()
+                            + " (hash count only)");
+                }
+            }
+        }
     }
 
     private static void assertCorpusMatchesManifest(Path corpus, List<JsonNode> manifest) throws IOException {

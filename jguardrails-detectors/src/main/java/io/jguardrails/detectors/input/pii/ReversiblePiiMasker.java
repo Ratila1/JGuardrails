@@ -35,6 +35,7 @@ public class ReversiblePiiMasker implements InputRail {
     private final int priority;
     private final Set<PiiEntity> entities;
     private final PiiVault vault;
+    private final PiiValidationOptions validationOptions;
 
     private ReversiblePiiMasker(Builder builder) {
         this.name = builder.name;
@@ -45,6 +46,10 @@ public class ReversiblePiiMasker implements InputRail {
         this.vault = builder.vault != null ? builder.vault
                 : new PiiVault(builder.maxEntriesPerSession, builder.maxSessions,
                         builder.ttl, builder.clock == null ? Clock.systemUTC() : builder.clock);
+        this.validationOptions = new PiiValidationOptions(
+                builder.dateLikePhoneMasking,
+                builder.trailingDelimiterIsolation,
+                builder.russianCodeSecretContext);
     }
 
     @Override
@@ -85,7 +90,7 @@ public class ReversiblePiiMasker implements InputRail {
             while (matcher.find()) {
                 String original = matcher.group();
                 if (!PiiValidator.isValid(entity, original, currentText,
-                        matcher.start(), matcher.end())) {
+                        matcher.start(), matcher.end(), validationOptions)) {
                     continue;
                 }
                 String prefix = "";
@@ -99,7 +104,7 @@ public class ReversiblePiiMasker implements InputRail {
                     }
                 } else if (entity == PiiEntity.SECRET_ASSIGNMENT) {
                     int start = PiiValidator.secretAssignmentValueOffset(original);
-                    int end = PiiValidator.secretAssignmentValueEnd(original);
+                    int end = PiiValidator.secretAssignmentValueEnd(original, validationOptions);
                     if (start > 0 && end > start && end <= original.length()) {
                         prefix = original.substring(0, start);
                         valueToTokenize = original.substring(start, end);
@@ -172,6 +177,9 @@ public class ReversiblePiiMasker implements InputRail {
         private int maxSessions = PiiVault.DEFAULT_MAX_SESSIONS;
         private Duration ttl = Duration.ofMinutes(30);
         private Clock clock;
+        private boolean dateLikePhoneMasking = true;
+        private boolean trailingDelimiterIsolation = true;
+        private boolean russianCodeSecretContext = true;
 
         private Builder() {}
 
@@ -186,6 +194,24 @@ public class ReversiblePiiMasker implements InputRail {
 
         public Builder entities(PiiEntity... entities) {
             this.entities.addAll(Arrays.asList(entities));
+            return this;
+        }
+
+        /** Controls the post-2.1.2 phone/date rule; default {@code true}. */
+        public Builder dateLikePhoneMasking(boolean enabled) {
+            this.dateLikePhoneMasking = enabled;
+            return this;
+        }
+
+        /** Controls the post-2.1.2 trailing-delimiter rule; default {@code true}. */
+        public Builder trailingDelimiterIsolation(boolean enabled) {
+            this.trailingDelimiterIsolation = enabled;
+            return this;
+        }
+
+        /** Controls the post-2.1.2 Russian {@code код} context rule; default {@code true}. */
+        public Builder russianCodeSecretContext(boolean required) {
+            this.russianCodeSecretContext = required;
             return this;
         }
 

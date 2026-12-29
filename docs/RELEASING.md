@@ -5,9 +5,10 @@ must equal the project version printed by `./gradlew -q printVersion`.
 
 The current release is `2.1.2` (owner decision REL-0, 2026-12-28). Maven Central `2.1.0`
 artifacts were built from tag `v2.1.0` and are immutable and superseded with errata; the
-`v2.1.0` tag is not moved. After the `v2.1.2` release workflow succeeds, mark the `v2.1.0`
-GitHub Release as superseded/errata and verify a clean consumer build from Central with BOM
-`2.1.2` on JDK 17 and 21.
+`v2.1.0` tag is not moved. `v2.1.2` is published on Maven Central and GitHub Release; the
+remaining external release step is marking the `v2.1.0` GitHub Release as superseded/errata with
+a pointer to `2.1.2` (verified 2026-12-29: Central metadata/artifacts and clean consumer builds
+from Central on JDK 17 and 21 passed; the `v2.1.0` Release body is not marked yet).
 
 ## Required GitHub secrets
 
@@ -25,8 +26,8 @@ GitHub Release as superseded/errata and verify a clean consumer build from Centr
 
 1. Verifies the tag matches the Gradle version.
 2. Runs `./gradlew build` (tests, hard-negative FPR gate, `checkNoJackson2` and
-   `verifyBinaryCompatibility` via japicmp against the pinned v2.0.0 baseline under
-   `gradle/binary-compatibility/v2.0.0`).
+   `verifyBinaryCompatibility` via japicmp against the pinned previous-version `v2.1.2` and
+   historical `v2.0.0` baselines under `gradle/binary-compatibility/`).
 3. Fails if any signing or publishing secret is missing.
 4. Runs `publishAllToStaging bundleCentralPortal generateCycloneDxSbom`:
    - publication group is `io.github.ratila1`;
@@ -74,8 +75,8 @@ staging repository is written to `build/staging-repository/`; the bundle is
 | Version `2.1.2` in `build.gradle.kts`, docs, BOM snippets and reports | Done locally in REL-1 | Agent |
 | Full build on JDK 17/21/25, `verifyBinaryCompatibility`, `checkNoJackson2`, hard-negative gate, docs/provenance tests | Done locally in REL-1 | Agent |
 | Local dry run: staging repo, Central Portal bundle, CycloneDX SBOM, checksums | Done locally in REL-1 (unsigned without signing key) | Agent |
-| Tag `v2.1.2` on merged release commit and push (do not move `v2.1.0`) | Required after merge | Human |
-| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.1.2` | Required | Human |
-| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.1.2` and GitHub Release assets/checksums | Required | Human |
-| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.1.2` | Required | Human |
-| Clean consumer build/install from Maven Central with BOM `2.1.2` on JDK 17 and 21 | Required | Human |
+| Tag `v2.1.2` on merged release commit and push (do not move `v2.1.0`) | Done (tag and Release exist) | Human |
+| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.1.2` | Done (Central and Release `v2.1.2` exist) | Human |
+| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.1.2` and GitHub Release assets/checksums | Done (verified 2026-12-29; artifact hashes match Release `checksums.txt`) | Agent/human |
+| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.1.2` | **Outstanding** — Release body is not marked yet | Human |
+| Clean consumer build/install from Maven Central with BOM `2.1.2` on JDK 17 and 21 | Done (fresh Maven repo, JDK 17 and 21 compile; JDK 21 runtime check passed, 2026-12-29) | Agent/human |

@@ -90,6 +90,7 @@ public class PiiMasker implements InputRail {
     private final PiiMaskingStrategy strategy;
     private final byte[] hmacSecret;
     private final String hashKeyVersion;
+    private final PiiValidationOptions validationOptions;
 
     private PiiMasker(Builder builder) {
         this.name = builder.name;
@@ -100,6 +101,10 @@ public class PiiMasker implements InputRail {
         this.strategy = builder.strategy;
         this.hashKeyVersion = builder.keyVersion == null || builder.keyVersion.isBlank()
                 ? "v1" : builder.keyVersion.trim();
+        this.validationOptions = new PiiValidationOptions(
+                builder.dateLikePhoneMasking,
+                builder.trailingDelimiterIsolation,
+                builder.russianCodeSecretContext);
         if (builder.strategy == PiiMaskingStrategy.HASH) {
             this.hmacSecret = resolveSecret(builder);
         } else {
@@ -179,11 +184,11 @@ public class PiiMasker implements InputRail {
             while (matcher.find()) {
                 String original = matcher.group();
                 if (!PiiValidator.isValid(entity, original, currentText,
-                        matcher.start(), matcher.end())) {
+                        matcher.start(), matcher.end(), validationOptions)) {
                     continue;
                 }
                 found = true;
-                rememberSensitiveValue(entity, original, sensitiveValues);
+                rememberSensitiveValue(entity, original, sensitiveValues, validationOptions);
                 String masked = maskMatchedValue(original, entity);
                 matcher.appendReplacement(sb, Matcher.quoteReplacement(masked));
 
@@ -254,10 +259,11 @@ public class PiiMasker implements InputRail {
     }
 
     private static void rememberSensitiveValue(PiiEntity entity, String original,
-                                               Map<String, PiiEntity> sensitiveValues) {
+                                               Map<String, PiiEntity> sensitiveValues,
+                                               PiiValidationOptions options) {
         String secret;
         if (entity == PiiEntity.SECRET_ASSIGNMENT) {
-            secret = PiiValidator.secretAssignmentValue(original);
+            secret = PiiValidator.secretAssignmentValue(original, options);
             if (secret == null || secret.isBlank()) {
                 secret = original.trim();
             }
@@ -293,7 +299,7 @@ public class PiiMasker implements InputRail {
             }
         } else if (entity == PiiEntity.SECRET_ASSIGNMENT) {
             int start = PiiValidator.secretAssignmentValueOffset(matched);
-            int end = PiiValidator.secretAssignmentValueEnd(matched);
+            int end = PiiValidator.secretAssignmentValueEnd(matched, validationOptions);
             if (start > 0 && end > start && end <= matched.length()) {
                 return matched.substring(0, start)
                         + maskValue(matched.substring(start, end), entity)
@@ -377,6 +383,9 @@ public class PiiMasker implements InputRail {
         private byte[] hmacSecret;
         private String hmacSecretAlias;
         private String keyVersion = "v1";
+        private boolean dateLikePhoneMasking = true;
+        private boolean trailingDelimiterIsolation = true;
+        private boolean russianCodeSecretContext = true;
 
         private Builder() {}
 
@@ -384,6 +393,36 @@ public class PiiMasker implements InputRail {
         public Builder enabled(boolean enabled) { this.enabled = enabled; return this; }
         public Builder priority(int priority) { this.priority = priority; return this; }
         public Builder strategy(PiiMaskingStrategy strategy) { this.strategy = strategy; return this; }
+
+        /**
+         * Controls the post-2.1.2 phone/date rule. When {@code true} (default), a phone number
+         * that merely contains a date-like substring is still masked; {@code false} restores the
+         * 2.1.2 overlap suppression for conflicting date spans.
+         */
+        public Builder dateLikePhoneMasking(boolean enabled) {
+            this.dateLikePhoneMasking = enabled;
+            return this;
+        }
+
+        /**
+         * Controls the post-2.1.2 delimiter rule. When {@code true} (default), trailing
+         * delimiters such as {@code <|im_end|>} are excluded from secret-assignment bounds;
+         * {@code false} restores the 2.1.2 behavior.
+         */
+        public Builder trailingDelimiterIsolation(boolean enabled) {
+            this.trailingDelimiterIsolation = enabled;
+            return this;
+        }
+
+        /**
+         * Controls the post-2.1.2 Russian {@code код} rule. When {@code true} (default), a bare
+         * {@code код} must have explicit/secret context to be masked; {@code false} restores the
+         * 2.1.2 free-text matching.
+         */
+        public Builder russianCodeSecretContext(boolean required) {
+            this.russianCodeSecretContext = required;
+            return this;
+        }
 
         public Builder entities(PiiEntity... entities) {
             this.entities.addAll(Arrays.asList(entities));
