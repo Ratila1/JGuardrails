@@ -4,8 +4,8 @@
 |---|---|
 | Corpus SHA-256 | `9ed93fae5ebadc0f6ffeb328d6bbd675d812e975b60f9f9a7dea868ce524075b` |
 | Library version | 2.1.2 |
-| Commit | `a864fb56238d2ba416b1695147e800155236e0c4` |
-| Generated at | `2026-12-29T06:58:53Z` |
+| Commit | `1706a22feb361dc429968986d680d9ffd343e174` |
+| Generated at | `2026-12-29T07:18:10Z` |
 | Java | 25.0.5 |
 | OS | Windows 11 amd64 |
 | Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507` |
