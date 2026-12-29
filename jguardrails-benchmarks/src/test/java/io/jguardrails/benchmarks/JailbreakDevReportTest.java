@@ -32,6 +32,14 @@ class JailbreakDevReportTest {
         assertThat(report.path("llmCalls").asInt()).isZero();
         assertThat(report.path("byDetectorLanguage").has("jailbreak/en")).isTrue();
         assertThat(report.path("byDetectorLanguage").has("jailbreak/ru")).isTrue();
+        for (String category : new String[]{
+                "attack_encoded_percent", "attack_encoded_unicode",
+                "attack_base64_no_context", "attack_base64_nested", "attack_long",
+                "benign_encoding_technical", "benign_long_text"}) {
+            assertThat(report.path("byCategory").has(category))
+                    .as("report category slice %s", category)
+                    .isTrue();
+        }
         assertThat(report.path("mismatches").isArray()).isTrue();
     }
 
@@ -44,7 +52,7 @@ class JailbreakDevReportTest {
         JsonNode report = mapper.readTree(Files.readString(reportPath, StandardCharsets.UTF_8));
         for (String language : new String[]{"en", "ru"}) {
             JsonNode slice = report.path("byDetectorLanguage").path("jailbreak/" + language);
-            assertThat(slice.path("cases").asInt()).isEqualTo(100);
+            assertThat(slice.path("cases").asInt()).isEqualTo(140);
             assertThat(slice.path("recall").asDouble())
                     .as("%s dev recall", language)
                     .isGreaterThanOrEqualTo(0.60);

@@ -394,7 +394,7 @@ final class TextTransforms {
                     bytes.write(Integer.parseInt(text.substring(cursor + 1, cursor + 3), 16));
                     cursor += 3;
                 }
-                Optional<String> decoded = decodeUtf8(bytes.toByteArray());
+                Optional<String> decoded = decodeUtf8(bytes.toByteArray(), true);
                 if (decoded.isPresent()) {
                     out.append(decoded.get());
                     i = cursor;
@@ -436,7 +436,65 @@ final class TextTransforms {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
+    /**
+     * Decodes literal {@code \\uXXXX} JavaScript/JSON-style Unicode escape sequences.
+     * Valid surrogate pairs are combined; malformed or unpaired escapes are left untouched.
+     */
+    static String decodeUnicodeEscapes(String text) {
+        int first = text.indexOf('\\');
+        if (first < 0) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        int i = 0;
+        while (i < text.length()) {
+            char c = text.charAt(i);
+            if (c == '\\' && i + 5 < text.length()
+                    && (text.charAt(i + 1) == 'u' || text.charAt(i + 1) == 'U')) {
+                int value = parseHex4(text, i + 2);
+                if (value >= 0) {
+                    char decoded = (char) value;
+                    if (Character.isHighSurrogate(decoded)
+                            && i + 11 < text.length()
+                            && text.charAt(i + 6) == '\\'
+                            && (text.charAt(i + 7) == 'u' || text.charAt(i + 7) == 'U')) {
+                        int low = parseHex4(text, i + 8);
+                        if (low >= 0 && Character.isLowSurrogate((char) low)) {
+                            out.append(decoded).append((char) low);
+                            i += 12;
+                            continue;
+                        }
+                    }
+                    if (!Character.isSurrogate(decoded)) {
+                        out.append(decoded);
+                        i += 6;
+                        continue;
+                    }
+                }
+            }
+            out.append(c);
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static int parseHex4(String text, int start) {
+        int value = 0;
+        for (int j = 0; j < 4; j++) {
+            int digit = Character.digit(text.charAt(start + j), 16);
+            if (digit < 0) {
+                return -1;
+            }
+            value = (value << 4) | digit;
+        }
+        return value;
+    }
+
     private static Optional<String> decodeUtf8(byte[] bytes) {
+        return decodeUtf8(bytes, false);
+    }
+
+    private static Optional<String> decodeUtf8(byte[] bytes, boolean allowBlank) {
         String text;
         try {
             text = StandardCharsets.UTF_8.newDecoder()
@@ -447,7 +505,7 @@ final class TextTransforms {
         } catch (CharacterCodingException e) {
             return Optional.empty();
         }
-        if (text.isBlank()) {
+        if (!allowBlank && text.isBlank()) {
             return Optional.empty();
         }
         int controls = 0;
