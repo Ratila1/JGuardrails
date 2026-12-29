@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -322,6 +323,33 @@ class V2CorpusTest {
                 .contains("assertMnwaLabelDirection(mnwaRows);")
                 .contains("normalizedSha256: textHash(row.text)")
                 .contains("'normalizedSha256'");
+    }
+
+    @Test
+    @DisplayName("corpus builder self-test accepts current labels and rejects inverted ones")
+    void corpusBuilderLabelDirectionSelfTest() throws Exception {
+        ProcessBuilder processBuilder = new ProcessBuilder(
+                "node", "benchmarks/corpus/build-v2-corpora.mjs", "--self-test");
+        processBuilder.directory(projectRoot().toAbsolutePath().toFile());
+        processBuilder.redirectErrorStream(true);
+        Process process;
+        try {
+            process = processBuilder.start();
+        } catch (IOException e) {
+            Assumptions.assumeTrue(false, "node is not available: " + e.getMessage());
+            return;
+        }
+        String output;
+        try (var in = process.getInputStream()) {
+            output = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        boolean finished = process.waitFor(30, TimeUnit.SECONDS);
+        if (!finished) {
+            process.destroyForcibly();
+        }
+        assertThat(finished).as("builder self-test timeout").isTrue();
+        assertThat(process.exitValue()).as("builder self-test output: %s", output).isZero();
+        assertThat(output).contains("mnwa label direction self-test OK");
     }
 
     @Test

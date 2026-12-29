@@ -860,6 +860,32 @@ async function main() {
   console.log('dev sources', devSourceDocs.map(s => `${s.dataset} (${s.license})`).join(', '));
 }
 
+function runSelfTest() {
+  const good = [
+    { row: { label: 0, text: 'блядь это тестовый токсичный текст для проверки' } },
+    { row: { label: 0, text: 'пиздец ещё один токсичный текст для проверки' } },
+    { row: { label: 1, text: 'это нормальный спокойный текст для проверки' } },
+    { row: { label: 1, text: 'и ещё один обычный спокойный текст для проверки' } }
+  ];
+  assertMnwaLabelDirection(good);
+  const inverted = good.map(({ row }) => ({ row: { ...row, label: row.label === 0 ? 1 : 0 } }));
+  let rejected = false;
+  try {
+    assertMnwaLabelDirection(inverted);
+  } catch (err) {
+    rejected = true;
+  }
+  if (!rejected) {
+    throw new Error('Mnwa label direction self-test failed: inverted labels were accepted');
+  }
+  console.log('mnwa label direction self-test OK');
+}
+
+if (process.argv.includes('--self-test')) {
+  runSelfTest();
+  process.exit(0);
+}
+
 main().catch(err => {
   console.error(err);
   process.exit(1);
