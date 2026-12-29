@@ -12,11 +12,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -456,6 +458,7 @@ class DocumentationConsistencyTest {
 
     static List<String> discoverMarkdownDocuments(Path projectRoot) throws IOException {
         Path root = projectRoot.toAbsolutePath().normalize();
+        Set<String> trackedDocuments = trackedMarkdownDocuments(root);
         try (Stream<Path> paths = Files.walk(root)) {
             return paths
                     .filter(Files::isRegularFile)
@@ -464,8 +467,41 @@ class DocumentationConsistencyTest {
                     .filter(path -> !isIgnoredDocument(root, path))
                     .map(path -> root.relativize(path.toAbsolutePath().normalize())
                             .toString().replace('\\', '/'))
+                    .filter(path -> trackedDocuments == null || trackedDocuments.contains(path))
                     .sorted()
                     .collect(Collectors.toList());
+        }
+    }
+
+    /**
+     * Returns Git-tracked Markdown paths for a real checkout so local untracked drafts are not
+     * validated as committed documentation. Returns {@code null} for non-Git fixture roots.
+     */
+    private static Set<String> trackedMarkdownDocuments(Path root) {
+        if (!Files.exists(root.resolve(".git"))) {
+            return null;
+        }
+        try {
+            Process process = new ProcessBuilder(
+                    "git", "-C", root.toString(), "ls-files", "-z", "--", "*.md")
+                    .redirectErrorStream(true)
+                    .start();
+            byte[] output = process.getInputStream().readAllBytes();
+            if (!process.waitFor(30, TimeUnit.SECONDS) || process.exitValue() != 0) {
+                return null;
+            }
+            Set<String> tracked = new HashSet<>();
+            for (String path : new String(output, StandardCharsets.UTF_8).split("\0")) {
+                if (!path.isBlank()) {
+                    tracked.add(path.replace('\\', '/'));
+                }
+            }
+            return tracked;
+        } catch (IOException e) {
+            return null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
         }
     }
 
