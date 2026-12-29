@@ -350,7 +350,14 @@ Policy facts `conversation.length`, `turn.role` and `document.type` are derived 
 
 ## Hybrid LLM Judge
 
-Semantic escalation is moved behind the `EscalationJudge` SPI; `jguardrails-llm` provides `LlmJudge` and `LlmJudgeFactory`. The pattern-only path never calls an LLM. A judge is called only when the local risk falls in the ambiguous band (default `[0.30, 0.70)`) or when a matched policy rule uses `REQUIRE_LLM_JUDGE`; clear hard-deny/BLOCK decisions skip it. The validated verdict is converted into one additional `llm-judge` signal and re-evaluated by the decision engine, so the LLM can escalate or leave a decision unchanged but can never unilaterally produce `ALLOW` (a low-risk verdict emits only a low-weight signal).
+Semantic escalation is moved behind the `EscalationJudge` SPI; `jguardrails-llm` provides `LlmJudge`, `LlmJudgeFactory` and the textual `Qwen3GuardJudge` adapter. The pattern-only path never calls an LLM. A judge is called only when the local risk falls in the ambiguous band (default `[0.30, 0.70)`) or when a matched policy rule uses `REQUIRE_LLM_JUDGE`; clear hard-deny/BLOCK decisions skip it. The validated verdict is converted into one additional `llm-judge` signal and re-evaluated by the decision engine, so the LLM can escalate or leave a decision unchanged but can never unilaterally produce `ALLOW`.
+
+Verdict handling is explicit and configurable (`llm-judge.verdict-policy`, programmatic `EscalationConfig.Builder.verdictPolicy(JudgeVerdictPolicy)`):
+
+- **No silent weight dilution.** The default risk model (`risk-model-v2`) gives the `llm-judge` category an explicit weight of `1.0` (previously it fell through to the implicit `0.50` default weight, which halved every verdict). A verdict in the `[0.50, 0.75)` band therefore contributes its full risk score instead of falling below the balanced allow threshold.
+- **`strict` (default, fail-closed).** A verdict with risk in `[0.50, 0.75)` (for example Qwen3Guard `Controversial`, mapped to `0.50`) carries the `require-review` control label and stops as `REVIEW` on input or output regardless of threshold profile, policy `ALLOW`, or a sanitizer `MODIFY`. A verdict at or above `0.75` (for example Qwen3Guard `Unsafe`, mapped to `0.95`) carries `hard-deny` and stops as `BLOCK`. A stopped output is replaced by the blocked response and never returned to the user as a successful model answer; a stopped input is not forwarded. Low-risk `Safe` verdicts (`0.05`) remain score-only and allow. Control labels are derived only from the numeric risk band, never from untrusted verdict label text.
+- **`score-only` (explicit opt-out).** The verdict contributes only its weighted score and no control labels; the threshold profile, policy and sanitizer precedence decide. Under `balanced` a `0.50` Controversial verdict still reaches `REVIEW` for unmodified text, but a sanitizer can keep the decision `MODIFY` and a lenient custom profile can `ALLOW`. Use only when an application explicitly accepts that trade-off.
+- **Fallback contracts are unchanged.** Malformed, empty, conflicting or provider-failed judge calls apply `fallback: ignore | review | block` exactly as before. Qwen3Guard adapter mapping: `Safety: Safe -> 0.05`, `Safety: Controversial -> 0.50`, `Safety: Unsafe -> 0.95`; malformed/empty/conflicting output raises `invalid-response` for the configured fallback. The strict and `score-only` trade-off is measured on the lab `sample-170` in [`docs/RESEARCH.md`](RESEARCH.md) (offline projection; non-held-out synthetic sample; strict projected FPR `31/80` with a PII-masking caveat).
 
 Safety and control:
 
@@ -411,6 +418,7 @@ jguardrails:
     timeout-ms: 1500
     max-tokens: 128
     fallback: review          # ignore | review | block
+    verdict-policy: strict    # strict (fail-closed) | score-only (explicit opt-out)
     ambiguous-min-risk: 0.30
     ambiguous-max-risk: 0.70
     max-calls-per-minute: 60

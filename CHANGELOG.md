@@ -48,6 +48,13 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   alternatives/costs/risks, boundaries and next steps in
   [`docs/JGUARDWARDEN_DECISION.md`](docs/JGUARDWARDEN_DECISION.md). No Warden code is added to
   this repository.
+- **Judge verdict policy and Qwen3Guard adapter (JUDGE-1).** `JudgeVerdictPolicy` (`strict`
+  default, `score-only` explicit opt-out) is configurable via
+  `EscalationConfig.Builder.verdictPolicy(...)` and YAML `llm-judge.verdict-policy`.
+  `jguardrails-llm` adds `Qwen3GuardJudge`, mapping `Safety: Safe|Controversial|Unsafe` to
+  `0.05|0.50|0.95` with malformed/empty/conflicting responses reported as `invalid-response`.
+  Tests cover all three labels, input/output `Controversial` stop, `Safe` allow, `Unsafe` stop,
+  fallback, PII redaction before the judge and configurable strict/score-only behavior.
 
 ### Fixed
 
@@ -74,6 +81,18 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
 - **Judge fallback error metadata (`d0d4c89`).** Fallback results now preserve error metadata
   through `JudgeException` and `JudgeEvaluation` instead of losing the failure details in
   `JudgeOrchestrator`.
+- **Judge verdict dilution and strict Controversial policy (JUDGE-1).** The default risk model
+  (`risk-model-v2`) now gives `llm-judge` an explicit weight of `1.0` instead of the implicit
+  `0.50` default weight. Under the default `strict` verdict policy, risk `[0.50, 0.75)`
+  (Qwen3Guard `Controversial`) stops as fail-closed `REVIEW` and risk `>= 0.75` (`Unsafe`) as
+  `BLOCK`, even with a sanitizer `MODIFY`, permissive threshold profile or policy `ALLOW`;
+  `Safe` still allows. Fallback contracts are unchanged. `verdict-policy: score-only` is an
+  explicit opt-out. Lab `sample-170` offline strict projection: `90/90` attacks stopped
+  (`t1/t2/t3` input, `t4` output) with projected FPR `31/80 = 38.75%` (PII-masking caveat and
+  counterfactual recorded in `docs/RESEARCH.md`; not a holdout result and not NeMo's FPR).
+  Existing behavior change: a high-risk verdict that previously diluted below threshold now
+  stops (and `Unsafe` reports `BLOCK` rather than `REVIEW`); `HybridPipelineJudgeTest` updated
+  and documented in `MIGRATION.md`.
 - **Russian code assignments (`38eb576`).** Assignment to a Russian variable named `код` now
   requires confirming secret context, reducing false positives on benign code/word uses.
 - **Toxicity threats and technical exemptions (`7c13705`).** Threats against people are blocked

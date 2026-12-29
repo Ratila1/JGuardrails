@@ -75,6 +75,28 @@ numbers as pre-fix (see [CHANGELOG.md](CHANGELOG.md#unreleased),
 - **Judge fallback metadata:** `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
   (backward-compatible constructor retained); `JudgeException` adds matching getters and
   constructor. There are no breaking public Java API changes.
+- **Judge verdict policy and explicit weight (JUDGE-1):** the default risk model is now
+  `risk-model-v2` and gives the `llm-judge` category an explicit weight of `1.0` instead of the
+  implicit `0.50` default weight, so verdict risk is no longer halved before the decision
+  engine. `EscalationConfig.Builder.verdictPolicy(JudgeVerdictPolicy)` and YAML
+  `llm-judge.verdict-policy` select `strict` (new default) or `score-only`:
+  - `strict` stops a `[0.50, 0.75)` verdict (Qwen3Guard `Controversial` = `0.50`) as fail-closed
+    `REVIEW` with a `require-review` label and a `>= 0.75` verdict (Qwen3Guard `Unsafe` = `0.95`)
+    as `BLOCK` with a `hard-deny` label. This overrides a sanitizer `MODIFY`, monitor/permissive
+    profiles and policy `ALLOW`; `Safe` (`0.05`) still allows. A stopped output returns the
+    blocked response, not the model text.
+  - `score-only` is an explicit opt-out: the verdict only contributes its weighted score and
+    normal threshold/policy/sanitizer precedence applies (a lenient profile can allow, a
+    sanitizer can keep `MODIFY`).
+  - Fallback behavior (`ignore`, `review`, `block`) and malformed/empty handling are unchanged.
+    New additive class `io.jguardrails.llm.Qwen3GuardJudge` maps `Safety: Safe|Controversial|Unsafe`
+    to `0.05|0.50|0.95` and reports malformed/empty/conflicting responses as `invalid-response`.
+  - Migration impact: a judge verdict previously diluted to `0.25` (`Controversial`) or `0.475`
+    (`Unsafe`) now stops; `Unsafe` reports `BLOCK` rather than `REVIEW` under the default
+    profile. Review existing judge configurations and audit expectations; no public method
+    signature was removed or changed (binary-compatible additions only). See
+    [`docs/RESEARCH.md`](docs/RESEARCH.md) section 2.4 for the lab `sample-170` strict projection
+    (`90/90` attacks stopped, `31/80` projected FPR) and its non-held-out/PII-masking caveats.
 - **Automatic reversible PII re-identification in adapters (PII-ADAPT-1, #35).** Spring AI
   blocking/streaming (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
   blocking/streaming (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`) plus

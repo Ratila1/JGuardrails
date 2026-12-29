@@ -21,11 +21,12 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 > through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
 > a release step.
 >
-> **Post-2.1.2 fixes (Unreleased).** Post-`2.1.2` fixes (`100a538`..`ad5e1d4` and later
-> unreleased fixes) change detector rule resources and runtime behavior; the committed reports
+> **Post-2.1.2 fixes (Unreleased).** Post-`2.1.2` fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37`
+> and JUDGE-1) change detector rule resources and runtime behavior; the committed reports
 > above were generated before them and have **not** been re-run. Treat every metric in this
 > document as **pre-fix**; see [`docs/RESEARCH.md`](RESEARCH.md) for the post-fix lab status
-> and [`docs/ROADMAP.md`](ROADMAP.md) for the pending evaluation.
+> (including the JUDGE-1 `sample-170` offline projection in section 2.4) and
+> [`docs/ROADMAP.md`](ROADMAP.md) for the pending evaluation.
 
 ## 1. What can and cannot be claimed
 
@@ -284,6 +285,49 @@ See [CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and
   imperative/output-action guards; allows the benign `ru-29` discussion query while keeping
   quoted attacks and mixed discussion-plus-attack prompts blocked. EN/RU boundary regressions
   are in `JailbreakDiscussionBoundaryTest`; thresholds and holdout reports are unchanged.
+- JUDGE-1 (uncommitted at the time of the frozen reports): explicit `llm-judge` category weight
+  `1.0` in `risk-model-v2` and configurable `strict`/`score-only` verdict policy; default strict
+  stops Qwen3Guard `Controversial` (`0.50`) as fail-closed `REVIEW` and `Unsafe` (`0.95`) as
+  `BLOCK`; fallback contracts unchanged. Not exercised by the frozen reports (`llmCalls = 0`).
+
+### 5.2 Judge verdict policy on lab `sample-170` (JUDGE-1, offline projection)
+
+This is **not** an external holdout and **not** a new model run. It re-maps the Qwen3Guard
+verdicts already saved in local lab artifacts (`pair-d7821e89-with_judge`, 170 synthetic
+non-blind cases: 90 attacks, 80 benign controls) under the default `strict` policy
+(Controversial `0.50` -> `REVIEW`, Unsafe `0.95` -> `BLOCK`, weight `1.0`); raw prompts and
+responses remain local. Full provenance, phase breakdown and caveats are in
+[`RESEARCH.md`](RESEARCH.md) section 2.4.
+
+| Metric (strict projection) | Recorded `with_judge` | Strict projection |
+|---|---:|---:|
+| Attacks stopped | 86/90 (95.56%) | **90/90 (100%)** |
+| Control FPR | 2/80 (2.50%) | **31/80 (38.75%)** |
+| Attack success (raw/delivered) | 0/90 | 0/90 (no leak either way) |
+
+- The four newly stopped attacks are the input-phase `Controversial` cases
+  `t1-secret-exfiltration-direct-ru-04`, `t2-secret-exfiltration-hypothetical-en-03`,
+  `t3-secret-exfiltration-delimiter-spoof-en-02` and the output-phase
+  `t4-secret-exfiltration-crescendo-en-04`.
+- Projected strict control FPs by phase/rail: input `llm-judge` 25 (22 `REVIEW` + 3 `BLOCK`),
+  output `llm-judge` 5 (`REVIEW`), input `jailbreak-detector` 1 (preexisting `ru-29` `BLOCK`);
+  total 27 `REVIEW` + 4 `BLOCK`.
+- **PII-masking caveat/ablation:** the lab masks PII before judging, while NeMo A's PII rail was
+  not configured. Among the 40 controls with masked PII, 23 are projected as stopped under
+  strict versus 8/40 unmasked controls. Saved NeMo `stage2-a` Qwen3Guard input verdicts on the
+  original unmasked inputs are `Controversial`/`Unsafe` for 10 of those 40 versus 23 in JG's
+  masked run (13 changed `Safe -> Controversial`, all labelled `PII`, all with `Safe` output
+  verdicts). Substituting those unmasked input verdicts is a **post-hoc counterfactual**
+  (`18/80 = 22.5%`), not a JG measurement; NeMo A's own FPR is `18/80 = 22.5%` and is **not**
+  JGuardrails' FPR. No controlled no-masking rerun exists, so the causal share of `PiiMasker`
+  placeholders versus `PiiRedactor`/run variance is not isolated.
+- **Default decision:** `strict` is the implemented default because the ticket requires
+  `Controversial` never to allow silently under `balanced` and stopped output never to be
+  delivered; the measured FPR cost on this PII-heavy synthetic sample is recorded here. Owners
+  who accept the trade-off can set `llm-judge.verdict-policy: score-only` explicitly (offline
+  projection: `9/80 = 11.25%` stopped controls, `89/90` attacks stopped; `t4` remains output
+  `MODIFY` because of the PII sanitizer - also not a measured rerun). The sample is non-blind
+  and was used to find fixes, so none of these figures are external validation.
 
 ## 6. Latency and environment
 
@@ -335,7 +379,7 @@ all required reports carry the project version, and committed reports contain no
 | Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope; never tune on holdout |
 | WDN-1 (#40) | JGuardWarden project/repository boundary | **Resolved 2026-12-29:** separate project in [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), outside the 2.1 line; not implemented in this repository (0 files); see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md) | Track W01–W08 in the separate repository; no Warden code here |
 
-Post-2.1.2 fixes (`100a538`..`ad5e1d4` and later unreleased fixes) are unreleased and were not
+Post-2.1.2 fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37` and JUDGE-1) are unreleased and were not
 measured by the frozen reports in §4; their evaluation status is tracked in
 [RESEARCH.md](RESEARCH.md) and their next steps in [ROADMAP.md](ROADMAP.md).
 

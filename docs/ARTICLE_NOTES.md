@@ -8,7 +8,8 @@ that already-published Maven Central `2.1.0` artifacts contain the post-tag chan
 `2.1.2` (Central `2.1.0` is immutable and superseded with errata).
 
 > **Post-2.1.2 fixes update:** the committed report numbers referenced below are **pre-fix** —
-> they predate the seven unreleased fixes (`100a538`..`ad5e1d4`) and have not been re-run. See
+> they predate the seven unreleased detector fixes (`100a538`..`ad5e1d4`) and JUDGE-1, and
+> have not been re-run. See
 > [`RESEARCH.md`](RESEARCH.md) for provenance/post-fix status and
 > [`CHANGELOG.md`](../CHANGELOG.md#unreleased) for the fixes. Do not present pre-fix numbers as
 > post-fix measurements.

@@ -29,6 +29,7 @@ public final class EscalationConfig {
     private final double maxDailyCostUsd;
     private final double inputCostPer1kTokens;
     private final double outputCostPer1kTokens;
+    private final JudgeVerdictPolicy verdictPolicy;
 
     private EscalationConfig(Builder builder) {
         this.ambiguousMinRisk = builder.ambiguousMinRisk;
@@ -51,6 +52,7 @@ public final class EscalationConfig {
         this.maxDailyCostUsd = builder.maxDailyCostUsd;
         this.inputCostPer1kTokens = builder.inputCostPer1kTokens;
         this.outputCostPer1kTokens = builder.outputCostPer1kTokens;
+        this.verdictPolicy = builder.verdictPolicy;
     }
 
     /** @return default local-first configuration */
@@ -83,6 +85,7 @@ public final class EscalationConfig {
     public double maxDailyCostUsd() { return maxDailyCostUsd; }
     public double inputCostPer1kTokens() { return inputCostPer1kTokens; }
     public double outputCostPer1kTokens() { return outputCostPer1kTokens; }
+    public JudgeVerdictPolicy verdictPolicy() { return verdictPolicy; }
 
     /** Builder for {@link EscalationConfig}. */
     public static final class Builder {
@@ -106,6 +109,7 @@ public final class EscalationConfig {
         private double maxDailyCostUsd = 10.0;
         private double inputCostPer1kTokens = 0.0;
         private double outputCostPer1kTokens = 0.0;
+        private JudgeVerdictPolicy verdictPolicy = JudgeVerdictPolicy.STRICT;
 
         private Builder() {
         }
@@ -246,6 +250,12 @@ public final class EscalationConfig {
             }
             this.inputCostPer1kTokens = input;
             this.outputCostPer1kTokens = output;
+            return this;
+        }
+
+        public Builder verdictPolicy(JudgeVerdictPolicy verdictPolicy) {
+            this.verdictPolicy = java.util.Objects.requireNonNull(
+                    verdictPolicy, "verdictPolicy must not be null");
             return this;
         }
 
