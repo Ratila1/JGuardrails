@@ -407,6 +407,22 @@ See [`docs/QUALITY.md`](docs/QUALITY.md) §6 for the before/after toxicity laten
 The frozen commands, corpus SHA-256 table and provenance identifiers are in
 [benchmarks/README.md](benchmarks/README.md).
 
+### Repository hygiene
+
+Generated corpora, raw lab prompts/responses, local databases, model caches, local `.env`/key
+files, and the local `jguardrails-lab/` and `nemo-bench/` workspaces stay local and ignored;
+`build/` and `.gradle/` stay out of git. Before pushing, scan staged changes for secrets/tokens,
+internal or instance endpoints, local absolute paths and forbidden local artifact paths
+(Node.js 18+):
+
+```bash
+node scripts/check-repo-hygiene.mjs --staged
+```
+
+Use `--all` to scan all tracked files and `--self-test` for the planted-fixture demo;
+`./gradlew checkRepoHygiene` (part of `./gradlew build`) runs the Gradle-wrapped scan. Details
+and exemptions are in [CONTRIBUTING.md](CONTRIBUTING.md#repository-hygiene).
+
 ---
 
 ## Security and Limitations

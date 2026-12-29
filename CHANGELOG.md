@@ -15,6 +15,15 @@ No breaking public Java API changes.
 
 ### Added
 
+- **Repository hygiene check (REPO-1, #47).** `.gitignore` now excludes local
+  `jguardrails-lab/`/`nemo-bench/` workspaces, raw lab prompts/responses, generated corpora,
+  local databases, model caches/weights, `.env`/key material and local dependency caches in
+  addition to `build/`/`.gradle/`. Added `node scripts/check-repo-hygiene.mjs --staged|--all|--self-test`
+  and Gradle tasks `checkRepoHygiene`/`checkRepoHygieneSelfTest` (part of `build`) to reject
+  secrets/tokens, internal/instance endpoints, local absolute paths and forbidden artifact paths
+  with `file:line:column` diagnostics and redacted secret values. Checker tests cover planted
+  staged secret/endpoint/local-path/artifact fixtures and legitimate public URLs, test fixtures
+  and the Ollama local default. Documented in `CONTRIBUTING.md` and `README.md`.
 - **Native LangChain4j guardrails (#34, [LC4J-1]).** `jguardrails-langchain4j` now provides
   `GuardrailInputGuardrail` (`InputGuardrail`) and `GuardrailOutputGuardrail`
   (`OutputGuardrail`) backed by the shared `GuardrailPipeline` and wired into LangChain4j

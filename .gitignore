@@ -54,7 +54,75 @@ logs/
 # Generated evaluation corpora (not committed; reproducibility is pinned by committed manifests)
 /benchmarks/corpus/holdout-v2/holdout-v2.jsonl
 /benchmarks/corpus/dev-pii-secrets.jsonl
+/benchmarks/corpus/generated/
+/benchmarks/corpus/raw/
 /benchmarks/ml/corpora/
+*.generated.jsonl
+
+# Local lab/NeMo workspaces and raw run artifacts (stay local; ticket #47 / REPO-1)
+/jguardrails-lab/
+/nemo-bench/
+/local-lab/
+/lab-runs/
+raw-prompts/
+raw-responses/
+raw-results/
+*.prompts.jsonl
+*.responses.jsonl
+*.raw.jsonl
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.duckdb
+*.db-journal
+*.db-wal
+*.db-shm
+*.ldb
+*.mdb
+*.accdb
+
+# Model caches and local weights
+.cache/
+.huggingface/
+.ollama/
+.torch/
+models--*/
+/model-cache/
+/model-caches/
+/models/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.tflite
+*.msgpack
+*.npy
+*.npz
+*.parquet
+*.bin
+
+# Local env/secrets and signing material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local dependency/script caches
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
 
 # Internal development docs (not part of the repository)
 /ROADMAP.md

@@ -311,6 +311,26 @@ publishableProjects.forEach { module ->
 
 tasks.named("check") { dependsOn(verifyBinaryCompatibility) }
 
+val checkRepoHygiene by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Scans staged and tracked files for secrets, internal endpoints, local paths and local artifacts (#47)"
+    workingDir(rootProject.projectDir)
+    commandLine("node", "scripts/check-repo-hygiene.mjs", "--all", "--staged")
+    outputs.upToDateWhen { false }
+}
+
+val checkRepoHygieneSelfTest by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Runs planted-secret/endpoint/local-path/artifact tests for the repository hygiene checker (#47)"
+    workingDir(rootProject.projectDir)
+    commandLine("node", "--test", "scripts/check-repo-hygiene.test.mjs")
+    outputs.upToDateWhen { false }
+}
+
+tasks.named("check") {
+    dependsOn(checkRepoHygiene, checkRepoHygieneSelfTest)
+}
+
 tasks.register("printVersion") {
     doLast {
         println(project.version)
