@@ -11,6 +11,7 @@ import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailMode;
 import io.jguardrails.decision.ThresholdProfile;
 import io.jguardrails.decision.ThresholdProfileRegistry;
+import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.detectors.rag.RagContextGuard;
 import io.jguardrails.llm.LlmJudgeFactory;
 import io.jguardrails.metrics.DefaultMetrics;
@@ -43,6 +44,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -287,8 +289,11 @@ public class GuardrailAutoConfiguration {
         Function<ChatClientRequest, RailContext> contextFactory = guardrailContextFactory != null
                 ? guardrailContextFactory
                 : contextFactoryProvider.getIfAvailable();
+        Set<PiiEntity> reidentifyEntities =
+                RailFactory.parseReidentifyEntities(properties.getReidentifyEntities());
         return new GuardrailAdvisor(pipeline, 0, contextFactory,
-                properties.isGuardSystemMessages(), resolveOnBlock(properties));
+                properties.isGuardSystemMessages(), resolveOnBlock(properties),
+                reidentifyEntities);
     }
 
     private static OnBlock resolveOnBlock(GuardrailProperties properties) {
@@ -319,7 +324,7 @@ public class GuardrailAutoConfiguration {
         return new GuardrailStreamAroundAdvisor(pipeline, 0,
                 properties.getStreaming(), properties.getStreamingMaxChars(),
                 guardrailAdvisor.contextFactory(), guardrailAdvisor.guardSystemMessages(),
-                guardrailAdvisor.onBlock());
+                guardrailAdvisor.onBlock(), guardrailAdvisor.reidentifyEntities());
     }
 
     /**

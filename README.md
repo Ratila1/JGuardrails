@@ -50,9 +50,12 @@ vendor lock-in.
   and localized secret assignments. PII diagnostics (entity recall, benign-category FPR) are in
   the reports. `HASH` uses keyed HMAC-SHA256; optional `ReversiblePiiMasker`/`PiiVault` supports
   TTL-bounded session tokenization scoped by `userId` and `sessionId`. The Spring AI and
-  LangChain4j adapters currently tokenize PII on input but do not restore tokens in responses
-  automatically; call `reidentify` explicitly with the originating context and an entity
-  allow-list when restoration is needed.
+  LangChain4j adapters (blocking and buffered streaming) automatically re-identify tokens in
+  model responses after output rails strictly from an explicit non-secret allow-list; the
+  default allow-list is empty (tokens stay masked). Secret entities (`API_KEY`, `JWT`,
+  `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are never restored automatically and are rejected in
+  allow-list configuration; direct programmatic `ReversiblePiiMasker.reidentify` remains an
+  explicit caller-controlled API. Missing/blank `sessionId` fails processing.
 - **Toxicity controls and `REVIEW`:** curated EN/RU BLOCK/REVIEW lexicon, custom block/allow
   lists, dev-tuned benign idiom masking and quoted-metalinguistic suppression. `REVIEW` stops
   the request like `BLOCK` while `isReviewRequired()` distinguishes it.
@@ -223,7 +226,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | **Input & output rails** | Jailbreak/prompt-injection detection (patterns), PII & secret masking, toxicity checks (lexicon/patterns), topic and length filters, JSON syntax/schema validation |
 | **High-confidence PII** | `STRONG` checksum/credential entities (Luhn+BIN cards incl. Discover/JCB, IBAN mod-97, API keys, JWTs, PEM private keys, secret assignments) and context-gated `WEAK` entities (phones, passports, DOB, IP, SSN) that skip protected benign spans |
 | **PII hashing** | `PiiMaskingStrategy.HASH` → keyed HMAC-SHA256 `[ENTITY:hmac-sha256:keyVersion:64hex]`; configure `JGUARDRAILS_PII_HMAC_SECRET`, system property or builder secret |
-| **Reversible masking** | Optional `ReversiblePiiMasker`/`PiiVault`: tokenized `<ENTITY_n>` placeholders, TTL, per-session bound, field-controlled re-identification, no raw PII in metadata |
+| **Reversible masking** | Optional `ReversiblePiiMasker`/`PiiVault`: tokenized `<ENTITY_n>` placeholders, TTL, per-session bound, field-controlled re-identification, no raw PII in metadata; adapters re-identify only explicit non-secret allow-lists after output rails (default empty) |
 | **Decision layer** | Explainable risk scoring, named/custom threshold profiles, fail-closed defaults and structured `Decision` reasons; raw score is uncalibrated and not a probability |
 | **Policy engine** | Strict YAML v1 policies over trusted facts, dry-run/explain, multi-tenant bundles, policy fingerprint/diff and audit events |
 | **Context & provenance** | Immutable bounded `ConversationContext` with trust levels, documents, tool calls/results and contextual facts |
@@ -248,6 +251,11 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | `jguardrails-micrometer` | Micrometer / OTLP metrics adapter |
 | `jguardrails-benchmarks` | Benchmark runner, reports, red-team CLI and FPR regression gate |
 | `jguardrails-examples` | Runnable examples with no external dependencies |
+
+> **Not a module here:** **JGuardWarden** is a separate project in its own repository
+> ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), a standalone guardrails
+> service powered by JGuardrails core, kept outside the 2.1 line. This repository contains no
+> Warden code, modules or artifacts; see the [WDN-1 decision](docs/JGUARDWARDEN_DECISION.md).
 
 ---
 
@@ -284,7 +292,7 @@ was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-
 judge was called (`llmCalls = 0`).
 
 > **Pre-fix status (2026-12-29).** All committed benchmark reports were generated **before** the
-> seven post-`2.1.2` fixes listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
+> seven post-`2.1.2` detector fixes and JUDGE-1 listed in the [Unreleased changelog](CHANGELOG.md#unreleased)
 > (`100a538`..`ad5e1d4`); the bundled jailbreak/PII/toxicity rule hashes therefore differ from
 > the current source tree. The reports have not been re-run after those fixes. See
 > [docs/RESEARCH.md](docs/RESEARCH.md) for the pre/post-fix split, lab runs and limitations.
@@ -393,7 +401,9 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 - Do not use `PiiMaskingStrategy.HASH` without a configured secret (`JGUARDRAILS_PII_HMAC_SECRET`,
   system property or builder) if tokens must be stable across restarts; otherwise an ephemeral
   key is used. `ReversiblePiiMasker` keeps raw values only in a bounded, TTL-expiring in-memory
-  vault; never log raw values or expose the vault across untrusted boundaries.
+  vault; adapters restore only explicit non-secret allow-listed entities after output rails
+  (empty default) and never log raw values or expose the vault across untrusted boundaries.
+  Never configure secrets in an automatic allow-list and never log restored values.
 - Monitor mode records observations without blocking or modifying; enforcement remains the
   default and is separate from the `monitor` threshold profile.
 - The multi-turn benchmark slice is small and does not replace full conversation monitoring.
@@ -409,6 +419,7 @@ The frozen commands, corpus SHA-256 table and provenance identifiers are in
 | [Quality & Evaluation](docs/QUALITY.md) | Methodology, corpora/licenses, Mnwa label errata, all final metrics, targets, latency, limitations, open decisions |
 | [Research Results](docs/RESEARCH.md) | Pre/post-fix provenance, benchmark and lab numbers, evaluator=target caveat, unsuccessful runs, NeMo status |
 | [Roadmap](docs/ROADMAP.md) | Open P0/P1/P2 work left from the removed specifications and known doc/test gaps |
+| [JGuardWarden Decision](docs/JGUARDWARDEN_DECISION.md) | WDN-1: separate project/repository outside the 2.1 line; not implemented in this repository |
 | [Article Evidence Notes](docs/ARTICLE_NOTES.md) | Claim → report/test/commit map, narrative and errata story (article not published) |
 | [Compatibility](docs/COMPATIBILITY.md) | Supported Java/framework versions and API migration mappings |
 | [Migration Guide](MIGRATION.md) | Breaking changes, behavior changes and upgrade notes |

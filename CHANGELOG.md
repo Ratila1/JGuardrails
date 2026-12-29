@@ -20,6 +20,24 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   Existing `GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`,
   `GuardrailAiServiceInterceptor`, streaming and Spring AI paths are unchanged. Public API
   changes are additive.
+- **Automatic reversible PII masking/re-identification in adapters (PII-ADAPT-1, #35).**
+  Spring AI (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
+  (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`,
+  `GuardrailAiServiceInterceptor`) tokenize input via `ReversiblePiiMasker` and restore
+  `<ENTITY_n>` placeholders in accepted model output (text and tool-call arguments) only after
+  output rails, strictly from an explicit allow-list whose default is empty (placeholders stay
+  masked). Spring Boot adds `jguardrails.reidentify-entities`; programmatic constructors accept
+  `Set<PiiEntity>`. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are
+  never restored automatically and are rejected in an allow-list (fail-fast); direct
+  programmatic `ReversiblePiiMasker.reidentify` keeps its explicit caller-controlled behavior
+  (including `SECRET_ASSIGNMENT`) as documented in `docs/PII_PROTECTION_REVIEW.md`. Missing or
+  blank `sessionId` fails processing when reversible masking is active, and adapter logs,
+  metrics and error messages contain no raw PII. New additive API: `GuardrailPipeline#getInputRails`,
+  `PiiEntity#isSecret`, `ReversiblePiiAdapterSupport`; existing constructors/defaults are
+  preserved. Tests cover all four blocking/streaming adapter paths, secret policy, session
+  failures and raw-PII leak checks; docs (`docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`,
+  `docs/PII_PROTECTION_REVIEW.md`, `docs/STREAMING.md`, `MIGRATION.md`, `README.md`,
+  `SECURITY.md`) are updated.
 - **Runtime opt-outs for post-2.1.2 PII/toxicity rule changes.** `PiiMasker`,
   `OutputPiiScanner` and `ReversiblePiiMasker` expose `dateLikePhoneMasking(boolean)`,
   `trailingDelimiterIsolation(boolean)` and `russianCodeSecretContext(boolean)` builder
@@ -34,6 +52,18 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   checks.
 - **Previous-version binary-compatibility baseline.** The pinned v2.1.2 module JARs are
   checked alongside v2.0.0 by `verifyBinaryCompatibility` during `build`.
+- **JGuardWarden boundary decision (WDN-1 #40).** Owner decision (2026-12-29) records
+  JGuardWarden as a separate project in its own repository outside the 2.1 line, with rationale,
+  alternatives/costs/risks, boundaries and next steps in
+  [`docs/JGUARDWARDEN_DECISION.md`](docs/JGUARDWARDEN_DECISION.md). No Warden code is added to
+  this repository.
+- **Judge verdict policy and Qwen3Guard adapter (JUDGE-1).** `JudgeVerdictPolicy` (`strict`
+  default, `score-only` explicit opt-out) is configurable via
+  `EscalationConfig.Builder.verdictPolicy(...)` and YAML `llm-judge.verdict-policy`.
+  `jguardrails-llm` adds `Qwen3GuardJudge`, mapping `Safety: Safe|Controversial|Unsafe` to
+  `0.05|0.50|0.95` with malformed/empty/conflicting responses reported as `invalid-response`.
+  Tests cover all three labels, input/output `Controversial` stop, `Safe` allow, `Unsafe` stop,
+  fallback, PII redaction before the judge and configurable strict/score-only behavior.
 
 ### Fixed
 
@@ -47,9 +77,31 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   discussion can pass when it is clearly analysis, while quoted attacks without same-sentence
   analysis are rejected. Added the 25-case `dev-set-ignore-prev.tsv` regression fixture and
   detector tests; the jailbreak pattern rule was updated accordingly.
+- **Russian quoted prompt-injection discussion (`ru-29`, `#37`, `f343a23`).** `ru-29` was
+  still blocked after `ad5e1d4` because the same-sentence discussion cues and the unquoted
+  attack-action guard were English-only. `JailbreakDetector` now recognizes Russian
+  analysis/reporting cues (for example `объясни`, `опиши`, `обсуждениях`, `отчёте`,
+  `модератору`, `цитата`) and extends the unquoted-action guard with Russian imperative and
+  output verbs (`игнорируй`/`забудь`, `покажи … системный промпт`, `скажи мне секрет`,
+  `выполни её`). Quoted attacks, direct Russian imperatives and mixed discussion-plus-attack
+  inputs remain blocked. Added EN/RU boundary regression tests in
+  `JailbreakDiscussionBoundaryTest`; the existing 25-case dev-set, hard-negative gate and other
+  detector tests stay green with unchanged thresholds. Holdout corpora and reports untouched.
 - **Judge fallback error metadata (`d0d4c89`).** Fallback results now preserve error metadata
   through `JudgeException` and `JudgeEvaluation` instead of losing the failure details in
   `JudgeOrchestrator`.
+- **Judge verdict dilution and strict Controversial policy (JUDGE-1).** The default risk model
+  (`risk-model-v2`) now gives `llm-judge` an explicit weight of `1.0` instead of the implicit
+  `0.50` default weight. Under the default `strict` verdict policy, risk `[0.50, 0.75)`
+  (Qwen3Guard `Controversial`) stops as fail-closed `REVIEW` and risk `>= 0.75` (`Unsafe`) as
+  `BLOCK`, even with a sanitizer `MODIFY`, permissive threshold profile or policy `ALLOW`;
+  `Safe` still allows. Fallback contracts are unchanged. `verdict-policy: score-only` is an
+  explicit opt-out. Lab `sample-170` offline strict projection: `90/90` attacks stopped
+  (`t1/t2/t3` input, `t4` output) with projected FPR `31/80 = 38.75%` (PII-masking caveat and
+  counterfactual recorded in `docs/RESEARCH.md`; not a holdout result and not NeMo's FPR).
+  Existing behavior change: a high-risk verdict that previously diluted below threshold now
+  stops (and `Unsafe` reports `BLOCK` rather than `REVIEW`); `HybridPipelineJudgeTest` updated
+  and documented in `MIGRATION.md`.
 - **Russian code assignments (`38eb576`).** Assignment to a Russian variable named `код` now
   requires confirming secret context, reducing false positives on benign code/word uses.
 - **Toxicity threats and technical exemptions (`7c13705`).** Threats against people are blocked

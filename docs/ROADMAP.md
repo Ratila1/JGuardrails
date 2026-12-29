@@ -7,11 +7,23 @@ This file replaces the removed internal specifications (`JGUARDRAILS_SPEC.md` an
 This file tracks only work that is **not** complete. Nothing here is a promise of a release
 date; release, tagging and publication remain human decisions.
 
+## Resolved decisions
+
+- **JGuardWarden is a separate project outside the 2.1 line (owner decision, 2026-12-29,
+  WDN-1 #40).** JGuardWarden lives in its own repository,
+  [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), as a standalone guardrails
+  service powered by JGuardrails core. It is **not implemented in this repository** (0 Warden
+  files): no Warden code, module, artifact or release is part of the JGuardrails 2.1 line.
+  The owner decision, rationale, alternatives/costs/risks, boundaries and next steps for the
+  separate project are recorded in
+  [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md). W01–W08 work is tracked in the
+  separate project, not here.
+
 ## P0 — Correctness of evidence and release state
 
 - **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
-  post-`2.1.2` fixes and current P0 changes stay in `dev` without a version bump, tag or
-  publication. Committed benchmark reports were generated before the code changes and remain
+  post-`2.1.2` detector fixes, JUDGE-1 and current P0 changes stay in `dev` without a version
+  bump, tag or publication. Committed benchmark reports were generated before the code changes and remain
   explicitly marked pre-fix. The next controlled evaluation cycle (`EVAL-1` #48) stays pending
   until the P1 detector/quality work is accepted; use the existing threshold and holdout
   discipline (no tuning on holdout; previous reports marked non-final if superseded).
@@ -22,31 +34,25 @@ date; release, tagging and publication remain human decisions.
   not moved. Remaining human step: mark GitHub Release `v2.1.0` as superseded/errata with a
   pointer to `2.1.2`.
 - **P1 prerequisite before next release.** PII human sign-off is recorded as **approved with
-  conditions** in [`PII_PROTECTION_REVIEW.md`](PII_PROTECTION_REVIEW.md): complete `PII-ADAPT-1`
-  (#35, automatic reversible masking/re-identification in adapters) before the next release.
+  conditions** in [`PII_PROTECTION_REVIEW.md`](PII_PROTECTION_REVIEW.md): condition
+  `PII-ADAPT-1` (#35, automatic reversible masking/re-identification in adapters) is
+  completed in the source tree; final release verification remains a human step.
 
 ## P1 — Unimplemented features from the specifications
 
-- **T18: reversible masking in adapters.** Wire `ReversiblePiiMasker` into both Spring AI and
-  LangChain4j for blocking and streaming paths: tokenize input, call `reidentify` after output
-  rails, default entity allow-list empty, block when `sessionId` is missing. Resolve the open
-  contradiction between the specification's "never restore secrets (`API_KEY`, `JWT`,
-  `PRIVATE_KEY`, `SECRET_ASSIGNMENT`)" and the current vault/tests that allow restoring
-  `SECRET_ASSIGNMENT`; document the decision and cover all four adapter paths.
+- **T18: reversible masking in adapters** is completed in the source tree by `PII-ADAPT-1`
+  (#35); see `CHANGELOG.md`, `docs/USER_GUIDE.md` and `docs/PII_PROTECTION_REVIEW.md`.
 - **Quality targets and uncovered slices.** Close or explicitly re-baseline the missed targets
   in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment): jailbreak EN
   FPR `0.2600` and RU recall `0.2923`; PII EN FPR `0.6000` with all five benign categories above
   `0.05`; toxicity EN `0.6800/0.0600` and RU dev `0.6640`; toxicity RU holdout goal. Add the
   missing jailbreak dev-validation corpus/report and scorecard row. Any tuning stays dev-only
   with one controlled holdout run per stage.
-- **JGuardWarden (W01–W08 / T16) decision.** W01 model selection failed or was incomplete in
-  local work and W02–W08 have no implementation in this repository. Keep Warden out of the 2.1
-  line; decide whether to fund a separate `jguardwarden` project before adding any code.
-- **Research backlog from lab experiments (not verified in this repository).** Revisit RU quoted
-  prompt-injection recall (`ru-29`), decoding layers (`%20`, `\uXXXX`, base64 without context,
-  nested base64), long attacks over 140 characters, the RU `RU_HATE_I_HATE_YOU` lexicon case,
-  toxicity latency, and a Stage 2 NeMo GPU comparison. The local lab corpus stays local-only
-  unless its license/publication question is resolved.
+- **Research backlog from lab experiments (not verified in this repository).** Revisit decoding
+  layers (`%20`, `\uXXXX`, base64 without context, nested base64), long attacks over 140
+  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, toxicity latency, and a Stage 2 NeMo GPU
+  comparison. The local lab corpus stays local-only unless its license/publication question is
+  resolved.
 
 ## P2 — Documentation, tests and maintenance
 
@@ -66,8 +72,9 @@ date; release, tagging and publication remain human decisions.
 
 ## Out of scope (from the removed specifications)
 
-Web UI, LLM proxying, Kubernetes/Quarkus modules, new detection languages beyond the existing
-multilingual legacy, disabling/loosening tests or thresholds to get a green build, tuning on
-holdout, republishing or overwriting Maven Central `2.1.0`, moving tag `v2.1.0`, rewriting the
-risk/calibration model, and publishing an article or harmful evaluation corpora from this
-repository.
+Web UI, LLM proxying, Kubernetes/Quarkus modules, JGuardWarden service code/HTTP API/client/
+starter/Docker artifacts (separate project, see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md)),
+new detection languages beyond the existing multilingual legacy, disabling/loosening tests or
+thresholds to get a green build, tuning on holdout, republishing or overwriting Maven Central
+`2.1.0`, moving tag `v2.1.0`, rewriting the risk/calibration model, and publishing an article
+or harmful evaluation corpora from this repository.

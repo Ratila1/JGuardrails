@@ -220,6 +220,8 @@ public class GuardrailConfig {
         private double outputCostPer1kTokens = 0.0;
         @JsonProperty("prompt-version")
         private String promptVersion = "llm-judge-v1";
+        @JsonProperty("verdict-policy")
+        private String verdictPolicy = "strict";
 
         public String getProvider() { return provider; }
         public void setProvider(String provider) { this.provider = provider; }
@@ -267,6 +269,8 @@ public class GuardrailConfig {
         public void setOutputCostPer1kTokens(double outputCostPer1kTokens) { this.outputCostPer1kTokens = outputCostPer1kTokens; }
         public String getPromptVersion() { return promptVersion; }
         public void setPromptVersion(String promptVersion) { this.promptVersion = promptVersion; }
+        public String getVerdictPolicy() { return verdictPolicy; }
+        public void setVerdictPolicy(String verdictPolicy) { this.verdictPolicy = verdictPolicy; }
     }
 
     /** Audit subsystem configuration. */
