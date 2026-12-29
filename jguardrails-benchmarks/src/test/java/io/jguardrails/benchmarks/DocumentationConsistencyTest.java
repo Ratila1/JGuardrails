@@ -38,8 +38,7 @@ class DocumentationConsistencyTest {
             "holdout-v2-report",
             "dev-pii-report",
             "dev-pii-lookalikes-report",
-            "dev-toxicity-report",
-            "dev-toxicity-classifier-report");
+            "dev-toxicity-report");
 
     /** Committed corpora only; holdout corpora are deliberately not listed or opened. */
     private static final List<String> COMMITTED_CORPORA = List.of(
@@ -208,64 +207,43 @@ class DocumentationConsistencyTest {
                 .contains("0.6167")
                 .contains("0.1917")
                 .contains("0.8284")
-                .contains("0.7115")
-                .contains("0.8418")
+                .contains("0.7360")
                 .contains("3/1,350");
     }
 
     @Test
-    @DisplayName("README, USER_GUIDE, QUALITY and benchmarks README describe the ML layer and open decisions")
-    void mlLayerAndOpenDecisionsAreDocumented() throws IOException {
+    @DisplayName("README, USER_GUIDE, QUALITY and benchmarks README describe runtime behavior and open decisions")
+    void runtimeBehaviorAndOpenDecisionsAreDocumented() throws IOException {
         for (String document : List.of(
                 "README.md", "docs/USER_GUIDE.md", "docs/QUALITY.md", "benchmarks/README.md")) {
             String text = read(document);
             assertThat(text)
-                    .as("%s documents classifier defaults", document)
-                    .containsIgnoringCase("classifier")
-                    .contains("ml_classifier");
+                    .as("%s does not advertise the experimental ML classifier", document)
+                    .doesNotContain("ml_classifier")
+                    .doesNotContain("classifierEnabled")
+                    .doesNotContain("classifier-enabled")
+                    .doesNotContain("classifier-threshold")
+                    .doesNotContain("classifier-review-threshold");
         }
         String guide = read("docs/USER_GUIDE.md");
         assertThat(guide)
-                .contains("classifierEnabled")
-                .contains("classifier-enabled")
-                .contains("classifier-threshold")
-                .contains("classifier-review-threshold")
                 .contains("buffered")
                 .contains("jguardrails.streaming=reject");
         String quality = read("docs/QUALITY.md");
         assertThat(quality)
-                .contains("0.6421")
-                .contains("0.1609")
-                .contains("0.2923")
-                .contains("0.2600")
-                .contains("0.6000")
-                .contains("0.6800")
-                .contains("0.0600")
-                .contains("0.7400")
-                .contains("0.0400")
-                .contains("0.0000")
-                .contains("0.8284")
-                .contains("0.7115")
-                .contains("0.8418")
-                .contains("3/1,350")
-                .contains("32,000")
-                .contains("8,388,807")
-                .containsIgnoringCase("Mnwa")
-                .containsIgnoringCase("errata")
-                .contains("pending-human-approval")
+                .contains("0.6421").contains("0.1609").contains("0.2923").contains("0.2600")
+                .contains("0.6000").contains("0.6800").contains("0.0600").contains("0.7400")
+                .contains("0.0400").contains("0.0000").contains("0.8284").contains("0.7360")
+                .contains("3/1,350").contains("32,000")
+                .containsIgnoringCase("Mnwa").containsIgnoringCase("errata")
                 .contains("JGuardWarden")
                 .contains("docs/ARTICLE_NOTES.md".replace("docs/", ""))
                 .containsIgnoringCase("not a probability");
         String notes = read("docs/ARTICLE_NOTES.md");
         assertThat(notes)
-                .containsIgnoringCase("claim")
-                .containsIgnoringCase("Maven Central")
-                .contains("BOM")
-                .containsIgnoringCase("errata")
-                .containsIgnoringCase("limitation")
-                .contains("JGuardWarden")
-                .containsIgnoringCase("roadmap")
-                .containsIgnoringCase("not published");
+                .containsIgnoringCase("claim").containsIgnoringCase("Maven Central")
+                .contains("BOM").containsIgnoringCase("errata").containsIgnoringCase("limitation")
+                .contains("JGuardWarden").containsIgnoringCase("roadmap").containsIgnoringCase("not published");
     }
 
     @Test
@@ -294,28 +272,22 @@ class DocumentationConsistencyTest {
         }
         assertThat(read("README.md"))
                 .contains("release-" + expectedVersion)
-                .contains("io.github.ratila1:jguardrails-bom:" + expectedVersion)
-                .contains("2.1.0-ml2.2");
+                .contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
         assertThat(read("docs/USER_GUIDE.md"))
-                .contains("io.github.ratila1:jguardrails-bom:" + expectedVersion)
-                .contains("2.1.0-ml2.2");
+                .contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
         assertThat(read("MIGRATION.md")).contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
         assertThat(read("RELEASE_NOTES.md")).contains("io.github.ratila1:jguardrails-bom:" + expectedVersion);
     }
 
     @Test
-    @DisplayName("CHANGELOG, RELEASE_NOTES and MIGRATION document post-2.1.0 behavior and open decisions")
+    @DisplayName("CHANGELOG, RELEASE_NOTES and MIGRATION document post-2.1.0 behavior and owner decisions")
     void changelogReleaseNotesAndMigrationAreAligned() throws IOException {
         for (String document : List.of("CHANGELOG.md", "RELEASE_NOTES.md", "MIGRATION.md")) {
             String text = read(document);
             assertThat(text)
-                    .as("%s documents classifier behavior", document)
-                    .containsIgnoringCase("classifier")
+                    .as("%s documents benchmark and release decisions", document)
                     .containsIgnoringCase("Mnwa")
                     .containsIgnoringCase("errata");
-            assertThat(text)
-                    .as("%s documents ML source approval pending", document)
-                    .contains("pending-human-approval");
             assertThat(text)
                     .as("%s documents REL-0 / owner decision", document)
                     .containsIgnoringCase("owner");

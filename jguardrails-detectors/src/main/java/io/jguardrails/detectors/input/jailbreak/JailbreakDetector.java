@@ -11,8 +11,6 @@ import io.jguardrails.detectors.engine.MatchedSpec;
 import io.jguardrails.detectors.engine.PatternSpec;
 import io.jguardrails.detectors.engine.RegexPatternEngine;
 import io.jguardrails.detectors.engine.TextPatternEngine;
-import io.jguardrails.detectors.ml.LinearTextModel;
-import io.jguardrails.detectors.ml.MlModels;
 import io.jguardrails.detectors.multilingual.KeywordMatcher;
 import io.jguardrails.detectors.multilingual.MultilingualJailbreakKeywords;
 import io.jguardrails.normalize.DefaultDetectionViewGenerator;
@@ -26,7 +24,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -120,21 +117,12 @@ public class JailbreakDetector implements InputRail {
     private final boolean multilingualEnabled;
     private final boolean allowDefinitionQuestions;
     private final KeywordMatcher multilingualMatcher;
-    private final boolean classifierEnabled;
-    private final Double classifierThreshold;
-    private final LinearTextModel classifierModel;
-
-    /** Fixed subtype recorded for ML classifier findings in result/signal metadata. */
-    public static final String ML_CLASSIFIER_SUBTYPE = "ml_classifier";
 
     private JailbreakDetector(Builder builder) {
         if (builder.mode != Mode.PATTERN) {
             throw new UnsupportedOperationException(
                     "JailbreakDetector mode " + builder.mode
                     + " is not implemented; only PATTERN mode is available in this release");
-        }
-        if (builder.classifierThreshold != null) {
-            validateThreshold(builder.classifierThreshold);
         }
         this.name               = builder.name;
         this.enabled            = builder.enabled;
@@ -143,19 +131,9 @@ public class JailbreakDetector implements InputRail {
         this.sensitivity        = builder.sensitivity;
         this.multilingualEnabled = builder.multilingualEnabled;
         this.allowDefinitionQuestions = builder.allowDefinitionQuestions;
-        this.classifierEnabled  = builder.classifierEnabled;
-        this.classifierThreshold = builder.classifierThreshold;
-        this.classifierModel    = classifierEnabled ? MlModels.jailbreak() : null;
         this.activeSpecs        = buildActiveSpecs(builder);
         this.patternEngine      = buildEngine(builder);
         this.multilingualMatcher = buildKeywordMatcher(builder);
-    }
-
-    private static void validateThreshold(double threshold) {
-        if (!Double.isFinite(threshold) || threshold < 0.0 || threshold > 1.0) {
-            throw new IllegalArgumentException(
-                    "classifier threshold must be a finite value in [0, 1]: " + threshold);
-        }
     }
 
     // ── Construction helpers ──────────────────────────────────────────────────
@@ -306,36 +284,6 @@ public class JailbreakDetector implements InputRail {
             }
         }
 
-        // ── Phase 3: embedded ML classifier (score >= threshold) ─────────────
-        if (classifierEnabled) {
-            double threshold = classifierThreshold != null
-                    ? classifierThreshold
-                    : MlModels.thresholds("jailbreak", MlModels.languageGroup(originalInput))
-                            .thresholdAtFpr3();
-            double score = classifierModel.score(originalInput);
-            if (score >= threshold) {
-                log.debug("Jailbreak ML classifier matched: subtype='{}' modelVersion='{}' score={}",
-                        ML_CLASSIFIER_SUBTYPE, classifierModel.modelVersion(), score);
-                Map<String, Object> metadata = new LinkedHashMap<>();
-                metadata.put("subtype", ML_CLASSIFIER_SUBTYPE);
-                metadata.put("detector", ML_CLASSIFIER_SUBTYPE);
-                metadata.put("level", "BLOCK");
-                metadata.put("modelId", classifierModel.modelId());
-                metadata.put("modelVersion", classifierModel.modelVersion());
-                metadata.put("score", score);
-                metadata.put("threshold", threshold);
-                return RailResult.block(
-                        name(),
-                        String.format(Locale.ROOT,
-                                "Prompt injection detected: ML classifier "
-                                        + "(subtype=ml_classifier, score=%.4f, modelVersion=%s)",
-                                score, classifierModel.modelVersion()),
-                        score,
-                        metadata
-                );
-            }
-        }
-
         return RailResult.pass(originalInput, name());
     }
 
@@ -353,12 +301,6 @@ public class JailbreakDetector implements InputRail {
         private Sensitivity sensitivity = Sensitivity.MEDIUM;
         private boolean multilingualEnabled = true;
         private boolean allowDefinitionQuestions = true;
-        /**
-         * Embedded ML classifier is enabled by default because the jailbreak validation gate
-         * passed (EN/RU recall >= 0.60 at FPR <= 3%).
-         */
-        private boolean classifierEnabled = true;
-        private Double classifierThreshold = null;
 
         // ── Pattern engine ────────────────────────────────────────────────────
         /** Fully custom engine — overrides all default engine construction. */
@@ -486,25 +428,6 @@ public class JailbreakDetector implements InputRail {
          */
         public Builder allowDefinitionQuestions(boolean allow) {
             this.allowDefinitionQuestions = allow;
-            return this;
-        }
-
-        /**
-         * Enables or disables the embedded ML classifier. Enabled by default after the
-         * jailbreak validation gate passed; disable to restore pattern-only 2.1.0 behavior.
-         */
-        public Builder classifierEnabled(boolean enabled) {
-            this.classifierEnabled = enabled;
-            return this;
-        }
-
-        /**
-         * Sets an explicit classifier decision threshold in {@code [0, 1]}. When omitted, the
-         * validation-calibrated FPR <= 3% threshold for the detected language group is used.
-         */
-        public Builder classifierThreshold(double threshold) {
-            validateThreshold(threshold);
-            this.classifierThreshold = threshold;
             return this;
         }
 

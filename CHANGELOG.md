@@ -14,25 +14,6 @@ to be marked superseded/errata as a release step.
 
 ### Added
 
-- **Embedded pure-Java ML classifiers (ML-1/2/3):** two linear models for jailbreak and
-  toxicity (EN/RU), model artifact version `2.1.0-ml2.2` (the `2.1.0-ml...` string identifies
-  the model artifact, not the library release version 2.1.1), Apache-2.0, total 8,388,807 bytes (~8.4 MB),
-  SHA-256 pinned in `io/jguardrails/detectors/ml/ml-models.properties` and verified on load
-  (`ModelLoadException` on missing/corrupt/mismatch). Inference is deterministic, offline and
-  thread-safe; model card in `tools/ml/MODEL_CARD.md`; validation reports in
-  `tools/ml/ML3_VALIDATION.md`, `tools/ml/TOX1_VALIDATION.md` and `tools/ml/*.json`.
-  - `JailbreakDetector.Builder.classifierEnabled(boolean)` (default **true** after passing the
-    dev validation gate; `false` restores pattern-only 2.1.0 behavior),
-    `classifierThreshold(double)`.
-  - `ToxicityChecker.Builder.classifierEnabled(boolean)` (default **false**, opt-in),
-    `classifierBlockThreshold(double)`, `classifierReviewThreshold(double)`,
-    `classifierThresholds(review, block)`; opt-in combined review defaults EN 0.96 / RU 0.93.
-  - YAML `RailFactory`: `jailbreak-detect` accepts `classifier-enabled` (default true) and
-    `classifier-threshold`; `toxicity-check` accepts `classifier-enabled` (default false),
-    `classifier-threshold` (block alias), `classifier-block-threshold`,
-    `classifier-review-threshold`.
-  - Results/signals carry fixed subtype `ml_classifier` (label `subtype:ml_classifier`),
-    `score`, `level`, `modelId`, `modelVersion`, `threshold`; no raw text in logs/audit/signals.
 - **PII diagnostics and confidence (PII-1/2/3/4):** span-level recall by expected entity,
   benign-category FPR diagnostics; `PiiConfidence` classes (`STRONG`/`WEAK`,
   `PiiEntity#confidence()`, `isStrong()`, `isWeak()`, `requiresContext()`); protected benign
@@ -44,24 +25,16 @@ to be marked superseded/errata as a release step.
   SECURITY/MIGRATION/RELEASE_NOTES alignment.
 - **Final confirmatory evaluation reports (BEN-1..4):** `benchmarks/holdout-v2-report.{md,json}`,
   regenerated `benchmarks/holdout-report.{md,json}`, `benchmarks/dev-pii-report.{md,json}`,
-  `benchmarks/dev-pii-lookalikes-report.{md,json}`, `benchmarks/dev-toxicity-report.{md,json}`,
-  `benchmarks/dev-toxicity-classifier-report.{md,json}` and regenerated `benchmarks/baseline.*`
-  with provenance metadata (version, commit, rule/model SHA-256).
+  `benchmarks/dev-pii-lookalikes-report.{md,json}`, `benchmarks/dev-toxicity-report.{md,json}`, and regenerated `benchmarks/baseline.*`
+  with provenance metadata (version, commit, rule SHA-256).
 
 ### Changed
 
-- **Jailbreak detection (ML-3):** the embedded classifier is enabled by default; default
-  threshold is the validation-calibrated FPR <= 3% threshold per detected language group (RU
-  0.1878, EN 0.5231, other scripts conservative EN). Alarm: external `holdout-v2` EN FPR is
-  0.2600 (recall 0.9000) and RU recall is 0.2923 (FPR 0.0500); overall 0.6421/0.1609. Disable
-  with `classifierEnabled(false)` / YAML `classifier-enabled: false` if needed.
 - **Toxicity detection (TOX-1):** dev-only tuning adds benign idiom masking, suppression of
   bundled matches inside clear quoted metalinguistic/reporting contexts (direct abuse, quoted
-  threats, self-harm and custom blocklists never suppressed), and Russian lexicon recall terms.
-  Dev validation metrics: default classifier-off 0.7115/0.0140; opt-in combined classifier
-  0.8418/0.0279 (EN 0.8692/0.0280, RU 0.8157/0.0278). Default remains classifier-off; the
-  classifier-only RU gate is unmet (0.6928 recall @ <=3% FPR) and **H-2** owner decision on
-  default enablement is open.
+  threats, self-harm and custom blocklists are never suppressed), and Russian lexicon recall
+  terms. Dev validation metrics on the corrected Mnwa/russian-toxic labels: 0.7360 recall /
+  0.0100 FPR. The default remains unchanged.
 - **PII/secrets detection (PII-2/3/4):** STRONG entities masked anywhere (including URLs), WEAK
   entities require context/anchor and respect protected benign spans; localized RU/EN recall
   expansions (Russian 8-prefix and Ukrainian phones, Russian passport spacing, textual English
@@ -70,12 +43,12 @@ to be marked superseded/errata as a release step.
   MySQL `-p`, SQL `INSERT`, multi-word YAML and Russian `пароль от аккаунта`). Final dev PII
   recall/FPR 0.8284/0.0000 (EN 0.7747, RU 0.9333); dev look-alikes 1.0000/0.0000; combined
   0.8427/0.0000. Hard-negative gate remains green at 3/1,350 = 0.0022 overall (jailbreak
-  2/450, PII 1/450, toxicity 0/450; classifier-on toxicity still 0/450; thresholds unchanged).
+  2/450, PII 1/450, toxicity 0/450; thresholds unchanged).
   The earlier R04 snapshot (0.5147/0.0170) is superseded by the final reports.
 - **Documentation claims:** removed unverified wording ("The first Java guardrails library",
   "Jailbreak resistance: Yes", "1–5 ms") from README and USER_GUIDE; replaced with measured
   holdout-v2 tables (including weak spots), historical holdout-v1, dev/gate summary and latency
-  from reports. README/USER_GUIDE now document ML defaults, streaming buffered default and
+  from reports. README/USER_GUIDE now document streaming buffered default and
   `reject` mode, limitations, and open decisions. SECURITY.md now targets the supported 2.1.x
   line and describes buffered streaming by default + `jguardrails.streaming=reject` instead of
   claiming streaming is refused.
@@ -98,11 +71,6 @@ to be marked superseded/errata as a release step.
 
 - **REL-0 (resolved 2026-12-28):** release is **2.1.1**; Central `2.1.0` stays immutable and
   superseded with errata; publication uses tag `v2.1.1` and the release workflow.
-- **H-2:** whether the toxicity classifier (opt-in, `classifierEnabled=false` by default)
-  becomes default-enabled; classifier-only RU validation gate remains unmet while the opt-in
-  combined pipeline passes the dev validation target.
-- **ML-1 source approval:** `benchmarks/ml/sources.json` records `pending-human-approval`;
-  human owner sign-off on the ML source list and licenses is required before ML model release.
 - **Holdout targets:** several holdout-v2 targets are missed as published (jailbreak EN FPR,
   jailbreak RU recall, PII EN FPR, toxicity EN); no tuning after holdout; holdout remains
   report-only until >= 3 releases measured.
@@ -110,9 +78,8 @@ to be marked superseded/errata as a release step.
 ### Migration / compatibility
 
 - **No additional breaking public Java API changes** vs 2.0.0; `verifyBinaryCompatibility`
-  still applies. Runtime-visible behavior changes (default jailbreak classifier, PII rules,
-  toxicity tuning) are detailed in `MIGRATION.md`. Existing callers can restore pattern-only
-  jailbreak behavior with `.classifierEnabled(false)` and keep toxicity classifier off (default).
+  still applies. Runtime-visible behavior changes (PII rules, toxicity tuning) are detailed in
+  `MIGRATION.md`.
 
 ## [2.1.0] - 2026-12-28 (superseded by 2.1.1; Central artifacts immutable)
 

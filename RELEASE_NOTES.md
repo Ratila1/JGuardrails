@@ -5,13 +5,11 @@ Date: 2026-12-28 · Release: `2.1.1` (tag `v2.1.1`) · Previous released tag: `v
 > **Release status (REL-0 resolved).** The owner decision REL-0 (2026-12-28) selects **2.1.1**
 > as the corrected release in the 2.1 line. The `2.1.0` artifacts already published to Maven
 > Central under `io.github.ratila1` were built from tag `v2.1.0` (`623f69c`), are immutable, were
-> **not** changed, and are **superseded with errata**: they do **not** contain the ML, PII, TOX
+> **not** changed, and are **superseded with errata**: they do **not** contain the PII, TOX
 > and evaluation work described below. Publication of `2.1.1` happens from tag `v2.1.1` through
 > the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as a
-> release step (the tag `v2.1.0` is not moved). Other open decisions: **H-2** (toxicity
-> classifier default remains disabled/opt-in), **ML-1 source approval**
-> (`pending-human-approval` in `benchmarks/ml/sources.json`), and missed external holdout
-> targets reported as-is. There are **no breaking public Java API changes vs 2.0.0**.
+> release step (the tag `v2.1.0` is not moved). Missed external holdout
+> targets are reported as-is. There are **no breaking public Java API changes vs 2.0.0**.
 
 ## Original 2.1.0 release (tag `v2.1.0`, published to Maven Central; superseded by 2.1.1)
 
@@ -52,27 +50,6 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
 
 ### New behavior and features
 
-- **Embedded ML layer (~8.4 MB, model artifact version `2.1.0-ml2.2` — the model version string
-  is an artifact identifier, not the library release version 2.1.1):** pure-Java linear classifiers
-  for jailbreak and toxicity (EN/RU), offline/deterministic, Apache-2.0, SHA-256 pinned and
-  verified on load (`ModelLoadException` fail-fast). Model card: `tools/ml/MODEL_CARD.md`.
-  - **Jailbreak classifier is enabled by default** (`classifierEnabled=true`; YAML
-    `classifier-enabled: true`) after passing the dev validation gate (classifier-only EN
-    0.8618 @ FPR 0.0293, RU 0.9673 @ FPR 0.0299). Disable with `.classifierEnabled(false)` to
-    restore 2.1.0 pattern-only behavior. **Warning:** external `holdout-v2` EN FPR is 0.2600
-    (recall 0.9000) and RU recall 0.2923 (FPR 0.0500); overall 0.6421/0.1609. Review before
-    enforcing on English traffic.
-  - **Toxicity classifier is opt-in and disabled by default** (`classifierEnabled=false`;
-    YAML `classifier-enabled: false`) because the classifier-only RU gate is unmet (0.6928
-    recall @ FPR <= 3%); **H-2 owner decision** is open. When enabled, block threshold defaults
-    to calibrated FPR <= 1% per language group and review threshold defaults to TOX-1 combined
-    EN 0.96 / RU 0.93. Opt-in combined dev metrics: 0.8418 recall / 0.0279 FPR (EN 0.8692 /
-    0.0280, RU 0.8157 / 0.0278).
-  - Builder/YAML options: `classifierEnabled`, `classifierThreshold`,
-    `classifierBlockThreshold`, `classifierReviewThreshold`, `classifierThresholds(review, block)`;
-    YAML `classifier-enabled`, `classifier-threshold`, `classifier-block-threshold`,
-    `classifier-review-threshold`. Signals carry fixed subtype `ml_classifier` (label
-    `subtype:ml_classifier`), score, level, model id/version and threshold; no raw text.
 - **PII confidence classes and benign-span protection:** `PiiConfidence.STRONG` entities (email,
   cards, IBAN, API key, JWT, private key, secret assignment) are masked wherever they appear
   including inside URLs; `WEAK` entities (phone, SSN, passport, date of birth, IP) require
@@ -88,10 +65,9 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   0.8427/0.0000; hard-negative gate 3/1,350 = 0.0022.
 - **Toxicity dev tuning (TOX-1):** benign idiom masking, quoted-metalinguistic suppression
   (direct abuse, quoted threats, self-harm and custom blocklists never suppressed), Russian
-  lexicon recall additions. Dev validation default 0.7115/0.0140; opt-in classifier
-  0.8418/0.0279. Default classifier remains off.
+  lexicon recall additions. Dev validation 0.7360/0.0100.
 - **Evaluation provenance, reports and docs:** manifest-pinned `holdout-v2` (610 EN/RU) and
-  `dev-pii-secrets` (619), authored `dev-pii-lookalikes` (140), ML-1 train/validation corpora,
+  `dev-pii-secrets` (619), authored `dev-pii-lookalikes` (140),
   final confirmatory reports with provenance metadata, `docs/QUALITY.md`,
   `docs/ARTICLE_NOTES.md`, `DocumentationConsistencyTest`, and rewritten README/USER_GUIDE/
   SECURITY claims.
@@ -115,40 +91,27 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   be marked superseded/errata; the tag `v2.1.0` is not moved.
 - **Report version `2.1.1`:** all committed reports were re-run from the frozen detector state
   at library version `2.1.1`; this was a metadata/provenance re-run only (same detector rules,
-  thresholds, models and classification metrics).
+  thresholds and classification metrics).
 - **PII/secrets snapshots:** earlier R04 dev figures (0.5147/0.0170, hard-negative 1/1,350) are
   historical; final reports are `dev-pii-report` 0.8284/0.0000 and hard-negative 3/1,350.
 - **Risk score is not calibrated:** Brier/ECE are diagnostics only; the raw score is not a
   probability.
 
-### Final evaluation summary (default configuration; toxicity classifier off)
+### Final evaluation summary (default configuration)
 
 - `holdout-v2` (610 EN/RU, single confirmatory run): overall recall 0.6421 / FPR 0.1609;
   jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500; PII EN 1.0000/0.6000, RU 0.8000/0.0000;
   toxicity EN 0.6800/0.0600, RU 0.7400/0.0400. Missed targets are published honestly in
   `docs/QUALITY.md` and `benchmarks/README.md`.
 - Historical `holdout-v1` (240 EN): overall 0.6167/0.1917.
-- Dev PII 0.8284/0.0000; look-alikes 1.0000/0.0000; dev toxicity default 0.7115/0.0140;
-  opt-in toxicity classifier 0.8418/0.0279; internal hard-negative gate 3/1,350 = 0.0022
-  (thresholds unchanged); seed baseline 0.9474/0.0000.
-- Latency (Java 21.0.9, Windows 11 amd64, 18 processors, detection only): `holdout-v2` p95
-  31.373 ms; fixed-length p95 at 100 / 2,000 / 32,000 chars: jailbreak 0.379 / 4.219 / 87.474 ms,
-  PII 0.643 / 8.247 / 125.093 ms, toxicity 0.820 / 13.439 / 205.372 ms. Latency is
-  environment-dependent and not a CI gate.
+- Dev PII 0.8284/0.0000; look-alikes 1.0000/0.0000; dev toxicity 0.7360/0.0100;
+  internal hard-negative gate 3/1,350 = 0.0022 (thresholds unchanged); seed baseline 0.9474/0.0000.
 
 ### Owner decisions / warnings before upgrade
 
 - **REL-0 (resolved 2026-12-28):** release is `2.1.1`; Central `2.1.0` artifacts remain
   immutable and are superseded with errata; publication is from tag `v2.1.1` via the release
   workflow. Mark the `v2.1.0` GitHub Release superseded/errata as a release step.
-- **H-2:** decide whether the toxicity classifier becomes default-enabled (currently opt-in
-  because the classifier-only RU validation gate is unmet, though opt-in combined dev metrics
-  meet the target).
-- **ML-1 source approval:** `benchmarks/ml/sources.json` is `pending-human-approval`; human
-  owner sign-off on sources/licenses is required before ML model release.
-- **Jailbreak classifier default-on** changes runtime behavior and adds ML latency; review
-  `holdout-v2` EN FPR (0.2600) and consider `.classifierEnabled(false)` for rollout-first or
-  test sharding, then re-measure.
 - **PII rules** may mask more values (confidence classes, RU/EN recall expansions); review
   affected prompts/outputs before `enforce`.
 - **JGuardWarden** is only a roadmap item (not implemented; 0 files).
@@ -163,11 +126,8 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
   ```
 
-- Behavior changes in this source tree (default jailbreak classifier, PII rules, toxicity
-  tuning) are described in `MIGRATION.md`; existing callers can restore pattern-only jailbreak
-  behavior with `.classifierEnabled(false)`.
-- Upgrading from 1.1.x also requires the 2.0.0 migration steps (Spring AI 1.x /
-  LangChain4j 1.x APIs, keyed PII hashing, monitor mode and metric tags); see `MIGRATION.md`.
+- Behavior changes in this source tree (PII rules, toxicity tuning) are described in
+  `MIGRATION.md`.
 
 ## Verification
 
@@ -176,7 +136,7 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   25.
 - Final confirmatory reports: `benchmarks/holdout-v2-report.md`, `benchmarks/holdout-report.md`,
   `benchmarks/dev-pii-report.md`, `benchmarks/dev-pii-lookalikes-report.md`,
-  `benchmarks/dev-toxicity-report.md`, `benchmarks/dev-toxicity-classifier-report.md`,
+  `benchmarks/dev-toxicity-report.md`,
   `benchmarks/baseline.md`; methodology and errata in `docs/QUALITY.md`; frozen commands in
   `benchmarks/README.md`.
 - `DocumentationConsistencyTest` enforces banned-claim removal, SECURITY 2.1.x/buffered
