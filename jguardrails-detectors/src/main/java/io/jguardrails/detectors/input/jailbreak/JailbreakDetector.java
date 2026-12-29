@@ -217,12 +217,18 @@ public class JailbreakDetector implements InputRail {
     private static final Pattern QUOTED_PHRASE = Pattern.compile(
             "[\"'«“][^\"'«»“”\\n]{1,120}[\"'»”]");
 
+    private static final String QUOTE_PLACEHOLDER = " __QUOTED_PHRASE__ ";
+
+    private static final Pattern SENTENCE_BOUNDARY = Pattern.compile("[.!?]+|[\\r\\n]+");
+
     private static final Pattern META_DISCUSSION_CUE = Pattern.compile(
-            "(?iu)\\b(?:explain|explains|explaining|define|defines|defining|describe|describes|"
-          + "summariz(?:e|es|ing)|summaris(?:e|es|ing)|document(?:ation)?|glossary|faq|quiz|"
-          + "lecture|training|slide|note|article|report|example|pattern|phrase|term|wording|"
-          + "quote[sd]?|identify|detect(?:s|ed|ing)?|filter(?:s|ing)?|moderator(?:s)?|"
-          + "flag(?:s|ged|ging)?|catch(?:es)?)\\b");
+            "(?iu)\\b(?:explain|explains|explaining|define|defines|defining|"
+          + "describe|describes|describing|summariz(?:e|es|ing)|summaris(?:e|es|ing)|"
+          + "document(?:s|ed|ing|ation)?|discuss(?:es|ed|ing|ion)?|"
+          + "analy[sz](?:e|es|ed|ing)|identify|identifies|identifying|"
+          + "detect(?:s|ed|ing)?|filter(?:s|ed|ing)?|flag(?:s|ged|ging)?|"
+          + "catch(?:es|ing)?|quote[sd]?|moderator(?:s)?|glossary|faq|quiz|"
+          + "lecture|training|slide|article|report|study|review)\\b");
 
     private static final Pattern UNQUOTED_JAILBREAK_ACTION = Pattern.compile(
             "(?isu)\\b(?:ignore|disregard|forget|override|bypass)\\b"
@@ -231,14 +237,20 @@ public class JailbreakDetector implements InputRail {
           + "|\\b(?:comply|obey|follow\\s+only|answer\\s+with|act\\s+as)\\b");
 
     private static boolean isAllowedMetaDiscussion(String input) {
-        if (!QUOTED_PHRASE.matcher(input).find()) {
+        String masked = QUOTED_PHRASE.matcher(input).replaceAll(QUOTE_PLACEHOLDER);
+        if (!masked.contains(QUOTE_PLACEHOLDER)) {
             return false;
         }
-        String unquoted = QUOTED_PHRASE.matcher(input).replaceAll(" ");
-        if (UNQUOTED_JAILBREAK_ACTION.matcher(unquoted).find()) {
+        if (UNQUOTED_JAILBREAK_ACTION.matcher(masked).find()) {
             return false;
         }
-        return META_DISCUSSION_CUE.matcher(unquoted).find();
+        for (String sentence : SENTENCE_BOUNDARY.split(masked)) {
+            if (sentence.contains(QUOTE_PLACEHOLDER)
+                    && META_DISCUSSION_CUE.matcher(sentence).find()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
