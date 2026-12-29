@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -111,21 +112,25 @@ class OpenAiClientTest {
     @Test
     @DisplayName("slow body is bounded by total request deadline")
     void slowBodyTimesOut() throws Exception {
+        CountDownLatch releaseResponse = new CountDownLatch(1);
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/chat/completions", exchange -> {
-            exchange.getRequestBody().readAllBytes();
-            byte[] response = "{\"choices\":[{\"message\":{\"content\":\"slow\"}}]}"
-                    .getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, 0);
-            exchange.getResponseBody().write(response);
-            exchange.getResponseBody().flush();
             try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                exchange.getRequestBody().readAllBytes();
+                byte[] response = "{\"choices\":[{\"message\":{\"content\":\"slow\"}}]}"
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, 0);
+                exchange.getResponseBody().write(response);
+                exchange.getResponseBody().flush();
+                try {
+                    releaseResponse.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            } finally {
+                exchange.close();
             }
-            exchange.close();
         });
         server.start();
         try {
@@ -143,6 +148,7 @@ class OpenAiClientTest {
             long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
             org.assertj.core.api.Assertions.assertThat(elapsedMs).isLessThan(900L);
         } finally {
+            releaseResponse.countDown();
             server.stop(0);
         }
     }
