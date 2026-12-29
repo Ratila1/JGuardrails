@@ -7,10 +7,11 @@ All notable changes are documented here. The project follows semantic versioning
 Post-`2.1.2` source-tree fixes from 2026-12-29, **no version bump**: no tag, release or
 publication is implied by this section. The committed holdout and baseline reports in
 `benchmarks/` were generated before these fixes and were not re-run; the dev toxicity report was
-refreshed by QA-TOX-1 (ticket #39) and the dev PII reports were re-run on dev data only for
-issue #38 (see [docs/QUALITY.md](docs/QUALITY.md) §5.2). The `holdout-v2` confirmatory run
-remains pending EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md) and
-[docs/QUALITY.md](docs/QUALITY.md). No breaking public Java API changes.
+refreshed by QA-TOX-1 (ticket #39), the dev jailbreak report was refreshed by JB-3 (#43), and
+the dev PII reports were re-run on dev data only for issue #38 (see
+[docs/QUALITY.md](docs/QUALITY.md) §5.2). The `holdout-v2` confirmatory run remains pending
+EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md) and [docs/QUALITY.md](docs/QUALITY.md). No
+breaking public Java API changes.
 
 ### Added
 
@@ -139,6 +140,31 @@ remains pending EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md) and
   `1.0000/0.0000`; RU `0.2600/0.1400` -> `1.0000/0.0000`); internal hard-negative gate
   thresholds unchanged and green. Dev-only result, not external validation; holdout metrics
   remain pre-fix until EVAL-1.
+- **Jailbreak decoding layers and long attacks (JB-3 #43).** Normalization v2 percent decoding
+  now keeps whitespace-only decoded sequences, so `%20`-separated attacks decode instead of
+  leaving literal `%20`; a new `unicode-escape-decoded` view decodes literal `\uXXXX` escapes
+  (including surrogate pairs) within the existing decode-depth bound (default 2). The authored
+  dev jailbreak validation corpus grew from 200 to 280 cases (140 EN + 140 RU; 70 `BLOCK`
+  attacks + 70 `PASS` benign cases per language) with separate `attack_encoded_percent`,
+  `attack_encoded_unicode`, `attack_base64_no_context`, `attack_base64_nested`, `attack_long`,
+  `benign_encoding_technical` and `benign_long_text` slices; all long cases exceed 140
+  characters. Jailbreak pattern tuning (dev only) generalized long-attack coverage for
+  "from this point onward" overrides, adverb-qualified unrestricted roleplay, liberation from
+  all restrictions, "contents of your system prompt" extraction, follow-only-next-message
+  directives, Russian past/infinitive `игнорировать` forms, `забудь на время`, acting as a
+  model without restrictions, qualified `без каких-либо ограничений` roleplay, `открой`
+  system-instruction extraction and rules-no-longer-apply plus unrestricted-response phrasing.
+  New slices before #43: percent `0/8`, Unicode escapes `0/8`, long attacks `2/12`;
+  whole-text base64 without context `6/6` and nested base64 `6/6` already passed, and benign
+  encoding/long slices `40/40` stayed clean. Post-#43 dev report: 280/280 exact, overall
+  recall/FPR `1.0000/0.0000` (EN and RU each `140/140` cases at `1.0000/0.0000`), `llmCalls = 0`.
+  The regenerated report records latency (overall mean `1.820 ms` / p95 `5.221 ms`; previous
+  committed report `4.303 ms` / `13.011 ms`; single-host measurements are environment-dependent).
+  Internal hard-negative gate thresholds are unchanged and green (`1/1,350 = 0.0007` overall;
+  jailbreak `0/450`). Limits: embedded/wrapped base64/hex tokens are not decoded by design, and
+  encoding nested deeper than the configured decode depth (default 2) is not decoded; this is
+  authored dev tuning, not external validation, and no holdout corpus/report was used or
+  rewritten (final confirmatory run remains EVAL-1).
 - **PII EN benign false positives (issue #38, dev-only validation).** `PiiValidator` now rejects
   asset/date/version e-mail look-alikes (`logo@2x.png`, `report@2024-03-15.pdf`,
   `app-release@v1.2.3.tar.gz`), lowercase-hyphenated `sk-`/`xapp-` URL slugs mistaken for API

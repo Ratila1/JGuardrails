@@ -33,6 +33,8 @@ public enum DetectionViewKind {
     PERCENT_DECODED("percent-decoded"),
     /** Common HTML entity decoding followed by canonical normalization. */
     HTML_ENTITY_DECODED("html-entity-decoded"),
+    /** Literal {@code \\uXXXX} Unicode escape decoding followed by canonical normalization. */
+    UNICODE_ESCAPE_DECODED("unicode-escape-decoded"),
     /** Emoji/pictograph code points removed from the canonical text. */
     EMOJI_STRIPPED("emoji-stripped"),
     /** A custom {@link TextNormalizer} supplied by the caller produced this view. */

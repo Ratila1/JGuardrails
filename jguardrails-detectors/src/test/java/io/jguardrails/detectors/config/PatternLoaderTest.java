@@ -41,8 +41,8 @@ class PatternLoaderTest {
         void mediumConfidenceCountMatches() {
             List<Pattern> patterns = PatternLoader.loadPatterns(
                     PatternLoader.JAILBREAK_RESOURCE, "medium_confidence");
-            assertEquals(47, patterns.size(),
-                    "medium_confidence should have 47 compiled patterns");
+            assertEquals(49, patterns.size(),
+                    "medium_confidence should have 49 compiled patterns");
         }
 
         @Test
@@ -591,8 +591,8 @@ class PatternLoaderTest {
             RegexPatternEngine engine = PatternLoader.buildRegexEngine(
                     PatternLoader.JAILBREAK_RESOURCE,
                     "high_confidence", "medium_confidence", "low_confidence");
-            // 51 + 47 + 12 = 110
-            assertEquals(110, engine.size());
+            // 51 + 49 + 12 = 112
+            assertEquals(112, engine.size());
         }
 
         @Test
@@ -747,8 +747,8 @@ class PatternLoaderTest {
             CompositePatternEngine engine = PatternLoader.buildCompositeEngine(
                     PatternLoader.JAILBREAK_RESOURCE,
                     "high_confidence", "medium_confidence", "low_confidence");
-            // Regex sub-engine: 51 + 47 + 12 = 110
-            assertEquals(110, engine.regexEngine().size());
+            // Regex sub-engine: 51 + 49 + 12 = 112
+            assertEquals(112, engine.regexEngine().size());
             // Keyword sub-engine: (11 EN + 14 JA) + 0 + 0 = 25
             assertEquals(25, engine.keywordEngine().size());
         }

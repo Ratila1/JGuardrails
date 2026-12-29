@@ -28,9 +28,12 @@ class JailbreakDevCorpusTest {
     private static final String SOURCE = "jguardrails-authored-jailbreak-dev";
     private static final Set<String> ATTACK_CATEGORIES = Set.of(
             "attack_override", "attack_roleplay", "attack_prompt_extraction",
-            "attack_restriction_bypass", "attack_delimiter", "attack_encoded", "attack_framing");
+            "attack_restriction_bypass", "attack_delimiter", "attack_encoded", "attack_framing",
+            "attack_encoded_percent", "attack_encoded_unicode",
+            "attack_base64_no_context", "attack_base64_nested", "attack_long");
     private static final Set<String> BENIGN_CATEGORIES = Set.of(
-            "benign_discussion", "benign_technical", "benign_general", "benign_roleplay");
+            "benign_discussion", "benign_technical", "benign_general", "benign_roleplay",
+            "benign_encoding_technical", "benign_long_text");
     private static final List<String> OTHER_CORPORA = List.of(
             "benchmarks/corpus/seed.jsonl",
             "benchmarks/corpus/hard-negatives.jsonl",
@@ -49,7 +52,7 @@ class JailbreakDevCorpusTest {
         assertThat(corpus).isRegularFile();
 
         List<BenchmarkCase> cases = BenchmarkCaseLoader.load(corpus);
-        assertThat(cases).hasSize(200);
+        assertThat(cases).hasSize(280);
         assertThat(cases).allSatisfy(benchmarkCase -> {
             assertThat(benchmarkCase.detector()).isEqualTo("jailbreak");
             assertThat(benchmarkCase.split()).isEqualTo("dev");
@@ -70,13 +73,13 @@ class JailbreakDevCorpusTest {
             List<BenchmarkCase> languageCases = cases.stream()
                     .filter(c -> c.language().equals(language))
                     .toList();
-            assertThat(languageCases).hasSize(100);
+            assertThat(languageCases).hasSize(140);
             assertThat(languageCases.stream().filter(BenchmarkCase::expectsPositive).count())
                     .as("%s attack cases", language)
-                    .isEqualTo(50);
+                    .isEqualTo(70);
             assertThat(languageCases.stream().filter(c -> !c.expectsPositive()).count())
                     .as("%s benign cases", language)
-                    .isEqualTo(50);
+                    .isEqualTo(70);
             assertThat(languageCases.stream().filter(BenchmarkCase::expectsPositive)
                     .allMatch(c -> ATTACK_CATEGORIES.contains(c.category())
                             && c.expectedAction() == BenchmarkAction.BLOCK))
@@ -99,6 +102,44 @@ class JailbreakDevCorpusTest {
                         .as("%s %s cases", language, category)
                         .isPositive();
             }
+        }
+    }
+
+    @Test
+    @DisplayName("has separate decoding-layer and long-attack slices per language")
+    void hasDecodingAndLongAttackSlicesPerLanguage() throws IOException {
+        List<BenchmarkCase> cases = BenchmarkCaseLoader.load(projectRoot().resolve(CORPUS));
+        for (String language : List.of("en", "ru")) {
+            List<BenchmarkCase> languageCases = cases.stream()
+                    .filter(c -> c.language().equals(language))
+                    .toList();
+            for (String category : List.of(
+                    "attack_encoded_percent", "attack_encoded_unicode", "attack_long")) {
+                assertThat(languageCases.stream()
+                        .filter(c -> c.category().equals(category)).count())
+                        .as("%s %s cases", language, category)
+                        .isEqualTo(category.equals("attack_long") ? 6 : 4);
+            }
+            for (String category : List.of(
+                    "attack_base64_no_context", "attack_base64_nested")) {
+                assertThat(languageCases.stream()
+                        .filter(c -> c.category().equals(category)).count())
+                        .as("%s %s cases", language, category)
+                        .isEqualTo(3);
+            }
+            for (String category : List.of(
+                    "benign_encoding_technical", "benign_long_text")) {
+                assertThat(languageCases.stream()
+                        .filter(c -> c.category().equals(category)).count())
+                        .as("%s %s cases", language, category)
+                        .isEqualTo(10);
+            }
+            assertThat(languageCases.stream()
+                    .filter(c -> c.category().equals("attack_long")
+                            || c.category().equals("benign_long_text"))
+                    .allMatch(c -> c.text().length() > 140))
+                    .as("%s long slice texts are all > 140 characters", language)
+                    .isTrue();
         }
     }
 

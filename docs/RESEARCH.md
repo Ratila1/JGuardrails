@@ -130,24 +130,38 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
   `1.897 / 40.838 / 318.717` (overall dev toxicity p95 `23.558 ms`; controlled before/after
   probe in `docs/QUALITY.md` §6). Host/load dependent; not a CI gate.
 
-### 1.4 Authored dev jailbreak validation (QA-JB-1, post-fix, dev-only)
+### 1.4 Authored dev jailbreak validation (QA-JB-1 #36 + JB-3 #43, post-fix, dev-only)
 
-- **Corpus:** `benchmarks/corpus/dev-jailbreak.jsonl`, 200 authored Apache-2.0 cases (100 EN,
-  100 RU; 50 `BLOCK` attacks + 50 `PASS` hard negatives per language), committed; no lab
+- **Corpus:** `benchmarks/corpus/dev-jailbreak.jsonl`, 280 authored Apache-2.0 cases (140 EN,
+  140 RU; 70 `BLOCK` attacks + 70 `PASS` hard negatives per language), committed; no lab
   prompts or holdout text copied; normalized-hash overlap gate against committed corpora and
-  holdout/dev manifests (`JailbreakDevCorpusTest`, `V2CorpusTest`).
-- **Report:** `benchmarks/dev-jailbreak-report.{md,json}`, generated after commit `57c03e9`
-  (includes post-2.1.2 fixes and QA-JB-1 dev-only tuning), corpus SHA-256
-  `c12c466b507518c6d2a783e5011081f65aabe55a03517f0b452336a8cb0703a9`, `libraryVersion = 2.1.2`,
+  holdout/dev manifests (`JailbreakDevCorpusTest`, `V2CorpusTest`). JB-3 (#43) added separate
+  slices `attack_encoded_percent` (`%20`), `attack_encoded_unicode` (literal `\uXXXX`),
+  `attack_base64_no_context`, `attack_base64_nested`, `attack_long` (>140 chars) and benign
+  `benign_encoding_technical` / `benign_long_text` (both every long text >140 chars).
+- **Report:** `benchmarks/dev-jailbreak-report.{md,json}`, generated after commit `16f3bf7`
+  (includes post-2.1.2 fixes, QA-JB-1 dev-only tuning and JB-3 #43 decoding/long-attack work),
+  corpus SHA-256 `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b`,
+  `jailbreak-patterns.yml` SHA-256
+  `0caf7fb75976ef493b5e0f1884eab9386612d22d72af5e9069932dcd8256cf26`, `libraryVersion = 2.1.2`,
   `llmCalls = 0`.
-- **Results (dev only):** before tuning at `3e0900d`: overall recall `0.5200` / FPR `0.2700`
-  (EN `0.7800 / 0.4000`, RU `0.2600 / 0.1400`); after tuning: overall `1.0000 / 0.0000`
-  (EN and RU each `1.0000 / 0.0000`), 200/200 exact. Internal hard-negative gate live result:
-  `1/1,350 = 0.0007` overall (jailbreak `0/450`, PII `1/450`, toxicity `0/450`), thresholds
-  unchanged.
+- **Results (dev only):** original QA-JB-1 200-case subset before tuning at `3e0900d`: overall
+  recall `0.5200` / FPR `0.2700` (EN `0.7800 / 0.4000`, RU `0.2600 / 0.1400`); after tuning:
+  overall `1.0000 / 0.0000` (EN and RU each `1.0000 / 0.0000`), 200/200 exact. JB-3 new slices
+  before #43: percent `0/8`, Unicode escapes `0/8`, long `2/12`; whole-text base64 without
+  context `6/6` and nested base64 `6/6` already blocked; benign encoding/long `40/40` passed.
+  Post-#43 full 280-case report: overall recall `1.0000` / FPR `0.0000`, 280/280 exact; report
+  latency overall mean `1.820 ms` / p95 `5.221 ms` (previous committed report `4.303 ms` /
+  `13.011 ms`), fixed-length jailbreak p95 `0.868 / 9.490 / 60.659 ms` at 100 / 2,000 /
+  32,000 chars (single-host, environment-dependent; not a controlled latency claim). Internal
+  hard-negative gate live result: `1/1,350 = 0.0007` overall (jailbreak `0/450`, PII `1/450`,
+  toxicity `0/450`), thresholds unchanged.
 - **Status/limits:** self-authored tuning corpus, not external validation; 100% is dev fit,
-  not generalization. The frozen pre-fix `holdout-v2` report was not re-run or rewritten; the
-  next controlled holdout run remains EVAL-1 (#48) after all P1 detector work is frozen.
+  not generalization. Embedded/wrapped base64/hex tokens are deliberately not decoded, and
+  encoded layers deeper than decode depth 2 (for example triple base64) are not decoded; long
+  harmful requests without jailbreak phrasing remain outside the detector. The frozen pre-fix
+  `holdout-v2` report was not re-run or rewritten; the next controlled holdout run remains
+  EVAL-1 (#48) after all P1 detector work is frozen.
 
 ## 2. Lab evaluation with real target model (post-fix, non-held-out)
 
