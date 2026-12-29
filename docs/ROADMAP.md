@@ -27,11 +27,6 @@ date; release, tagging and publication remain human decisions.
 
 ## P1 — Unimplemented features from the specifications
 
-- **T17: native LangChain4j guardrails.** Implement `InputGuardrail`/`OutputGuardrail` wrappers
-  over `GuardrailPipeline` matching the pinned LangChain4j API and wire them into AI Services,
-  with a real AI Service + fake-model test. Currently only the manual
-  `GuardrailAiServiceInterceptor`-style path exists, and the module depends on
-  `langchain4j-core` for the existing integration.
 - **T18: reversible masking in adapters.** Wire `ReversiblePiiMasker` into both Spring AI and
   LangChain4j for blocking and streaming paths: tokenize input, call `reidentify` after output
   rails, default entity allow-list empty, block when `sessionId` is missing. Resolve the open
