@@ -1628,7 +1628,7 @@ public class ChatService {
 
 ### Dependency
 
-Tested against LangChain4j **1.25.0** (LangChain4j 1.x API). LangChain4j `0.32.0` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
+Tested against LangChain4j **1.25.0** (LangChain4j 1.x API). LangChain4j `0.32.0` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet. The module compiles against `langchain4j-core`; the native wrappers implement `dev.langchain4j.guardrail.InputGuardrail`/`OutputGuardrail`, and wiring them into `AiServices` requires the `dev.langchain4j:langchain4j` module.
 
 ```kotlin
 implementation("io.github.ratila1:jguardrails-langchain4j:2.1.2")
@@ -1683,6 +1683,39 @@ String scoped = interceptor.intercept(
     processedInput -> assistant.chat(processedInput)
 );
 ```
+
+### Option 3 — Native LangChain4j guardrails (AiServices)
+
+`GuardrailInputGuardrail` implements LangChain4j `InputGuardrail` and `GuardrailOutputGuardrail` implements `OutputGuardrail`; both delegate to the same `GuardrailPipeline`. Wire them directly into an AI Service with `AiServices.inputGuardrails(...)` and `outputGuardrails(...)`:
+
+```java
+interface MyAssistant {
+    String chat(String userMessage);
+}
+
+GuardrailPipeline pipeline = GuardrailPipeline.builder()
+    .addInputRail(JailbreakDetector.builder().build())
+    .addInputRail(PiiMasker.builder().entities(PiiEntity.EMAIL).build())
+    .addOutputRail(OutputPiiScanner.builder().entities(PiiEntity.EMAIL).build())
+    .blockedResponse("Request blocked.")
+    .build();
+
+MyAssistant assistant = AiServices.builder(MyAssistant.class)
+    .chatModel(model)
+    .inputGuardrails(new GuardrailInputGuardrail(pipeline))
+    .outputGuardrails(new GuardrailOutputGuardrail(pipeline))
+    .build();
+
+String response = assistant.chat("Contact alice@example.com");
+```
+
+Semantics map directly to the pipeline result:
+
+- **PASS** returns a plain LangChain4j success.
+- **MODIFY** returns a successful rewrite: on input the masked/rewritten `UserMessage` is sent to the model; on output the rewritten `AiMessage` is returned, with tool-execution requests preserved and their JSON arguments guarded by the same `JsonArgumentsGuard` as the blocking filters.
+- **BLOCK** and **REVIEW** return a fatal guardrail failure (fail-closed): an input failure raises `InputGuardrailException` before the model is called; an output failure raises `OutputGuardrailException` instead of returning the unsafe output. Output failures do not retry or reprompt the model. The failure message is the pipeline's configured safe blocked response, never the raw input/output, and `OnBlock` does not apply because LangChain4j native guardrails surface failures as exceptions.
+
+Both wrappers expose a context-factory overload for trusted session/user/tenant context: `new GuardrailInputGuardrail(pipeline, request -> myContext)` (`Function<InputGuardrailRequest, RailContext>`) and `new GuardrailOutputGuardrail(pipeline, request -> myContext)` (`Function<OutputGuardrailRequest, RailContext>`). Without a factory, a structured `ConversationContext` is derived from the current user turn; on output the pipeline's `originalInput` is resolved from the invocation context, chat request or chat memory. If an input message with zero or several text parts would be modified, the wrapper fails closed instead of corrupting it. Native wrappers cover synchronous/blocking AI Services; they do not override LangChain4j's experimental `validateAsync`, so asynchronous/reactive AI Service modes follow LangChain4j's default behavior.
 
 ---
 
