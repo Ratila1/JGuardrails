@@ -7,6 +7,18 @@ This file replaces the removed internal specifications (`JGUARDRAILS_SPEC.md` an
 This file tracks only work that is **not** complete. Nothing here is a promise of a release
 date; release, tagging and publication remain human decisions.
 
+## Resolved decisions
+
+- **JGuardWarden is a separate project outside the 2.1 line (owner decision, 2026-12-29,
+  WDN-1 #40).** JGuardWarden lives in its own repository,
+  [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), as a standalone guardrails
+  service powered by JGuardrails core. It is **not implemented in this repository** (0 Warden
+  files): no Warden code, module, artifact or release is part of the JGuardrails 2.1 line.
+  The owner decision, rationale, alternatives/costs/risks, boundaries and next steps for the
+  separate project are recorded in
+  [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md). W01–W08 work is tracked in the
+  separate project, not here.
+
 ## P0 — Correctness of evidence and release state
 
 - **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
@@ -44,9 +56,6 @@ date; release, tagging and publication remain human decisions.
   `0.05`; toxicity EN `0.6800/0.0600` and RU dev `0.6640`; toxicity RU holdout goal. Add the
   missing jailbreak dev-validation corpus/report and scorecard row. Any tuning stays dev-only
   with one controlled holdout run per stage.
-- **JGuardWarden (W01–W08 / T16) decision.** W01 model selection failed or was incomplete in
-  local work and W02–W08 have no implementation in this repository. Keep Warden out of the 2.1
-  line; decide whether to fund a separate `jguardwarden` project before adding any code.
 - **Research backlog from lab experiments (not verified in this repository).** Revisit RU quoted
   prompt-injection recall (`ru-29`), decoding layers (`%20`, `\uXXXX`, base64 without context,
   nested base64), long attacks over 140 characters, the RU `RU_HATE_I_HATE_YOU` lexicon case,
@@ -71,8 +80,9 @@ date; release, tagging and publication remain human decisions.
 
 ## Out of scope (from the removed specifications)
 
-Web UI, LLM proxying, Kubernetes/Quarkus modules, new detection languages beyond the existing
-multilingual legacy, disabling/loosening tests or thresholds to get a green build, tuning on
-holdout, republishing or overwriting Maven Central `2.1.0`, moving tag `v2.1.0`, rewriting the
-risk/calibration model, and publishing an article or harmful evaluation corpora from this
-repository.
+Web UI, LLM proxying, Kubernetes/Quarkus modules, JGuardWarden service code/HTTP API/client/
+starter/Docker artifacts (separate project, see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md)),
+new detection languages beyond the existing multilingual legacy, disabling/loosening tests or
+thresholds to get a green build, tuning on holdout, republishing or overwriting Maven Central
+`2.1.0`, moving tag `v2.1.0`, rewriting the risk/calibration model, and publishing an article
+or harmful evaluation corpora from this repository.

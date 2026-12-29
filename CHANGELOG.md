@@ -25,6 +25,11 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   checks.
 - **Previous-version binary-compatibility baseline.** The pinned v2.1.2 module JARs are
   checked alongside v2.0.0 by `verifyBinaryCompatibility` during `build`.
+- **JGuardWarden boundary decision (WDN-1 #40).** Owner decision (2026-12-29) records
+  JGuardWarden as a separate project in its own repository outside the 2.1 line, with rationale,
+  alternatives/costs/risks, boundaries and next steps in
+  [`docs/JGUARDWARDEN_DECISION.md`](docs/JGUARDWARDEN_DECISION.md). No Warden code is added to
+  this repository.
 
 ### Fixed
 
