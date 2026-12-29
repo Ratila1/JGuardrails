@@ -13,10 +13,12 @@ import io.jguardrails.core.GuardrailException;
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
+import io.jguardrails.detectors.input.pii.PiiEntity;
 import io.jguardrails.pipeline.GuardrailPipeline;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -66,16 +68,49 @@ public class GuardrailStreamingChatModelFilter implements StreamingChatModel {
         this(delegate, pipeline, null, false, maxChars, onBlock);
     }
 
+    /** Creates a buffered streaming wrapper with a context factory. */
+    public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
+                                             GuardrailPipeline pipeline,
+                                             Function<List<dev.langchain4j.data.message.ChatMessage>, RailContext> contextFactory) {
+        this(delegate, pipeline, contextFactory, false, DEFAULT_MAX_CHARS, OnBlock.RESPOND);
+    }
+
+    /**
+     * Creates a buffered streaming wrapper with a context factory and an explicit allow-list of
+     * entity types that may be restored in responses after output rails.
+     */
+    public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
+                                             GuardrailPipeline pipeline,
+                                             Function<List<dev.langchain4j.data.message.ChatMessage>, RailContext> contextFactory,
+                                             Set<PiiEntity> reidentifyEntities) {
+        this(delegate, pipeline, contextFactory, false, DEFAULT_MAX_CHARS, OnBlock.RESPOND,
+                reidentifyEntities);
+    }
+
     /** Creates a buffered streaming wrapper with context factory, system guard, limit and option. */
     public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
                                              GuardrailPipeline pipeline,
                                              Function<List<dev.langchain4j.data.message.ChatMessage>, RailContext> contextFactory,
                                              boolean guardSystemMessages, int maxChars,
                                              OnBlock onBlock) {
+        this(delegate, pipeline, contextFactory, guardSystemMessages, maxChars, onBlock,
+                Set.of());
+    }
+
+    /**
+     * Creates a buffered streaming wrapper with context factory, system guard, limit, on-block
+     * and re-identification allow-list options.
+     */
+    public GuardrailStreamingChatModelFilter(StreamingChatModel delegate,
+                                             GuardrailPipeline pipeline,
+                                             Function<List<dev.langchain4j.data.message.ChatMessage>, RailContext> contextFactory,
+                                             boolean guardSystemMessages, int maxChars,
+                                             OnBlock onBlock,
+                                             Set<PiiEntity> reidentifyEntities) {
         this.delegate = Objects.requireNonNull(delegate, "delegate must not be null");
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.support = new GuardrailChatSupport(
-                pipeline, contextFactory, guardSystemMessages, onBlock);
+                pipeline, contextFactory, guardSystemMessages, onBlock, reidentifyEntities);
         if (maxChars <= 0) {
             throw new IllegalArgumentException("maxChars must be positive");
         }

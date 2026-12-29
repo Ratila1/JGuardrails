@@ -8,6 +8,10 @@ complete model response before anything reaches the caller.
 - `jguardrails.streaming=buffered` is the default. `GuardrailStreamAroundAdvisor` runs input
   guardrails off the event loop, consumes the upstream stream, aggregates text and tool calls,
   applies output guardrails to the complete response, and emits exactly one guarded response.
+  When a reversible PII masker rail is active, model output is re-identified after output
+  rails only from the explicit non-secret allow-list (Spring property
+  `jguardrails.reidentify-entities`, empty by default; secret entities are rejected). Missing
+  or blank `sessionId` fails processing before the chain is called.
 - No partial upstream chunk is delivered before validation.
 - `jguardrails.streaming-max-chars` defaults to `100000`. If the buffered response exceeds the
   limit, the upstream stream is cancelled and one configured blocked response is emitted.
@@ -30,6 +34,10 @@ response token internally (bounded by `maxChars`, default `100000`), and validat
 response text and output tool-call arguments in `onCompleteResponse`. Only the guarded text is
 emitted downstream, after validation; blocked responses emit no partial tokens. Provider errors
 are forwarded unchanged. The buffer limit fails closed with the configured blocked response.
+When a reversible PII masker rail is active, accepted output is re-identified after output
+rails only from the explicit non-secret allow-list passed to the filter (empty by default;
+secret entities are rejected). Missing or blank `sessionId` fails processing before the
+delegate is called.
 
 ## Operations
 

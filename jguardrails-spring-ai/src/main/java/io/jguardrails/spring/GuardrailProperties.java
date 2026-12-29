@@ -2,6 +2,9 @@ package io.jguardrails.spring;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Spring Boot configuration properties for JGuardrails auto-configuration.
  *
@@ -47,6 +50,14 @@ public class GuardrailProperties {
     /** Behaviour when guardrails stop a request: {@code respond} (default) or {@code throw}. */
     private String onBlock = "respond";
 
+    /**
+     * Explicit allow-list of PII entity types that adapters may restore in model responses
+     * after output rails. Empty by default (placeholders stay masked). Secret entities
+     * ({@code API_KEY}, {@code JWT}, {@code PRIVATE_KEY}, {@code SECRET_ASSIGNMENT}) are
+     * rejected at startup.
+     */
+    private List<String> reidentifyEntities = new ArrayList<>();
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
@@ -71,4 +82,10 @@ public class GuardrailProperties {
 
     public String getOnBlock() { return onBlock; }
     public void setOnBlock(String onBlock) { this.onBlock = onBlock; }
+
+    public List<String> getReidentifyEntities() { return reidentifyEntities; }
+    public void setReidentifyEntities(List<String> reidentifyEntities) {
+        this.reidentifyEntities = reidentifyEntities == null
+                ? new ArrayList<>() : new ArrayList<>(reidentifyEntities);
+    }
 }

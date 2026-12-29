@@ -27,6 +27,14 @@ import java.util.regex.Pattern;
  * are restored. Token metadata contains no raw values, and logs contain only entity counts.
  * A non-blank session id is required for masking; missing context session ids are blocked,
  * while re-identification leaves the text unchanged.</p>
+ *
+ * <p>The Spring AI and LangChain4j adapters use {@link ReversiblePiiAdapterSupport} for
+ * automatic post-output-rail restoration: their allow-list is empty by default, must contain
+ * only non-secret entities, and secret entities ({@link PiiEntity#API_KEY},
+ * {@link PiiEntity#JWT}, {@link PiiEntity#PRIVATE_KEY}, {@link PiiEntity#SECRET_ASSIGNMENT})
+ * are never restored automatically. Calling {@link #reidentify(String, RailContext, PiiEntity...)}
+ * directly is an explicit caller-controlled API and retains its existing behavior for all
+ * entity types, including {@code SECRET_ASSIGNMENT}.</p>
  */
 public class ReversiblePiiMasker implements InputRail {
 
@@ -140,6 +148,11 @@ public class ReversiblePiiMasker implements InputRail {
 
     /**
      * Re-identifies only the explicitly allowed entity types for the context session.
+     *
+     * <p>This is the explicit caller-controlled API: it can restore any entity type named by
+     * the caller, including {@code SECRET_ASSIGNMENT}; callers own the resulting exposure.
+     * Adapter automatic restoration instead goes through {@link ReversiblePiiAdapterSupport}
+     * and never restores secret entities.</p>
      *
      * @param text    tokenized text
      * @param context execution context containing the session id
