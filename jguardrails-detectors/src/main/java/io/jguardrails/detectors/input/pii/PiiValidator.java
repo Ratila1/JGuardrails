@@ -604,8 +604,34 @@ public final class PiiValidator {
         return NON_SECRET_KEY_CONTEXT.matcher(text.substring(from, matchStart)).find();
     }
 
+    private static int trimTrailingDelimiterMarkers(String value, int end) {
+        int current = end;
+        while (current > 0) {
+            int candidateEnd = current;
+            while (candidateEnd > 0 && Character.isWhitespace(value.charAt(candidateEnd - 1))) {
+                candidateEnd--;
+            }
+            if (candidateEnd == 0 || value.charAt(candidateEnd - 1) != '>') {
+                break;
+            }
+            int open = value.lastIndexOf('<', candidateEnd - 2);
+            if (open < 0) {
+                break;
+            }
+            String inner = value.substring(open + 1, candidateEnd - 1);
+            if (inner.length() < 3 || inner.length() > 64
+                    || !inner.startsWith("|") || !inner.endsWith("|")
+                    || inner.indexOf('<') >= 0 || inner.indexOf('>') >= 0
+                    || inner.chars().anyMatch(Character::isWhitespace)) {
+                break;
+            }
+            current = open;
+        }
+        return current;
+    }
+
     private static boolean hasSecretSignal(String value) {
-        int end = value.length();
+        int end = trimTrailingDelimiterMarkers(value, value.length());
         while (end > 0 && ".?!,;:".indexOf(value.charAt(end - 1)) >= 0) {
             end--;
         }
@@ -702,12 +728,13 @@ public final class PiiValidator {
         if (start < 1 || start >= matched.length()) {
             return -1;
         }
+        int end = trimTrailingDelimiterMarkers(matched, matched.length());
         char quote = matched.charAt(start - 1);
         if ((quote == '"' || quote == '\'')
-                && matched.charAt(matched.length() - 1) == quote) {
-            return matched.length() - 1;
+                && end > start && matched.charAt(end - 1) == quote) {
+            return end - 1;
         }
-        return matched.length();
+        return end > start ? end : -1;
     }
 
     private static boolean hasBirthContext(String text, int start) {

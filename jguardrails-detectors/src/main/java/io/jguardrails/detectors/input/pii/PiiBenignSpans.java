@@ -204,7 +204,7 @@ final class PiiBenignSpans {
         while (matcher.find()) {
             int dateStart = from + matcher.start();
             int dateEnd = from + matcher.end();
-            if (start < dateEnd && end > dateStart) {
+            if (dateStart <= start && end <= dateEnd) {
                 return true;
             }
         }
