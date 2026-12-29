@@ -398,3 +398,7 @@ run backs that claim, so it is **unverified** and omitted from results.
 - Publication of raw lab/NeMo artifacts or corpora is out of scope until an explicit owner
   decision resolves licensing/publication; the local lab dev-set v1 publication question also
   remains open. This decision is recorded in ticket #44.
+- Repository hygiene is automated (ticket #47): `node scripts/check-repo-hygiene.mjs --staged`
+  (also `./gradlew checkRepoHygiene`, part of `build`) rejects staged/tracked secrets, internal
+  instance endpoints, local absolute paths and local artifact paths with clear diagnostics;
+  `--self-test` demonstrates detection on planted fixtures. See `CONTRIBUTING.md`.
