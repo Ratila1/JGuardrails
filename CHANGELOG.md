@@ -20,6 +20,13 @@ tuning followed the run. The earlier pre-fix 2.1.2 reports (metadata-only re-run
 
 ### Added
 
+- **2.1.2 errata and report refresh (dev, no version bump).** After the quoted-follow-on
+  jailbreak fix at commit `b291756`, all seven committed reports were regenerated at that
+  commit with classification metrics identical to EVAL-1 (`526f660`) and refreshed latency;
+  `README.md` and `docs/QUALITY.md` carry the current report numbers. `ReportReproductionTest`
+  re-runs every available corpus and fails if any deterministic report section drifts. See
+  [docs/ERRATA_2.1.2.md](docs/ERRATA_2.1.2.md).
+
 - **Final controlled evaluation cycle EVAL-1 (#48).** Froze detector rules/thresholds at base
   commit `526f660`, rebuilt the ignored corpora from the pinned cache with manifest
   verification, and regenerated all seven committed report pairs once (`libraryVersion = 2.1.2`,

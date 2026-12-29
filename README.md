@@ -61,8 +61,9 @@ vendor lock-in.
   the request like `BLOCK` while `isReviewRequired()` distinguishes it.
 - **Evaluation integrity:** manifest-pinned bilingual EN/RU `holdout-v2` (610 cases) and
   `dev-pii-secrets` (619 cases); all seven committed reports (baseline, holdout-v1, holdout-v2
-  and the four dev reports) regenerated once in the final EVAL-1 cycle from frozen commit
-  `526f660` with matching provenance hashes; pre-fix reports archived and marked superseded;
+  and the four dev reports) regenerated at commit `b291756` after the quoted-follow-on fix
+  with matching provenance hashes (classification metrics identical to EVAL-1 at `526f660`;
+  latency refreshed; see `docs/ERRATA_2.1.2.md`); pre-fix reports archived and marked superseded;
   corrected `Mnwa/russian-toxic` label direction (errata: the old `holdout-v2` report is
   superseded); regenerated historical `holdout-v1` report; and an internal 1,350-case
   hard-negative regression gate (not an external validation set).
@@ -287,15 +288,16 @@ Final EVAL-1 evaluation reports are committed in [`benchmarks/`](benchmarks/READ
 [`benchmarks/holdout-report.md`](benchmarks/holdout-report.md) (JSON twins alongside). Full
 methodology, sources/licenses, errata and the honest target scorecard are in
 [`docs/QUALITY.md`](docs/QUALITY.md). All numbers below are copied from the committed reports at
-library version `2.1.2`, regenerated once in one controlled cycle from the frozen P1 state at
-commit `526f66035ffa2a41a36daa3837a7187f1c764fc1` (no detector code, rule resources, thresholds
-or models were changed during or after the run; all seven reports record matching rule/model
-hashes). `holdout-v2` was measured exactly once in this final state. Latency was measured on
-Java 21.0.9, Windows 11 amd64, 18 processors and is environment-dependent; no LLM judge was
-called (`llmCalls = 0`).
+library version `2.1.2`, regenerated at commit
+`b2917564f0303742498a925b42047e6d2cadc482` after the quoted-follow-on detector fix (classification
+metrics are identical to the EVAL-1 run at `526f660`; latency was refreshed on the same host;
+all seven reports record matching rule/model hashes). `holdout-v2` was measured in the final
+EVAL-1 state. Latency was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is
+environment-dependent; no LLM judge was called (`llmCalls = 0`). See
+[docs/ERRATA_2.1.2.md](docs/ERRATA_2.1.2.md) for the 2.1.2 errata.
 
 > **Report status (EVAL-1 #48, final frozen).** All seven committed reports were regenerated once
-> from frozen commit `526f660` (`generatedAt` `2026-12-29T19:53:31Z`–`19:55:46Z`). The earlier
+> from frozen commit `b291756` (`generatedAt` `2026-12-29T19:53:31Z`–`19:55:46Z`). The earlier
 > pre-fix 2.1.2 reports (metadata-only re-run at commit `1706a22f...` of detector state
 > `99fd1c2...`) are **pre-fix / superseded** and archived under
 > [`benchmarks/archive/pre-fix-2.1.2/`](benchmarks/archive/pre-fix-2.1.2/README.md); their
@@ -307,7 +309,7 @@ called (`llmCalls = 0`).
 
 ### `holdout-v2` — 610 external cases, EN + RU (final EVAL-1, corrected labels)
 
-Default detector configuration (default lexicon/context rules), frozen at commit `526f660`;
+Default detector configuration (default lexicon/context rules), frozen at commit `b291756`;
 corpus SHA-256 `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`. The old
 2.0.0-era `holdout-v2` report is superseded errata (inverted `Mnwa/russian-toxic` labels).
 
@@ -361,7 +363,7 @@ not a tuning target.
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 1/1,350 = 0.0007 | — |
 
 All seven reports were regenerated once at frozen commit
-`526f66035ffa2a41a36daa3837a7187f1c764fc1`: dev PII metrics are unchanged from the earlier dev
+`b2917564f0303742498a925b42047e6d2cadc482`: dev PII metrics are unchanged from the earlier dev
 refresh (0.8284/0.0000), the 180-case look-alike corpus is 1.0000/0.0000, dev toxicity remains
 0.8270/0.0090, and the 280-case authored dev jailbreak corpus remains 1.0000/0.0000. Pre-QA-TOX-1
 dev toxicity baseline was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080);
@@ -385,21 +387,21 @@ Measured on the report host (Java 21.0.9, Windows 11 amd64, 18 processors); dete
 audit and metrics disabled, warm-up excluded. Latency is environment-dependent and is not a CI
 gate.
 
-- `holdout-v2` overall (610 mixed cases): mean 9.002 ms, p50 3.638 ms, **p95 33.542 ms**,
-  p99 52.441 ms, max 207.680 ms.
-- `holdout-v1` overall p95 25.556 ms. Final frozen dev reports: PII p95 7.559 ms, look-alikes
-  p95 2.586 ms, toxicity p95 8.216 ms, jailbreak p95 10.991 ms; seed baseline p95 4.646 ms.
+- `holdout-v2` overall (610 mixed cases): mean 9.705 ms, p50 3.948 ms, **p95 36.275 ms**,
+  p99 56.115 ms, max 220.386 ms.
+- `holdout-v1` overall p95 31.135 ms. Current dev reports: PII p95 9.831 ms, look-alikes
+  p95 6.736 ms, toxicity p95 13.606 ms, jailbreak p95 10.208 ms; seed baseline p95 24.914 ms.
   Latency is host/load-dependent.
 
 Fixed-length p95 latency per detector (milliseconds, from the final frozen holdout-v2 report):
 
 | Detector | 100 chars | 2,000 chars | 32,000 chars |
 |---|---:|---:|---:|
-| jailbreak | 0.344 | 4.952 | 74.227 |
-| PII | 0.624 | 7.879 | 122.793 |
-| toxicity | 0.609 | 8.444 | 142.241 |
+| jailbreak | 0.418 | 6.846 | 70.471 |
+| PII | 0.676 | 8.932 | 159.770 |
+| toxicity | 0.601 | 9.525 | 131.719 |
 
-The final frozen dev-toxicity report's toxicity probe is `0.464 / 7.371 / 113.671 ms` at the
+The current dev-toxicity report's toxicity probe is `0.572 / 9.444 / 200.131 ms` at the
 same lengths; the historical pre-fix dev probe was `0.445 / 7.258 / 116.386 ms`. See
 [`docs/QUALITY.md`](docs/QUALITY.md) §6 for the before/after toxicity latency probe
 (controlled checker probe at 32,000 chars: p95 508.8 -> 193.3 ms under the same harness).

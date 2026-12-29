@@ -38,9 +38,9 @@ class ReportProvenanceTest {
     private static final List<String> PROVENANCE_FIELDS = List.of(
             "commit", "generatedAt", "rulesSha256", "modelSha256");
     private static final Set<String> LEGACY_VERSIONS = Set.of("1.2.0", "2.0.0");
-    /** Frozen detector state of the single final controlled evaluation cycle (EVAL-1 #48). */
+    /** Commit at which all committed reports were regenerated on the current dev code. */
     private static final String FROZEN_EVALUATION_COMMIT =
-            "526f66035ffa2a41a36daa3837a7187f1c764fc1";
+            "b2917564f0303742498a925b42047e6d2cadc482";
     /** All committed reports regenerated in one controlled cycle from the frozen state. */
     private static final List<String> FINAL_REPORTS = List.of(
             "baseline", "holdout-report", "holdout-v2-report",

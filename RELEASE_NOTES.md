@@ -76,6 +76,11 @@ reports; the post-release final EVAL-1 cycle at frozen commit `526f660` regenera
 
 ### Errata
 
+- **Post-release dev report refresh (2.1.2 errata):** after the quoted-follow-on jailbreak fix,
+  the current `dev` reports were regenerated at commit `b291756` with classification metrics
+  identical to EVAL-1 (`526f660`) and refreshed latency; published `2.1.2` artifacts remain
+  immutable and do not include later dev fixes. See
+  [docs/ERRATA_2.1.2.md](docs/ERRATA_2.1.2.md).
 - **Inverted `Mnwa/russian-toxic` labels:** `label=0` is toxic and `label=1` is non-toxic in
   the source dataset. The original 2.0.0-era `holdout-v2` selection treated `label=1` as toxic
   and produced invalid Russian numbers; the builder now verifies label direction at runtime
