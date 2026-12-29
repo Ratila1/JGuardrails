@@ -1,17 +1,17 @@
-# JGuardrails 2.1.1 — Release Notes
+# JGuardrails 2.1.2 — Release Notes
 
-Date: 2026-12-28 · Release: `2.1.1` (tag `v2.1.1`) · Previous released tag: `v2.0.0` · License: Apache-2.0
+Date: 2026-12-29 · Release: `2.1.2` (tag `v2.1.2`) · Previous released tag: `v2.0.0` · License: Apache-2.0
 
-> **Release status (REL-0 resolved).** The owner decision REL-0 (2026-12-28) selects **2.1.1**
+> **Release status (REL-0 resolved).** The owner decision REL-0 (2026-12-28) selects **2.1.2**
 > as the corrected release in the 2.1 line. The `2.1.0` artifacts already published to Maven
 > Central under `io.github.ratila1` were built from tag `v2.1.0` (`623f69c`), are immutable, were
 > **not** changed, and are **superseded with errata**: they do **not** contain the PII, TOX
-> and evaluation work described below. Publication of `2.1.1` happens from tag `v2.1.1` through
+> and evaluation work described below. Publication of `2.1.2` happens from tag `v2.1.2` through
 > the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as a
 > release step (the tag `v2.1.0` is not moved). Missed external holdout
 > targets are reported as-is. There are **no breaking public Java API changes vs 2.0.0**.
 
-## Original 2.1.0 release (tag `v2.1.0`, published to Maven Central; superseded by 2.1.1)
+## Original 2.1.0 release (tag `v2.1.0`, published to Maven Central; superseded by 2.1.2)
 
 JGuardrails 2.1.0 is the first release of this project published to Maven Central under the
 `io.github.ratila1` group. It adds a version-aligned BOM, a runnable Spring Boot example,
@@ -43,9 +43,9 @@ Central publication before creating the GitHub release.
   Bearer user token, records the upload deployment UUID, polls its status and only creates the
   GitHub release after `deploymentState=PUBLISHED`. Failed publication or timeout fails the job.
 
-## JGuardrails 2.1.1 release (tag `v2.1.1`) — changes since `v2.1.0`
+## JGuardrails 2.1.2 release (tag `v2.1.2`) — changes since `v2.1.0`
 
-These changes are released in **2.1.1** and measured in the final confirmatory reports, but are
+These changes are released in **2.1.2** and measured in the final confirmatory reports, but are
 **not** in the already-published immutable Central `2.1.0` artifacts (superseded with errata).
 
 ### New behavior and features
@@ -81,16 +81,16 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   report is `benchmarks/holdout-v2-report.md` (corpus SHA-256
   `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`, commit `99fd1c2`).
 - **Holdout-v1 report version:** the old report recorded version `1.2.0`; it was regenerated
-  in BEN-4 at `2.1.0` and re-run at library version `2.1.1` for release metadata only (same
+  in BEN-4 at `2.1.0` and re-run at library version `2.1.2` for release metadata only (same
   240-case corpus, same SHA-256
   `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, same numbers). It remains
   historical and EN-only.
 - **Central `2.1.0` artifacts were not changed.** Do not claim that published Maven Central
   `2.1.0` jars contain the post-tag changes; Central `2.1.0` is immutable and superseded by
-  `2.1.1` (REL-0 resolved: release `2.1.1` from tag `v2.1.1`). The `v2.1.0` GitHub Release is to
+  `2.1.2` (REL-0 resolved: release `2.1.2` from tag `v2.1.2`). The `v2.1.0` GitHub Release is to
   be marked superseded/errata; the tag `v2.1.0` is not moved.
-- **Report version `2.1.1`:** all committed reports were re-run from the frozen detector state
-  at library version `2.1.1`; this was a metadata/provenance re-run only (same detector rules,
+- **Report version `2.1.2`:** all committed reports were re-run from the frozen detector state
+  at library version `2.1.2`; this was a metadata/provenance re-run only (same detector rules,
   thresholds and classification metrics).
 - **PII/secrets snapshots:** earlier R04 dev figures (0.5147/0.0170, hard-negative 1/1,350) are
   historical; final reports are `dev-pii-report` 0.8284/0.0000 and hard-negative 3/1,350.
@@ -109,8 +109,8 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
 
 ### Owner decisions / warnings before upgrade
 
-- **REL-0 (resolved 2026-12-28):** release is `2.1.1`; Central `2.1.0` artifacts remain
-  immutable and are superseded with errata; publication is from tag `v2.1.1` via the release
+- **REL-0 (resolved 2026-12-28):** release is `2.1.2`; Central `2.1.0` artifacts remain
+  immutable and are superseded with errata; publication is from tag `v2.1.2` via the release
   workflow. Mark the `v2.1.0` GitHub Release superseded/errata as a release step.
 - **PII rules** may mask more values (confidence classes, RU/EN recall expansions); review
   affected prompts/outputs before `enforce`.
@@ -123,7 +123,7 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   projects should use Maven Central and the 2.1.x BOM:
 
   ```kotlin
-  implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
+  implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
   ```
 
 - Behavior changes in this source tree (PII rules, toxicity tuning) are described in
@@ -144,16 +144,16 @@ These changes are released in **2.1.1** and measured in the final confirmatory r
   raw case text in reports.
 - Release publication requires `SIGNING_KEY`, `SIGNING_PASSWORD`, `MAVEN_CENTRAL_USERNAME` and
   `MAVEN_CENTRAL_PASSWORD`; see `docs/RELEASING.md`.
-- Local release dry run for `2.1.1`: `./gradlew publishAllToStaging bundleCentralPortal
+- Local release dry run for `2.1.2`: `./gradlew publishAllToStaging bundleCentralPortal
   generateCycloneDxSbom --no-daemon --console=plain` produces the unsigned Central Portal bundle
   and CycloneDX SBOM when no signing key is configured.
 
-### Remaining human release steps for 2.1.1
+### Remaining human release steps for 2.1.2
 
-1. Tag `v2.1.1` on the merged release commit and push the tag (do not move `v2.1.0`).
+1. Tag `v2.1.2` on the merged release commit and push the tag (do not move `v2.1.0`).
 2. Let the `Release` workflow build/tests, sign and upload the Central Portal bundle, wait for
-   `deploymentState=PUBLISHED`, and create the GitHub Release `v2.1.1`.
-3. Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.1.1` (BOM, modules,
+   `deploymentState=PUBLISHED`, and create the GitHub Release `v2.1.2`.
+3. Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.1.2` (BOM, modules,
    sources, javadoc, signatures, POM metadata) and the GitHub Release assets/checksums/SBOM.
-4. Mark the `v2.1.0` GitHub Release as superseded/errata and point to `2.1.1`.
-5. Verify a clean consumer build/install from Maven Central with BOM `2.1.1` on JDK 17 and 21.
+4. Mark the `v2.1.0` GitHub Release as superseded/errata and point to `2.1.2`.
+5. Verify a clean consumer build/install from Maven Central with BOM `2.1.2` on JDK 17 and 21.

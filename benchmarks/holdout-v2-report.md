@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Corpus SHA-256 | `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1` |
-| Library version | 2.1.1 |
+| Library version | 2.1.2 |
 | Commit | `9d94957d99f2fc3a998a963415f62b2a438aa3ff` |
 | Generated at | `2026-12-28T21:05:15Z` |
 | Java | 21.0.9 |

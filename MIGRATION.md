@@ -1,17 +1,17 @@
-# JGuardrails 2.1.1 Migration (source version 2.1.1)
+# JGuardrails 2.1.2 Migration (source version 2.1.2)
 
-> **Status / decision.** The owner decision **REL-0** (2026-12-28) selected **2.1.1** as the
+> **Status / decision.** The owner decision **REL-0** (2026-12-28) selected **2.1.2** as the
 > corrected release in the 2.1 line. The `2.1.0` artifacts already on Maven Central were built
 > from tag `v2.1.0` (`623f69c`), are immutable, were **not** changed, and are **superseded with
-> errata**: they lack the PII/TOX work described below. Publication of `2.1.1` happens from
-> tag `v2.1.1` through the release workflow; the `v2.1.0` GitHub Release is to be marked
+> errata**: they lack the PII/TOX work described below. Publication of `2.1.2` happens from
+> tag `v2.1.2` through the release workflow; the `v2.1.0` GitHub Release is to be marked
 > superseded/errata as a release step. See [docs/QUALITY.md](docs/QUALITY.md) for final metrics,
 > errata and limitations.
 
-## JGuardrails 2.1.1 changes (no additional breaking Java API changes)
+## JGuardrails 2.1.2 changes (no additional breaking Java API changes)
 
 The source tree still has **no breaking public Java API changes vs 2.0.0**, but there are
-runtime-visible behavior changes in 2.1.1 to review before upgrading/building this tree:
+runtime-visible behavior changes in 2.1.2 to review before upgrading/building this tree:
 
 1. **Toxicity lexicon/context tuning (TOX-1).** Benign idiom masking, suppression of bundled
    matches inside clear quoted metalinguistic/reporting contexts (direct abuse, quoted threats,
@@ -38,11 +38,11 @@ runtime-visible behavior changes in 2.1.1 to review before upgrading/building th
 4. **Errata you may have seen in earlier docs/reports.** `Mnwa/russian-toxic` labels are
    inverted (`label=0` toxic, `label=1` non-toxic); the old `2.0.0`-era `holdout-v2-report` is
    superseded/errata and the old `holdout-report` version `1.2.0` was regenerated in BEN-4 at
-   `2.1.0` and re-run at `2.1.1` for release metadata only. Earlier R04 dev figures
+   `2.1.0` and re-run at `2.1.2` for release metadata only. Earlier R04 dev figures
    (0.5147/0.0170) are superseded by the final reports above. Central `2.1.0` artifacts were
-   not changed and are superseded by `2.1.1`.
-5. **Owner decisions:** **REL-0 is resolved** (release `2.1.1`, Central `2.1.0` immutable and
-   superseded with errata; publish from tag `v2.1.1`).
+   not changed and are superseded by `2.1.2`.
+5. **Owner decisions:** **REL-0 is resolved** (release `2.1.2`, Central `2.1.0` immutable and
+   superseded with errata; publish from tag `v2.1.2`).
 
 See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md) for full details.
@@ -51,13 +51,13 @@ See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 
 JGuardrails 2.1.x has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
 checks against the pinned v2.0.0 modules. Use Maven Central under group `io.github.ratila1` and
-import the BOM to align all module versions. Use BOM `2.1.1` for this release (the published
+import the BOM to align all module versions. Use BOM `2.1.2` for this release (the published
 `2.1.0` artifacts were built from tag `v2.1.0`, are immutable, and are superseded with errata;
 see the decision note above):
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
     // Optional modules omit their version when the BOM is imported:

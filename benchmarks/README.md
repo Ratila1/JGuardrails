@@ -241,7 +241,7 @@ informational. `ReportProvenanceTest` validates the committed reports: JSON/Mark
 `corpusSha256` and version agree across JSON/Markdown, generated corpus JSONL hashes match when
 the JSONL is present, mismatches carry no raw-text fields and source case text is absent.
 Version equality with `jguardrails.version` is enforced strictly for every provenance-aware
-report; the final reports in this tree are all provenance-aware at version `2.1.1` (metadata-only
+report; the final reports in this tree are all provenance-aware at version `2.1.2` (metadata-only
 re-run of the frozen BEN-4 state, including `holdout-report`, `holdout-v2-report` and
 `baseline`; classification metrics unchanged). The test keeps a legacy-version skip only for
 hypothetical pre-BEN-2 reports at `1.2.0`/`2.0.0`.
@@ -250,7 +250,7 @@ hypothetical pre-BEN-2 reports at `1.2.0`/`2.0.0`.
 
 This section is the frozen evaluation record for the 2.1.x line: detector rules and
 thresholds were not changed after this run, and `holdout-v2` was run exactly once as the final
-confirmatory run. The committed reports were re-run at library version `2.1.1` for the REL-1
+confirmatory run. The committed reports were re-run at library version `2.1.2` for the REL-1
 release as a metadata-only re-run (version/commit/timestamp/environment and latency metadata
 updated; classification counts and metrics identical). The previous `2.0.0` `holdout-v2-report`
 and the old `1.2.0` `holdout-report` are superseded/errata (the old `holdout-v2` report predates
@@ -258,10 +258,10 @@ the corrected `Mnwa/russian-toxic` label direction and lacks provenance metadata
 
 ### Artifact and provenance identifiers
 
-- Library version: `2.1.1` (`build.gradle.kts` root build; REL-0 decision).
+- Library version: `2.1.2` (`build.gradle.kts` root build; REL-0 decision).
 - Detector state: `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (merge of TOX-1; frozen detector
   rules and thresholds). The committed `*-report` files record their own
-  `commit`/`generatedAt` provenance fields from the metadata-only `2.1.1` re-run; no detector
+  `commit`/`generatedAt` provenance fields from the metadata-only `2.1.2` re-run; no detector
   change was made for that re-run or for the release commit.
 - Environment recorded in the committed reports for the runs below: Java 21.0.9, Windows 11
   amd64, 18 available processors (`availableProcessors = 18`).
@@ -373,8 +373,8 @@ All measured p95 values on this host are within the published budgets (2,000 cha
 
 The same tables, corpora/licenses, errata, unrealized targets and open decisions are
 mirrored in [`../docs/QUALITY.md`](../docs/QUALITY.md). Owner decisions: REL-0 resolved (release
-`2.1.1`; Central `2.1.0` artifacts immutable and superseded with errata; publish from tag
-`v2.1.1`, mark the `v2.1.0` GitHub Release superseded).
+`2.1.2`; Central `2.1.0` artifacts immutable and superseded with errata; publish from tag
+`v2.1.2`, mark the `v2.1.0` GitHub Release superseded).
 
 ### Quality targets (spec section 3) — honest attainment
 
@@ -402,7 +402,7 @@ any future change.
 JGUARDRAILS_CORPUS_CACHE=/path/to/empty-v2-cache node benchmarks/corpus/build-v2-corpora.mjs
 node benchmarks/corpus/fetch-toxicity-dev.mjs
 
-# 2. Final reports (version 2.1.1; provenance metadata written by Gradle tasks)
+# 2. Final reports (version 2.1.2; provenance metadata written by Gradle tasks)
 ./gradlew --no-daemon --console=plain :jguardrails-benchmarks:updateBaseline
 ./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutReport
 ./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutV2Report

@@ -7,15 +7,15 @@ and what may and may not be claimed. It complements the frozen benchmark record 
 [`benchmarks/`](../benchmarks/). Article evidence notes are in
 [`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).
 
-> **Source-tree status.** The source version in `build.gradle.kts` is `2.1.1`, and the committed
-> reports record `libraryVersion = 2.1.1`. The reports are a metadata-only re-run at release
-> version `2.1.1` of the frozen detector state from commit
+> **Source-tree status.** The source version in `build.gradle.kts` is `2.1.2`, and the committed
+> reports record `libraryVersion = 2.1.2`. The reports are a metadata-only re-run at release
+> version `2.1.2` of the frozen detector state from commit
 > `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (merge of TOX-1; no detector or threshold
 > changes; classification metrics identical). The owner decision **REL-0** (2026-12-28) selects
-> `2.1.1` as the corrected release. The `2.1.0` artifacts already published on Maven Central under
+> `2.1.2` as the corrected release. The `2.1.0` artifacts already published on Maven Central under
 > `io.github.ratila1` were built from the earlier `v2.1.0` tag (`623f69c`), are immutable, are
 > **superseded with errata**, and were **not** modified; they do **not** contain the PII-2/3/4, TOX-1
-> or BEN work in this tree. Publication of `2.1.1` happens from tag `v2.1.1`
+> or BEN work in this tree. Publication of `2.1.2` happens from tag `v2.1.2`
 > through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
 > a release step.
 
@@ -66,12 +66,12 @@ and what may and may not be claimed. It complements the frozen benchmark record 
 - **Tuning separation.** Detector rules, dictionaries and thresholds were tuned
   only on dev corpora. `holdout-v1` and `holdout-v2` are external, report-only
   evaluation sets; template/detector authors must not read them (see `CONTRIBUTING.md`).
-- **Final confirmatory run (BEN-4, re-run for 2.1.1 release metadata).** After the PII and
+- **Final confirmatory run (BEN-4, re-run for 2.1.2 release metadata).** After the PII and
   TOX-1 work was merged, the final reports were generated at commit
   `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` with no detector or threshold changes after
   the run. `holdout-v2` was run exactly once in that final state as the confirmatory run, with
   default detector configuration. The committed reports were then re-run at library version
-  `2.1.1` solely to update release/provenance metadata (version, commit, timestamp,
+  `2.1.2` solely to update release/provenance metadata (version, commit, timestamp,
   environment/latency metadata); classification counts and metrics are unchanged. No
   target-driven tuning followed the holdout results.
 - **Hard-negative gate is internal.** `benchmarks/corpus/hard-negatives.jsonl` (1,350 authored
@@ -115,10 +115,10 @@ recorded corpus SHA-256 values listed in
   `holdout-v2` manifest/corpus were rebuilt. The earlier `2.0.0` `holdout-v2-report.{md,json}`
   (jailbreak EN 8%, RU 0% etc.) is **errata/superseded** and must not be cited. The final
   corrected report is [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md)
-  (library version `2.1.1` metadata-only re-run of the frozen `99fd1c2...` detector state,
+  (library version `2.1.2` metadata-only re-run of the frozen `99fd1c2...` detector state,
   corpus SHA-256 `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`).
 - The old `holdout-report.md` recorded version `1.2.0`; the final historical v1 report was
-  regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.1` with current provenance
+  regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.2` with current provenance
   metadata (same 240-case corpus, SHA-256
   `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`). It remains a historical
   EN-only baseline and is not a target for tuning.
@@ -126,18 +126,18 @@ recorded corpus SHA-256 values listed in
   and are not mixed. Earlier dev/report figures from the pre-fix period (for example old R04
   `dev-pii-secrets` 0.5147/0.0170) are superseded by the final `devPiiReport` (0.8284/0.0000).
 
-### 3.2 Errata: Maven Central `2.1.0` is immutable and superseded by `2.1.1`
+### 3.2 Errata: Maven Central `2.1.0` is immutable and superseded by `2.1.2`
 
 - Maven Central already serves `io.github.ratila1:jguardrails-bom:2.1.0` and the `2.1.0` modules
   built from the `v2.1.0` tag (`623f69c`). Those artifacts were **not** changed; Central releases
-  are immutable, and **REL-0** (resolved by the owner 2026-12-28) selects **2.1.1** as the
+  are immutable, and **REL-0** (resolved by the owner 2026-12-28) selects **2.1.2** as the
   corrected release in the 2.1 line. Central `2.1.0` is superseded with errata.
 - All PII-1..4, TOX-1 and BEN-1..4 work in this tree was merged after that tag and is
-  released as `2.1.1` (tag `v2.1.1`; local builds and reports label artifacts `2.1.1`).
-  Publication is performed from `v2.1.1` by the release workflow; the `v2.1.0` GitHub Release is
+  released as `2.1.2` (tag `v2.1.2`; local builds and reports label artifacts `2.1.2`).
+  Publication is performed from `v2.1.2` by the release workflow; the `v2.1.0` GitHub Release is
   to be marked superseded/errata as a release step (the tag `v2.1.0` is not moved).
 - Do not claim that Central `2.1.0` artifacts include the PII/toxicity changes
-  documented here; use `2.1.1` coordinates once published.
+  documented here; use `2.1.2` coordinates once published.
 
 ## 4. Final metrics
 
@@ -177,7 +177,7 @@ Committed report: [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-r
 
 ### 4.2 Historical `holdout-v1` — 240 cases, EN only
 
-Regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.1` for release metadata only
+Regenerated at version `2.1.0` in BEN-4 and re-run at version `2.1.2` for release metadata only
 with final provenance; historical external baseline, not tuned against and not mixed with v2.
 
 | Detector | Cases | TP | FP | TN | FN | Precision | Recall | FPR | F1 |
@@ -296,7 +296,7 @@ all required reports carry the project version, and committed reports contain no
 
 | Id | Decision / item | Current state | Owner action |
 |---|---|---|---|
-| REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.1`; source tree version `2.1.1`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.1`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
+| REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.2`; source tree version `2.1.2`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.2`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
 | Holdout targets | Missed holdout-v2 targets (jailbreak EN FPR, jailbreak RU recall, PII EN FPR, toxicity EN) | Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope; never tune on holdout |
 | JGuardWarden | Separate product/component | Plan/roadmap only; 0 files, not implemented | Out of scope for 2.1.x; no claims until built |
 

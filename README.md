@@ -12,7 +12,7 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
-[![Release](https://img.shields.io/badge/release-2.1.1-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.1.1)
+[![Release](https://img.shields.io/badge/release-2.1.2-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.1.2)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
 [![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
@@ -23,24 +23,24 @@ vendor lock-in.
 
 > A system prompt is a request. Guardrails are enforcement.
 
-**Line in this tree:** 2.1.x (release version `2.1.1`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Line in this tree:** 2.1.x (release version `2.1.2`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Quality & evaluation](docs/QUALITY.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md) · [Article evidence notes](docs/ARTICLE_NOTES.md)
 
-> **Release status (REL-0 resolved).** The owner decision REL-0 selects **2.1.1** as the corrected
+> **Release status (REL-0 resolved).** The owner decision REL-0 selects **2.1.2** as the corrected
 > release in the 2.1 line. The `io.github.ratila1` 2.1.0 artifacts on Maven Central were built
 > from the earlier v2.1.0 tag (`623f69c`), are immutable, and are **superseded with errata**:
 > they were not changed and do **not** include the PII confidence/recall work or toxicity tuning
 > present in this tree. The `v2.1.0` GitHub Release is to be marked superseded/errata as a release
-> step; publication of 2.1.1 happens from tag `v2.1.1` through the release workflow. See
+> step; publication of 2.1.2 happens from tag `v2.1.2` through the release workflow. See
 > [docs/QUALITY.md](docs/QUALITY.md) and [docs/RELEASING.md](docs/RELEASING.md).
 
-### 2.1.x at a glance (release version 2.1.1)
+### 2.1.x at a glance (release version 2.1.2)
 
 - **Maven Central and BOM:** `io.github.ratila1` coordinates with `jguardrails-bom` aligning all
   module versions, signed Central Portal bundles, SBOM and verified publication before the GitHub
-  release. Central `2.1.0` artifacts are immutable and superseded; `2.1.1` is the release prepared
-  from this tree and is published from tag `v2.1.1`.
+  release. Central `2.1.0` artifacts are immutable and superseded; `2.1.2` is the release prepared
+  from this tree and is published from tag `v2.1.2`.
 - **Hardened PII & secrets:** `STRONG` entities (email, Luhn+BIN card, IBAN mod-97, API keys,
   JWT, private key, secret assignment) are masked anywhere including URLs; `WEAK` entities
   (phone, SSN, passport, date of birth, IP address) require context/anchor and skip protected
@@ -141,7 +141,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
 
     // Core + built-in detectors
     implementation("io.github.ratila1:jguardrails-core")
@@ -157,8 +157,8 @@ dependencies {
 > **Important:** Central `2.1.0` was published from tag `v2.1.0` (`623f69c`) before the PII,
 > TOX-1 and BEN changes in this source tree. Those immutable artifacts were not modified and are
 > **superseded with errata**; do not assume Central `2.1.0` contains these changes. Release
-> `2.1.1` (REL-0 decision) is prepared from this tree and published from tag `v2.1.1` by the
-> release workflow. Until the `2.1.1` artifacts are visible on Central, build this tree locally
+> `2.1.2` (REL-0 decision) is prepared from this tree and published from tag `v2.1.2` by the
+> release workflow. Until the `2.1.2` artifacts are visible on Central, build this tree locally
 > (`./gradlew publishToMavenLocal`; see the [User Guide](docs/USER_GUIDE.md#installation)) or pin
 > the released `2.1.0` artifacts and accept that they lack the newer PII rules.
 
@@ -179,7 +179,7 @@ dependencies {
 ```
 
 Gradle Groovy, Maven snippets, building from source and local publication with
-`io.github.ratila1:*:2.1.1` coordinates and the BOM are in the
+`io.github.ratila1:*:2.1.2` coordinates and the BOM are in the
 [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing,
 SBOM, binary compatibility checks and release workflow details are in
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -271,7 +271,7 @@ Final confirmatory evaluation reports are committed in [`benchmarks/`](benchmark
 [`benchmarks/holdout-report.md`](benchmarks/holdout-report.md) (JSON twins alongside). Full
 methodology, sources/licenses, errata and the honest target scorecard are in
 [`docs/QUALITY.md`](docs/QUALITY.md). All numbers below are copied from the committed reports at
-library version `2.1.1`; those reports are a metadata-only re-run of the frozen detector state
+library version `2.1.2`; those reports are a metadata-only re-run of the frozen detector state
 from commit `99fd1c2d1cee14b7e4ac2442a103b28a1ec2e149` (no detector rules, thresholds or model
 weights were changed), and `holdout-v2` was measured exactly once in that final state. Latency
 was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is environment-dependent; no LLM

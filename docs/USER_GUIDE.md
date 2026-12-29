@@ -1,6 +1,6 @@
 # JGuardrails - User Guide
 
-> **2.1.x · Detailed guide (release version 2.1.1).** New here? Start with the [README](../README.md). See also [Quality & Evaluation](QUALITY.md), [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md). Owner decision **REL-0** selected **2.1.1** as the corrected release. The `2.1.0` artifacts on Maven Central were built from tag `v2.1.0`, are immutable, and are **superseded with errata**; they do not include the post-tag PII/TOX changes in this tree. `2.1.1` is published from tag `v2.1.1` through the release workflow.
+> **2.1.x · Detailed guide (release version 2.1.2).** New here? Start with the [README](../README.md). See also [Quality & Evaluation](QUALITY.md), [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md). Owner decision **REL-0** selected **2.1.2** as the corrected release. The `2.1.0` artifacts on Maven Central were built from tag `v2.1.0`, are immutable, and are **superseded with errata**; they do not include the post-tag PII/TOX changes in this tree. `2.1.2` is published from tag `v2.1.2` through the release workflow.
 
 ---
 
@@ -29,7 +29,7 @@
 - [Running Examples](#running-examples)
 - [Building from Source](#building-from-source)
 - [Benchmarks](#benchmarks)
-- [What's New in 2.1.1](#whats-new-in-211)
+- [What's New in 2.1.2](#whats-new-in-211)
 - [Historical: What's New in 1.1.1](#historical-whats-new-in-111)
 - [Historical: What's New in 1.1.0](#historical-whats-new-in-110)
 - [Historical: What's New in 1.0.0](#historical-whats-new-in-100)
@@ -523,7 +523,7 @@ jguardrails:
 - Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry. Metric tags use only the finite keys `rail`, `phase` (`input`/`output`/`additional`) and `action`; ids, user text, view ids, rules, profiles, buckets, failure reasons and limits are never tags. Judge token counts are reported by separate untagged counters `jguardrails.judge.tokens.prompt` and `jguardrails.judge.tokens.completion`.
 
 ```kotlin
-implementation("io.github.ratila1:jguardrails-micrometer:2.1.1")
+implementation("io.github.ratila1:jguardrails-micrometer:2.1.2")
 ```
 
 ```java
@@ -546,21 +546,21 @@ JSONL case fields: `id`, `text`, `expectedAction` (`ALLOW|MODIFY|REVIEW|BLOCK`, 
 
 ## Installation
 
-> **Publication coordinates:** `2.1.1` is the release under group `io.github.ratila1` with the
+> **Publication coordinates:** `2.1.2` is the release under group `io.github.ratila1` with the
 > `jguardrails-bom` platform; the first Central publication, `2.1.0`, remains immutable and is
 > superseded with errata. Java package names remain `io.jguardrails.*`. JitPack coordinates
 > below remain available for existing tags such as `v2.0.0`.
 >
-> **Release status (REL-0 resolved):** Owner decision REL-0 selected **2.1.1** as the corrected
+> **Release status (REL-0 resolved):** Owner decision REL-0 selected **2.1.2** as the corrected
 > release in the 2.1 line. The Central `2.1.0` artifacts were built from tag `v2.1.0`
 > (`623f69c`), are immutable, were **not** changed, and do **not** include the later PII
 > confidence/recall work or toxicity tuning in this source tree.
-> This tree is version `2.1.1`; publication uses tag `v2.1.1` and the release workflow, and the
+> This tree is version `2.1.2`; publication uses tag `v2.1.2` and the release workflow, and the
 > `v2.1.0` GitHub Release is to be marked superseded/errata. See
 > [Quality & Evaluation](QUALITY.md) and [MIGRATION.md](../MIGRATION.md) before choosing between
 > released artifacts and a local build.
 
-### Option 1 — Maven Central (recommended; use BOM 2.1.1)
+### Option 1 — Maven Central (recommended; use BOM 2.1.2)
 
 **Gradle (Kotlin DSL):**
 
@@ -570,7 +570,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
 
     // Core + built-in detectors
     implementation("io.github.ratila1:jguardrails-core")
@@ -592,7 +592,7 @@ repositories {
 }
 
 dependencies {
-    implementation platform('io.github.ratila1:jguardrails-bom:2.1.1')
+    implementation platform('io.github.ratila1:jguardrails-bom:2.1.2')
     implementation 'io.github.ratila1:jguardrails-core'
     implementation 'io.github.ratila1:jguardrails-detectors'
 }
@@ -606,7 +606,7 @@ dependencies {
         <dependency>
             <groupId>io.github.ratila1</groupId>
             <artifactId>jguardrails-bom</artifactId>
-            <version>2.1.1</version>
+            <version>2.1.2</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -726,7 +726,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.1"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
 }
@@ -1495,7 +1495,7 @@ RegexPatternEngine fromFile = PatternLoader.buildRegexEngineFromFile(path, "sect
 Tested against Spring AI **1.1.8** (Spring AI 1.x API). Spring AI `1.0.0-M6` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
 
 ```kotlin
-implementation("io.github.ratila1:jguardrails-spring-ai:2.1.1")
+implementation("io.github.ratila1:jguardrails-spring-ai:2.1.2")
 ```
 
 ### Option 1 — Auto-configuration (recommended)
@@ -1587,7 +1587,7 @@ public class ChatService {
 Tested against LangChain4j **1.25.0** (LangChain4j 1.x API). LangChain4j `0.32.0` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
 
 ```kotlin
-implementation("io.github.ratila1:jguardrails-langchain4j:2.1.1")
+implementation("io.github.ratila1:jguardrails-langchain4j:2.1.2")
 ```
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
@@ -1934,7 +1934,7 @@ JGuardrails includes a reproducible seed baseline in [`benchmarks/`](../benchmar
 ./gradlew :jguardrails-benchmarks:test --tests "*FprRegressionGateTest"
 ```
 
-Reports print JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics, PII entity/category diagnostics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. Final committed results (version `2.1.1`, metadata-only re-run of the frozen `99fd1c2` detector state, default configuration): `holdout-v2` overall recall 0.6421 / FPR 0.1609 (jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500; PII EN 1.0000/0.6000, RU 0.8000/0.0000; toxicity EN 0.6800/0.0600, RU 0.7400/0.0400), historical `holdout-v1` overall 0.6167/0.1917, dev PII 0.8284/0.0000, lookalikes 1.0000/0.0000, dev toxicity 0.7360/0.0100, internal hard-negative gate 3/1,350 = 0.0022. Overall `holdout-v2` p95 latency is 31.4 ms on the report host; fixed-length p95 reaches 87.5 ms (jailbreak), 125.1 ms (PII) and 205.4 ms (toxicity) at 32,000 characters; latency is environment-dependent and not gated.
+Reports print JSON/Markdown metrics for precision, recall, FPR, exact-action accuracy, per-detector/language metrics, PII entity/category diagnostics and latency p50/p95/p99 at 100, 2 000 and 32 000 characters. Final committed results (version `2.1.2`, metadata-only re-run of the frozen `99fd1c2` detector state, default configuration): `holdout-v2` overall recall 0.6421 / FPR 0.1609 (jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500; PII EN 1.0000/0.6000, RU 0.8000/0.0000; toxicity EN 0.6800/0.0600, RU 0.7400/0.0400), historical `holdout-v1` overall 0.6167/0.1917, dev PII 0.8284/0.0000, lookalikes 1.0000/0.0000, dev toxicity 0.7360/0.0100, internal hard-negative gate 3/1,350 = 0.0022. Overall `holdout-v2` p95 latency is 31.4 ms on the report host; fixed-length p95 reaches 87.5 ms (jailbreak), 125.1 ms (PII) and 205.4 ms (toxicity) at 32,000 characters; latency is environment-dependent and not gated.
 
 The internal hard-negative gate enforces overall and per-detector FPR <= 2% and per-category FPR <= 5% (`benchmarks/thresholds.json`); it is an authored regression corpus, not external validation. The external holdouts are report-only until three releases have been measured (no gate thresholds); do not tune detectors against them; `holdout-v2` was run once in the final confirmatory state. The checked-in baseline (`benchmarks/baseline.json`) is enforced by the test suite; update it intentionally with `./gradlew :jguardrails-benchmarks:updateBaseline`. A scheduled GitHub Actions workflow runs the benchmark weekly.
 
@@ -1966,9 +1966,9 @@ JGuardrails/
 
 ---
 
-## What's New in 2.1.1
+## What's New in 2.1.2
 
-JGuardrails **2.1.1** is the corrected release selected by owner decision **REL-0**. It contains all post-`v2.1.0`-tag PII, toxicity, evaluation and documentation work in the 2.1 line, with no breaking public Java API changes vs 2.0.0. The original **2.1.0** release (tag `v2.1.0`, first published to Maven Central under `io.github.ratila1`) remains immutable and is superseded with errata; the `v2.1.0` GitHub Release is to be marked superseded/errata. The original 2.1.0 line included the Spring AI/LangChain4j 1.x, policy, context and hybrid-judge work introduced in 2.0.0:
+JGuardrails **2.1.2** is the corrected release selected by owner decision **REL-0**. It contains all post-`v2.1.0`-tag PII, toxicity, evaluation and documentation work in the 2.1 line, with no breaking public Java API changes vs 2.0.0. The original **2.1.0** release (tag `v2.1.0`, first published to Maven Central under `io.github.ratila1`) remains immutable and is superseded with errata; the `v2.1.0` GitHub Release is to be marked superseded/errata. The original 2.1.0 line included the Spring AI/LangChain4j 1.x, policy, context and hybrid-judge work introduced in 2.0.0:
 
 ### Added
 - **Maven Central and BOM:** `jguardrails-bom` aligns versions of `jguardrails-core`, `jguardrails-detectors`, `jguardrails-llm`, `jguardrails-spring-ai`, `jguardrails-langchain4j` and `jguardrails-micrometer`; signed Central Portal bundle, sources, javadoc and CycloneDX 1.5 SBOM.
@@ -1980,13 +1980,13 @@ JGuardrails **2.1.1** is the corrected release selected by owner decision **REL-
 ### Changed
 - **PII/secrets detection (R04 + PII-1..4, post-tag):** additional API-key formats (Google, SendGrid, Stripe, HuggingFace, Slack `xapp-`, plus `ya29.`/`sess_`), free-text and Russian password assignments, secret-value propagation, placeholder exclusions, broader Luhn-valid card formats, `PiiConfidence` STRONG/WEAK classes, benign-span protection, localized RU/EN recall expansions (phones, passports, textual dates, SNILS/Ukrainian context, secret assignments). Final dev PII recall/FPR is 0.8284/0.0000 (the earlier R04 snapshot 0.5147/0.0170 is superseded); hard-negative gate 3/1,350 overall (0.0022).
 - **Toxicity (TOX-1, post-tag):** benign idiom masking, quoted-metalinguistic suppression, Russian lexicon recall additions; dev recall/FPR 0.7360/0.0100.
-- **Evaluation errata:** `Mnwa/russian-toxic` labels are inverted (label=0 toxic); the old `2.0.0` `holdout-v2` report is superseded by the final single confirmatory run, and `holdout-report` version `1.2.0` was regenerated in BEN-4 at `2.1.0` and re-run at `2.1.1` for release metadata only. Central `2.1.0` is immutable and superseded by `2.1.1`.
+- **Evaluation errata:** `Mnwa/russian-toxic` labels are inverted (label=0 toxic); the old `2.0.0` `holdout-v2` report is superseded by the final single confirmatory run, and `holdout-report` version `1.2.0` was regenerated in BEN-4 at `2.1.0` and re-run at `2.1.2` for release metadata only. Central `2.1.0` is immutable and superseded by `2.1.2`.
 - **Build and release:** Spring Boot test platform updated to 3.5.15; Gradle Wrapper pins the Gradle 9.3.0 SHA-256; release workflow authenticates to Maven Central Portal with a Bearer user token, polls the deployment UUID until `PUBLISHED` and only then creates the GitHub release.
 
 ### Migration
-- No breaking public Java API changes vs 2.0.0. Use `platform("io.github.ratila1:jguardrails-bom:2.1.1")`; existing v2.0.0 JitPack coordinates remain legacy.
+- No breaking public Java API changes vs 2.0.0. Use `platform("io.github.ratila1:jguardrails-bom:2.1.2")`; existing v2.0.0 JitPack coordinates remain legacy.
 - If upgrading from 1.1.x, also follow the 2.0.0 migration notes in [MIGRATION.md](../MIGRATION.md).
-- **Owner decisions:** REL-0 is resolved (release `2.1.1`; Central `2.1.0` stays immutable and superseded with errata; publish from tag `v2.1.1` via the release workflow; mark `v2.1.0` GitHub Release superseded). See [MIGRATION.md](../MIGRATION.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md) and [Quality](QUALITY.md).
+- **Owner decisions:** REL-0 is resolved (release `2.1.2`; Central `2.1.0` stays immutable and superseded with errata; publish from tag `v2.1.2` via the release workflow; mark `v2.1.0` GitHub Release superseded). See [MIGRATION.md](../MIGRATION.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md) and [Quality](QUALITY.md).
 
 See [RELEASE_NOTES.md](../RELEASE_NOTES.md), [CHANGELOG.md](../CHANGELOG.md) and [MIGRATION.md](../MIGRATION.md) for details.
 

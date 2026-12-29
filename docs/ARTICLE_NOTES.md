@@ -5,7 +5,7 @@ evidence map and talk-track for a future honest technical article about JGuardra
 All numbers must be re-checked against the committed reports in `benchmarks/` and
 [`docs/QUALITY.md`](QUALITY.md) before any publication. Do not cite superseded reports or claim
 that already-published Maven Central `2.1.0` artifacts contain the post-tag changes released in
-`2.1.1` (Central `2.1.0` is immutable and superseded with errata).
+`2.1.2` (Central `2.1.0` is immutable and superseded with errata).
 
 ## Narrative: «Maven Central, BOM и честная внешняя проверка»
 
@@ -16,8 +16,8 @@ Suggested honest story arc:
    обложения Central Portal, исходники/javadoc, SBOM и `verifyBinaryCompatibility` против
    v2.0.0 (без ломающих изменений публичного Java API). Артефакты `2.1.0` в Central собраны с
    тега `v2.1.0` (`623f69c`), неизменяемы и помечены superseded/errata; последующая работа в
-   дереве их **не меняет**. Решением владельца REL-0 (2026-12-28) исправленный релиз — **2.1.1**
-   (тег `v2.1.1`, публикация через release workflow человеком); GitHub Release `v2.1.0`
+   дереве их **не меняет**. Решением владельца REL-0 (2026-12-28) исправленный релиз — **2.1.2**
+   (тег `v2.1.2`, публикация через release workflow человеком); GitHub Release `v2.1.0`
    помечается как superseded/errata.
 2. **Что изменилось после тега.** PII-1..4 (диагностика, confidence-классы STRONG/WEAK,
    защита benign-спанов, расширение recall RU/EN и секретов), TOX-1 (тюнинг
@@ -33,7 +33,7 @@ Suggested honest story arc:
    при проверке направления меток; старый отчёт `holdout-v2` (эпоха 2.0.0) и старый
    `holdout-report` с версией 1.2.0 объявлены errata и заменены финальными отчётами с
    provenance. Ошибку исправили в билдерах с runtime-проверкой, а не подогнали цифры.
-5. **Ограничения и решения.** REL-0 решён: релиз 2.1.1, Central 2.1.0 immutable/superseded
+5. **Ограничения и решения.** REL-0 решён: релиз 2.1.2, Central 2.1.0 immutable/superseded
    errata. Jailbreak EN FPR 0.26 и RU recall 0.29; PII EN FPR 0.60; toxicity EN ниже цели;
    риск-скор не калиброван (не вероятность); латентность зависит от длины/хоста (p95 31.4 мс
    на holdout-v2, до 205.4 мс p95 на 32 000 символах); hard-negative gate — внутренний
@@ -45,10 +45,10 @@ Suggested honest story arc:
 
 | Claim (тезис) | Report / artifact | Test / gate | Commit(s) |
 |---|---|---|---|
-| Maven Central `io.github.ratila1`, BOM, signed bundle, SBOM; `2.1.0` built from `v2.1.0`, immutable and superseded by `2.1.1` (REL-0 resolved) | `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, `docs/RELEASING.md`, tag `v2.1.0`; 2.1.1 release prepared in REL-1 | release workflow (not a unit test); `verifyBinaryCompatibility`; `DocumentationConsistencyTest` | `623f69c` (tag `v2.1.0`); REL-1 release commit |
+| Maven Central `io.github.ratila1`, BOM, signed bundle, SBOM; `2.1.0` built from `v2.1.0`, immutable and superseded by `2.1.2` (REL-0 resolved) | `README.md`, `RELEASE_NOTES.md`, `CHANGELOG.md`, `docs/RELEASING.md`, tag `v2.1.0`; 2.1.2 release prepared in REL-1 | release workflow (not a unit test); `verifyBinaryCompatibility`; `DocumentationConsistencyTest` | `623f69c` (tag `v2.1.0`); REL-1 release commit |
 | No breaking public Java API vs 2.0.0 | `MIGRATION.md`, `RELEASE_NOTES.md` | `verifyBinaryCompatibility` (japicmp vs pinned v2.0.0 jars) | `623f69c` / build |
-| Final external holdout-v2 (610, EN/RU, corrected labels, single confirmatory run; reports re-run at library version 2.1.1 for metadata only, same metrics) | `benchmarks/holdout-v2-report.{md,json}`, `benchmarks/README.md`, `docs/QUALITY.md` | `ReportProvenanceTest`, `V2CorpusTest`, `DocumentationConsistencyTest` | reports generated at `99fd1c2`; committed `1dcfdea` (merge `e1d19db`); metadata re-run at 2.1.1 in REL-1 |
-| Historical holdout-v1 (240 EN) regenerated at 2.1.0 with provenance and re-run at 2.1.1 for metadata only; old 1.2.0 report superseded | `benchmarks/holdout-report.{md,json}`, `docs/QUALITY.md` | `ReportProvenanceTest`, `HoldoutCorpusTest`, `DocumentationConsistencyTest` | `1dcfdea` / `99fd1c2`; REL-1 metadata re-run |
+| Final external holdout-v2 (610, EN/RU, corrected labels, single confirmatory run; reports re-run at library version 2.1.2 for metadata only, same metrics) | `benchmarks/holdout-v2-report.{md,json}`, `benchmarks/README.md`, `docs/QUALITY.md` | `ReportProvenanceTest`, `V2CorpusTest`, `DocumentationConsistencyTest` | reports generated at `99fd1c2`; committed `1dcfdea` (merge `e1d19db`); metadata re-run at 2.1.2 in REL-1 |
+| Historical holdout-v1 (240 EN) regenerated at 2.1.0 with provenance and re-run at 2.1.2 for metadata only; old 1.2.0 report superseded | `benchmarks/holdout-report.{md,json}`, `docs/QUALITY.md` | `ReportProvenanceTest`, `HoldoutCorpusTest`, `DocumentationConsistencyTest` | `1dcfdea` / `99fd1c2`; REL-1 metadata re-run |
 | Mnwa label errata and corrected holdout-v2 | `docs/QUALITY.md` §3.1, `benchmarks/corpus/holdout-v2/README.md` + `sources.json`, `benchmarks/corpus/build-v2-corpora.mjs` | builder runtime label-direction check; `V2CorpusTest` | `bfa9b6b` (BEN-1), final reports `1dcfdea` |
 | Reproducible report provenance (hashes, commit, version, no raw text) | `benchmarks/README.md`, all `benchmarks/*-report.json` | `ReportProvenanceTest`, `DocumentationConsistencyTest`, `V2CorpusTest` | `75cf378` (BEN-2), `1dcfdea` (BEN-4) |
 | Hard-negative gate is internal regression corpus, green at 3/1,350 (0.0022), thresholds unchanged | `benchmarks/README.md`, `benchmarks/thresholds.json`, `benchmarks/corpus/hard-negatives.jsonl` | `FprRegressionGateTest` | `1dcfdea` / CI |
@@ -69,13 +69,13 @@ Suggested honest story arc:
   toxicity/jailbreak numbers. Fixed in `benchmarks/corpus/build-v2-corpora.mjs` with a runtime
   assertion (`bfa9b6b`); old `2.0.0` `holdout-v2` report is **errata/superseded**.
 - **Old report versions:** the historical `holdout-report.md` was recorded at `1.2.0`; it was
-  regenerated in BEN-4 at `2.1.0` with provenance and re-run at `2.1.1` for release metadata
+  regenerated in BEN-4 at `2.1.0` with provenance and re-run at `2.1.2` for release metadata
   only. The README previously said "library version recorded at run time 2.0.0 (released as
   2.1.0)" for holdout-v1 — now every report version equals `jguardrails.version` (enforced by
   `DocumentationConsistencyTest` and `ReportProvenanceTest`).
 - **Central `2.1.0` artifacts were not changed** by post-tag work; no claim should imply they
-  were. REL-0 resolved: release is `2.1.1`; Central `2.1.0` is immutable and superseded with
-  errata; publish from tag `v2.1.1` and mark the `v2.1.0` GitHub Release superseded.
+  were. REL-0 resolved: release is `2.1.2`; Central `2.1.0` is immutable and superseded with
+  errata; publish from tag `v2.1.2` and mark the `v2.1.0` GitHub Release superseded.
 - Early dev R04 figures (0.5147 recall / 0.0170 FPR) are a historical snapshot; final dev PII is
   0.8284 / 0.0000 after PII-2/3/4. Use only the final reports.
 

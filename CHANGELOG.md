@@ -2,14 +2,14 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
-## [2.1.1] - 2026-12-28 (post-`v2.1.0`-tag source changes)
+## [2.1.2] - 2026-12-29 (post-`v2.1.0`-tag source changes)
 
 This section documents changes merged into the 2.1.x source tree after the `v2.1.0` tag
-(`623f69c`). The owner decision **REL-0** (2026-12-28) selected **2.1.1** as the corrected
+(`623f69c`). The owner decision **REL-0** (2026-12-28) selected **2.1.2** as the corrected
 release in the 2.1 line. The `2.1.0` artifacts already published to Maven Central under
 `io.github.ratila1` were built from the `v2.1.0` tag and are **immutable**; they were not
 modified, are **superseded with errata**, and do not contain these changes. Publication of
-`2.1.1` is performed from tag `v2.1.1` by the release workflow; the `v2.1.0` GitHub Release is
+`2.1.2` is performed from tag `v2.1.2` by the release workflow; the `v2.1.0` GitHub Release is
 to be marked superseded/errata as a release step.
 
 ### Added
@@ -60,17 +60,17 @@ to be marked superseded/errata as a release step.
   verifies the direction at runtime and the `holdout-v2` manifest/corpus were rebuilt. The old
   `2.0.0`-era `holdout-v2-report.{md,json}` is **errata/superseded** and must not be cited.
 - **Old report versions:** the old `holdout-report` recorded version `1.2.0`; it was
-  regenerated in BEN-4 at `2.1.0` with provenance and re-run at `2.1.1` for release metadata
+  regenerated in BEN-4 at `2.1.0` with provenance and re-run at `2.1.2` for release metadata
   only (same corpus, same classification metrics). All final reports now match
   `jguardrails.version` (enforced by `ReportProvenanceTest` and `DocumentationConsistencyTest`).
 - **Maven Central `2.1.0` errata:** published Central `2.1.0` artifacts were built from
-  `v2.1.0`, were not changed, and are superseded by `2.1.1`; do not claim they contain the
+  `v2.1.0`, were not changed, and are superseded by `2.1.2`; do not claim they contain the
   post-tag work above.
 
 ### Owner decisions
 
-- **REL-0 (resolved 2026-12-28):** release is **2.1.1**; Central `2.1.0` stays immutable and
-  superseded with errata; publication uses tag `v2.1.1` and the release workflow.
+- **REL-0 (resolved 2026-12-28):** release is **2.1.2**; Central `2.1.0` stays immutable and
+  superseded with errata; publication uses tag `v2.1.2` and the release workflow.
 - **Holdout targets:** several holdout-v2 targets are missed as published (jailbreak EN FPR,
   jailbreak RU recall, PII EN FPR, toxicity EN); no tuning after holdout; holdout remains
   report-only until >= 3 releases measured.
@@ -81,7 +81,7 @@ to be marked superseded/errata as a release step.
   still applies. Runtime-visible behavior changes (PII rules, toxicity tuning) are detailed in
   `MIGRATION.md`.
 
-## [2.1.0] - 2026-12-28 (superseded by 2.1.1; Central artifacts immutable)
+## [2.1.0] - 2026-12-28 (superseded by 2.1.2; Central artifacts immutable)
 
 ### Added
 
@@ -132,7 +132,7 @@ to be marked superseded/errata as a release step.
   1/1350 overall, 1/450 PII (FPR 0.0022), thresholds green. The original 2.1.0-era
   `holdout-v2` report was later found to use inverted `Mnwa/russian-toxic` labels and is
   **errata/superseded** by the final corrected report and PII-2/3/4 metrics; see the
-  `[2.1.1]` errata above and `docs/QUALITY.md`.
+  `[2.1.2]` errata above and `docs/QUALITY.md`.
 
 ## [2.0.0] - 2026-12-28
 

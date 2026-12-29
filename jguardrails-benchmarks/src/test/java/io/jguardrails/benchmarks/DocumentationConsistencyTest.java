@@ -247,10 +247,10 @@ class DocumentationConsistencyTest {
     }
 
     @Test
-    @DisplayName("release 2.1.1 version and resolved REL-0 are reflected in documentation and snippets")
+    @DisplayName("release 2.1.2 version and resolved REL-0 are reflected in documentation and snippets")
     void releaseVersionAndResolvedRel0AreReflectedInDocumentation() throws IOException {
         String expectedVersion = System.getProperty("jguardrails.version");
-        assertThat(expectedVersion).as("release version decided in REL-0").isEqualTo("2.1.1");
+        assertThat(expectedVersion).as("release version decided in REL-0").isEqualTo("2.1.2");
         for (String document : List.of(
                 "README.md", "docs/USER_GUIDE.md", "docs/QUALITY.md", "SECURITY.md",
                 "MIGRATION.md", "RELEASE_NOTES.md", "CHANGELOG.md", "benchmarks/README.md")) {
@@ -267,8 +267,8 @@ class DocumentationConsistencyTest {
                     .doesNotContain("open decision rel-0")
                     .doesNotContain("open owner decision rel-0")
                     .doesNotContain("next publication version")
-                    .doesNotContain("2.1.1 proposed")
-                    .doesNotContain("2.1.1` proposed");
+                    .doesNotContain("2.1.2 proposed")
+                    .doesNotContain("2.1.2` proposed");
         }
         assertThat(read("README.md"))
                 .contains("release-" + expectedVersion)
