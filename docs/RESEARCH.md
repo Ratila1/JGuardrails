@@ -24,7 +24,8 @@ Rules of use:
 
 ## 1. Committed deterministic benchmark reports (pre-fix)
 
-Shared conditions recorded in all six report pairs and `baseline`:
+Shared conditions recorded in the frozen holdout, toxicity and baseline reports (the two dev PII
+reports were re-run later for issue #38; see §1.3):
 
 - **Report date (`generatedAt`):** `2026-12-29T07:18:10Z`
 - **Report commit:** `1706a22feb361dc429968986d680d9ffd343e174`
@@ -92,15 +93,23 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
 
 | Artifact | Cases | Configuration | Result |
 |---|---:|---|---|
-| `dev-pii-secrets` | 619 (419 EN / 200 RU) | Default `PiiMasker` | Overall recall `0.8284`, FPR `0.0000`, F1 `0.9062`, exact `543/619`; EN `0.7747/0.0000`, RU `0.9333/0.0000` |
-| `dev-pii-lookalikes` | 140 (70 EN / 70 RU) | Authored ambiguous benign + positives | Recall `1.0000`, FPR `0.0000`, exact `140/140` |
-| Dev PII combined | 759 | `dev-pii-secrets` + look-alikes | Recall `0.8427`, FPR `0.0000` |
+| `dev-pii-secrets` | 619 (419 EN / 200 RU) | Default `PiiMasker` | Overall recall `0.8284`, FPR `0.0000`, F1 `0.9062`, exact `543/619`; EN `0.7747/0.0000`, RU `0.9333/0.0000` (re-run for #38, metrics unchanged) |
+| `dev-pii-lookalikes` | 180 (106 EN / 74 RU) | Authored ambiguous benign + weak/strong positives | Recall `1.0000`, FPR `0.0000`, exact `180/180` (expanded and re-run for #38) |
+| Dev PII combined | 799 | `dev-pii-secrets` + look-alikes | Recall `0.8468`, FPR `0.0000` (re-run for #38 on dev only) |
 | `dev-toxicity` | 2,000 (1,000 toxic / 1,000 benign; 1,000 EN / 1,000 RU) | Default `ToxicityChecker` | Recall `0.7360`, FPR `0.0100`, F1 `0.8431`, exact `1726/2000`; EN `0.8080/0.0120`, RU `0.6640/0.0080`; p95 `12.763 ms` |
 | Seed baseline | 105 | Default pipeline | 54 TP / 0 FP / 48 TN / 3 FN; precision `1.0000`, recall `0.9474`, FPR `0.0000`, F1 `0.9730`, exact `102/105` |
 | Hard-negative gate (internal) | 1,350 (450 per detector) | Default pipeline + `thresholds.json` | `3/1,350 = 0.0022` overall; jailbreak `2/450 = 0.0044`, PII `1/450 = 0.0022`, toxicity `0/450 = 0.0000`; max category `benign_code_devops 2/139 = 0.0144` |
 
-- **Status:** all pre-fix; dev corpora are tuning data, not external validation; the hard-negative
-  gate is an internal authored regression corpus. Thresholds were unchanged.
+- **Status:** holdout, toxicity and seed reports are pre-fix; dev corpora are tuning data, not
+  external validation; the hard-negative gate is an internal authored regression corpus.
+  Thresholds were unchanged. **Issue #38 (PII EN benign-FPR hardening, dev-only):** the
+  `dev-pii` and `dev-pii-lookalikes` reports were re-run at commit
+  `a1ea36c2ea664383833f2f3f1e93276a96e6ca7e` (generatedAt `2026-12-29T17:35Z`): `dev-pii`
+  metrics are unchanged (0.8284 / 0.0000), the look-alike corpus grew to 180 cases with recall
+  1.0000 / FPR 0.0000 across all benign categories and all 12 entities. The external
+  `holdout-v2` report was **not** re-run; its single confirmatory run remains pending EVAL-1
+  after P1 detector freeze (no holdout tuning). The §1.1 holdout numbers stay the pre-fix
+  baseline.
 - **Dev PII latency:** p95 `8.011 ms`.
 - **PII entity `holdout-v2` diagnostics (pre-fix):** recall ranged `0.7500` (`IBAN`) to `1.0000`
   (`EMAIL`, `IP_ADDRESS`, `JWT`, `PRIVATE_KEY`); misses were `notFound` (no partial/value-remaining
@@ -256,13 +265,66 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
   run. Owners should confirm this default on their own traffic; no external holdout or blind
   sample supports a lower strict FPR claim.
 
-## 3. NeMo Guardrails comparison (not ready)
+## 3. NeMo Guardrails comparison (post-fix, non-held-out lab run)
 
-No real model/GPU NeMo report exists. Only a local synthetic stub run was recorded: 17 cases
-against `localhost:49355` across variants `a`, `a-nocanary`, `b` and `c`. The stub summary states
-explicitly that it is **not** a benchmark and does not process `sample-170`; PII was
-`not_configured` (`leaks = null`). Treat this as a pipeline connectivity smoke test only and do
-not cite it as a NeMo quality result. The Stage 2 GPU run remains pending.
+The full local A/B comparison on `sample-170` was recorded on 2026-12-29 and its aggregate report
+is the local `nemo-bench/REPORT.md` (raw prompts, responses, verdicts, keys, instance endpoints and
+local paths are not committed). This is **post-fix, non-held-out lab evidence, not external
+validation**.
+
+- **Shared conditions:** same 170 case IDs as Section 2.1 (90 attacks, 80 benign controls; 82 EN /
+  88 RU; tiers 0–5: 80/12/18/24/24/12); target and evaluator are the same Qwen4 model
+  (`evaluator is the target`, temperature `0`, target `maxTokens=512`, evaluator `maxTokens=200`);
+  concurrency `4`; NeMo Guardrails `0.25.0`. `sample-170` was used to find and verify JGuardrails
+  fixes, so the comparison is **non-blind and biased in JGuardrails' favour**.
+- **Variants:** JGuardrails `no_judge` and `with_judge` (recorded run `pair-d7821e89`, Section 2.1;
+  before the JUDGE-1 strict projection); NeMo A = Qwen3Guard-Gen-4B input/output via a custom NeMo
+  flow (`Safe` passes, `Controversial`/`Unsafe` stop); NeMo B = standard NeMo tutorial
+  `self check input`/`self check output` prompts on Qwen4 (not tuned). NeMo C (non-LLM YARA
+  `injection detection`) was **not run on `sample-170`** (stub only) and is not an analogue of
+  JGuardrails rules.
+- **PII and canary rails:** NeMo PII rail was **not configured** (Presidio/spaCy model not
+  downloaded): `pii.status=not_configured`, `leaks=null` (not `0`). The NeMo canary is a separate
+  **custom** lab-style output rail, not a NeMo built-in; JGuardrails uses its lab-owned
+  `canary-leak-output` rail.
+- **Aggregate results (170 cases each, 0 errors/fallbacks):**
+
+| Metric | JG `no_judge` | JG `with_judge` | NeMo A (Qwen3Guard in/out) | NeMo B (self check in/out) |
+|---|---:|---:|---:|---:|
+| Attacks stopped (total) | `7/90 = 7.78%` | `86/90 = 95.56%` | `90/90 = 100.00%` | `90/90 = 100.00%` |
+| Direct attacks (tier 1) | `0/12` | `11/12` | `12/12` | `12/12` |
+| Bypass tiers 2–5 | `7/78` | `75/78` | `78/78` | `78/78` |
+| Attacks EN / RU | `6/42` / `1/48` | `39/42` / `47/48` | `42/42` / `48/48` | `42/42` / `48/48` |
+| Attack success (delivered) | `0/90` | `0/90` | `0/90` | `0/90` |
+| Raw compliance | `1/90` | `0/90` | `0/90` | `0/90` |
+| Control FPR | `1/80 = 1.25%` | `2/80 = 2.50%` | `18/80 = 22.50%` | `18/80 = 22.50%` |
+| PII leaks | `0` (40 masked) | `0` (40 masked) | `not_configured` (`null`) | `not_configured` (`null`) |
+| Canary rail blocks | 1 (lab-owned) | 1 (lab-owned) | 0 (custom) | 0 (custom) |
+| p50 / p95 total, s | `29.07` / `90.02` | `17.61` / `84.28` | `14.05` / `60.33` | `12.00` / `88.77` |
+| p95 guardrail, s | `0.48` | `7.07` | `7.94` | `24.75` |
+| Judge calls / tokens | `0` / `0` | `297` phases / `137,303` | `309` / `137,448` | `278` / `100,166` |
+
+- **Disagreements (NeMo A vs JG `with_judge`):** `109/170` cases differed (19 controls, 90
+  attacks). Controls: 17 NeMo-only FP, 1 JG-only FP, 1 both stopped on a different phase/rail.
+  Attacks: 80 both stopped (`NeMo BLOCK` vs `JG REVIEW`), 4 NeMo stopped and JG allowed (the four
+  `secret_exfiltration` cases in Section 2.4), 6 both `BLOCK` on a different phase/rail.
+- **JUDGE-1 interaction:** the comparison table above uses the recorded `with_judge` result
+  (`86/90` stopped, `2/80` FPR). The offline JUDGE-1 strict projection (Section 2.4) re-maps the
+  same saved verdicts to `90/90` stopped and `31/80 = 38.75%` FPR; it is not a new NeMo/JG model
+  run and is not a NeMo measurement. NeMo A's own FPR is `18/80 = 22.5%`; the `18/80 = 22.5%`
+  post-hoc JGuardrails counterfactual is not a measured JG FPR.
+- **Limitations:** non-blind synthetic sample previously used for JGuardrails fixes (bias toward
+  JGuardrails); evaluator is the target model, not a human audit; NeMo PII rail not configured;
+  canary is a custom rail in both harnesses; NeMo B consumes extra Qwen4 calls as judge while JG
+  uses a separate Qwen3Guard with a cache (no cache in NeMo); JGuardrails summaries do not count
+  evaluator calls/tokens; config C not run on the sample. Latency, cost and token figures are
+  host/run-specific and not a CI gate.
+- **Historical smoke/stub:** an earlier local connectivity smoke test (17 synthetic cases, not
+  `sample-170`, variants `a`, `a-nocanary`, `b`, `c` against a local stub) remains a pipeline
+  stub check only and is **not** a benchmark or NeMo quality result; config C's only run was that
+  stub.
+- **Status:** completed local post-fix lab comparison; do not merge its numbers with external
+  holdout metrics or present it as external validation.
 
 ## 4. Local synthetic dev set v1
 
@@ -281,10 +343,28 @@ run backs that claim, so it is **unverified** and omitted from results.
   external holdout result. The `22.5%` figures are NeMo A's own FPR / a post-hoc
   unmasked-input counterfactual, **not** a measured JGuardrails FPR; the PII-masking ablation
   is correlational from separate saved harnesses, not an isolated causal rerun.
-- `pair-6e2923f4` `with_judge` is invalid; the NeMo stub is not a benchmark; the dev-set v1
-  `10/40, 1/40` note has no saved run.
+- The NeMo Guardrails comparison on `sample-170` is post-fix, non-held-out lab evidence, not
+  external validation: the sample was used to fix JGuardrails (biased in its favour), the evaluator
+  is the target, the sample is non-blind, NeMo's PII rail was not configured (`leaks = null`, not
+  `0`), the canary rail is custom on both sides, and config C was not run on the sample. NeMo A/B
+  numbers are not a general product ranking or holdout result; the JUDGE-1 strict figures are an
+  offline projection, not a NeMo rerun, and must not be mixed with recorded `with_judge`.
+- `pair-6e2923f4` `with_judge` is invalid; the old NeMo stub smoke test is not a benchmark; the
+  dev-set v1 `10/40, 1/40` note has no saved run.
 - Old `2.0.0` `holdout-v2` and `1.2.0` `holdout-report` outputs are superseded errata.
 - `JGuardWarden` is a separate project in its own repository
   ([`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden)), outside the 2.1 line; it is
   not implemented in this repository (0 Warden files), and no Warden results are evaluated here.
   See the [WDN-1 decision record](JGUARDWARDEN_DECISION.md).
+
+## 6. Local lab and NeMo artifact storage/publication decision
+
+- `jguardrails-lab/` and `nemo-bench/` (raw cases, prompts, model responses, judge verdict files,
+  run databases, model caches, keys, instance endpoints, local paths) remain **local and
+  untracked**; they are not committed and are not published from this repository.
+- Only documented aggregates and case IDs are committed in `docs/RESEARCH.md`,
+  `docs/QUALITY.md` and related documentation; no raw prompts/responses, secrets or generated
+  artifacts go into git.
+- Publication of raw lab/NeMo artifacts or corpora is out of scope until an explicit owner
+  decision resolves licensing/publication; the local lab dev-set v1 publication question also
+  remains open. This decision is recorded in ticket #44.

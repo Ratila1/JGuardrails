@@ -5,9 +5,11 @@ All notable changes are documented here. The project follows semantic versioning
 ## [Unreleased]
 
 Post-`2.1.2` source-tree fixes from 2026-12-29, **no version bump**: no tag, release or
-publication is implied by this section. The committed benchmark reports in `benchmarks/` were
-generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RESEARCH.md) and
-[docs/QUALITY.md](docs/QUALITY.md) for the pre-fix status. No breaking public Java API changes.
+publication is implied by this section. The holdout, toxicity and seed reports in `benchmarks/`
+were generated before these fixes and were not re-run; the dev PII reports were re-run on dev
+data only for issue #38 (see [docs/QUALITY.md](docs/QUALITY.md) §5.2). The `holdout-v2`
+confirmatory run remains pending EVAL-1; see [docs/RESEARCH.md](docs/RESEARCH.md) and
+[docs/QUALITY.md](docs/QUALITY.md). No breaking public Java API changes.
 
 ### Added
 
@@ -125,6 +127,19 @@ generated before these fixes and were not re-run; see [docs/RESEARCH.md](docs/RE
   `1.0000/0.0000`; RU `0.2600/0.1400` -> `1.0000/0.0000`); internal hard-negative gate
   thresholds unchanged and green. Dev-only result, not external validation; holdout metrics
   remain pre-fix until EVAL-1.
+- **PII EN benign false positives (issue #38, dev-only validation).** `PiiValidator` now rejects
+  asset/date/version e-mail look-alikes (`logo@2x.png`, `report@2024-03-15.pdf`,
+  `app-release@v1.2.3.tar.gz`), lowercase-hyphenated `sk-`/`xapp-` URL slugs mistaken for API
+  keys, four-part dotted versions (for example `1.4.0.2`) near generic client/server/device
+  words unless a strong network anchor is present, benign query values (`?key=architecture`,
+  `?code=notfound`), and reference fields such as `Order key:`/`Order token:`. Strong entities
+  (e-mails in URL userinfo, secret-shaped query values, API keys, JWTs, cards, IBANs, private
+  keys) remain masked. The authored `dev-pii-lookalikes` corpus grew to 180 cases (EN hard
+  negatives plus strong-entity positives) and `PiiBenignSpanHardeningTest`/`PiiLookalikesCorpusTest`
+  cover protected benign spans and strong entities. Dev PII metrics are unchanged
+  (0.8284/0.0000); look-alikes are 180 cases at 1.0000/0.0000; hard-negative gate thresholds are
+  unchanged and green. `holdout-v2` was not re-run: its single confirmatory run remains pending
+  EVAL-1 after P1 detector freeze.
 - **Validation and tests:** unit/regression tests were added for each fix; documentation now
   records pre-fix report status and the current research/roadmap material.
 

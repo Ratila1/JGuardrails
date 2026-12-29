@@ -1,20 +1,20 @@
 {
   "corpusSha256" : "572aca10c21a83af0d4bc8d323d693ff51e079db2aa66c782960c9b0f5b20708",
   "libraryVersion" : "2.1.2",
-  "commit": "1706a22feb361dc429968986d680d9ffd343e174",
-  "generatedAt": "2026-12-29T07:18:10Z",
+  "commit" : "a1ea36c2ea664383833f2f3f1e93276a96e6ca7e",
+  "generatedAt" : "2026-12-29T17:35:34Z",
   "javaVersion" : "21.0.9",
   "os" : "Windows 11 amd64",
   "availableProcessors" : 18,
   "rulesSha256" : {
-    "io/jguardrails/detectors/jailbreak-patterns.yml" : "19ca7fa18941d105e6c1a7033fcfcc38356192d29679e6435a946397182dce91",
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "e4abe1b1597c98ac35799fc5b0f708fd2ea343ce32d3d55f6e85f5e46b6bfae5",
     "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
     "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
-    "io/jguardrails/detectors/pii-patterns.yml" : "783370568bc8e38b62d3c7b4ded796cd291ee1984d7dc9989ec81bda5d9ada1a",
+    "io/jguardrails/detectors/pii-patterns.yml" : "6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be",
     "io/jguardrails/detectors/toxicity-lexicon.yml" : "076ef5e846c765c418fef738cbdd156448aef924ce01447dc7b2a832e3b31328",
-    "io/jguardrails/detectors/toxicity-patterns.yml" : "0e2bec243a30dca31a27f669b0dd4d3aa8f171b5dd2a30bc711620fd2d11c507"
+    "io/jguardrails/detectors/toxicity-patterns.yml" : "36e5e55f8fca7ed35e7150532bb507e8a844311f7bf1da7317cc7f3c006b412b"
   },
-  "modelSha256": {},
+  "modelSha256" : { },
   "llmCalls" : 0,
   "overall" : {
     "cases" : 619,
@@ -442,84 +442,84 @@
   },
   "latencyMillis" : {
     "count" : 619,
-    "meanMs" : 2.847,
-    "p50Ms" : 2.001,
-    "p95Ms" : 8.011,
-    "p99Ms" : 13.121,
-    "maxMs" : 17.842
+    "meanMs" : 9.383,
+    "p50Ms" : 5.531,
+    "p95Ms" : 33.522,
+    "p99Ms" : 72.285,
+    "maxMs" : 145.367
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.442,
-      "p50Ms" : 0.425,
-      "p95Ms" : 0.541,
-      "p99Ms" : 0.569,
-      "maxMs" : 0.569
+      "meanMs" : 3.321,
+      "p50Ms" : 1.284,
+      "p95Ms" : 3.398,
+      "p99Ms" : 48.91,
+      "maxMs" : 48.91
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 4.739,
-      "p50Ms" : 4.742,
-      "p95Ms" : 4.98,
-      "p99Ms" : 5.042,
-      "maxMs" : 5.042
+      "meanMs" : 18.843,
+      "p50Ms" : 13.893,
+      "p95Ms" : 42.654,
+      "p99Ms" : 45.648,
+      "maxMs" : 45.648
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 62.257,
-      "p50Ms" : 62.488,
-      "p95Ms" : 65.607,
-      "p99Ms" : 70.259,
-      "maxMs" : 70.259
+      "meanMs" : 199.563,
+      "p50Ms" : 212.278,
+      "p95Ms" : 269.197,
+      "p99Ms" : 279.377,
+      "maxMs" : 279.377
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 0.63,
-      "p50Ms" : 0.622,
-      "p95Ms" : 0.812,
-      "p99Ms" : 0.816,
-      "maxMs" : 0.816
+      "meanMs" : 1.779,
+      "p50Ms" : 1.673,
+      "p95Ms" : 3.235,
+      "p99Ms" : 3.266,
+      "maxMs" : 3.266
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 7.646,
-      "p50Ms" : 7.671,
-      "p95Ms" : 8.117,
-      "p99Ms" : 8.193,
-      "maxMs" : 8.193
+      "meanMs" : 22.856,
+      "p50Ms" : 17.963,
+      "p95Ms" : 67.611,
+      "p99Ms" : 68.079,
+      "maxMs" : 68.079
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 117.825,
-      "p50Ms" : 117.951,
-      "p95Ms" : 123.092,
-      "p99Ms" : 124.283,
-      "maxMs" : 124.283
+      "meanMs" : 329.866,
+      "p50Ms" : 323.265,
+      "p95Ms" : 473.895,
+      "p99Ms" : 526.81,
+      "maxMs" : 526.81
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 1.319,
-      "p50Ms" : 1.398,
-      "p95Ms" : 1.786,
-      "p99Ms" : 2.168,
-      "maxMs" : 2.168
+      "meanMs" : 5.239,
+      "p50Ms" : 2.333,
+      "p95Ms" : 26.266,
+      "p99Ms" : 31.481,
+      "maxMs" : 31.481
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 12.457,
-      "p50Ms" : 12.46,
-      "p95Ms" : 12.933,
-      "p99Ms" : 12.963,
-      "maxMs" : 12.963
+      "meanMs" : 45.759,
+      "p50Ms" : 38.187,
+      "p95Ms" : 91.917,
+      "p99Ms" : 95.786,
+      "maxMs" : 95.786
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 126.615,
-      "p50Ms" : 127.05,
-      "p95Ms" : 129.483,
-      "p99Ms" : 129.726,
-      "maxMs" : 129.726
+      "meanMs" : 461.823,
+      "p50Ms" : 473.552,
+      "p95Ms" : 645.185,
+      "p99Ms" : 712.141,
+      "maxMs" : 712.141
     }
   },
   "riskCalibration" : {

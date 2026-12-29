@@ -18,13 +18,22 @@ date; release, tagging and publication remain human decisions.
   separate project are recorded in
   [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md). W01–W08 work is tracked in the
   separate project, not here.
+- **NeMo comparison completed; local lab/NeMo artifacts stay local with aggregates only (#44,
+  2026-12-29).** The full A/B NeMo Guardrails `0.25.0` comparison on local `sample-170` is
+  documented in [RESEARCH.md](RESEARCH.md) section 3 as post-fix, non-held-out lab evidence (not
+  external validation). `nemo-bench/` and `jguardrails-lab/` raw artifacts (cases, prompts,
+  responses, verdicts, keys, endpoints, local paths) remain local and uncommitted; only
+  documented aggregates are committed. Publishing raw artifacts or corpora requires an explicit
+  owner decision on licensing/publication.
 
 ## P0 — Correctness of evidence and release state
 
 - **No release now — continue in `dev` (owner decision, 2026-12-29, REL-2 #29).** The seven
   post-`2.1.2` detector fixes, JUDGE-1 and current P0 changes stay in `dev` without a version
-  bump, tag or publication. Committed benchmark reports were generated before the code changes and remain
-  explicitly marked pre-fix. The next controlled evaluation cycle (`EVAL-1` #48) stays pending
+  bump, tag or publication. The holdout, toxicity and seed benchmark reports were generated
+  before the code changes and remain explicitly marked pre-fix; only the dev PII reports were
+  re-run on dev data for issue #38 (holdout unchanged). The next controlled evaluation cycle
+  (`EVAL-1` #48) stays pending
   until the P1 detector/quality work is accepted; use the existing threshold and holdout
   discipline (no tuning on holdout; previous reports marked non-final if superseded).
 - **REL-0 external verification — one human step outstanding.** Verified 2026-12-29: Maven
@@ -47,12 +56,15 @@ date; release, tagging and publication remain human decisions.
   FPR `0.2600` and RU recall `0.2923`; PII EN FPR `0.6000` with all five benign categories above
   `0.05`; toxicity EN `0.6800/0.0600` and RU dev `0.6640`; toxicity RU holdout goal. Add the
   missing jailbreak dev-validation corpus/report and scorecard row. Any tuning stays dev-only
-  with one controlled holdout run per stage.
+  with one controlled holdout run per stage. **PII EN benign-FPR hardening (issue #38)** is
+  complete on dev/look-alikes only (`dev-pii` unchanged 0.8284/0.0000; look-alikes expanded to
+  180 cases, 1.0000/0.0000); the committed `holdout-v2` PII EN FPR `0.6000` remains the pre-fix
+  baseline until the single confirmatory EVAL-1 run after P1 detector freeze.
 - **Research backlog from lab experiments (not verified in this repository).** Revisit decoding
   layers (`%20`, `\uXXXX`, base64 without context, nested base64), long attacks over 140
-  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, toxicity latency, and a Stage 2 NeMo GPU
-  comparison. The local lab corpus stays local-only unless its license/publication question is
-  resolved.
+  characters, the RU `RU_HATE_I_HATE_YOU` lexicon case, and toxicity latency. The NeMo comparison
+  is completed and its aggregates are recorded in [RESEARCH.md](RESEARCH.md) section 3. The local
+  lab corpus stays local-only unless its license/publication question is resolved.
 
 ## P2 — Documentation, tests and maintenance
 
