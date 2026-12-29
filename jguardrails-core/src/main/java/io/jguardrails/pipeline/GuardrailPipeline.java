@@ -1,5 +1,6 @@
 package io.jguardrails.pipeline;
 
+import io.jguardrails.core.InputRail;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.decision.Decision;
 import io.jguardrails.decision.DecisionAction;
@@ -88,6 +89,15 @@ public final class GuardrailPipeline implements AutoCloseable {
     /** @return a new pipeline builder */
     public static PipelineBuilder builder() {
         return new PipelineBuilder();
+    }
+
+    /**
+     * Returns the ordered input rails configured for this pipeline.
+     *
+     * @return immutable list of input rails
+     */
+    public List<InputRail> getInputRails() {
+        return config.getInputRails();
     }
 
     /**

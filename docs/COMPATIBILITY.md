@@ -16,6 +16,13 @@
 | `jguardrails-spring-ai` | Spring AI 1.0+ | 1.1.8 | 1.0.0-M6 is **not** supported (API renamed) |
 | `jguardrails-langchain4j` | LangChain4j 1.0+ | 1.25.0 | 0.32.0 is **not** supported (`ChatModel.chat` API) |
 
+`jguardrails-langchain4j` also provides native `InputGuardrail`/`OutputGuardrail` wrappers
+(`GuardrailInputGuardrail`/`GuardrailOutputGuardrail`) over the shared `GuardrailPipeline`.
+They are compiled against `langchain4j-core` only and are wired into AI Services with
+`AiServices.inputGuardrails(...)`/`outputGuardrails(...)` from the `dev.langchain4j:langchain4j`
+module (LangChain4j 1.25.0). Synchronous AI Service calls are supported; asynchronous/reactive
+modes follow LangChain4j's default `validateAsync` behavior.
+
 ### Spring AI API mapping (1.x)
 
 | 0.x / milestone API | 1.x API used |

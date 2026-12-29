@@ -4,6 +4,7 @@ dependencies {
     api(project(":jguardrails-detectors"))
     compileOnly(libs.langchain4j.core)
     testImplementation(libs.langchain4j.core)
+    testImplementation(libs.langchain4j)
     testImplementation(libs.logback.classic)
     testImplementation(libs.jackson.databind)
 }

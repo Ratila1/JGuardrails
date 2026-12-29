@@ -58,6 +58,14 @@ You can expect an acknowledgement within 5 business days and a remediation plan 
   `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or
   `PiiMasker.Builder.hmacSecret(...)`. Without a secret, an ephemeral per-instance key is used
   and tokens are not stable across restarts.
+- Automatic reversible PII re-identification in Spring AI and LangChain4j adapters (blocking
+  and buffered streaming) runs only after output rails and strictly from an explicit non-secret
+  allow-list; the default allow-list is empty (placeholders stay masked). Missing/blank
+  `sessionId` fails processing. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`,
+  `SECRET_ASSIGNMENT`) are never restored automatically and are rejected in allow-list
+  configuration; only an explicit programmatic `ReversiblePiiMasker.reidentify` call can
+  restore them, and that caller owns the exposure. Adapter logs, metrics and errors contain
+  no raw PII.
 - PII detection separates `STRONG` checksum/credential entities (masked wherever they appear,
   including inside URLs) from `WEAK` context-dependent entities that skip protected benign spans
   (URLs, e-mail tokens, versions, unlabeled dates and order/invoice/ticket references). PII
