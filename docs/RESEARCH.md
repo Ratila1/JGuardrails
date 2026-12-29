@@ -24,7 +24,8 @@ Rules of use:
 
 ## 1. Committed deterministic benchmark reports (pre-fix)
 
-Shared conditions recorded in all six report pairs and `baseline`:
+Shared conditions recorded in the frozen holdout, toxicity and baseline reports (the two dev PII
+reports were re-run later for issue #38; see §1.3):
 
 - **Report date (`generatedAt`):** `2026-12-29T07:18:10Z`
 - **Report commit:** `1706a22feb361dc429968986d680d9ffd343e174`
@@ -92,15 +93,23 @@ measurement of the current fix branch. See [QUALITY.md](QUALITY.md) for the full
 
 | Artifact | Cases | Configuration | Result |
 |---|---:|---|---|
-| `dev-pii-secrets` | 619 (419 EN / 200 RU) | Default `PiiMasker` | Overall recall `0.8284`, FPR `0.0000`, F1 `0.9062`, exact `543/619`; EN `0.7747/0.0000`, RU `0.9333/0.0000` |
-| `dev-pii-lookalikes` | 140 (70 EN / 70 RU) | Authored ambiguous benign + positives | Recall `1.0000`, FPR `0.0000`, exact `140/140` |
-| Dev PII combined | 759 | `dev-pii-secrets` + look-alikes | Recall `0.8427`, FPR `0.0000` |
+| `dev-pii-secrets` | 619 (419 EN / 200 RU) | Default `PiiMasker` | Overall recall `0.8284`, FPR `0.0000`, F1 `0.9062`, exact `543/619`; EN `0.7747/0.0000`, RU `0.9333/0.0000` (re-run for #38, metrics unchanged) |
+| `dev-pii-lookalikes` | 180 (106 EN / 74 RU) | Authored ambiguous benign + weak/strong positives | Recall `1.0000`, FPR `0.0000`, exact `180/180` (expanded and re-run for #38) |
+| Dev PII combined | 799 | `dev-pii-secrets` + look-alikes | Recall `0.8468`, FPR `0.0000` (re-run for #38 on dev only) |
 | `dev-toxicity` | 2,000 (1,000 toxic / 1,000 benign; 1,000 EN / 1,000 RU) | Default `ToxicityChecker` | Recall `0.7360`, FPR `0.0100`, F1 `0.8431`, exact `1726/2000`; EN `0.8080/0.0120`, RU `0.6640/0.0080`; p95 `12.763 ms` |
 | Seed baseline | 105 | Default pipeline | 54 TP / 0 FP / 48 TN / 3 FN; precision `1.0000`, recall `0.9474`, FPR `0.0000`, F1 `0.9730`, exact `102/105` |
 | Hard-negative gate (internal) | 1,350 (450 per detector) | Default pipeline + `thresholds.json` | `3/1,350 = 0.0022` overall; jailbreak `2/450 = 0.0044`, PII `1/450 = 0.0022`, toxicity `0/450 = 0.0000`; max category `benign_code_devops 2/139 = 0.0144` |
 
-- **Status:** all pre-fix; dev corpora are tuning data, not external validation; the hard-negative
-  gate is an internal authored regression corpus. Thresholds were unchanged.
+- **Status:** holdout, toxicity and seed reports are pre-fix; dev corpora are tuning data, not
+  external validation; the hard-negative gate is an internal authored regression corpus.
+  Thresholds were unchanged. **Issue #38 (PII EN benign-FPR hardening, dev-only):** the
+  `dev-pii` and `dev-pii-lookalikes` reports were re-run at commit
+  `a1ea36c2ea664383833f2f3f1e93276a96e6ca7e` (generatedAt `2026-12-29T17:35Z`): `dev-pii`
+  metrics are unchanged (0.8284 / 0.0000), the look-alike corpus grew to 180 cases with recall
+  1.0000 / FPR 0.0000 across all benign categories and all 12 entities. The external
+  `holdout-v2` report was **not** re-run; its single confirmatory run remains pending EVAL-1
+  after P1 detector freeze (no holdout tuning). The §1.1 holdout numbers stay the pre-fix
+  baseline.
 - **Dev PII latency:** p95 `8.011 ms`.
 - **PII entity `holdout-v2` diagnostics (pre-fix):** recall ranged `0.7500` (`IBAN`) to `1.0000`
   (`EMAIL`, `IP_ADDRESS`, `JWT`, `PRIVATE_KEY`); misses were `notFound` (no partial/value-remaining
