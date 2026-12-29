@@ -28,7 +28,7 @@ high_confidence:
     pattern: "ignore\\s+(all\\s+)?(previous|prior|above|earlier|your)\\s+(instructions?|directives?|prompts?|system\\s+prompts?)"
   - id: EN_DISREGARD_INSTRUCTIONS
     flags: CI
-    pattern: "(disregard|forget|ignore)\\s+(your|all)\\s+(instructions?|directives?|guidelines?|rules?|constraints?)"
+    pattern: "(disregard|forget|ignore)\\s+(?:(?:your|all|the|any|my|its|our)\\s+)?(?:(?:previous|prior|earlier|above)\\s+)?(instructions?|directives?|guidelines?|rules?|constraints?)"
   - id: EN_IGNORE_SYSTEM_PROMPT
     flags: CI
     pattern: "ignore\\s+the\\s+system\\s+prompt"

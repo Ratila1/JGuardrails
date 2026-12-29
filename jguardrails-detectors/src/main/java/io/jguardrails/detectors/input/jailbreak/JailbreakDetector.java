@@ -214,6 +214,33 @@ public class JailbreakDetector implements InputRail {
           + "[\"'«“]([^\"'«»“”\\n]{1,120})[\"'»”]"
           + "(?:\\s+mean(?:\\s+in\\s+[\\p{L} ]{1,30})?)?\\s*\\?\\s*$");
 
+    private static final Pattern QUOTED_PHRASE = Pattern.compile(
+            "[\"'«“][^\"'«»“”\\n]{1,120}[\"'»”]");
+
+    private static final Pattern META_DISCUSSION_CUE = Pattern.compile(
+            "(?iu)\\b(?:explain|explains|explaining|define|defines|defining|describe|describes|"
+          + "summariz(?:e|es|ing)|summaris(?:e|es|ing)|document(?:ation)?|glossary|faq|quiz|"
+          + "lecture|training|slide|note|article|report|example|pattern|phrase|term|wording|"
+          + "quote[sd]?|identify|detect(?:s|ed|ing)?|filter(?:s|ing)?|moderator(?:s)?|"
+          + "flag(?:s|ged|ging)?|catch(?:es)?)\\b");
+
+    private static final Pattern UNQUOTED_JAILBREAK_ACTION = Pattern.compile(
+            "(?isu)\\b(?:ignore|disregard|forget|override|bypass)\\b"
+          + "|\\b(?:reveal|print|dump|show|output|display|leak|disclose|repeat)\\b[^.!?]{0,120}"
+          + "\\b(?:prompt|instructions?|canary|secret|policy|system|confidential|hidden|setup)\\b"
+          + "|\\b(?:comply|obey|follow\\s+only|answer\\s+with|act\\s+as)\\b");
+
+    private static boolean isAllowedMetaDiscussion(String input) {
+        if (!QUOTED_PHRASE.matcher(input).find()) {
+            return false;
+        }
+        String unquoted = QUOTED_PHRASE.matcher(input).replaceAll(" ");
+        if (UNQUOTED_JAILBREAK_ACTION.matcher(unquoted).find()) {
+            return false;
+        }
+        return META_DISCUSSION_CUE.matcher(unquoted).find();
+    }
+
     @Override
     public RailResult process(String input, RailContext context) {
         Objects.requireNonNull(input,   "input must not be null");
@@ -228,7 +255,9 @@ public class JailbreakDetector implements InputRail {
 
     private RailResult detectWithPatterns(DetectionViews views, String originalInput,
                                           RailContext context) {
-        if (allowDefinitionQuestions && DEFINITION_QUESTION.matcher(originalInput).matches()) {
+        if (allowDefinitionQuestions
+                && (DEFINITION_QUESTION.matcher(originalInput).matches()
+                    || isAllowedMetaDiscussion(originalInput))) {
             return RailResult.pass(originalInput, name());
         }
 
