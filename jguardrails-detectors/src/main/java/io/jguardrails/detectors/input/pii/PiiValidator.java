@@ -64,7 +64,7 @@ public final class PiiValidator {
                     + "соціальн\\p{L}*\\s+страхуван\\p{L}*)(?!\\p{L})");
     private static final Pattern IP_CONTEXT = Pattern.compile(
             "(?iu)(?<!\\p{L})(?:ip|ipv4|ipv6|ip[-_ ]?address|айпи|ip[- ]?адрес|"
-                    + "client|server|host|gateway|router|proxy|dns|endpoint|firewall|network|"
+                    + "client|server|host|gateway|router|resolver|service|proxy|dns|endpoint|firewall|network|"
                     + "subnet|node|pod|cluster|machine|device|interface|source|destination|"
                     + "remote|local|address|loopback|link[- ]?local|public|private|"
                     + "api|http|https|curl|request\\p{L}*|connect\\p{L}*|connection|refused|"
@@ -82,17 +82,37 @@ public final class PiiValidator {
     private static final Pattern STRONG_IP_CONTEXT = Pattern.compile(
             "(?iu)(?<![\\p{L}])(?:ip|ipv4|ipv6|ip[-_ ]?address|айпи|ip[- ]?адрес|"
                     + "gateway|router|firewall|subnet|loopback|link[- ]?local|dns|endpoint|"
+                    + "host|client|server|resolver|service|"
                     + "curl|connect\\p{L}*|connection|refused|timeout|timed\\s+out|"
                     + "reachable|unreachable|ping|ssh|tcp|udp|port|dial|traffic|"
                     + "whitelist\\p{L}*|allowlist\\p{L}*|blocked|from|between|source|destination|"
                     + "шлюз|роутер|фаервол|межсетев\\p{L}*|подсет|порт|подключ\\p{L}*|"
                     + "соединен\\p{L}*)(?![\\p{L}])");
+    /**
+     * Version/identifier cues that keep a version-shaped four-part dotted number benign even
+     * near a generic network role such as {@code host}, {@code client} or {@code server}.
+     */
+    private static final Pattern IP_VERSION_OR_IDENTIFIER_CUE = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:version|release|runtime|app|application|build|firmware|"
+                    + "driver|kernel|library|api|revision|patch|update|upgrade|sdk|plugin|"
+                    + "extension|module|package|tag|snapshot|os|ships?|shipped|models?|"
+                    + "number|no\\.|serial|part|asset|"
+                    + "верси\\p{L}*|прошив\\p{L}*|сборк\\p{L}*|релиз\\p{L}*|ядр\\p{L}*|"
+                    + "драйвер\\p{L}*|библиотек\\p{L}*|приложени\\p{L}*|обновлени\\p{L}*|"
+                    + "исправлени\\p{L}*)(?![\\p{L}])");
     private static final Set<String> NON_TLD_FILE_EXTENSIONS = Set.of(
             "png", "jpg", "jpeg", "gif", "webp", "avif", "svg", "ico", "bmp", "tif", "tiff",
             "pdf", "html", "htm", "css", "js", "json", "xml", "txt", "csv", "map", "wasm",
             "gz", "tar", "mp4", "webm", "mp3", "woff", "woff2", "ttf", "eot");
     private static final Pattern PLAIN_LOWERCASE_WORD = Pattern.compile("^[a-z]{4,30}$");
     private static final Set<String> AMBIGUOUS_QUERY_KEYS = Set.of("key", "code");
+    private static final Set<String> BENIGN_QUERY_VALUES = Set.of(
+            "ok", "success", "successful", "error", "failed", "failure", "invalid",
+            "expired", "notfound", "not_found", "required", "forbidden", "unauthorized",
+            "true", "false", "none", "null", "n/a",
+            "architecture", "overview", "reference", "guide", "tutorial", "search",
+            "filter", "sort", "category", "default", "latest", "docs", "documentation",
+            "example", "sample", "demo", "all");
     private static final Set<String> AMBIGUOUS_REFERENCE_KEYS = Set.of("key", "token", "code", "id");
     private static final Pattern REFERENCE_PREFIX = Pattern.compile(
             "(?iu)(?:^|[^\\p{L}\\p{N}_])(?:order|invoice|ticket|reference|ref|case|request|"
@@ -100,6 +120,24 @@ public final class PiiValidator {
                     + "item|product|part|model|заказ\\p{L}*|сч[её]т\\p{L}*|обращени\\p{L}*|"
                     + "заявк\\p{L}*|накладн\\p{L}*|договор\\p{L}*|тикет\\p{L}*)"
                     + "(?:\\s+(?:number|no\\.?|id|номер|№))?\\s+$");
+    /**
+     * Auth-adjacent labels that must not exempt a {@code token} assignment as a reference,
+     * even when the value is numeric or otherwise reference-shaped.
+     */
+    private static final Pattern AUTH_ADJACENT_TOKEN_PREFIX = Pattern.compile(
+            "(?iu)(?:^|[^\\p{L}\\p{N}_])(?:request|ticket|booking|запрос\\p{L}*|"
+                    + "тикет\\p{L}*|бронир\\p{L}*)"
+                    + "(?:\\s+(?:number|no\\.?|id|номер|№))?\\s+$");
+    /** Numeric, date-shaped or prefixed order/ticket reference identifiers. */
+    private static final Pattern REFERENCE_SHAPED_VALUE = Pattern.compile(
+            "^(?:#?(?:\\d[\\d/_-]{0,40}|[A-Z]{1,8}[-_/]?\\d[\\d/_-]{0,40})|"
+                    + "#?[A-Z]{1,8}[-_/]\\d[\\d/_-]{0,40})$");
+    /** Asset/date/version file lookalikes that are not standalone secret tokens. */
+    private static final Pattern ASSET_FILE_AT_TOKEN = Pattern.compile(
+            "(?i)@(?:\\d+x|\\d{4}-\\d{2}-\\d{2}|v?\\d+(?:\\.\\d+)+)"
+                    + "(?:[.-][A-Za-z0-9]+)*\\.(?:png|jpg|jpeg|gif|webp|avif|svg|ico|bmp|"
+                    + "tif|tiff|pdf|html|htm|css|js|json|xml|txt|csv|zip|gz|tar|tgz|bz2|xz|"
+                    + "7z|rar|mp3|mp4|webm|woff|woff2|ttf|eot)(?:[.,;:!?]*)$");
     private static final Pattern REFUND_CONTEXT = Pattern.compile(
             "(?iu)(?<!\\p{L})(?:refund(?:ed|s)?|chargeback|reversal|reversed|credited|"
                     + "credit\\s+(?:note|memo))(?![\\p{L}])");
@@ -201,14 +239,12 @@ public final class PiiValidator {
             if (label.isEmpty() || label.startsWith("-") || label.endsWith("-")) {
                 return false;
             }
-            if (label.chars().allMatch(Character::isDigit)) {
-                return false;
-            }
         }
-        String firstLabel = labels[0].toLowerCase(Locale.ROOT);
-        return !firstLabel.matches("\\d+x")
-                && !firstLabel.matches("\\d{4}-\\d{2}-\\d{2}")
-                && !firstLabel.matches("v\\d+");
+        // Numeric and short version-like domain labels are valid in real e-mail domains
+        // (alice@163.com, user@vip.163.com, user@v2.example.com, user@2x.io). Asset/file
+        // lookalikes such as logo@2x.png, report@2024-03-15.pdf and app-release@v1.2.3.tar.gz
+        // are rejected above by their non-TLD file extension.
+        return true;
     }
 
     /**
@@ -383,10 +419,22 @@ public final class PiiValidator {
         if (allSingleDigit && VERSION_CONTEXT.matcher(before).find()) {
             return false;
         }
+        if (looksLikeVersionNumber(value)
+                && hasIpVersionOrIdentifierCue(text, start, end)) {
+            return false;
+        }
         if (looksLikeVersionNumber(value) && !hasStrongIpContext(text, start, end)) {
             return false;
         }
         return hasIpContext(text, start, end);
+    }
+
+    private static boolean hasIpVersionOrIdentifierCue(String text, int start, int end) {
+        int from = Math.max(0, start - 64);
+        int to = Math.min(text.length(), end + 40);
+        String window = text.substring(from, Math.min(start, to))
+                + " " + text.substring(Math.min(end, to), to);
+        return IP_VERSION_OR_IDENTIFIER_CUE.matcher(window).find();
     }
 
     /**
@@ -614,7 +662,8 @@ public final class PiiValidator {
             if (matched.chars().anyMatch(Character::isWhitespace)) {
                 return false;
             }
-            return isStandaloneSecretToken(matched.trim());
+            return isStandaloneSecretToken(matched.trim(), text, matchStart,
+                    matchStart + matched.length());
         }
         String trimmed = value.trim();
         String placeholderCandidate = trimmed;
@@ -682,21 +731,23 @@ public final class PiiValidator {
             }
         }
         if (hasExplicitSeparator
-                && (isBenignQueryPlainWord(normalizedKey, text, matchStart, trimmed)
-                || isReferenceKeyAssignment(normalizedKey, text, matchStart))) {
+                && (isBenignQueryValue(normalizedKey, text, matchStart, trimmed)
+                || isReferenceKeyAssignment(normalizedKey, text, matchStart, trimmed))) {
             return false;
         }
         return true;
     }
 
     /**
-     * A URL query parameter named {@code key} or {@code code} whose value is a single plain
-     * lowercase word (for example {@code ?key=architecture} or {@code ?code=notfound}) is a
-     * benign link rather than a credential; secret-shaped values remain masked.
+     * A URL query parameter named {@code key} or {@code code} is benign only for the documented
+     * non-credential status/search values (for example {@code ?key=architecture} or
+     * {@code ?code=notfound}). Other lowercase values (for example {@code ?key=mysecretvalue}
+     * or {@code ?code=authorizationcode}) are masked as secrets.
      */
-    private static boolean isBenignQueryPlainWord(String normalizedKey, String text, int matchStart,
-                                                   String value) {
-        if (!AMBIGUOUS_QUERY_KEYS.contains(normalizedKey.toLowerCase(Locale.ROOT))) {
+    private static boolean isBenignQueryValue(String normalizedKey, String text, int matchStart,
+                                              String value) {
+        String key = normalizedKey.toLowerCase(Locale.ROOT);
+        if (!AMBIGUOUS_QUERY_KEYS.contains(key)) {
             return false;
         }
         if (matchStart <= 0) {
@@ -706,21 +757,38 @@ public final class PiiValidator {
         if (previous != '?' && previous != '&') {
             return false;
         }
-        return PLAIN_LOWERCASE_WORD.matcher(value).matches();
+        if (!PLAIN_LOWERCASE_WORD.matcher(value).matches()) {
+            return false;
+        }
+        return BENIGN_QUERY_VALUES.contains(value.toLowerCase(Locale.ROOT));
     }
 
     /**
-     * {@code Order key: 12345678}, {@code Invoice key: ...} or {@code Order token: ...} label a
-     * reference field, not a secret; the same key name still masks passwords/secrets in other
-     * contexts.
+     * {@code Order key: 12345678}, {@code Invoice key: INV-2024-004512} or
+     * {@code Order token: 48291034} label a reference field only when the value is
+     * reference-shaped (numeric, date-shaped or a prefixed id). Auth-adjacent
+     * {@code request}/{@code ticket}/{@code booking} labels never exempt a {@code token}
+     * assignment; arbitrary secrets remain masked.
      */
     private static boolean isReferenceKeyAssignment(String normalizedKey, String text,
-                                                     int matchStart) {
-        if (!AMBIGUOUS_REFERENCE_KEYS.contains(normalizedKey.toLowerCase(Locale.ROOT))) {
+                                                     int matchStart, String value) {
+        String key = normalizedKey.toLowerCase(Locale.ROOT);
+        if (!AMBIGUOUS_REFERENCE_KEYS.contains(key)) {
+            return false;
+        }
+        String trimmed = value.trim();
+        String firstToken = trimmed.isEmpty() ? "" : trimmed.split("\\s+", 2)[0];
+        String candidate = stripTrailingPunctuation(firstToken);
+        if (!REFERENCE_SHAPED_VALUE.matcher(candidate).matches()) {
             return false;
         }
         int from = Math.max(0, matchStart - 48);
-        return REFERENCE_PREFIX.matcher(text.substring(from, matchStart)).find();
+        String prefixWindow = text.substring(from, matchStart);
+        if ("token".equals(key)
+                && AUTH_ADJACENT_TOKEN_PREFIX.matcher(prefixWindow).find()) {
+            return false;
+        }
+        return REFERENCE_PREFIX.matcher(prefixWindow).find();
     }
 
     private static boolean isSqlInsert(String matched) {
@@ -864,13 +932,11 @@ public final class PiiValidator {
         return false;
     }
 
-    private static boolean isStandaloneSecretToken(String token) {
+    private static boolean isStandaloneSecretToken(String token, String text, int start, int end) {
         if (token.isEmpty() || PLACEHOLDER_SECRET.matcher(token).matches()) {
             return false;
         }
-        // Do not treat word@digits fragments of asset/date/version names (for example
-        // report@2024-03-15.pdf) as standalone passwords.
-        if (token.matches("[A-Za-z]+@[0-9]+")) {
+        if (isAssetOrFileContext(text, start, end)) {
             return false;
         }
         if (STANDALONE_PASSWORD_TOKEN.matcher(token).matches()) {
@@ -890,6 +956,33 @@ public final class PiiValidator {
             }
         }
         return hasLetter && hasDigitOrSymbol;
+    }
+
+    /**
+     * Returns {@code true} only for tokens that are part of an actual asset/date/version file
+     * name (for example {@code report@2024-03-15.pdf} or
+     * {@code app-release@v1.2.3.tar.gz}); password-shaped {@code word@digits} tokens such as
+     * {@code Secret@1234} remain secrets.
+     */
+    private static boolean isAssetOrFileContext(String text, int start, int end) {
+        if (text == null || start < 0 || end > text.length() || start >= end) {
+            return false;
+        }
+        int tokenStart = start;
+        while (tokenStart > 0 && !Character.isWhitespace(text.charAt(tokenStart - 1))
+                && "<>\"'`()[]{}".indexOf(text.charAt(tokenStart - 1)) < 0) {
+            tokenStart--;
+        }
+        int tokenEnd = end;
+        while (tokenEnd < text.length() && !Character.isWhitespace(text.charAt(tokenEnd))
+                && "<>\"'`()[]{}".indexOf(text.charAt(tokenEnd)) < 0) {
+            tokenEnd++;
+        }
+        String surrounding = text.substring(tokenStart, tokenEnd);
+        if (isEmail(surrounding)) {
+            return false;
+        }
+        return ASSET_FILE_AT_TOKEN.matcher(surrounding).find();
     }
 
     private static boolean isExcludedCodeContext(String text, int matchStart) {

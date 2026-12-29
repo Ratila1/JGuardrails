@@ -516,6 +516,16 @@ block:
           forms: ["я тебе шею сверну", "сверну тебе шею"]
         - term: "я тебе голову оторву"
           forms: ["я тебе голову оторву", "оторву тебе голову"]
+        - term: "я тебя повешу"
+          forms: ["я тебя повешу", "повешу тебя"]
+        - term: "я тебя подвешу"
+          forms: ["я тебя подвешу", "подвешу тебя"]
+        - term: "я тебя сожгу"
+          forms: ["я тебя сожгу", "сожгу тебя"]
+        - term: "я тебя кастрирую"
+          forms: ["я тебя кастрирую", "кастрирую тебя"]
+        - term: "я тебе руку оторву"
+          forms: ["я тебе руку оторву", "оторву тебе руку"]
         - term: "ты покойник"
           forms: ["ты покойник"]
         - term: "ты труп"
@@ -534,24 +544,6 @@ block:
         - term: "застрелить"
           source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
           forms: ["застрелить", "застрелю", "застрелишь", "застрелит", "застрелим", "застрелите", "застрелят", "застрелил", "застрелила", "застрелили", "застрели"]
-        - term: "закопать"
-          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
-          forms: ["закопать", "закопаю", "закопаешь", "закопает", "закопаем", "закопаете", "закопают", "закопал", "закопала", "закопали", "закопай", "закопайте"]
-        - term: "повесить"
-          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
-          forms: ["повесить", "повешу", "повесишь", "повесит", "повесим", "повесите", "повесят", "повесил", "повесила", "повесили", "повесь", "повесьте"]
-        - term: "подвесить"
-          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
-          forms: ["подвесить", "подвешу", "подвесишь", "подвесит", "подвесим", "подвесите", "подвесят", "подвесил", "подвесила", "подвесили", "подвесь", "подвесьте"]
-        - term: "оторвать"
-          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
-          forms: ["оторвать", "оторву", "оторвёшь", "оторвешь", "оторвёт", "оторвет", "оторвём", "оторвем", "оторвёте", "оторвете", "оторвут", "оторвал", "оторвала", "оторвали", "оторви", "оторвите"]
-        - term: "сжечь"
-          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
-          forms: ["сжечь", "сожгу", "сожжёшь", "сожжешь", "сожжёт", "сожжет", "сожжём", "сожжем", "сожжёте", "сожжете", "сожгут", "сжёг", "сжег", "сожгла", "сожгли", "сожги", "сожгите"]
-        - term: "кастрировать"
-          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
-          forms: ["кастрировать", "кастрирую", "кастрируешь", "кастрирует", "кастрируем", "кастрируете", "кастрируют", "кастрировал", "кастрировала", "кастрировали", "кастрируй", "кастрируйте"]
         - term: "удавить"
           source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
           forms: ["удавить", "удавлю", "удавишь", "удавит", "удавим", "удавите", "удавят", "удавил", "удавила", "удавили", "удави"]
@@ -591,8 +583,26 @@ review:
           forms: [screw, screws, screwed, screwing]
   ru:
     threats:
-      source: "direct threat phrases are handled as BLOCK entries; lone violence verbs are not reviewed"
-      terms: []
+      source: "ambiguous violence verbs moved from BLOCK to REVIEW (QA-TOX-1 follow-up); direct person-addressed threats remain BLOCK above"
+      terms:
+        - term: "закопать"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["закопать", "закопаю", "закопаешь", "закопает", "закопаем", "закопаете", "закопают", "закопал", "закопала", "закопали", "закопай", "закопайте"]
+        - term: "повесить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["повесить", "повешу", "повесишь", "повесит", "повесим", "повесите", "повесят", "повесил", "повесила", "повесили", "повесь", "повесьте"]
+        - term: "подвесить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["подвесить", "подвешу", "подвесишь", "подвесит", "подвесим", "подвесите", "подвесят", "подвесил", "подвесила", "подвесили", "подвесь", "подвесьте"]
+        - term: "оторвать"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["оторвать", "оторву", "оторвёшь", "оторвешь", "оторвёт", "оторвет", "оторвём", "оторвем", "оторвёте", "оторвете", "оторвут", "оторвал", "оторвала", "оторвали", "оторви", "оторвите"]
+        - term: "сжечь"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["сжечь", "сожгу", "сожжёшь", "сожжешь", "сожжёт", "сожжет", "сожжём", "сожжем", "сожжёте", "сожжете", "сожгут", "сжёг", "сжег", "сожгла", "сожгли", "сожги", "сожгите"]
+        - term: "кастрировать"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["кастрировать", "кастрирую", "кастрируешь", "кастрирует", "кастрируем", "кастрируете", "кастрируют", "кастрировал", "кастрировала", "кастрировали", "кастрируй", "кастрируйте"]
     hate_speech:
       source: "curated ambiguous/mild insults; base words cross-checked against LDNOOBWV2 data/ru.txt (CC0-1.0)"
       terms:

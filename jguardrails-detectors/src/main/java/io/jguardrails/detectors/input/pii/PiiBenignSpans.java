@@ -30,12 +30,16 @@ final class PiiBenignSpans {
     private static final Pattern VERSION_SUFFIX = Pattern.compile(
             "(?i)^(?:[-+](?:rc|alpha|beta|snapshot|preview|dev|build|generic|amd64|arm64)\\b.*)");
 
-    /** Version context prefix (EN/RU) immediately preceding a dotted version number. */
+    /**
+     * Genuine version context prefix (EN/RU) immediately preceding a dotted version number.
+     * Generic operational verbs/locations such as {@code runs}, {@code install} or
+     * {@code image} are deliberately absent so they cannot hide a real IPv4 address.
+     */
     static final Pattern VERSION_CONTEXT = Pattern.compile(
             "(?iu)(?<![\\p{L}])(?:version|release|runtime|app|application|build|firmware|"
                     + "driver|kernel|library|api|revision|patch|update|upgrade|"
-                    + "install(?:ed|ing|s)?|runs?|running|ships?|shipped|models?|platform|"
-                    + "sdk|plugin|extension|module|package|tag|snapshot|image|os|"
+                    + "ships?|shipped|models?|"
+                    + "sdk|plugin|extension|module|package|tag|snapshot|os|"
                     + "верси\\p{L}*|прошив\\p{L}*|сборк\\p{L}*|релиз\\p{L}*|ядр\\p{L}*|"
                     + "драйвер\\p{L}*|библиотек\\p{L}*|приложени\\p{L}*|обновлени\\p{L}*|"
                     + "исправлени\\p{L}*)\\s*$");
