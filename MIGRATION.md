@@ -36,7 +36,7 @@ runtime-visible behavior changes in 2.1.2 to review before upgrading/building th
    1.0000/0.0000; combined 0.8468/0.0000); hard-negative gate 1/1,350 = 0.0007 overall
    (thresholds unchanged; historical pre-fix record 3/1,350 = 0.0022). The final frozen EVAL-1
    external `holdout-v2` still shows high PII EN FPR 0.6000 at recall 1.0000 (PII RU
-   0.8000/0.0000; overall `holdout-v2` 0.4342/0.1087 with a severe jailbreak recall regression).
+   0.8000/0.0000; overall `holdout-v2` 0.4368/0.1087 with a severe jailbreak recall regression).
 4. **Errata you may have seen in earlier docs/reports.** `Mnwa/russian-toxic` labels are
    inverted (`label=0` toxic, `label=1` non-toxic); the old `2.0.0`-era `holdout-v2-report` is
    superseded/errata and the old `holdout-report` version `1.2.0` was regenerated in BEN-4 at

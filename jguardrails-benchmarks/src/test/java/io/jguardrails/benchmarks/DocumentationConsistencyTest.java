@@ -239,7 +239,7 @@ class DocumentationConsistencyTest {
         String expectedVersion = System.getProperty("jguardrails.version");
         String research = read("docs/RESEARCH.md");
         String updatedResearch = research
-                .replace("0.4342", "0.7777")
+                .replace("0.4368", "0.7777")
                 .replace("0.1087", "0.1010")
                 .replace("90/90", "88/90")
                 .replace("31/80 = 38.75%", "20/80 = 25.00%");
@@ -249,7 +249,7 @@ class DocumentationConsistencyTest {
 
         String roadmap = read("docs/ROADMAP.md");
         String updatedRoadmap = roadmap
-                .replace("0.0400", "0.1000")
+                .replace("0.0600", "0.1000")
                 .replace("0.0000", "0.5000");
         assertThat(updatedRoadmap).isNotEqualTo(roadmap);
         assertThat(versionErrataViolations("docs/ROADMAP.md", updatedRoadmap, expectedVersion))
@@ -320,9 +320,9 @@ class DocumentationConsistencyTest {
         assertThat(readme)
                 .contains("holdout-v2")
                 .contains("holdout-v1")
-                .contains("0.4342")
+                .contains("0.4368")
                 .contains("0.1087")
-                .contains("0.0400")
+                .contains("0.0600")
                 .contains("0.0000")
                 .contains("1.0000")
                 .contains("0.6000")
@@ -361,7 +361,7 @@ class DocumentationConsistencyTest {
                     .doesNotContain("remains eval-1");
             assertThat(text)
                     .as("%s records the final frozen EVAL-1 results", document)
-                    .contains("0.4342")
+                    .contains("0.4368")
                     .contains("0.1087");
         }
     }
@@ -386,7 +386,7 @@ class DocumentationConsistencyTest {
                 .contains("jguardrails.streaming=reject");
         String quality = read("docs/QUALITY.md");
         assertThat(quality)
-                .contains("0.4342").contains("0.1087").contains("0.0400").contains("0.0000")
+                .contains("0.4368").contains("0.1087").contains("0.0600").contains("0.0000")
                 .contains("0.6000").contains("0.6800").contains("0.0600").contains("0.7800")
                 .contains("0.0800").contains("0.8284").contains("0.8270")
                 .contains("1/1,350").contains("32,000")

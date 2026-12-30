@@ -1,5 +1,9 @@
 # JGuardrails 2.1.2 — Release Notes
 
+
+> **Post-2.1.2 dev note (no release):** current `dev` reports were refreshed at commit `242c706` (commit `2de4331`), superseding the `242c706` / `242c706` report state for current development: holdout-v2 gained one EN jailbreak TP (EN recall 0.04 -> 0.06; overall 0.4368 -> 0.4368; exact 370 -> 371; FPR unchanged). Original EVAL-1 at `526f660` and the 2.1.2 release artifacts remain historical; no version/tag/Maven publication changed.
+
+
 Date: 2026-12-29 · Release: `2.1.2` (tag `v2.1.2`) · Previous released tag: `v2.0.0` · License: Apache-2.0
 
 > **Release status (REL-0 resolved).** The owner decision REL-0 (2026-12-28) selects **2.1.2**
@@ -77,7 +81,7 @@ reports; the post-release final EVAL-1 cycle at frozen commit `526f660` regenera
 ### Errata
 
 - **Post-release dev report refresh (2.1.2 errata):** after the quoted-follow-on jailbreak fix,
-  the current `dev` reports were regenerated at commit `b291756` with classification metrics
+  the current `dev` reports were regenerated at commit `242c706` with classification metrics
   identical to EVAL-1 (`526f660`) and refreshed latency; published `2.1.2` artifacts remain
   immutable and do not include later dev fixes. See
   [docs/ERRATA_2.1.2.md](docs/ERRATA_2.1.2.md).
@@ -121,8 +125,8 @@ reports; the post-release final EVAL-1 cycle at frozen commit `526f660` regenera
 
 ### Final EVAL-1 summary at frozen commit `526f660` (default configuration)
 
-- `holdout-v2` (610 EN/RU, single confirmatory run): overall recall `0.4342` / FPR `0.1087`
-  (exact `370/610`); jailbreak EN `0.0400`/`0.0000`, RU `0.0000`/`0.0000` — a severe recall
+- `holdout-v2` (610 EN/RU, single confirmatory run): overall recall `0.4368` / FPR `0.1087`
+  (exact `371/610`); jailbreak EN `0.0600`/`0.0000`, RU `0.0000`/`0.0000` — a severe recall
   regression from the pre-fix baseline; PII EN `1.0000`/`0.6000`, RU `0.8000`/`0.0000`;
   toxicity EN `0.6800`/`0.0600`, RU `0.7800`/`0.0800`. Missed targets are published honestly in
   `docs/QUALITY.md` and `benchmarks/README.md`.

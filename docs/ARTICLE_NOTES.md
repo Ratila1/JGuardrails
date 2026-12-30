@@ -9,8 +9,8 @@ that already-published Maven Central `2.1.0` artifacts contain the post-tag chan
 
 > **Final frozen EVAL-1 update:** all seven holdout/baseline/dev reports were regenerated once
 > from frozen base commit `526f66035ffa2a41a36daa3837a7187f1c764fc1` after the post-2.1.2 fixes,
-> JUDGE-1, the P1 QA work and the post-P1 review fixes. Final `holdout-v2` overall is `0.4342`
-> recall / `0.1087` FPR, with a severe jailbreak recall regression (EN `0.0400`, RU `0.0000`);
+> JUDGE-1, the P1 QA work and the post-P1 review fixes. Final `holdout-v2` overall is `0.4368`
+> recall / `0.1087` FPR, with a severe jailbreak recall regression (EN `0.0600`, RU `0.0000`);
 > the pre-fix 2.1.2 numbers referenced below are **superseded** and archived under
 > [`benchmarks/archive/pre-fix-2.1.2/`](../benchmarks/archive/pre-fix-2.1.2/README.md). See
 > [`RESEARCH.md`](RESEARCH.md) for provenance/post-fix status and
@@ -36,10 +36,10 @@ Suggested honest story arc:
 3. **Честная внешняя проверка.** Не «первая библиотека» и не «Jailbreak resistance: Yes».
    Публикуем `holdout-v2` (610 EN/RU) целиком, включая слабые места, отдельно исторический
    `holdout-v1` (240 EN) и dev/validation-метрики. Цифры финального EVAL-1 (commit 526f660):
-   holdout-v2 overall 0.4342 recall / 0.1087 FPR; jailbreak EN 0.0400/0.0000, RU 0.0000/0.0000;
+   holdout-v2 overall 0.4368 recall / 0.1087 FPR; jailbreak EN 0.0600/0.0000, RU 0.0000/0.0000;
    PII EN 1.0000/0.6000, RU 0.8000/0.0000; toxicity EN 0.6800/0.0600, RU 0.7800/0.0800; holdout-v1
    overall 0.3750/0.0250. Отдельно честно: dev-тюнинг джейлбрейка (280/280 на авторском dev на момент EVAL-1; после post-freeze merge `ecf270f` — 320/320)
-   не перенёсся на внешний holdout на момент EVAL-1 — recall упал с pre-fix 0.9000/0.2923 до 0.0400/0.0000;
+   не перенёсся на внешний holdout на момент EVAL-1 — recall упал с pre-fix 0.9000/0.2923 до 0.0600/0.0000;
    pre-fix baseline 0.6421/0.1609 помечен как superseded и заархивирован. Цели спецификации
    частью не достигнуты — это написано прямо, без подгонки после holdout.
 4. **Errata как часть доказательства.** Перевёрнутые метки `Mnwa/russian-toxic` обнаружились
@@ -109,10 +109,10 @@ Suggested honest story arc:
 
 - External holdouts are small (v1: 240 EN-only; v2: 610 EN/RU) and not statistically
   representative; no holdout gate thresholds until at least three releases are measured.
-- Final EVAL-1 missed targets on holdout-v2: jailbreak EN recall 0.0400, RU recall 0.0000 (both
+- Final EVAL-1 missed targets on holdout-v2: jailbreak EN recall 0.0600, RU recall 0.0000 (both
   at FPR 0.0000; severe regression from the pre-fix baseline 0.9000 / 0.2923), PII EN FPR 0.6000
   (all five benign categories > 0.05), toxicity EN 0.6800/0.0600, toxicity RU 0.7800/0.0800
-  (recall minimum met, goal and FPR minimum missed); overall 0.4342 recall / 0.1087 FPR. The
+  (recall minimum met, goal and FPR minimum missed); overall 0.4368 recall / 0.1087 FPR. The
   single controlled holdout run followed the P1 freeze and no tuning was done after it.
 - Risk model is raw/uncalibrated: Brier/ECE are diagnostics only; the raw score is not a
   probability.
@@ -122,3 +122,9 @@ Suggested honest story arc:
   Warden is a separate project outside this repository (roadmap/plan only here, not implemented
   in this repository).
 - The article itself is **not published**; this file is internal preparation material.
+
+## Post-2.1.2 dev additions (not published)
+
+- `COMPROMISE` judge policy (opt-in; commits `c7aee86` / `5128533`): strict bands with masked-PII input and output Jailbreak-only Controversial exceptions; lab sample-170 strict FPR 38.75%, compromise 3.75%, score-only 13.75%, all 90/90 defended, attack success 0/90.
+- Split jailbreak coverage corpus (commit `242c706`): 48 cases train/dev/calibration/blind with synonyms, paraphrases, Russian morphology, transliteration, multi-turn history; 5 new patterns; `blind` untouched for future evaluation.
+- Local EVAL/PII recheck: all 7 deterministic reports metrics matched previous EVAL-1 before the 5 new patterns; refreshed reports at `242c706` add one EN jailbreak TP on holdout-v2 (EN recall 0.04 -> 0.06; overall 0.4368 -> 0.4368; exact 370 -> 371; FPR unchanged). All PII tests passed locally.

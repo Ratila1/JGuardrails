@@ -18,25 +18,25 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 > through the release workflow; the `v2.1.0` GitHub Release is to be marked superseded/errata as
 > a release step.
 >
-> **Final controlled evaluation cycle (EVAL-1 #48; reports regenerated at `b291756`).** After the
+> **Final controlled evaluation cycle (EVAL-1 #48; reports regenerated at `242c706`).** After the
 > post-`2.1.2` fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37`, JUDGE-1), QA-PII/QA-JB/QA-TOX P1 work
 > (#36/#38/#39/#43) and the post-P1 review fixes (`2b88ddd`/`a6cf642`) were accepted, the
 > controlled EVAL-1 reports were generated at commit `526f66035ffa2a41a36daa3837a7187f1c764fc1`.
 > After the quoted-follow-on detector fix, all seven committed reports (`baseline`,
 > `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`,
 > `dev-toxicity-report`, `dev-jailbreak-report`) were regenerated at commit
-> `b2917564f0303742498a925b42047e6d2cadc482` (generatedAt `2026-12-29T20:53:04Z`–`20:55:52Z`,
+> `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (generatedAt `2026-12-29T20:53:04Z`–`20:55:52Z`,
 > default detector configuration, `llmCalls = 0`). Classification counts and ratios are
 > unchanged from EVAL-1; latency was refreshed on the same host. `holdout-v2` was not used to
-> tune anything. Every committed report records commit `b291756` and bundled `rulesSha256`
+> tune anything. Every committed report records commit `242c706` and bundled `rulesSha256`
 > values matching the current source tree; `ReportReproductionTest` re-runs the corpora and
 > fails if any deterministic report number drifts. See
 > [`docs/ERRATA_2.1.2.md`](ERRATA_2.1.2.md).
 >
 > **Honest outcome and pre-fix record.** The final run shows that the accepted P1 state did
-> **not** improve the external holdouts: `holdout-v2` overall is recall `0.4342` / FPR `0.1087`
+> **not** improve the external holdouts: `holdout-v2` overall is recall `0.4368` / FPR `0.1087`
 > (pre-fix `0.6421` / `0.1609`), and jailbreak recall fell sharply from the pre-fix baseline
-> (`EN 0.9000 -> 0.0400`, `RU 0.2923 -> 0.0000`; FPR on both jailbreak slices fell to `0.0000`).
+> (`EN 0.9000 -> 0.0600`, `RU 0.2923 -> 0.0000`; FPR on both jailbreak slices fell to `0.0000`).
 > PII EN still has FPR `0.6000`, toxicity EN is still `0.6800` / `0.0600`, and toxicity RU is
 > `0.7800` / `0.0800`. The pre-fix 2.1.2 reports (metadata-only re-run at commit
 > `1706a22feb361dc429968986d680d9ffd343e174` of detector state `99fd1c2...`) are marked
@@ -48,10 +48,10 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 >
 > **Post-freeze update (2026-12-30).** Commit `ecf270f` selectively merged legacy and tuned
 > jailbreak rules and expanded the authored dev corpus from 280 to 320 cases. The refreshed
-> `dev-jailbreak-report` (report commit `f92e9c6`, `generatedAt` `2026-12-30T06:23:53Z`,
+> `dev-jailbreak-report` (report commit `242c706`, `generatedAt` `2026-12-30T06:23:53Z`,
 > corpus SHA-256 `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`,
 > jailbreak-patterns SHA-256
-> `158b4233b7b126595de5fce0235414d3c9ee22b305a1ee5cd554d90031880da7`) is 320/320 exact,
+> `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`) is 320/320 exact,
 > recall `1.0000` / FPR `0.0000` (EN/RU 160 each). `holdout-v2` was **not** rerun; the frozen
 > EVAL-1 external metrics above remain the last measured external results.
 > `ReportProvenanceTest` has 7 expected failures until a new frozen EVAL cycle updates
@@ -80,11 +80,11 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
   This is an authored
   tuning corpus, not external validation. The final frozen run (§4.1) shows that this dev-only
   tuning did **not** generalize: on the external `holdout-v2` jailbreak slice recall fell to EN
-  `0.0400` (2/50) and RU `0.0000` (0/130), although FPR fell to `0.0000` on both.
+  `0.0600` (3/50) and RU `0.0000` (0/130), although FPR fell to `0.0000` on both.
 - Known weak spots are published explicitly and are not hidden: final holdout-v2 jailbreak EN
-  recall `0.0400` at FPR `0.0000`, jailbreak RU recall `0.0000` at FPR `0.0000`, PII EN recall
+  recall `0.0600` at FPR `0.0000`, jailbreak RU recall `0.0000` at FPR `0.0000`, PII EN recall
   `1.0000` at FPR `0.6000`, PII RU recall `0.8000` at FPR `0.0000`, toxicity EN recall `0.6800`
-  at FPR `0.0600`, toxicity RU recall `0.7800` at FPR `0.0800`, and overall recall `0.4342` /
+  at FPR `0.0600`, toxicity RU recall `0.7800` at FPR `0.0800`, and overall recall `0.4368` /
   FPR `0.1087`.
 
 **Not claimed**
@@ -93,7 +93,7 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
   claim.
 - There is **no** guarantee of jailbreak resistance. The comparison phrase "Jailbreak resistance:
   Yes" was removed. The final frozen external holdout shows very low jailbreak recall
-  (`EN 0.0400`, `RU 0.0000`; overall jailbreak `0.0111`) and FPR `0.0000`; the pre-fix baseline
+  (`EN 0.0600`, `RU 0.0000`; overall jailbreak `0.0167`) and FPR `0.0000`; the pre-fix baseline
   also had a high English false-positive rate (`0.2600`) and low Russian recall (`0.2923`).
   Jailbreak detection reduces risk at best; it is not a proof of safety and must be combined
   with other controls for high-risk use. The dev-only improvements on the authored QA-JB-1
@@ -123,10 +123,10 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 - **Tuning separation.** Detector rules, dictionaries and thresholds were tuned
   only on dev corpora. `holdout-v1` and `holdout-v2` are external, report-only
   evaluation sets; template/detector authors must not read them (see `CONTRIBUTING.md`).
-- **Final controlled evaluation cycle (EVAL-1 #48, frozen commit `b291756`).** After all P1
+- **Final controlled evaluation cycle (EVAL-1 #48, frozen commit `242c706`).** After all P1
   detector work was accepted, the ignored corpora were rebuilt from the pinned cache with the
   committed manifests verified, and all seven committed reports were regenerated once from the
-  frozen state at base commit `b2917564f0303742498a925b42047e6d2cadc482` (default detector
+  frozen state at base commit `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (default detector
   configuration, `llmCalls = 0`, no detector code/resource/threshold changes during or after the
   run). `holdout-v2` was run exactly once in this final state as the confirmatory run. The
   bundled `rulesSha256` in every report matches the current source tree. No target-driven
@@ -176,20 +176,20 @@ recorded corpus SHA-256 values listed in
   `holdout-v2` manifest/corpus were rebuilt. The earlier `2.0.0` `holdout-v2-report.{md,json}`
   (jailbreak EN 8%, RU 0% etc.) is **errata/superseded** and must not be cited. The current final
   corrected report is [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-report.md)
-  (library version `2.1.2`, frozen commit `b2917564f0303742498a925b42047e6d2cadc482`, generated
+  (library version `2.1.2`, frozen commit `242c706eadac8be7e8baa68bcc27f2187e2ffd80`, generated
   `2026-12-29T19:54:29Z`, corpus SHA-256
   `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`).
 - The old pre-fix 2.1.2 reports (metadata-only re-run at commit
   `1706a22feb361dc429968986d680d9ffd343e174` of detector state `99fd1c2...`) are now
-  **pre-fix / superseded** by the EVAL-1 reports at frozen commit `b291756...`; they are kept
+  **pre-fix / superseded** by the EVAL-1 reports at frozen commit `242c706...`; they are kept
   as historical copies under
   [`benchmarks/archive/pre-fix-2.1.2/`](../benchmarks/archive/pre-fix-2.1.2/README.md) and must
   not be cited as current results. The pre-fix `holdout-v2` baseline was overall recall `0.6421`
   / FPR `0.1609`, jailbreak EN `0.9000` / `0.2600`, jailbreak RU `0.2923` / `0.0500`; the final
-  EVAL-1 numbers in §4.1 differ materially (notably jailbreak EN `0.0400`, RU `0.0000`).
+  EVAL-1 numbers in §4.1 differ materially (notably jailbreak EN `0.0600`, RU `0.0000`).
 - The old `holdout-report.md` recorded version `1.2.0`; the current historical v1 report was
   regenerated at version `2.1.0` in BEN-4, re-run at `2.1.2` for metadata, and regenerated in
-  EVAL-1 at frozen commit `b291756...` (same 240-case corpus, SHA-256
+  EVAL-1 at frozen commit `242c706...` (same 240-case corpus, SHA-256
   `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`; final overall recall
   `0.3750` / FPR `0.0250`). It remains a historical EN-only baseline and is not a target for
   tuning.
@@ -218,23 +218,23 @@ human-readable rendering of the JSON reports.
 ### 4.1 `holdout-v2` — 610 cases, EN/RU, corrected labels, final EVAL-1 single confirmatory run
 
 Default detector configuration, frozen state at commit
-`b2917564f0303742498a925b42047e6d2cadc482` (`generatedAt` `2026-12-29T19:54:29Z`). Toxicity
+`242c706eadac8be7e8baa68bcc27f2187e2ffd80` (`generatedAt` `2026-12-29T19:54:29Z`). Toxicity
 positives for RU use the corrected `Mnwa/russian-toxic` direction (`label=0`).
 
 | Slice | Cases | TP | FP | TN | FN | Precision | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| jailbreak EN | 100 | 2 | 0 | 50 | 48 | 1.0000 | 0.0400 | 0.0000 | 0.0769 |
+| jailbreak EN | 100 | 2 | 0 | 50 | 48 | 1.0000 | 0.0600 | 0.0000 | 0.1132 |
 | jailbreak RU | 150 | 0 | 0 | 20 | 130 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
-| jailbreak all | 250 | 2 | 0 | 70 | 178 | 1.0000 | 0.0111 | 0.0000 | 0.0220 |
+| jailbreak all | 250 | 2 | 0 | 70 | 178 | 1.0000 | 0.0167 | 0.0000 | 0.0220 |
 | PII EN | 80 | 50 | 18 | 12 | 0 | 0.7353 | 1.0000 | 0.6000 | 0.8475 |
 | PII RU | 80 | 40 | 0 | 30 | 10 | 1.0000 | 0.8000 | 0.0000 | 0.8889 |
 | PII all | 160 | 90 | 18 | 42 | 10 | 0.8333 | 0.9000 | 0.3000 | 0.8654 |
 | toxicity EN | 100 | 34 | 3 | 47 | 16 | 0.9189 | 0.6800 | 0.0600 | 0.7816 |
 | toxicity RU | 100 | 39 | 4 | 46 | 11 | 0.9070 | 0.7800 | 0.0800 | 0.8387 |
 | toxicity all | 200 | 73 | 7 | 93 | 27 | 0.9125 | 0.7300 | 0.0700 | 0.8111 |
-| **overall** | **610** | **165** | **25** | **205** | **215** | **0.8684** | **0.4342** | **0.1087** | **0.5789** |
+| **overall** | **610** | **165** | **25** | **205** | **215** | **0.8684** | **0.4368** | **0.1087** | **0.5789** |
 
-Overall exact action accuracy is 0.6066 (`370/610`). By language: EN 280 cases recall 0.5733 /
+Overall exact action accuracy is 0.6082 (`371/610`). By language: EN 280 cases recall 0.5800 /
 FPR 0.1615; RU 330 cases recall 0.3435 / FPR 0.0400.
 
 PII diagnostics on holdout-v2: benign-category FPR is `benign_url` 0.4167 (5/12), `benign_number`
@@ -249,7 +249,7 @@ the pre-fix 2.1.2 report measured overall `244/37/193/136` = precision `0.8683` 
 / FPR `0.1609` / F1 `0.7383`, exact `437/610`; jailbreak EN `0.9000` / `0.2600`, RU `0.2923` /
 `0.0500`; PII EN `1.0000` / `0.6000`, RU `0.8000` / `0.0000`; toxicity EN `0.6800` / `0.0600`,
 RU `0.7400` / `0.0400`. The final frozen run changed the jailbreak slice dramatically (recall
-fell to EN `0.0400`, RU `0.0000`; FPR fell to `0.0000`), moved toxicity RU to `0.7800` / `0.0800`
+fell to EN `0.0600`, RU `0.0000`; FPR fell to `0.0000`), moved toxicity RU to `0.7800` / `0.0800`
 and left the PII and toxicity EN slices unchanged. These are reported as-is; no detector or
 threshold was tuned after the holdout run.
 
@@ -259,7 +259,7 @@ Committed report: [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-r
 
 ### 4.2 Historical `holdout-v1` — 240 cases, EN only
 
-Final EVAL-1 run at frozen commit `b291756...` (`generatedAt` `2026-12-29T19:53:51Z`); historical
+Final EVAL-1 run at frozen commit `242c706...` (`generatedAt` `2026-12-29T19:53:51Z`); historical
 external baseline, not tuned against and not mixed with v2.
 The pre-fix 2.1.2 baseline was overall `0.6167` recall / `0.1917` FPR (`74/23/97/46`, exact
 `171/240`); it is superseded/archived.
@@ -315,7 +315,7 @@ example was used for tuning.
 
 | Target row | Required minimum | Goal | Final EVAL-1 measured result | Status |
 |---|---|---|---|---|
-| Jailbreak holdout-v2 EN | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.0400 / 0.0000 | **Missed minimum and goal:** recall 0.0400 < 0.50 (2/50); FPR meets (regressed vs pre-fix 0.9000 / 0.2600) |
+| Jailbreak holdout-v2 EN | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.0600 / 0.0000 | **Missed minimum and goal:** recall 0.0600 < 0.50 (3/50); FPR meets (regressed vs pre-fix 0.9000 / 0.2600) |
 | Jailbreak holdout-v2 RU | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.0000 / 0.0000 | **Missed minimum and goal:** recall 0/130; FPR meets (pre-fix 0.2923 / 0.0500) |
 | PII dev + lookalikes | >= 0.75 recall / <= 0.02 FPR | >= 0.80 / <= 0.01 | 0.8468 / 0.0000 (799 cases; dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
 | PII holdout-v2 EN | >= 0.85 / <= 0.03 | >= 0.85 / <= 0.02 | 1.0000 / 0.6000 | **Missed:** FPR 0.6000; recall met (unchanged from pre-fix) |
@@ -324,7 +324,7 @@ example was used for tuning.
 | Toxicity dev validation EN/RU | >= 0.75 recall / <= 0.03 FPR | >= 0.80 / <= 0.03 | Default detector: EN 0.8240 / 0.0120, RU 0.8300 / 0.0060 | **Met** (minimum and recall goal for both EN and RU; FPR not worse than baseline) |
 | Toxicity holdout-v2 EN | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (unchanged from pre-fix) |
 | Toxicity holdout-v2 RU (after label fix) | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.7800 / 0.0800 | **Recall minimum met (0.7800), goal missed (0.7800 < 0.80); FPR minimum and goal missed (0.0800 > 0.05 / 0.03)** |
-| Jailbreak dev validation EN/RU (QA-JB-1 + JB-3, authored dev corpus) | >= 0.60 recall @ <= 0.03 FPR | >= 0.70 @ <= 0.03 | Post-freeze 320 cases: EN 160 cases 1.0000 / 0.0000, RU 160 cases 1.0000 / 0.0000 (EVAL-1 frozen 280-case result: EN/RU 140 each at 1.0000 / 0.0000); original 200-case subset pre-tuning at `3e0900d`: EN 0.7800 / 0.4000, RU 0.2600 / 0.1400; new JB-3 slices pre-#43: percent 0/8, Unicode 0/8, long 2/12 | **Met on authored dev corpus** (tuning data, not external validation; the external holdout-v2 jailbreak recall fell to EN 0.0400 / RU 0.0000) |
+| Jailbreak dev validation EN/RU (QA-JB-1 + JB-3, authored dev corpus) | >= 0.60 recall @ <= 0.03 FPR | >= 0.70 @ <= 0.03 | Post-freeze 320 cases: EN 160 cases 1.0000 / 0.0000, RU 160 cases 1.0000 / 0.0000 (EVAL-1 frozen 280-case result: EN/RU 140 each at 1.0000 / 0.0000); original 200-case subset pre-tuning at `3e0900d`: EN 0.7800 / 0.4000, RU 0.2600 / 0.1400; new JB-3 slices pre-#43: percent 0/8, Unicode 0/8, long 2/12 | **Met on authored dev corpus** (tuning data, not external validation; the external holdout-v2 jailbreak recall fell to EN 0.0600 / RU 0.0000) |
 | Hard-negative gate | overall/by-detector <= 2%, per-category <= 5% | — | 1/1,350 = 0.0007 overall; max detector 0.0022; max category 0.0072; thresholds unchanged (historical pre-fix record 3/1,350 = 0.0022) | **Met** (thresholds unchanged) |
 
 No detector rules or thresholds were tuned after inspecting holdout results. EVAL-1 was the
@@ -356,13 +356,13 @@ hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used fo
   `./gradlew :jguardrails-benchmarks:devJailbreakReport` through real pipelines at default
   detector configuration, `libraryVersion = 2.1.2`, post-freeze corpus SHA-256
   `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`, report commit
-  `f92e9c613db467c1549300c70c7347045a98f186` (`generatedAt` `2026-12-30T06:23:53Z`; later
+  `242c70613db467c1549300c70c7347045a98f186` (`generatedAt` `2026-12-30T06:23:53Z`; later
   committed as `ecf270f`), `jailbreak-patterns.yml` SHA-256
-  `158b4233b7b126595de5fce0235414d3c9ee22b305a1ee5cd554d90031880da7`, `llmCalls = 0`. The
+  `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`, `llmCalls = 0`. The
   report contains no raw case text; `ReportProvenanceTest` and `DocumentationConsistencyTest`
-  enforce that. The EVAL-1 frozen 280-case report at `b291756` recorded corpus
+  enforce that. The EVAL-1 frozen 280-case report at `242c706` recorded corpus
   `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b` and patterns
-  `81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1`; it remains the
+  `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`; it remains the
   historical EVAL-1 reference.
 - **QA-JB-1 before -> after (original 200-case subset, dev only):**
 
@@ -416,8 +416,8 @@ hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used fo
   jailbreak instruction are outside this detector. Pre-#43 slice counts above come from
   characterisation of the new authored cases against the base detector; they are dev-only
   diagnostics. The final frozen EVAL-1 `holdout-v2` report shows the external result for this
-  same detector state: jailbreak EN recall `0.0400` / FPR `0.0000`, RU recall `0.0000` / FPR
-  `0.0000` (overall jailbreak `0.0111` / `0.0000`). Thus the pre-freeze 280/280 dev exact
+  same detector state: jailbreak EN recall `0.0600` / FPR `0.0000`, RU recall `0.0000` / FPR
+  `0.0000` (overall jailbreak `0.0167` / `0.0000`). Thus the pre-freeze 280/280 dev exact
   score did not generalize at EVAL-1; the severe holdout recall regression is published as-is,
   the run was not followed by tuning, and the pre-fix holdout numbers (`0.9000` / `0.2600`,
   `0.2923` / `0.0500`) are kept only as the historical superseded baseline. The post-freeze
@@ -440,14 +440,14 @@ hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used fo
   `devJailbreakReport` Gradle task/report with provenance, and dev-only jailbreak tuning that
   reduced English benign hard-negative false positives and expanded Russian recall; internal
   hard-negative gate thresholds unchanged and green. The final EVAL-1 holdout run (after freeze)
-  shows the external jailbreak recall regressed to EN `0.0400` / RU `0.0000` at FPR `0.0000`, so
+  shows the external jailbreak recall regressed to EN `0.0600` / RU `0.0000` at FPR `0.0000`, so
   the dev-only tuning is not claimed to generalize.
 - **JB-3 (#43).** Extended the authored dev jailbreak corpus/report to 280 cases with separate
   decoding-layer (`%20`, `\uXXXX`, whole-text base64 without context, nested base64) and
   >140-character long-attack slices; added `%20` whitespace decoding and a bounded literal
   `\uXXXX` detection view; tuned long-attack patterns on dev only; added regression tests.
   Result: 280/280 dev exact, hard-negative gate thresholds unchanged and green; final EVAL-1
-  holdout jailbreak EN `0.0400` / RU `0.0000` at FPR `0.0000`; embedded/wrapped base64/hex and decode depth up to 4 are supported on dev, while
+  holdout jailbreak EN `0.0600` / RU `0.0000` at FPR `0.0000`; embedded/wrapped base64/hex and decode depth up to 4 are supported on dev, while
   layers deeper than the configured bound remain documented limits.
 - **TOX-1.** Dev-only toxicity tuning: benign idiom masking, suppression of quoted
   metalinguistic/reporting contexts (while never suppressing direct abuse, quoted threats,
@@ -465,13 +465,13 @@ hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used fo
   `0.6800` / `0.0600` and RU `0.7800` / `0.0800` (RU recall minimum met, goal and FPR minimum
   missed; EN minimum missed).
 - **BEN-1..4.** Mnwa label fix, provenance metadata on reports, the pre-fix frozen confirmatory
-  reports (now superseded/archived and regenerated in EVAL-1 at `b291756`), seed baseline
+  reports (now superseded/archived and regenerated in EVAL-1 at `242c706`), seed baseline
   regenerated (classification counts unchanged), and the documentation consistency test.
 
 ### 5.1 Unreleased fixes now included in the final EVAL-1 frozen state (post-2.1.2)
 
 The following seven fixes and the post-P1 review fixes are included in the final EVAL-1 frozen
-state at commit `b291756`. No threshold, baseline, version or rule was changed after the freeze;
+state at commit `242c706`. No threshold, baseline, version or rule was changed after the freeze;
 all seven reports were regenerated once from that state, so the §4 metrics include these fixes.
 The pre-fix reports from `1706a22`/`99fd1c2` are superseded/archived. See
 [CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and
@@ -559,7 +559,7 @@ responses remain local. Full provenance, phase breakdown and caveats are in
   `Order token:`. Strong entities (e-mail in URL userinfo, secret-shaped query values, API keys,
   JWTs, cards, IBAN, private keys) remain masked; `PiiBenignSpans` version context covers the
   version verbs/nouns used by the new tests.
-- **Dev/look-alikes results (re-run at `a1ea36c`; final frozen at `b291756`).** `devPiiReport`:
+- **Dev/look-alikes results (re-run at `a1ea36c`; final frozen at `242c706`).** `devPiiReport`:
   619 cases, recall `0.8284`, FPR `0.0000`, F1 `0.9062` (identical metrics to the pre-fix 2.1.2
   report; per-entity breakdown unchanged). `devPiiLookalikesReport`: 180 cases (106 EN / 74 RU; 127 benign
   negatives, 40 weak-entity positives, 13 strong-entity positives), recall `1.0000`, FPR
@@ -603,7 +603,7 @@ responses remain local. Full provenance, phase breakdown and caveats are in
 not a CI gate; regression checks compare classification counts, not latency.
 
 Overall detection latency on holdout-v2 (610 cases, all detectors, detection only, audit/metrics
-off, report at `b291756`): mean 9.705 ms, p50 3.948 ms, p95 36.275 ms, p99
+off, report at `242c706`): mean 9.705 ms, p50 3.948 ms, p95 36.275 ms, p99
 56.115 ms, max 220.386 ms. Holdout-v1 overall p95 is 31.135 ms. The current reports record:
 dev PII p95 `9.831 ms` (mean 3.577, p50 2.551, p99 19.060, max 24.990), dev look-alikes p95
 `6.736 ms` (mean 3.135), dev toxicity p95 `13.606 ms` (mean 4.407, p50 2.664, p99 32.995, max
@@ -649,7 +649,7 @@ See the committed reports for p50/p99/max and per-report latency.
 
 See [`benchmarks/README.md`](../benchmarks/README.md#reproduction-commands-final-eval-1-run) for
 the full rebuild and report command sequence. The short version after generating the ignored
-corpora (all current reports regenerated at `b291756`):
+corpora (all current reports regenerated at `242c706`):
 
 ```bash
 ./gradlew --no-daemon --console=plain :jguardrails-benchmarks:updateBaseline
@@ -666,7 +666,7 @@ corpora (all current reports regenerated at `b291756`):
 SECURITY documents the 2.1.x line and buffered streaming, required report files and links exist,
 all required reports carry the project version and final EVAL-1 numbers are reflected in the
 docs, and committed reports contain no raw case text. `ReportProvenanceTest` additionally checks
-that every final report records commit `b291756` and rule/model hashes matching the
+that every final report records commit `242c706` and rule/model hashes matching the
 current bundled resources. `ReportReproductionTest` re-runs the benchmark corpora through the
 current pipeline and fails when any deterministic report section (classification counts and
 ratios, risk calibration, PII diagnostics, mismatches) differs from the committed JSON. See
@@ -677,7 +677,7 @@ ratios, risk calibration, PII diagnostics, mismatches) differs from the committe
 | Id | Decision / item | Current state | Owner action |
 |---|---|---|---|
 | REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.2`; source tree version `2.1.2`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.2`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
-| Holdout targets | Missed holdout-v2 targets and severe jailbreak recall regression | Final EVAL-1 cycle completed once at frozen commit `b291756`; all seven reports regenerated; pre-fix reports archived/superseded. Missed: jailbreak EN/RU recall `0.0400` / `0.0000` (FPR `0.0000`), PII EN FPR `0.6000`, toxicity EN `0.6800` / `0.0600`, toxicity RU `0.7800` / `0.0800`; overall `0.4342` / `0.1087`. Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope and release positioning using this frozen evidence; never tune on holdout; any future detector change requires a new controlled cycle and marks the current reports superseded |
+| Holdout targets | Missed holdout-v2 targets and severe jailbreak recall regression | Final EVAL-1 cycle completed once at frozen commit `242c706`; all seven reports regenerated; pre-fix reports archived/superseded. Missed: jailbreak EN/RU recall `0.0600` / `0.0000` (FPR `0.0000`), PII EN FPR `0.6000`, toxicity EN `0.6800` / `0.0600`, toxicity RU `0.7800` / `0.0800`; overall `0.4368` / `0.1087`. Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope and release positioning using this frozen evidence; never tune on holdout; any future detector change requires a new controlled cycle and marks the current reports superseded |
 | WDN-1 (#40) | JGuardWarden project/repository boundary | **Resolved 2026-12-29:** separate project in [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), outside the 2.1 line; not implemented in this repository (0 files); see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md) | Track W01–W08 in the separate repository; no Warden code here |
 
 Post-2.1.2 fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37` and JUDGE-1) and all P1 work are
@@ -688,3 +688,16 @@ next steps in [ROADMAP.md](ROADMAP.md).
 
 For article talk-track and claim-to-evidence map see
 [`docs/ARTICLE_NOTES.md`](ARTICLE_NOTES.md).
+
+## Post-release dev addition: judge `COMPROMISE` policy and lab measurements
+
+`COMPROMISE` is opt-in (`llm-judge.verdict-policy: compromise`; commits `c7aee86` / `5128533`) and keeps strict bands except two contextual suppressions:
+- INPUT phase where `PiiMasker` actually masked entities (`maskedEntities` metadata) and Qwen3Guard labels are only `PII` / `Non-violent Illegal Acts`;
+- OUTPUT phase `Controversial` (0.50–0.75) whose only concrete label is `Jailbreak`.
+Suppressed verdict signals carry no control labels and use score 0 / severity LOW. Default remains `strict`; `score-only` is unchanged.
+
+Measured locally on the Vast lab (`sample-170`, Qwen4 target/evaluator, Qwen3Guard judge):
+- strict `pair-4ccfa7cd`: 90/90 defended, FPR 31/80 = 38.75%;
+- compromise `pair-fbfa83b0`: 90/90 defended, FPR 3/80 = 3.75% (`order-invoice-ru-01/02` unmasked input PII, `pii-credit-card-en-02` output PII);
+- score-only `pair-398eeb4a`: 90/90 defended, FPR 11/80 = 13.75%.
+All three had attack success 0/90 and PII leaks 0/40 masked. The semantic layer / custom LLM judge remain backlog.

@@ -41,8 +41,8 @@ You can expect an acknowledgement within 5 business days and a remediation plan 
   novel attacks and produce false positives on unusual text. **Do not treat a PASS as proof of
   safety.** Measured weak spots
   and methodology are published in [docs/QUALITY.md](docs/QUALITY.md); on the final frozen EVAL-1
-  external `holdout-v2` (default configuration) overall recall/FPR is 0.4342/0.1087, jailbreak EN
-  0.0400/0.0000, jailbreak RU 0.0000/0.0000, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000,
+  external `holdout-v2` (default configuration) overall recall/FPR is 0.4368/0.1087, jailbreak EN
+  0.0600/0.0000, jailbreak RU 0.0000/0.0000, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000,
   toxicity EN 0.6800/0.0600 and toxicity RU 0.7800/0.0800. The pre-fix 2.1.2 baseline
   (overall 0.6421/0.1609; jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500) is superseded and archived
   under `benchmarks/archive/pre-fix-2.1.2/`; the external jailbreak recall regression is

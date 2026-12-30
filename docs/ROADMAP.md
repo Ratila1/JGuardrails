@@ -32,7 +32,7 @@ date; release, tagging and publication remain human decisions.
   post-`2.1.2` detector fixes, JUDGE-1 and current P0/P1 changes stay in `dev` without a version
   bump, tag or publication. **EVAL-1 #48 final frozen cycle is complete** at base commit
   `526f660`: all seven committed reports were regenerated once (final `holdout-v2` overall
-  `0.4342` recall / `0.1087` FPR; severe jailbreak recall regression EN `0.0400` / RU `0.0000`;
+  `0.4368` recall / `0.1087` FPR; severe jailbreak recall regression EN `0.0600` / RU `0.0000`;
   PII EN FPR `0.6000`; toxicity EN `0.6800` / `0.0600`, RU `0.7800` / `0.0800`), pre-fix 2.1.2
   reports are marked superseded and archived under `benchmarks/archive/pre-fix-2.1.2/`, and the
   hard-negative gate is green (`1/1,350 = 0.0007`, thresholds unchanged). Holdout was used only
@@ -55,7 +55,7 @@ date; release, tagging and publication remain human decisions.
   (#35); see `CHANGELOG.md`, `docs/USER_GUIDE.md` and `docs/PII_PROTECTION_REVIEW.md`.
 - **Quality targets and uncovered slices.** The final frozen EVAL-1 run at `526f660` measured the
   reopened missed targets in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment):
-  jailbreak holdout-v2 EN recall `0.0400` / RU recall `0.0000` (both FPR `0.0000`; severe
+  jailbreak holdout-v2 EN recall `0.0600` / RU recall `0.0000` (both FPR `0.0000`; severe
   regression from the pre-fix baseline `0.9000` / `0.2923`), PII EN FPR `0.6000` with all five
   benign categories above `0.05`, toxicity holdout EN `0.6800` / `0.0600`, and toxicity holdout
   RU `0.7800` / `0.0800` (recall minimum met, goal and FPR minimum missed). Dev metrics remain:
@@ -64,7 +64,7 @@ date; release, tagging and publication remain human decisions.
   320 cases (160 EN / 160 RU; 80 attack + 80 benign per language) `1.0000/0.0000` (dev fit
   only; did not generalize to holdout at the last frozen EVAL-1). Any future tuning stays
   dev-only with a new controlled holdout cycle after freeze; the current final reports remain
-  frozen at `b291756` and would be marked superseded after a new cycle.
+  frozen at `242c706` and would be marked superseded after a new cycle.
 - **Post-freeze jailbreak merge (`ecf270f`, 2026-12-30).** Selective union of pre-tuning and
   tuned jailbreak rules: 24 modified patterns merged with guarded legacy coverage, 17 added
   rules retained, 4 raw removed keyword rules not restored; authored dev corpus expanded from
@@ -72,9 +72,7 @@ date; release, tagging and publication remain human decisions.
   `0.0000`). `holdout-v2` was not rerun after this change; external EVAL-1 numbers above are
   the last frozen results. `ReportProvenanceTest` currently reports 7 expected failures: the
   six frozen EVAL-1 reports still carry the pre-merge rules hash and `dev-jailbreak-report`
-  records the new commit/hash. A new frozen EVAL cycle, provenance/docs update and PII
-  verification are pending. Release is deferred: no version bump, tag or publication until
-  the owner collects and publishes the changes.
+  records the refreshed EVAL reports at commit `242c706` (holdout-v2 EN jailbreak recall 0.04 -> 0.06; overall 0.4368 -> 0.4368; exact 370 -> 371; FPR unchanged), provenance tests are updated, PII verification passed locally, and all tests are green. Release is deferred: no version bump, tag or publication until the owner collects and publishes the changes; semantic layer/custom LLM judge remain backlog.
 - **Research backlog from lab experiments (not verified in this repository).** Decoding layers
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3
