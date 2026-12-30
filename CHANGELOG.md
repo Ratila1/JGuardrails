@@ -20,6 +20,17 @@ tuning followed the run. The earlier pre-fix 2.1.2 reports (metadata-only re-run
 
 ### Added
 
+- **Jailbreak legacy+tuned merge and 320-case dev corpus (dev only, no release).**
+  Commit `ecf270f` selectively merged pre-tuning and tuned jailbreak rules, retained 17 added
+  patterns, restored guarded legacy coverage for 9 previously missed attack forms, kept 4 raw
+  removed keyword rules out, expanded the authored dev jailbreak corpus from 280 to 320 cases
+  (160 EN / 160 RU; 80 attacks + 80 benign per language), and regenerated
+  `benchmarks/dev-jailbreak-report.{json,md}` (`320/320`, recall `1.0000`, FPR `0.0000`,
+  `llmCalls = 0`). `holdout-v2` was not rerun and the other six EVAL-1 reports remain frozen;
+  `ReportProvenanceTest` has 7 expected failures pending a new frozen EVAL cycle. Release is
+  deferred; no version bump, tag or publication is implied. Deterministic wait cleanup was
+  already completed in `02105ca` (#46): no `Thread.sleep` remains in Java tests.
+
 - **2.1.2 errata and report refresh (dev, no version bump).** After the quoted-follow-on
   jailbreak fix at commit `b291756`, all seven committed reports were regenerated at that
   commit with classification metrics identical to EVAL-1 (`526f660`) and refreshed latency;

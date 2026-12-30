@@ -61,9 +61,20 @@ date; release, tagging and publication remain human decisions.
   RU `0.7800` / `0.0800` (recall minimum met, goal and FPR minimum missed). Dev metrics remain:
   PII `0.8284/0.0000`, look-alikes 180 cases `1.0000/0.0000`, combined `0.8468/0.0000`;
   toxicity `0.8270/0.0090` (EN `0.8240/0.0120`, RU `0.8300/0.0060`); authored jailbreak dev
-  280 cases `1.0000/0.0000` (dev fit only; did not generalize to holdout). Any future tuning
-  stays dev-only with a new controlled holdout cycle after freeze; the current final reports
-  would then be marked superseded. No detector changes were made after the EVAL-1 freeze.
+  320 cases (160 EN / 160 RU; 80 attack + 80 benign per language) `1.0000/0.0000` (dev fit
+  only; did not generalize to holdout at the last frozen EVAL-1). Any future tuning stays
+  dev-only with a new controlled holdout cycle after freeze; the current final reports remain
+  frozen at `b291756` and would be marked superseded after a new cycle.
+- **Post-freeze jailbreak merge (`ecf270f`, 2026-12-30).** Selective union of pre-tuning and
+  tuned jailbreak rules: 24 modified patterns merged with guarded legacy coverage, 17 added
+  rules retained, 4 raw removed keyword rules not restored; authored dev corpus expanded from
+  280 to 320 cases and `dev-jailbreak-report` regenerated (320/320, recall `1.0000` / FPR
+  `0.0000`). `holdout-v2` was not rerun after this change; external EVAL-1 numbers above are
+  the last frozen results. `ReportProvenanceTest` currently reports 7 expected failures: the
+  six frozen EVAL-1 reports still carry the pre-merge rules hash and `dev-jailbreak-report`
+  records the new commit/hash. A new frozen EVAL cycle, provenance/docs update and PII
+  verification are pending. Release is deferred: no version bump, tag or publication until
+  the owner collects and publishes the changes.
 - **Research backlog from lab experiments (not verified in this repository).** Decoding layers
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3
@@ -82,8 +93,9 @@ date; release, tagging and publication remain human decisions.
   relative links offline (including `RESEARCH.md`/`ROADMAP.md`, archived docs and future docs),
   verifies version/errata consistency and asserts the final EVAL-1 metrics/status in README,
   QUALITY and RESEARCH.
-- Replace remaining `Thread.sleep`-based waiting in `JudgeOrchestratorTest`,
-  `OllamaClientTest` and `OpenAiClientTest` with deterministic clock/condition-based tests.
+- Deterministic-wait cleanup is complete (`02105ca`, #46): `Thread.sleep` was removed from
+  `JudgeOrchestratorTest`, `OllamaClientTest` and `OpenAiClientTest`; no `Thread.sleep` remains
+  in Java tests (they use `CountDownLatch` and bounded timeouts).
 - Keep generated corpora, raw lab prompts/responses, local databases, model caches, `build/`
   and `.gradle/` out of git; before any push, scan staged files for keys, instance endpoints and
   local paths.

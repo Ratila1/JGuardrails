@@ -303,9 +303,13 @@ environment-dependent; no LLM judge was called (`llmCalls = 0`). See
 > [`benchmarks/archive/pre-fix-2.1.2/`](benchmarks/archive/pre-fix-2.1.2/README.md); their
 > historical numbers (for example holdout-v2 overall `0.6421` / `0.1609`, holdout-v1 `0.6167` /
 > `0.1917`) are not current results. The final run disclosed a severe external jailbreak recall
-> regression (EN `0.0400`, RU `0.0000`) despite 280/280 on the authored dev corpus; no holdout
-> tuning was performed. See [docs/RESEARCH.md](docs/RESEARCH.md) for provenance, non-held-out
-> lab runs and limitations.
+> regression (EN `0.0400`, RU `0.0000`) despite 280/280 on the authored dev corpus at EVAL-1
+> (later expanded to 320/320 by the post-freeze `ecf270f` merge); no holdout tuning was
+> performed. A post-freeze commit `ecf270f` merged legacy and tuned jailbreak rules and
+> regenerated only `dev-jailbreak-report` (320 cases; see
+> [benchmarks/README.md](benchmarks/README.md)); `holdout-v2` was not rerun and the EVAL-1
+> external numbers above remain the frozen result. See [docs/RESEARCH.md](docs/RESEARCH.md)
+> for provenance, non-held-out lab runs and limitations.
 
 ### `holdout-v2` — 610 external cases, EN + RU (final EVAL-1, corrected labels)
 
@@ -358,14 +362,15 @@ not a tuning target.
 | Dev PII (`dev-pii-secrets`, final frozen) | 619 | 0.8284 | 0.0000 | 0.9062 |
 | Dev PII look-alikes (authored, final frozen) | 180 | 1.0000 | 0.0000 | 1.0000 |
 | Dev toxicity validation (final frozen dev report) | 2,000 | 0.8270 | 0.0090 | 0.9009 |
-| Dev jailbreak validation (authored, final frozen) | 280 | 1.0000 | 0.0000 | 1.0000 |
+| Dev jailbreak validation (authored, post-freeze refresh) | 320 | 1.0000 | 0.0000 | 1.0000 |
 | Seed baseline (final frozen) | 105 | 0.9474 | 0.0000 | 0.9730 |
 | Hard-negative gate (**internal** regression corpus) | 1,350 | — | 1/1,350 = 0.0007 | — |
 
 All seven reports were regenerated once at frozen commit
 `b2917564f0303742498a925b42047e6d2cadc482`: dev PII metrics are unchanged from the earlier dev
 refresh (0.8284/0.0000), the 180-case look-alike corpus is 1.0000/0.0000, dev toxicity remains
-0.8270/0.0090, and the 280-case authored dev jailbreak corpus remains 1.0000/0.0000. Pre-QA-TOX-1
+0.8270/0.0090; the EVAL-1 frozen 280-case authored dev jailbreak corpus was 1.0000/0.0000,
+and the post-freeze `ecf270f` 320-case refresh is 320/320 at 1.0000/0.0000. Pre-QA-TOX-1
 dev toxicity baseline was 0.7360 recall / 0.0100 FPR (EN 0.8080 / 0.0120, RU 0.6640 / 0.0080);
 the dev-only report above measures EN 0.8240 / 0.0120 and RU 0.8300 / 0.0060. The external
 `holdout-v2` final run is shown above; the pre-fix 2.1.2 reports are archived/superseded and no

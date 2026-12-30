@@ -34,6 +34,16 @@ commit `b2917564f0303742498a925b42047e6d2cadc482` (library version `2.1.2`, defa
 configuration, `llmCalls = 0`). Classification counts and ratios reproduce the EVAL-1 state at
 `526f66035ffa2a41a36daa3837a7187f1c764fc1`; latency was freshly measured on the same report host.
 
+**Post-freeze dev update (2026-12-30).** Commit `ecf270f` selectively merged legacy and tuned
+jailbreak rules and expanded the authored dev corpus to 320 cases. `dev-jailbreak-report` was
+regenerated (report commit `f92e9c6`, `generatedAt` `2026-12-30T06:23:53Z`, corpus SHA-256
+`d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`, `jailbreak-patterns.yml`
+SHA-256 `158b4233b7b126595de5fce0235414d3c9ee22b305a1ee5cd554d90031880da7`) and is 320/320
+(recall 1.0000 / FPR 0.0000). `holdout-v2` was not rerun; the other six EVAL-1 reports and the
+280-case historical EVAL-1 record below are unchanged. `ReportProvenanceTest` has 7 expected
+failures until a new frozen EVAL cycle updates reports/freeze; release and PII verification are
+deferred.
+
 | Corpus / report | Cases | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|
 | `holdout-v2-report` overall | 610 | 0.4342 | 0.1087 | 0.5789 |
@@ -48,7 +58,8 @@ configuration, `llmCalls = 0`). Classification counts and ratios reproduce the E
 | `dev-pii-report` | 619 | 0.8284 | 0.0000 | 0.9062 |
 | `dev-pii-lookalikes-report` | 180 | 1.0000 | 0.0000 | 1.0000 |
 | `dev-toxicity-report` | 2,000 | 0.8270 | 0.0090 | 0.9009 |
-| `dev-jailbreak-report` | 280 | 1.0000 | 0.0000 | 1.0000 |
+| `dev-jailbreak-report` (EVAL-1 frozen) | 280 | 1.0000 | 0.0000 | 1.0000 |
+| `dev-jailbreak-report` (post-freeze `ecf270f`) | 320 | 1.0000 | 0.0000 | 1.0000 |
 | Internal hard-negative gate | 1,350 | — | 1/1,350 = 0.0007 | — |
 
 Current report files are the authoritative JSON/Markdown pairs under

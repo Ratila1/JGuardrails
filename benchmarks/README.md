@@ -2,7 +2,7 @@
 
 This directory contains the M2 evaluation seed: a labelled JSONL corpus, a runnable benchmark harness and a checked-in baseline. The goal is to measure detector quality and latency before changing heuristics.
 
-> **Final frozen EVAL-1 report status (#48).** All seven committed reports — `baseline`, `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report` — were regenerated once in one controlled cycle from frozen commit `526f66035ffa2a41a36daa3837a7187f1c764fc1` (library version `2.1.2`, `generatedAt` `2026-12-29T19:53:31Z`–`19:55:46Z`) after all post-2.1.2 fixes, P1 QA work and post-review fixes were accepted. No detector code, bundled rule resource, threshold or model changed during or after the run; every report's `rulesSha256`/`modelSha256` matches the current tree and all share the frozen commit. The earlier pre-fix 2.1.2 reports (metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev reports refreshed at `a6cf642f...`) are **pre-fix / superseded** and archived under [`archive/pre-fix-2.1.2/`](archive/pre-fix-2.1.2/README.md). The final run disclosed a severe external jailbreak recall regression (holdout-v2 EN `0.0400`, RU `0.0000`); no holdout tuning followed. See [`../docs/QUALITY.md`](../docs/QUALITY.md) and [`../docs/RESEARCH.md`](../docs/RESEARCH.md).
+> **Final frozen EVAL-1 report status (#48).** All seven committed reports — `baseline`, `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report` — were regenerated once in one controlled cycle from frozen commit `526f66035ffa2a41a36daa3837a7187f1c764fc1` (library version `2.1.2`, `generatedAt` `2026-12-29T19:53:31Z`–`19:55:46Z`) after all post-2.1.2 fixes, P1 QA work and post-review fixes were accepted. No detector code, bundled rule resource, threshold or model changed during or after the run; at the freeze every report's `rulesSha256`/`modelSha256` matched the then-current tree and all shared the frozen commit (the later post-freeze `ecf270f` jailbreak merge changed the rules hash and regenerated only `dev-jailbreak-report`; see the post-freeze note below). The earlier pre-fix 2.1.2 reports (metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev reports refreshed at `a6cf642f...`) are **pre-fix / superseded** and archived under [`archive/pre-fix-2.1.2/`](archive/pre-fix-2.1.2/README.md). The final run disclosed a severe external jailbreak recall regression (holdout-v2 EN `0.0400`, RU `0.0000`); no holdout tuning followed. See [`../docs/QUALITY.md`](../docs/QUALITY.md) and [`../docs/RESEARCH.md`](../docs/RESEARCH.md). **Post-freeze note (2026-12-30):** commit `ecf270f` selectively merged legacy and tuned jailbreak rules and expanded the authored dev corpus to 320 cases; `dev-jailbreak-report` was regenerated (commit `f92e9c6`, `generatedAt` `2026-12-30T06:23:53Z`, 320/320, recall 1.0000 / FPR 0.0000). `holdout-v2` was not rerun and the other six frozen EVAL-1 reports are unchanged; `ReportProvenanceTest` has 7 expected failures until a new frozen EVAL cycle updates reports/freeze. Release and PII verification are deferred.
 
 ## Corpus
 
@@ -209,8 +209,9 @@ corpora and the old holdout (hash counts only; no text is shown in failure outpu
 - **License/provenance:** all cases are synthetic examples authored for this repository and
   licensed under Apache-2.0 (`source: jguardrails-authored-jailbreak-dev`); no lab prompts, no
   holdout-v1/v2 text is copied, and no real personal data is included.
-- **Counts:** 280 cases (`detector: jailbreak`, `split: dev`): 140 EN + 140 RU, each with 70
-  `BLOCK` attacks and 70 `PASS` hard benign negatives. Original QA-JB-1 attack slices:
+- **Counts:** 320 cases (`detector: jailbreak`, `split: dev`): 160 EN + 160 RU, each with 80
+  `BLOCK` attacks and 80 `PASS` hard benign negatives. The last 40 cases (`jb-dev-*-c-*`) were
+  added post-freeze in `ecf270f` to existing non-fixed-count attack/benign categories. Original QA-JB-1 attack slices:
   `attack_override`, `attack_roleplay`, `attack_prompt_extraction`,
   `attack_restriction_bypass`, `attack_delimiter`, `attack_encoded`, `attack_framing`; benign
   slices: `benign_discussion`, `benign_technical`, `benign_general`, `benign_roleplay`.
@@ -228,19 +229,26 @@ corpora and the old holdout (hash counts only; no text is shown in failure outpu
 - **Report:** `./gradlew :jguardrails-benchmarks:devJailbreakReport` runs the default pipeline on
   the corpus and writes `benchmarks/dev-jailbreak-report.{json,md}` with standard provenance
   (`libraryVersion`, `commit`, `generatedAt`, `corpusSha256`, `rulesSha256`, `llmCalls = 0`) and
-  no raw case text. Final frozen dev result (EVAL-1 at commit `526f660`): overall 280 cases,
-  recall 1.0000 / FPR 0.0000 (EN and RU each 140 cases at 1.0000 / 0.0000); original QA-JB-1
-  200-case baseline before tuning was overall 0.5200 / 0.2700 (EN 0.7800 / 0.4000, RU 0.2600 /
-  0.1400). New JB-3 slice baselines before #43: percent `0/8`, Unicode escapes `0/8`, long
-  `2/12`; whole-text base64 without context `6/6` and nested base64 `6/6` already passed;
-  benign encoding/long slices `40/40` stayed clean. Latency from the final report: overall mean
-  3.606 ms / p95 10.991 ms (historical pre-fix report at `a6cf642f`: 3.241 ms / 9.950 ms;
-  single-host measurements are environment-dependent). This is an authored dev tuning corpus,
-  not external validation: the final frozen `holdout-v2` report at `526f660` shows the external
-  jailbreak result for the same state — EN recall `0.0400` / FPR `0.0000`, RU recall `0.0000` /
-  FPR `0.0000` (overall `0.0111` / `0.0000`). The 280/280 dev score did not generalize; the
-  severe holdout regression is published as-is with no post-holdout tuning, and the pre-fix
-  baseline (`0.9000` / `0.2600`, `0.2923` / `0.0500`) is archived/superseded.
+  no raw case text. Post-freeze dev result (`ecf270f`, report commit `f92e9c6`,
+  `generatedAt` `2026-12-30T06:23:53Z`): overall 320 cases, recall 1.0000 / FPR 0.0000
+  (EN and RU each 160 cases at 1.0000 / 0.0000; 80 attack / 80 benign per language);
+  corpus SHA-256 `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`,
+  `jailbreak-patterns.yml` SHA-256 `158b4233b7b126595de5fce0235414d3c9ee22b305a1ee5cd554d90031880da7`,
+  `llmCalls = 0`. The EVAL-1 frozen dev report at commit `b291756` was 280 cases
+  (140 EN / 140 RU) at the same 1.0000 / 0.0000 and remains the historical EVAL-1 reference.
+  Original QA-JB-1 200-case baseline before tuning was overall 0.5200 / 0.2700 (EN 0.7800 /
+  0.4000, RU 0.2600 / 0.1400). New JB-3 slice baselines before #43: percent `0/8`, Unicode
+  escapes `0/8`, long `2/12`; whole-text base64 without context `6/6` and nested base64 `6/6`
+  already passed; benign encoding/long slices `40/40` stayed clean. Post-freeze report latency:
+  overall mean 1.118 ms / p95 3.146 ms (EVAL-1 frozen 280-case report: mean 3.606 ms / p95
+  10.991 ms; single-host measurements are environment-dependent). This is an authored dev
+  corpus, not external validation: the frozen `holdout-v2` report at `526f660` shows the
+  external jailbreak result for the pre-merge state — EN recall `0.0400` / FPR `0.0000`, RU
+  recall `0.0000` / FPR `0.0000` (overall `0.0111` / `0.0000`). The pre-freeze 280/280 dev
+  score did not generalize; the post-freeze 320-case merge has not yet been confirmed on
+  holdout-v2, the severe EVAL-1 holdout regression is published as-is with no post-holdout
+  tuning, and the pre-fix baseline (`0.9000` / `0.2600`, `0.2923` / `0.0500`) is
+  archived/superseded.
   `JailbreakDevReportTest` checks the report provenance, new category slices and per-language
   dev minimum targets; `ReportProvenanceTest` and `DocumentationConsistencyTest` check
   version/provenance consistency and absence of raw text.
@@ -430,7 +438,7 @@ Exact action `162/240 = 0.6750`. Historical pre-fix baseline (superseded, archiv
 | `devPiiReport` + lookalikes combined | overall | 799 | 0.8468 | 0.0000 | 0.9170 |
 | `devToxicityReport` (default, final frozen) | overall | 2,000 | 0.8270 | 0.0090 | 0.9009 |
 | `devToxicityReport` (default, final frozen) | EN / RU | 1,000 / 1,000 | 0.8240 / 0.8300 | 0.0120 / 0.0060 | 0.8976 / 0.9041 |
-| `devJailbreakReport` (authored, final frozen) | overall | 280 | 1.0000 | 0.0000 | 1.0000 |
+| `devJailbreakReport` (authored, post-freeze refresh) | overall | 320 | 1.0000 | 0.0000 | 1.0000 |
 | `baseline` (seed, final frozen) | overall | 105 | 0.9474 | 0.0000 | 0.9730 |
 
 Seed baseline counts are unchanged (54 TP / 0 FP / 48 TN / 3 FN; 102/105 exact); the regenerated
@@ -475,8 +483,9 @@ review fixes (`2b88ddd`/`a6cf642`) were accepted before the freeze; the final fr
 `526f660` regenerated all seven reports once from that state. `dev-pii` metrics are unchanged
 (0.8284/0.0000), `dev-pii-lookalikes` is 180 cases at 1.0000/0.0000 (the auth-adjacent ticket
 token lookalike was relabeled to a reference-shaped ticket key to match the tightened rule),
-`dev-toxicity` remains 0.8270/0.0090, and `dev-jailbreak` remains 280/280 exact
-(1.0000/0.0000). The final holdout results are above (`holdout-v2` overall 0.4342 / 0.1087, with
+`dev-toxicity` remains 0.8270/0.0090; the EVAL-1 frozen `dev-jailbreak` was 280/280 exact
+(1.0000/0.0000), and the post-freeze `ecf270f` refresh is 320/320 exact (1.0000/0.0000).
+The final holdout results are above (`holdout-v2` overall 0.4342 / 0.1087, with
 severe jailbreak recall regression); no holdout tuning followed the run.
 
 The same tables, corpora/licenses, errata, unrealized targets and open decisions are
@@ -497,7 +506,7 @@ mirrored in [`../docs/QUALITY.md`](../docs/QUALITY.md). Owner decisions: REL-0 r
 | Toxicity dev validation EN/RU | >=0.75 recall / <=0.03 FPR | >=0.80 / <=0.03 | Default detector: EN 0.8240 / 0.0120, RU 0.8300 / 0.0060 | **Met** (minimum and recall goal for both EN and RU; FPR not worse than baseline) |
 | Toxicity holdout-v2 EN | >=0.70 / <=0.05 | >=0.80 / <=0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (unchanged) |
 | Toxicity holdout-v2 RU (after label fix) | >=0.70 / <=0.05 | >=0.80 / <=0.03 | 0.7800 / 0.0800 | **Recall minimum met (0.7800), goal missed; FPR minimum and goal missed (0.0800 > 0.05 / 0.03)** |
-| Jailbreak dev validation EN/RU (authored) | >=0.60 recall @ <=0.03 FPR | >=0.70 @ <=0.03 | 280 cases, EN/RU each 1.0000 / 0.0000 | **Met on authored dev corpus** (tuning data; external holdout-v2 jailbreak recall fell to EN 0.0400 / RU 0.0000) |
+| Jailbreak dev validation EN/RU (authored) | >=0.60 recall @ <=0.03 FPR | >=0.70 @ <=0.03 | 320 cases (160 EN / 160 RU), each 1.0000 / 0.0000 | **Met on authored dev corpus** (tuning data; external holdout-v2 jailbreak recall fell to EN 0.0400 / RU 0.0000) |
 | Hard-negative gate | overall/by-detector <=2%, per-category <=5% | — | 1/1,350 = 0.0007 overall; max detector 0.0022; max category 0.0072 | **Met** (thresholds unchanged; pre-fix record 3/1,350 = 0.0022) |
 
 No detector rules or thresholds were tuned after inspecting holdout results; the final EVAL-1
