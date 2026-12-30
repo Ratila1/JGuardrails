@@ -31,6 +31,13 @@ date; release, tagging and publication remain human decisions.
   honest **pure-library (no judge, `llmCalls = 0`)** numbers. Positioning: the pure library is
   **recommended for toxicity filtering and PII masking**; practical **jailbreak detection needs
   a judge**; the project is actively evolving.
+- **Issue #13 spec closed as superseded (owner decision, 2026-12-30).** All implementation tasks
+  from the old 2.1.x quality/documentation specification are complete in `dev` or moved to their
+  separate homes (quality target thresholds -> `backlog/ml-classifier`; JGuardWarden -> separate
+  repository; article -> owner's personal task; lab artifacts -> local-only). The issue was
+  closed on GitHub with a pointer to the current `dev` documentation and reports. Remaining
+  repository entries below are manual owner release actions and maintenance rules, not
+  unimplemented detector work.
 
 ## P0 — Correctness of evidence and release state
 
@@ -56,7 +63,7 @@ date; release, tagging and publication remain human decisions.
   `PII-ADAPT-1` (#35, automatic reversible masking/re-identification in adapters) is
   completed in the source tree; final release verification remains a human step.
 
-## P1 — Unimplemented features from the specifications
+## P1 — Specification outcomes and current positioning
 
 - **T18: reversible masking in adapters** is completed in the source tree by `PII-ADAPT-1`
   (#35); see `CHANGELOG.md`, `docs/USER_GUIDE.md` and `docs/PII_PROTECTION_REVIEW.md`.
