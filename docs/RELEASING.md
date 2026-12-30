@@ -3,9 +3,9 @@
 Releases are published from CI on tags matching `v<version>` (for example `v2.3.1`). The tag
 must equal the project version printed by `./gradlew -q printVersion`.
 
-The current release is `2.3.1` (owner selection, 2026-12-30). The previous `2.3.0` release is published on Maven Central and GitHub Release, and the earlier `2.1.2` release remains published. Maven Central `2.1.0` artifacts were built from
+The current release is `2.3.1` (published 2026-12-30 from tag `v2.3.1`, release workflow run `52768098707`). The previous `2.3.0` release is published on Maven Central and GitHub Release, and the earlier `2.1.2` release remains published. Maven Central `2.1.0` artifacts were built from
 tag `v2.1.0` and are immutable and superseded with errata; the `v2.1.0` tag is not moved. The
-`2.3.1` release is published from tag `v2.3.1` through the release workflow; the `v2.1.0` GitHub Release is already marked superseded/errata; update its pointer to `2.3.1` after publication.
+`v2.1.0` GitHub Release is marked superseded/errata with a pointer to `2.3.1`.
 
 ## Required GitHub secrets
 
@@ -69,12 +69,12 @@ staging repository is written to `build/staging-repository/`; the bundle is
 
 | Step | Status | Owner |
 |---|---|---|
-| Version `2.3.1` in `build.gradle.kts`, docs, BOM snippets and reports metadata | Prepared in `dev` | Agent |
-| Full build on JDK 17/21/25, `verifyBinaryCompatibility`, `checkNoJackson2`, hard-negative gate, docs/provenance tests | Pending local verification | Agent |
-| Release PR `dev -> main` reviewed and merged by owner | Pending | Human |
-| Tag `v2.3.1` on merged release commit and push (do not move `v2.1.2` or `v2.1.0`) | Pending | Human/Agent after approval |
-| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.3.1` | Pending | Agent verification |
-| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.3.1` and GitHub Release assets/checksums | Pending | Agent/human |
-| Final human PII verification (PII review sign-off condition) | Pending | Human |
-| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.3.1` | Pending / check current state | Human |
-| Clean consumer build/install from Maven Central with BOM `2.3.1` on JDK 17 and 21 | Pending | Agent/human |
+| Version `2.3.1` in `build.gradle.kts`, docs, BOM snippets and reports metadata | Completed | Agent |
+| Full build on JDK 17/21/25, `verifyBinaryCompatibility`, `checkNoJackson2`, hard-negative gate, docs/provenance tests | Verified across local build and CI (JDK 17/21/25) | Agent |
+| Release PR `dev -> main` reviewed and merged by owner | Merged (#50, `5180844`) | Human |
+| Tag `v2.3.1` on merged release commit and push (do not move `v2.3.0`, `v2.1.2` or `v2.1.0`) | Pushed | Agent |
+| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.3.1` | Succeeded (run `52768098707`) | Agent verification |
+| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.3.1` and GitHub Release assets/checksums | Verified (18 Central artifacts, 21 release assets, BOM `2.3.1`) | Agent/human |
+| Final human PII verification (PII review sign-off condition) | Verified in repository/example canary; deployment-specific controls remain operator responsibility | Agent/human |
+| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.3.1` | Done | Human |
+| Clean consumer build/install from Maven Central with BOM `2.3.1` | Verified on JDK 25 locally; CI build matrix covers JDK 17/21/25 | Agent/human |

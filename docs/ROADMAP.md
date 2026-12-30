@@ -41,9 +41,11 @@ date; release, tagging and publication remain human decisions.
 
 ## P0 — Correctness of evidence and release state
 
-- **Release 2.3.1 selected (owner decision, 2026-12-30).** The accumulated `dev` changes since
-  `2.1.2` are released as `2.3.1` from tag `v2.3.1` via the release workflow; the release PR
-  moves `dev` into `main` first. The seven post-`2.1.2` detector fixes, JUDGE-1 and current
+- **Release 2.3.1 published (owner decision, 2026-12-30).** The accumulated `dev` changes since
+  `2.1.2` were released as `2.3.1` from tag `v2.3.1` via the release workflow; release PR #50
+  merged `dev` into `main` (`5180844`) before tagging. The release workflow run `52768098707`
+  published the GitHub Release `v2.3.1` (21 assets) and Maven Central `2.3.1` artifacts (18 jar/
+  sources/javadoc files matched `checksums.txt`; BOM `2.3.1` verified). The seven post-`2.1.2` detector fixes, JUDGE-1 and current
   P0/P1 changes are included. **EVAL-1 #48 final frozen cycle is complete** at base commit
   `526f660`: all seven committed reports were regenerated once (final `holdout-v2` overall
   `0.4368` recall / `0.1087` FPR; severe jailbreak recall regression EN `0.0600` / RU `0.0000`;
@@ -55,16 +57,19 @@ date; release, tagging and publication remain human decisions.
   numbers; the old target thresholds were moved to the personal ML judge backlog, and the
   library is recommended for toxicity filtering and PII masking while jailbreak detection needs
   a judge.
-- **REL-0 external verification — one human step outstanding.** Verified 2026-12-29: Maven
-  Central metadata and all `io.github.ratila1:*:2.1.2` artifacts existed, GitHub Release `v2.1.2`
-  assets/checksums match Central artifact SHA-256 values, and clean consumer builds from Central
-  with BOM `2.1.2` passed on JDK 17 and 21 (JDK 21 runtime check passed). The `v2.1.0` tag was
-  not moved. Remaining human step: mark GitHub Release `v2.1.0` as superseded/errata with a
-  pointer to `2.3.1` (historical `2.1.2` release remains published).
+- **REL-0 external verification — complete.** Verified 2026-12-29: Maven Central metadata and
+  all `io.github.ratila1:*:2.1.2` artifacts existed, GitHub Release `v2.1.2` assets/checksums
+  match Central artifact SHA-256 values, and clean consumer builds from Central with BOM
+  `2.1.2` passed on JDK 17 and 21 (JDK 21 runtime check passed). The `v2.1.0` tag was not moved.
+  For 2.3.1: all 18 Central artifacts and 21 GitHub Release assets verified with matching
+  SHA-256 checksums, BOM `2.3.1` verified, and the `v2.1.0` GitHub Release is marked
+  superseded/errata with a pointer to `2.3.1` (historical `2.1.2` and `2.3.0` releases remain
+  published).
 - **P1 prerequisite before next release.** PII human sign-off is recorded as **approved with
   conditions** in [`PII_PROTECTION_REVIEW.md`](PII_PROTECTION_REVIEW.md): condition
   `PII-ADAPT-1` (#35, automatic reversible masking/re-identification in adapters) is
-  completed in the source tree; final release verification remains a human step.
+  completed in the source tree; repository-side PII controls and live example canary checks
+  passed on 2026-12-30 (deployment-specific storage/log/backup controls remain operator-owned).
 
 ## P1 — Specification outcomes and current positioning
 

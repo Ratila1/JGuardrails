@@ -27,20 +27,19 @@ vendor lock-in.
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Quality & evaluation](docs/QUALITY.md) · [Research results](docs/RESEARCH.md) · [Roadmap](docs/ROADMAP.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md) · [Article evidence notes](docs/ARTICLE_NOTES.md)
 
-> **Release status.** The owner selected **2.3.1** as the next release (2026-12-30). The
+> **Release status.** The current release is **2.3.1** (owner decision, 2026-12-30), published from tag `v2.3.1` through the release workflow. The
 > `io.github.ratila1` 2.1.0 artifacts on Maven Central were built from the earlier v2.1.0 tag
 > (`623f69c`), are immutable, and are **superseded with errata**: they were not changed and do
 > **not** include the PII confidence/recall work or toxicity tuning present in this tree. The
-> previous `2.3.0` release is published on Maven Central and GitHub Release, and the earlier `2.1.2` release remains published; publication of
-> `2.3.1` happens from tag `v2.3.1` through the release workflow. See
+> previous `2.3.0` release is published on Maven Central and GitHub Release, and the earlier `2.1.2` release remains published. See
 > [docs/QUALITY.md](docs/QUALITY.md) and [docs/RELEASING.md](docs/RELEASING.md).
 
 ### 2.3.x at a glance (release version 2.3.1)
 
 - **Maven Central and BOM:** `io.github.ratila1` coordinates with `jguardrails-bom` aligning all
   module versions, signed Central Portal bundles, SBOM and verified publication before the GitHub
-  release. Central `2.1.0` artifacts are immutable and superseded; `2.3.1` is the release prepared
-  from this tree and is published from tag `v2.3.1`.
+  release. Central `2.1.0` artifacts are immutable and superseded; `2.3.1` is the current release
+  published from this tree and tag `v2.3.1`.
 - **Hardened PII & secrets:** `STRONG` entities (email, Luhn+BIN card, IBAN mod-97, API keys,
   JWT, private key, secret assignment) are masked anywhere including URLs; `WEAK` entities
   (phone, SSN, passport, date of birth, IP address) require context/anchor and skip protected
@@ -171,10 +170,8 @@ dependencies {
 > **Important:** Central `2.1.0` was published from tag `v2.1.0` (`623f69c`) before the PII,
 > TOX-1 and BEN changes in this source tree. Those immutable artifacts were not modified and are
 > **superseded with errata**; do not assume Central `2.1.0` contains these changes. Release
-> `2.3.1` is prepared from this tree and published from tag `v2.3.1` by the
-> release workflow. Until the `2.3.1` artifacts are visible on Central, build this tree locally
-> (`./gradlew publishToMavenLocal`; see the [User Guide](docs/USER_GUIDE.md#installation)) or pin
-> the released `2.1.0` artifacts and accept that they lack the newer PII rules.
+> `2.3.1` is published from this tree and tag `v2.3.1`; use the `2.3.1` BOM from Maven Central
+> (see the [User Guide](docs/USER_GUIDE.md#installation)).
 
 ### Gradle via JitPack (legacy v2.0.0 tag)
 

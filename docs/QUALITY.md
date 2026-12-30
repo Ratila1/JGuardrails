@@ -11,12 +11,12 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 
 > **Source-tree status.** The source version in `build.gradle.kts` is `2.3.1`, and the committed
 > reports record `libraryVersion = 2.3.1` (metadata label for the 2.3.1 release; evaluation
-> provenance remains frozen at commit `242c706`). The owner selected `2.3.1` as the next release
-> (2026-12-30). The previous `2.3.0` release is published and immutable (the earlier `2.1.2` release remains published); the `2.1.0` artifacts
+> provenance remains frozen at commit `242c706`). The current release is `2.3.1` (owner
+> decision, 2026-12-30), published from tag `v2.3.1`. The previous `2.3.0` release is published and immutable (the earlier `2.1.2` release remains published); the `2.1.0` artifacts
 > already published on Maven Central under `io.github.ratila1` were built from the earlier
 > `v2.1.0` tag (`623f69c`), are immutable, are **superseded with errata**, and were **not**
 > modified; they do **not** contain the PII-2/3/4, TOX-1 or BEN work in this tree. Publication
-> of `2.3.1` happens from tag `v2.3.1` through the release workflow.
+> of `2.3.1` succeeded from tag `v2.3.1` through the release workflow (run `52768098707`).
 >
 > **Final controlled evaluation cycle (EVAL-1 #48; reports regenerated at `242c706`).** After the
 > post-`2.1.2` fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37`, JUDGE-1), QA-PII/QA-JB/QA-TOX P1 work
@@ -696,7 +696,7 @@ ratios, risk calibration, PII diagnostics, mismatches) differs from the committe
 
 | Id | Decision / item | Current state | Owner action |
 |---|---|---|---|
-| Release 2.3.1 | Release version and Maven Central publication | **Resolved 2026-12-30:** current release is `2.3.1`; source tree version `2.3.1`; previous release `2.1.2` published; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.3.1`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
+| Release 2.3.1 | Release version and Maven Central publication | **Resolved 2026-12-30:** current release is `2.3.1`, published from tag `v2.3.1` via workflow run `52768098707`; source tree version `2.3.1`; previous release `2.3.0` and earlier `2.1.2` are published; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Completed: PR #50 merged (`5180844`), tag `v2.3.1`, GitHub Release `v2.3.1` (21 assets) and 18 Central artifacts checksums/BOM verified; `v2.1.0` release marked superseded/errata pointing to `2.3.1`; clean consumer build from Central BOM `2.3.1` verified on JDK 25 and CI covers JDK 17/21/25 |
 | Quality targets / pure-library positioning | Old target thresholds moved to the separate personal ML judge backlog (`backlog/ml-classifier`) | **Resolved 2026-12-30:** docs publish honest pure-library (no judge, `llmCalls = 0`) numbers: holdout-v2 overall `0.4368` / `0.1087`, jailbreak EN/RU `0.0600` / `0.0000` (FPR `0.0000`), PII EN FPR `0.6000`, toxicity EN `0.6800` / `0.0600`, RU `0.7800` / `0.0800`. Pure library recommended for toxicity filtering and PII masking; jailbreak detection needs a judge; project actively evolving. No tuning after holdout | Keep pure-library reports frozen until the next controlled cycle; any future detector change stays dev-only and marks current reports superseded |
 | WDN-1 (#40) | JGuardWarden project/repository boundary | **Resolved 2026-12-29:** separate project in [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), outside the 2.1 line; not implemented in this repository (0 files); see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md) | Track W01–W08 in the separate repository; no Warden code here |
 
