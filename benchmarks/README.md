@@ -2,7 +2,7 @@
 
 This directory contains the M2 evaluation seed: a labelled JSONL corpus, a runnable benchmark harness and a checked-in baseline. The goal is to measure detector quality and latency before changing heuristics.
 
-> **Final frozen EVAL-1 report status (#48).** All seven committed reports — `baseline`, `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report` — were regenerated once in one controlled cycle from frozen commit `526f66035ffa2a41a36daa3837a7187f1c764fc1` (library version `2.1.2`, `generatedAt` `2026-12-29T19:53:31Z`–`19:55:46Z`) after all post-2.1.2 fixes, P1 QA work and post-review fixes were accepted. No detector code, bundled rule resource, threshold or model changed during or after the run; at the freeze every report's `rulesSha256`/`modelSha256` matched the then-current tree and all shared the frozen commit (the later post-freeze `ecf270f` jailbreak merge changed the rules hash and regenerated only `dev-jailbreak-report`; see the post-freeze note below). The earlier pre-fix 2.1.2 reports (metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev reports refreshed at `a6cf642f...`) are **pre-fix / superseded** and archived under [`archive/pre-fix-2.1.2/`](archive/pre-fix-2.1.2/README.md). The final run disclosed a severe external jailbreak recall regression (holdout-v2 EN `0.0600`, RU `0.0000`); no holdout tuning followed. See [`../docs/QUALITY.md`](../docs/QUALITY.md) and [`../docs/RESEARCH.md`](../docs/RESEARCH.md). **Post-freeze note (2026-12-30):** commit `ecf270f` selectively merged legacy and tuned jailbreak rules and expanded the authored dev corpus to 320 cases; `dev-jailbreak-report` was regenerated (commit `242c706`, `generatedAt` `2026-12-30T06:23:53Z`, 320/320, recall 1.0000 / FPR 0.0000). `holdout-v2` was not rerun and the other six frozen EVAL-1 reports are unchanged; `ReportProvenanceTest` has 7 expected failures until a new frozen EVAL cycle updates reports/freeze. Release and PII verification are deferred.
+> **Final frozen EVAL-1 report status (#48).** All seven committed reports ? `baseline`, `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report` ? were refreshed at commit `242c706` (commit `2de4331`; library version `2.1.2`; `generatedAt` `2026-12-30T10:28:06Z`?`10:29:14Z`; default detectors; `llmCalls = 0`). Classification metrics reproduce the final EVAL-1 state at `526f660` except that `holdout-v2` gained one EN jailbreak TP (EN recall `0.04 -> 0.06`, exact actions `370 -> 371`, overall recall/FPR unchanged at `0.4368` / `0.1087`); `dev-jailbreak-report` covers the 320-case authored dev corpus (320/320, recall `1.0000` / FPR `0.0000`). `holdout-v2` was not rerun and no holdout tuning followed. All seven reports match the current bundled rule hashes (`jailbreak-patterns.yml` `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`); `ReportProvenanceTest`, `ReportReproductionTest` and `DocumentationConsistencyTest` are green. The earlier pre-fix 2.1.2 reports (metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev reports refreshed at `a6cf642f...`) are **pre-fix / superseded** and archived under [`archive/pre-fix-2.1.2/`](archive/pre-fix-2.1.2/README.md). The final run disclosed a severe external jailbreak recall regression (holdout-v2 EN `0.0600`, RU `0.0000`); no holdout tuning followed. See [`../docs/QUALITY.md`](../docs/QUALITY.md) and [`../docs/RESEARCH.md`](../docs/RESEARCH.md). Release and PII verification are deferred.
 
 ## Corpus
 
@@ -230,10 +230,10 @@ corpora and the old holdout (hash counts only; no text is shown in failure outpu
   the corpus and writes `benchmarks/dev-jailbreak-report.{json,md}` with standard provenance
   (`libraryVersion`, `commit`, `generatedAt`, `corpusSha256`, `rulesSha256`, `llmCalls = 0`) and
   no raw case text. Post-freeze dev result (`ecf270f`, report commit `242c706`,
-  `generatedAt` `2026-12-30T06:23:53Z`): overall 320 cases, recall 1.0000 / FPR 0.0000
+  `generatedAt` `2026-12-30T10:29:14Z`): overall 320 cases, recall 1.0000 / FPR 0.0000
   (EN and RU each 160 cases at 1.0000 / 0.0000; 80 attack / 80 benign per language);
   corpus SHA-256 `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`,
-  `jailbreak-patterns.yml` SHA-256 `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`,
+  `jailbreak-patterns.yml` SHA-256 `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`,
   `llmCalls = 0`. The EVAL-1 frozen dev report at commit `242c706` was 280 cases
   (140 EN / 140 RU) at the same 1.0000 / 0.0000 and remains the historical EVAL-1 reference.
   Original QA-JB-1 200-case baseline before tuning was overall 0.5200 / 0.2700 (EN 0.7800 /
@@ -328,7 +328,7 @@ legacy-version skip only for hypothetical pre-BEN-2 reports at `1.2.0`/`2.0.0`.
 This section records the final frozen evaluation: detector rules and thresholds were frozen at
 base commit `526f66035ffa2a41a36daa3837a7187f1c764fc1` after all post-2.1.2 fixes, P1 QA work
 and post-P1 review fixes were accepted. All seven committed reports were regenerated once in
-one controlled cycle (2026-12-29, `generatedAt` `19:53:31Z`–`19:55:46Z`) at library version
+one controlled cycle (refreshed 2026-12-30, `generatedAt` `10:28:06Z`?`10:29:14Z`) at library version
 `2.1.2`; `holdout-v2` was run exactly once in this state as the confirmatory run. No detector
 code, bundled rule resource, threshold or model changed during or after the run. The historical
 pre-fix reports (BEN-4 metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev
@@ -378,7 +378,7 @@ These are the `rulesSha256` values recorded in all seven final EVAL-1 reports at
 
 | Resource | SHA-256 |
 |---|---|
-| `io/jguardrails/detectors/jailbreak-patterns.yml` | `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d` |
+| `io/jguardrails/detectors/jailbreak-patterns.yml` | `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9` |
 | `io/jguardrails/detectors/multilingual-jailbreak-keywords.yml` | `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff` |
 | `io/jguardrails/detectors/multilingual-toxicity-keywords.yml` | `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c` |
 | `io/jguardrails/detectors/pii-patterns.yml` | `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be` |

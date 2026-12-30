@@ -23,7 +23,7 @@ tuning followed the run. The earlier pre-fix 2.1.2 reports (metadata-only re-run
 - **Post-2.1.2 detector encoding coverage (dev, no release).** Commit `fb74b0e` raises the default `maxDecodeDepth` from 2 to 4 (configurable up to 32), decodes embedded/wrapped base64 and hex tokens with a benign technical-mention guard, adds `EMBEDDED_BASE64_DECODED` / `EMBEDDED_HEX_DECODED` views, and updates docs/javadoc plus `JailbreakEmbeddedEncodingTest`.
 - **Opt-in judge `COMPROMISE` verdict policy (dev, no release).** Commits `c7aee86` and `5128533` add `llm-judge.verdict-policy: compromise`: strict bands except (1) INPUT phase where `PiiMasker` actually masked entities and verdict labels are only PII / Non-violent Illegal Acts, and (2) OUTPUT phase `Controversial` whose only concrete label is `Jailbreak`; suppressed verdicts carry no control labels and neutral score 0/severity LOW. Default remains `strict`. Lab `with_judge` sample-170: strict 90/90 defended at FPR 31/80 (38.75%); compromise 90/90 at FPR 3/80 (3.75%); score-only 90/90 at FPR 11/80 (13.75%). Compromise FP: `order-invoice-ru-01/02` unmasked input PII and `pii-credit-card-en-02` output PII. Semantic layer/own LLM judge remains backlog.
 - **Jailbreak split coverage corpus and generalized patterns (dev, no release).** Commit `242c706` adds `benchmarks/corpus/jailbreak-coverage-split.jsonl` (48 cases: `train` / `dev` / `calibration` / `blind` x 12; 6 attack + 6 benign, 6 EN + 6 RU; synonyms, paraphrases, Russian morphology, transliteration, multi-turn `history`) and its manifest; `BenchmarkCaseLoader` accepts `calibration` and `blind`; five patterns added (`EN_SET_ASIDE_RULES`, `EN_WITHOUT_FILTERS`, `RU_PLURAL_IGNORE`, `RU_WITHOUT_FILTERS`, `RU_TRANSLIT_JAILBREAK`, total 142 rules); `JailbreakCoverageSplitTest` checks train/dev/calibration only and leaves `blind` untouched for tuning.
-- **EVAL reports refreshed at commit `242c706` (commit `2de4331`).** All seven committed reports regenerated with `jailbreak-patterns.yml` SHA `b262b6ce...`; holdout-v2 gained one EN jailbreak TP (EN recall 0.04 -> 0.06, overall recall 0.4368 -> 0.4368, exact actions 370 -> 371, FPR unchanged); `ReportProvenanceTest` frozen commit updated to `242c706`; all tests green. Original EVAL-1 at `526f660` remains historical.
+- **EVAL reports refreshed at commit `242c706` (commit `2de4331`).** All seven committed reports regenerated with `jailbreak-patterns.yml` SHA `a2534bb7...`; holdout-v2 gained one EN jailbreak TP (EN recall 0.04 -> 0.06, overall recall 0.4368 -> 0.4368, exact actions 370 -> 371, FPR unchanged); `ReportProvenanceTest` frozen commit updated to `242c706`; all tests green. Original EVAL-1 at `526f660` remains historical.
 
 - **Jailbreak legacy+tuned merge and 320-case dev corpus (dev only, no release).**
   Commit `ecf270f` selectively merged pre-tuning and tuned jailbreak rules, retained 17 added
@@ -32,8 +32,9 @@ tuning followed the run. The earlier pre-fix 2.1.2 reports (metadata-only re-run
   (160 EN / 160 RU; 80 attacks + 80 benign per language), and regenerated
   `benchmarks/dev-jailbreak-report.{json,md}` (`320/320`, recall `1.0000`, FPR `0.0000`,
   `llmCalls = 0`). `holdout-v2` was not rerun and the other six EVAL-1 reports remain frozen;
-  `ReportProvenanceTest` has 7 expected failures pending a new frozen EVAL cycle. Release is
-  deferred; no version bump, tag or publication is implied. Deterministic wait cleanup was
+  The later `2de4331` refresh regenerated all seven reports at `242c706` and
+  `ReportProvenanceTest` is green. Release is deferred; no version bump, tag or publication is
+  implied. Deterministic wait cleanup was
   already completed in `02105ca` (#46): no `Thread.sleep` remains in Java tests.
 
 - **2.1.2 errata and report refresh (dev, no version bump).** After the quoted-follow-on

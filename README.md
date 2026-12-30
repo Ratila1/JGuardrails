@@ -288,28 +288,30 @@ Final EVAL-1 evaluation reports are committed in [`benchmarks/`](benchmarks/READ
 [`benchmarks/holdout-report.md`](benchmarks/holdout-report.md) (JSON twins alongside). Full
 methodology, sources/licenses, errata and the honest target scorecard are in
 [`docs/QUALITY.md`](docs/QUALITY.md). All numbers below are copied from the committed reports at
-library version `2.1.2`, regenerated at commit
-`242c706eadac8be7e8baa68bcc27f2187e2ffd80` after the quoted-follow-on detector fix (classification
-metrics are identical to the EVAL-1 run at `526f660`; latency was refreshed on the same host;
+library version `2.1.2`, refreshed at commit
+`242c706eadac8be7e8baa68bcc27f2187e2ffd80` (commit `2de4331`; classification metrics reproduce
+the EVAL-1 state at `526f660` except that `holdout-v2` gained one EN jailbreak TP: EN recall
+`0.0600`, exact `371/610`, overall recall/FPR unchanged; latency was refreshed on the same host;
 all seven reports record matching rule/model hashes). `holdout-v2` was measured in the final
 EVAL-1 state. Latency was measured on Java 21.0.9, Windows 11 amd64, 18 processors and is
 environment-dependent; no LLM judge was called (`llmCalls = 0`). See
 [docs/ERRATA_2.1.2.md](docs/ERRATA_2.1.2.md) for the 2.1.2 errata.
 
-> **Report status (EVAL-1 #48, final frozen).** All seven committed reports were regenerated once
-> from frozen commit `242c706` (`generatedAt` `2026-12-29T19:53:31Z`–`19:55:46Z`). The earlier
+> **Report status (EVAL-1 #48, final frozen).** All seven committed reports were refreshed at
+> commit `242c706` (commit `2de4331`; `generatedAt` `2026-12-30T10:28:06Z`?`10:29:14Z`). The
+> original controlled EVAL-1 classification state at `526f660` is reproduced except that
+> `holdout-v2` gained one EN jailbreak TP (EN recall `0.0600`, exact `371/610`, overall unchanged);
+> `holdout-v2` was not tuned. The earlier
 > pre-fix 2.1.2 reports (metadata-only re-run at commit `1706a22f...` of detector state
 > `99fd1c2...`) are **pre-fix / superseded** and archived under
 > [`benchmarks/archive/pre-fix-2.1.2/`](benchmarks/archive/pre-fix-2.1.2/README.md); their
 > historical numbers (for example holdout-v2 overall `0.6421` / `0.1609`, holdout-v1 `0.6167` /
 > `0.1917`) are not current results. The final run disclosed a severe external jailbreak recall
 > regression (EN `0.0600`, RU `0.0000`) despite 280/280 on the authored dev corpus at EVAL-1
-> (later expanded to 320/320 by the post-freeze `ecf270f` merge); no holdout tuning was
-> performed. A post-freeze commit `ecf270f` merged legacy and tuned jailbreak rules and
-> regenerated only `dev-jailbreak-report` (320 cases; see
-> [benchmarks/README.md](benchmarks/README.md)); `holdout-v2` was not rerun and the EVAL-1
-> external numbers above remain the frozen result. See [docs/RESEARCH.md](docs/RESEARCH.md)
-> for provenance, non-held-out lab runs and limitations.
+> (later expanded to 320/320 by the post-freeze `ecf270f` merge); post-freeze commits `ecf270f`
+> and `242c706` merged legacy/tuned jailbreak rules, added split coverage patterns and expanded
+> the dev corpus; all seven reports were refreshed at `242c706` and no holdout tuning followed.
+> See [docs/RESEARCH.md](docs/RESEARCH.md) for provenance, non-held-out lab runs and limitations.
 
 ### `holdout-v2` — 610 external cases, EN + RU (final EVAL-1, corrected labels)
 

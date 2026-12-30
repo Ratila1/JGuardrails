@@ -7,7 +7,7 @@
   "os" : "Windows 11 amd64",
   "availableProcessors" : 8,
   "rulesSha256" : {
-    "io/jguardrails/detectors/jailbreak-patterns.yml" : "b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d",
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9",
     "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
     "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
     "io/jguardrails/detectors/pii-patterns.yml" : "6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be",

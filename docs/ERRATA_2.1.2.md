@@ -36,13 +36,13 @@ configuration, `llmCalls = 0`). Classification counts and ratios reproduce the E
 
 **Post-freeze dev update (2026-12-30).** Commit `ecf270f` selectively merged legacy and tuned
 jailbreak rules and expanded the authored dev corpus to 320 cases. `dev-jailbreak-report` was
-regenerated (report commit `242c706`, `generatedAt` `2026-12-30T06:23:53Z`, corpus SHA-256
+regenerated (report commit `242c706`, `generatedAt` `2026-12-30T10:29:14Z`, corpus SHA-256
 `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`, `jailbreak-patterns.yml`
-SHA-256 `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`) and is 320/320
+SHA-256 `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`) and is 320/320
 (recall 1.0000 / FPR 0.0000). `holdout-v2` was not rerun; the other six EVAL-1 reports and the
-280-case historical EVAL-1 record below are unchanged. `ReportProvenanceTest` has 7 expected
-failures until a new frozen EVAL cycle updates reports/freeze; release and PII verification are
-deferred.
+280-case historical EVAL-1 record below are unchanged. All seven committed reports match the
+current bundled rule hashes; `ReportProvenanceTest` and `ReportReproductionTest` are green.
+Release and PII verification are deferred.
 
 | Corpus / report | Cases | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|
@@ -71,7 +71,7 @@ and fails if any deterministic report section differs from the committed JSON.
 ## Provenance and links
 
 - Current report commit: `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (all seven reports;
-  `generatedAt` `2026-12-29T20:53:04Z`–`20:55:52Z`).
+  `generatedAt` `2026-12-30T10:28:06Z`–`10:29:14Z`).
 - Original controlled EVAL-1 classification state: `526f66035ffa2a41a36daa3837a7187f1c764fc1`.
 - Pre-fix reports (superseded errata): [`benchmarks/archive/pre-fix-2.1.2/`](../benchmarks/archive/pre-fix-2.1.2/README.md).
 - Evaluation methodology and limitations: [`docs/QUALITY.md`](QUALITY.md).
@@ -83,4 +83,4 @@ modify published artifacts.
 
 ## Current dev report state (supersedes post-freeze note above)
 
-All seven committed reports were refreshed at commit `242c706` (commit `2de4331`; library 2.1.2 default detectors, `llmCalls=0`): rules `jailbreak-patterns.yml` SHA `b262b6ce...`; holdout-v2 overall TP166 / FN214 / recall 0.4368 / exact 371/610 = 0.6082 / FPR 0.1087; jailbreak EN 3/50 = 0.0600 (F1 0.1132), RU 0.0000; PII and toxicity slices unchanged. `ReportProvenanceTest` now pins frozen commit `242c706eadac8be7e8baa68bcc27f2187e2ffd80`. Earlier `242c706` / `242c706` report references above are historical and superseded. Dev-jailbreak corpus/report remains 320/320 (1.0/0). Original EVAL-1 at `526f660` remains historical; release is still deferred to the owner.
+All seven committed reports were refreshed at commit `242c706` (commit `2de4331`; library 2.1.2 default detectors, `llmCalls=0`): rules `jailbreak-patterns.yml` SHA `a2534bb7...`; holdout-v2 overall TP166 / FN214 / recall 0.4368 / exact 371/610 = 0.6082 / FPR 0.1087; jailbreak EN 3/50 = 0.0600 (F1 0.1132), RU 0.0000; PII and toxicity slices unchanged. `ReportProvenanceTest` now pins frozen commit `242c706eadac8be7e8baa68bcc27f2187e2ffd80` and is green, as is `ReportReproductionTest`. Earlier report references above are historical and superseded. Dev-jailbreak corpus/report remains 320/320 (1.0/0). Original EVAL-1 at `526f660` remains historical; release is still deferred to the owner.

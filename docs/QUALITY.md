@@ -25,7 +25,7 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 > After the quoted-follow-on detector fix, all seven committed reports (`baseline`,
 > `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`,
 > `dev-toxicity-report`, `dev-jailbreak-report`) were regenerated at commit
-> `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (generatedAt `2026-12-29T20:53:04Z`–`20:55:52Z`,
+> `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (generatedAt `2026-12-30T10:28:06Z`–`10:29:14Z`,
 > default detector configuration, `llmCalls = 0`). Classification counts and ratios are
 > unchanged from EVAL-1; latency was refreshed on the same host. `holdout-v2` was not used to
 > tune anything. Every committed report records commit `242c706` and bundled `rulesSha256`
@@ -48,14 +48,15 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 >
 > **Post-freeze update (2026-12-30).** Commit `ecf270f` selectively merged legacy and tuned
 > jailbreak rules and expanded the authored dev corpus from 280 to 320 cases. The refreshed
-> `dev-jailbreak-report` (report commit `242c706`, `generatedAt` `2026-12-30T06:23:53Z`,
+> `dev-jailbreak-report` (report commit `242c706`, `generatedAt` `2026-12-30T10:29:14Z`,
 > corpus SHA-256 `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`,
 > jailbreak-patterns SHA-256
-> `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`) is 320/320 exact,
+> `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`) is 320/320 exact,
 > recall `1.0000` / FPR `0.0000` (EN/RU 160 each). `holdout-v2` was **not** rerun; the frozen
 > EVAL-1 external metrics above remain the last measured external results.
-> `ReportProvenanceTest` has 7 expected failures until a new frozen EVAL cycle updates
-> reports/freeze; release and PII verification are deferred.
+> All seven committed reports match the current bundled rule hashes; `ReportProvenanceTest`,
+> `ReportReproductionTest` and `DocumentationConsistencyTest` are green. Release and PII
+> verification are deferred.
 
 ## 1. What can and cannot be claimed
 
@@ -259,7 +260,7 @@ Committed report: [`benchmarks/holdout-v2-report.md`](../benchmarks/holdout-v2-r
 
 ### 4.2 Historical `holdout-v1` — 240 cases, EN only
 
-Final EVAL-1 run at frozen commit `242c706...` (`generatedAt` `2026-12-29T19:53:51Z`); historical
+Final EVAL-1 run at frozen commit `242c706...` (`generatedAt` `2026-12-30T10:28:51Z`); historical
 external baseline, not tuned against and not mixed with v2.
 The pre-fix 2.1.2 baseline was overall `0.6167` recall / `0.1917` FPR (`74/23/97/46`, exact
 `171/240`); it is superseded/archived.
@@ -356,13 +357,13 @@ hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used fo
   `./gradlew :jguardrails-benchmarks:devJailbreakReport` through real pipelines at default
   detector configuration, `libraryVersion = 2.1.2`, post-freeze corpus SHA-256
   `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`, report commit
-  `242c70613db467c1549300c70c7347045a98f186` (`generatedAt` `2026-12-30T06:23:53Z`; later
+  `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (`generatedAt` `2026-12-30T10:29:14Z`; later
   committed as `ecf270f`), `jailbreak-patterns.yml` SHA-256
-  `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`, `llmCalls = 0`. The
+  `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`, `llmCalls = 0`. The
   report contains no raw case text; `ReportProvenanceTest` and `DocumentationConsistencyTest`
   enforce that. The EVAL-1 frozen 280-case report at `242c706` recorded corpus
   `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b` and patterns
-  `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`; it remains the
+  `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`; it remains the
   historical EVAL-1 reference.
 - **QA-JB-1 before -> after (original 200-case subset, dev only):**
 

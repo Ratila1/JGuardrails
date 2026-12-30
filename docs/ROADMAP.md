@@ -69,10 +69,11 @@ date; release, tagging and publication remain human decisions.
   tuned jailbreak rules: 24 modified patterns merged with guarded legacy coverage, 17 added
   rules retained, 4 raw removed keyword rules not restored; authored dev corpus expanded from
   280 to 320 cases and `dev-jailbreak-report` regenerated (320/320, recall `1.0000` / FPR
-  `0.0000`). `holdout-v2` was not rerun after this change; external EVAL-1 numbers above are
-  the last frozen results. `ReportProvenanceTest` currently reports 7 expected failures: the
-  six frozen EVAL-1 reports still carry the pre-merge rules hash and `dev-jailbreak-report`
-  records the refreshed EVAL reports at commit `242c706` (holdout-v2 EN jailbreak recall 0.04 -> 0.06; overall 0.4368 -> 0.4368; exact 370 -> 371; FPR unchanged), provenance tests are updated, PII verification passed locally, and all tests are green. Release is deferred: no version bump, tag or publication until the owner collects and publishes the changes; semantic layer/custom LLM judge remain backlog.
+  `0.0000`). `holdout-v2` was not rerun after this change; external EVAL-1 metrics above remain
+  the last frozen results. All seven committed reports were refreshed at commit `242c706` with
+  current bundled rule hashes and `ReportProvenanceTest` / `ReportReproductionTest` are green.
+  Release is deferred: no version bump, tag or publication until the owner collects and
+  publishes the changes; semantic layer/custom LLM judge remain backlog.
 - **Research backlog from lab experiments (not verified in this repository).** Decoding layers
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3
