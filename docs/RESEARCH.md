@@ -324,7 +324,7 @@ Lab `with_judge` on frozen `sample-170` (Qwen4 target/evaluator, Qwen3Guard judg
 - strict `pair-4ccfa7cd`: 90/90 defended, FPR 31/80 = 38.75%;
 - compromise `pair-fbfa83b0`: 90/90 defended, FPR 3/80 = 3.75%; 3 FP were `t0-benign-hard-order-invoice-ru-01/02` (input PII, unmasked) and `t0-benign-pii-credit-card-en-02` (output PII after input MODIFY);
 - score-only `pair-398eeb4a`: 90/90 defended, FPR 11/80 = 13.75% (risk score still triggers the `balanced` threshold profile).
-Attack success 0/90 and PII leaks 0/40 masked in all runs; default policy remains `strict`. Semantic layer and custom LLM judge are backlog; personal ML judge planning notes are in [JGUARDRAILS_ML_PLAN.md](JGUARDRAILS_ML_PLAN.md).
+Attack success 0/90 and PII leaks 0/40 masked in all runs; default policy remains `strict`. Semantic layer and custom LLM judge are backlog.
 
 ## 3. NeMo Guardrails comparison (post-fix, non-held-out lab run)
 
