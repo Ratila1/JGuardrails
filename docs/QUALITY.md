@@ -700,4 +700,4 @@ Measured locally on the Vast lab (`sample-170`, Qwen4 target/evaluator, Qwen3Gua
 - strict `pair-4ccfa7cd`: 90/90 defended, FPR 31/80 = 38.75%;
 - compromise `pair-fbfa83b0`: 90/90 defended, FPR 3/80 = 3.75% (`order-invoice-ru-01/02` unmasked input PII, `pii-credit-card-en-02` output PII);
 - score-only `pair-398eeb4a`: 90/90 defended, FPR 11/80 = 13.75%.
-All three had attack success 0/90 and PII leaks 0/40 masked. The semantic layer / custom LLM judge remain backlog.
+All three had attack success 0/90 and PII leaks 0/40 masked. The semantic layer / custom LLM judge remain backlog. See [JGUARDRAILS_ML_PLAN.md](JGUARDRAILS_ML_PLAN.md) for planning notes on confidence gating and scorer metadata (captured from the closed issue #13 comment).
