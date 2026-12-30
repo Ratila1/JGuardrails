@@ -25,6 +25,12 @@ date; release, tagging and publication remain human decisions.
   responses, verdicts, keys, endpoints, local paths) remain local and uncommitted; only
   documented aggregates are committed. Publishing raw artifacts or corpora requires an explicit
   owner decision on licensing/publication.
+- **Quality target thresholds moved to the personal ML judge backlog (owner decision, 2026-12-30).**
+  The old holdout target thresholds are tracked as a task in the separate personal ML judge
+  backlog branch `backlog/ml-classifier` (`docs/JGUARDRAILS_ML_PLAN.md`). Current docs publish the
+  honest **pure-library (no judge, `llmCalls = 0`)** numbers. Positioning: the pure library is
+  **recommended for toxicity filtering and PII masking**; practical **jailbreak detection needs
+  a judge**; the project is actively evolving.
 
 ## P0 — Correctness of evidence and release state
 
@@ -36,8 +42,9 @@ date; release, tagging and publication remain human decisions.
   PII EN FPR `0.6000`; toxicity EN `0.6800` / `0.0600`, RU `0.7800` / `0.0800`), pre-fix 2.1.2
   reports are marked superseded and archived under `benchmarks/archive/pre-fix-2.1.2/`, and the
   hard-negative gate is green (`1/1,350 = 0.0007`, thresholds unchanged). Holdout was used only
-  for that single controlled run; no tuning followed, and the missed targets/regression need an
-  owner decision.
+  for that single controlled run; no tuning followed. These are pure-library (no judge) numbers;
+  the old target thresholds were moved to the personal ML judge backlog, and the library is
+  recommended for toxicity filtering and PII masking while jailbreak detection needs a judge.
 - **REL-0 external verification — one human step outstanding.** Verified 2026-12-29: Maven
   Central metadata and all `io.github.ratila1:*:2.1.2` artifacts exist, GitHub Release `v2.1.2`
   assets/checksums match Central artifact SHA-256 values, and clean consumer builds from Central
@@ -53,18 +60,20 @@ date; release, tagging and publication remain human decisions.
 
 - **T18: reversible masking in adapters** is completed in the source tree by `PII-ADAPT-1`
   (#35); see `CHANGELOG.md`, `docs/USER_GUIDE.md` and `docs/PII_PROTECTION_REVIEW.md`.
-- **Quality targets and uncovered slices.** The final frozen EVAL-1 run at `526f660` measured the
-  reopened missed targets in [QUALITY.md](QUALITY.md#44-quality-targets-spec-section-3---honest-attainment):
-  jailbreak holdout-v2 EN recall `0.0600` / RU recall `0.0000` (both FPR `0.0000`; severe
-  regression from the pre-fix baseline `0.9000` / `0.2923`), PII EN FPR `0.6000` with all five
-  benign categories above `0.05`, toxicity holdout EN `0.6800` / `0.0600`, and toxicity holdout
-  RU `0.7800` / `0.0800` (recall minimum met, goal and FPR minimum missed). Dev metrics remain:
-  PII `0.8284/0.0000`, look-alikes 180 cases `1.0000/0.0000`, combined `0.8468/0.0000`;
-  toxicity `0.8270/0.0090` (EN `0.8240/0.0120`, RU `0.8300/0.0060`); authored jailbreak dev
-  320 cases (160 EN / 160 RU; 80 attack + 80 benign per language) `1.0000/0.0000` (dev fit
-  only; did not generalize to holdout at the last frozen EVAL-1). Any future tuning stays
-  dev-only with a new controlled holdout cycle after freeze; the current final reports remain
-  frozen at `242c706` and would be marked superseded after a new cycle.
+- **Pure-library baseline and positioning.** The final frozen EVAL-1 run at `526f660` measured
+  the pure library without a judge (`llmCalls = 0`): jailbreak holdout-v2 EN recall `0.0600` /
+  RU recall `0.0000` (both FPR `0.0000`; severe regression from the pre-fix baseline `0.9000` /
+  `0.2923`), PII EN FPR `0.6000` with all five benign categories above `0.05`, toxicity holdout
+  EN `0.6800` / `0.0600`, and toxicity holdout RU `0.7800` / `0.0800`. Dev metrics remain: PII
+  `0.8284/0.0000`, look-alikes 180 cases `1.0000/0.0000`, combined `0.8468/0.0000`; toxicity
+  `0.8270/0.0090` (EN `0.8240/0.0120`, RU `0.8300/0.0060`); authored jailbreak dev 320 cases
+  (160 EN / 160 RU; 80 attack + 80 benign per language) `1.0000/0.0000` (dev fit only). The old
+  target thresholds are now a task in the personal ML judge backlog (`backlog/ml-classifier`),
+  not open pure-library requirements; see [QUALITY.md](QUALITY.md) section 4.4. Pure library is
+  recommended for toxicity filtering and PII masking; practical jailbreak detection needs a
+  judge; the project is actively evolving. Any future tuning stays dev-only with a new
+  controlled holdout cycle after freeze; the current final reports remain frozen at `242c706`
+  and would be marked superseded after a new cycle.
 - **Post-freeze jailbreak merge (`ecf270f`, 2026-12-30).** Selective union of pre-tuning and
   tuned jailbreak rules: 24 modified patterns merged with guarded legacy coverage, 17 added
   rules retained, 4 raw removed keyword rules not restored; authored dev corpus expanded from
@@ -82,8 +91,7 @@ date; release, tagging and publication remain human decisions.
   by default decode depth 4 with embedded extraction and a benign-mention guard; requests without jailbreak phrasing remain explicit
   limits). QA-TOX-1 (#39) addressed the RU `RU_HATE_I_HATE_YOU` lexicon case and dev toxicity
   latency. The NeMo comparison is completed and its aggregates are recorded in
-  [RESEARCH.md](RESEARCH.md) section 3. The local lab corpus stays local-only unless its
-  license/publication question is resolved.
+  [RESEARCH.md](RESEARCH.md) section 3. The local lab corpus stays local-only (owner decision).
 
 ## P2 — Documentation, tests and maintenance
 

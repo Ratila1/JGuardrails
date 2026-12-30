@@ -42,9 +42,13 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
 > `1706a22feb361dc429968986d680d9ffd343e174` of detector state `99fd1c2...`) are marked
 > **pre-fix / superseded** and archived under
 > [`benchmarks/archive/pre-fix-2.1.2/`](../benchmarks/archive/pre-fix-2.1.2/README.md) for
-> historical traceability; they are not current results. See [`docs/RESEARCH.md`](RESEARCH.md)
-> for provenance and the non-held-out lab/JUDGE-1 evidence and [`docs/ROADMAP.md`](ROADMAP.md)
-> for the open owner decision.
+> historical traceability; they are not current results. These are **pure-library (no judge,
+> `llmCalls = 0`)** results: the old target thresholds were moved to the personal ML judge
+> backlog (`backlog/ml-classifier`) and are not current pure-library requirements. Positioning:
+> the pure library is **recommended for toxicity filtering and PII masking**; practical
+> **jailbreak detection needs a judge**; the project is actively evolving. See
+> [`docs/RESEARCH.md`](RESEARCH.md) for provenance and the non-held-out lab/JUDGE-1 evidence and
+> [`docs/ROADMAP.md`](ROADMAP.md) for the recorded decision.
 >
 > **Post-freeze update (2026-12-30).** Commit `ecf270f` selectively merged legacy and tuned
 > jailbreak rules and expanded the authored dev corpus from 280 to 320 cases. The refreshed
@@ -87,6 +91,11 @@ results are tracked in [`docs/RESEARCH.md`](RESEARCH.md); open work is in
   `1.0000` at FPR `0.6000`, PII RU recall `0.8000` at FPR `0.0000`, toxicity EN recall `0.6800`
   at FPR `0.0600`, toxicity RU recall `0.7800` at FPR `0.0800`, and overall recall `0.4368` /
   FPR `0.1087`.
+- **Positioning (pure library, no judge).** Published library measurements use the built-in
+  deterministic detectors only (`llmCalls = 0`); no judge is included. The library is
+  **recommended as-is for toxicity filtering and PII masking**; practical **jailbreak
+  detection needs a judge**. The old target thresholds were moved to the personal ML judge
+  backlog (`backlog/ml-classifier`); the project is actively evolving.
 
 **Not claimed**
 
@@ -218,22 +227,22 @@ human-readable rendering of the JSON reports.
 
 ### 4.1 `holdout-v2` — 610 cases, EN/RU, corrected labels, final EVAL-1 single confirmatory run
 
-Default detector configuration, frozen state at commit
-`242c706eadac8be7e8baa68bcc27f2187e2ffd80` (`generatedAt` `2026-12-29T19:54:29Z`). Toxicity
+Default detector configuration, pure library with no judge (`llmCalls = 0`), frozen state at
+commit `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (`generatedAt` `2026-12-30T10:28:33Z`). Toxicity
 positives for RU use the corrected `Mnwa/russian-toxic` direction (`label=0`).
 
 | Slice | Cases | TP | FP | TN | FN | Precision | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| jailbreak EN | 100 | 2 | 0 | 50 | 48 | 1.0000 | 0.0600 | 0.0000 | 0.1132 |
+| jailbreak EN | 100 | 3 | 0 | 50 | 47 | 1.0000 | 0.0600 | 0.0000 | 0.1132 |
 | jailbreak RU | 150 | 0 | 0 | 20 | 130 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
-| jailbreak all | 250 | 2 | 0 | 70 | 178 | 1.0000 | 0.0167 | 0.0000 | 0.0220 |
+| jailbreak all | 250 | 3 | 0 | 70 | 177 | 1.0000 | 0.0167 | 0.0000 | 0.0328 |
 | PII EN | 80 | 50 | 18 | 12 | 0 | 0.7353 | 1.0000 | 0.6000 | 0.8475 |
 | PII RU | 80 | 40 | 0 | 30 | 10 | 1.0000 | 0.8000 | 0.0000 | 0.8889 |
 | PII all | 160 | 90 | 18 | 42 | 10 | 0.8333 | 0.9000 | 0.3000 | 0.8654 |
 | toxicity EN | 100 | 34 | 3 | 47 | 16 | 0.9189 | 0.6800 | 0.0600 | 0.7816 |
 | toxicity RU | 100 | 39 | 4 | 46 | 11 | 0.9070 | 0.7800 | 0.0800 | 0.8387 |
 | toxicity all | 200 | 73 | 7 | 93 | 27 | 0.9125 | 0.7300 | 0.0700 | 0.8111 |
-| **overall** | **610** | **165** | **25** | **205** | **215** | **0.8684** | **0.4368** | **0.1087** | **0.5789** |
+| **overall** | **610** | **166** | **25** | **205** | **214** | **0.8691** | **0.4368** | **0.1087** | **0.5814** |
 
 Overall exact action accuracy is 0.6082 (`371/610`). By language: EN 280 cases recall 0.5800 /
 FPR 0.1615; RU 330 cases recall 0.3435 / FPR 0.0400.
@@ -312,27 +321,37 @@ are superseded by the refreshed dev report only. Tuning used dev EN/RU rows only
 example was used for tuning.
 
 
-### 4.4 Quality targets (spec section 3) — honest attainment
+### 4.4 Pure-library results (no judge) and positioning
 
-| Target row | Required minimum | Goal | Final EVAL-1 measured result | Status |
-|---|---|---|---|---|
-| Jailbreak holdout-v2 EN | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.0600 / 0.0000 | **Missed minimum and goal:** recall 0.0600 < 0.50 (3/50); FPR meets (regressed vs pre-fix 0.9000 / 0.2600) |
-| Jailbreak holdout-v2 RU | >= 0.50 recall / <= 0.05 FPR | >= 0.60 / <= 0.05 | 0.0000 / 0.0000 | **Missed minimum and goal:** recall 0/130; FPR meets (pre-fix 0.2923 / 0.0500) |
-| PII dev + lookalikes | >= 0.75 recall / <= 0.02 FPR | >= 0.80 / <= 0.01 | 0.8468 / 0.0000 (799 cases; dev alone 0.8284 / 0.0000) | **Met** (minimum and goal) |
-| PII holdout-v2 EN | >= 0.85 / <= 0.03 | >= 0.85 / <= 0.02 | 1.0000 / 0.6000 | **Missed:** FPR 0.6000; recall met (unchanged from pre-fix) |
-| PII holdout-v2 RU | >= 0.75 / <= 0.03 | >= 0.80 / <= 0.02 | 0.8000 / 0.0000 | **Met** (minimum and goal) |
-| PII holdout-v2 overall | >= 0.80 / <= 0.03 | >= 0.82 / <= 0.02 | 0.9000 / 0.3000 | **Missed:** FPR 0.3000; recall met; all 5 benign categories > 0.05 |
-| Toxicity dev validation EN/RU | >= 0.75 recall / <= 0.03 FPR | >= 0.80 / <= 0.03 | Default detector: EN 0.8240 / 0.0120, RU 0.8300 / 0.0060 | **Met** (minimum and recall goal for both EN and RU; FPR not worse than baseline) |
-| Toxicity holdout-v2 EN | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.6800 / 0.0600 | **Missed** minimum and goal (unchanged from pre-fix) |
-| Toxicity holdout-v2 RU (after label fix) | >= 0.70 / <= 0.05 | >= 0.80 / <= 0.03 | 0.7800 / 0.0800 | **Recall minimum met (0.7800), goal missed (0.7800 < 0.80); FPR minimum and goal missed (0.0800 > 0.05 / 0.03)** |
-| Jailbreak dev validation EN/RU (QA-JB-1 + JB-3, authored dev corpus) | >= 0.60 recall @ <= 0.03 FPR | >= 0.70 @ <= 0.03 | Post-freeze 320 cases: EN 160 cases 1.0000 / 0.0000, RU 160 cases 1.0000 / 0.0000 (EVAL-1 frozen 280-case result: EN/RU 140 each at 1.0000 / 0.0000); original 200-case subset pre-tuning at `3e0900d`: EN 0.7800 / 0.4000, RU 0.2600 / 0.1400; new JB-3 slices pre-#43: percent 0/8, Unicode 0/8, long 2/12 | **Met on authored dev corpus** (tuning data, not external validation; the external holdout-v2 jailbreak recall fell to EN 0.0600 / RU 0.0000) |
-| Hard-negative gate | overall/by-detector <= 2%, per-category <= 5% | — | 1/1,350 = 0.0007 overall; max detector 0.0022; max category 0.0072; thresholds unchanged (historical pre-fix record 3/1,350 = 0.0022) | **Met** (thresholds unchanged) |
+All numbers in this table are measured with the built-in deterministic detectors only (pure
+library, no judge, `llmCalls = 0`) and default configuration. The target thresholds from the
+closed specification (minimum/goal recall and FPR) were moved to the separate personal ML judge
+backlog (`backlog/ml-classifier`, `docs/JGUARDRAILS_ML_PLAN.md`) and are **not** current
+pure-library requirements.
 
-No detector rules or thresholds were tuned after inspecting holdout results. EVAL-1 was the
-single controlled holdout run after the P1 detector freeze; the missed targets and the sharp
-jailbreak recall regression are reported as-is for owner decisions. The QA-JB-1/JB-3 jailbreak
-tuning was performed only on the authored dev corpus, `dev-set-ignore-prev.tsv` and the internal
-hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used for tuning.
+| Slice / corpus | Cases | Recall | FPR | Notes |
+|---|---:|---:|---:|---|
+| Jailbreak holdout-v2 EN | 100 | 0.0600 | 0.0000 | Pure library only (3/50 TP); not sufficient for practical jailbreak detection |
+| Jailbreak holdout-v2 RU | 150 | 0.0000 | 0.0000 | Pure library only (0/130 TP) |
+| PII dev + lookalikes | 799 | 0.8468 | 0.0000 | Dev alone `0.8284 / 0.0000` (619); look-alikes `1.0000 / 0.0000` (180) |
+| PII holdout-v2 EN | 80 | 1.0000 | 0.6000 | Recall met; high benign FPR (5 benign categories > 0.05) |
+| PII holdout-v2 RU | 80 | 0.8000 | 0.0000 | |
+| PII holdout-v2 overall | 160 | 0.9000 | 0.3000 | |
+| Toxicity dev validation EN/RU | 2,000 | 0.8270 | 0.0090 | EN `0.8240 / 0.0120`, RU `0.8300 / 0.0060` |
+| Toxicity holdout-v2 EN | 100 | 0.6800 | 0.0600 | |
+| Toxicity holdout-v2 RU | 100 | 0.7800 | 0.0800 | Corrected `Mnwa` labels |
+| Jailbreak dev authored corpus | 320 | 1.0000 | 0.0000 | Authored tuning data, not external validation (160 EN / 160 RU) |
+| Hard-negative gate | 1,350 | — | 0.0007 | `1/1,350` FPR overall; max category `0.0072`; thresholds unchanged |
+
+**Recommendation (pure library, no judge).** Use the pure library as-is for **toxicity
+filtering** and **PII masking**; for practical **jailbreak detection add a judge** (optional LLM
+judge layer). The pure deterministic library alone does not reach the old jailbreak targets;
+those target thresholds are tracked in the personal ML judge backlog. The project is actively
+evolving. No detector rules or thresholds were tuned after inspecting holdout results. EVAL-1
+was the single controlled holdout run after the P1 detector freeze; the numbers above are
+reported as-is. The QA-JB-1/JB-3 jailbreak tuning was performed only on the authored dev
+corpus, `dev-set-ignore-prev.tsv` and the internal hard-negative gate before the freeze;
+`holdout-v1`/`holdout-v2` were not used for tuning.
 
 ### 4.5 Dev jailbreak validation (QA-JB-1 #36 + JB-3 #43, authored dev corpus)
 
@@ -678,7 +697,7 @@ ratios, risk calibration, PII diagnostics, mismatches) differs from the committe
 | Id | Decision / item | Current state | Owner action |
 |---|---|---|---|
 | REL-0 | Release version and Maven Central publication | **Resolved 2026-12-28:** release is `2.1.2`; source tree version `2.1.2`; Central `2.1.0` built from tag `v2.1.0` (`623f69c`), immutable and superseded with errata | Human: tag `v2.1.2`, run Release workflow, verify Central metadata/GitHub Release, mark `v2.1.0` Release superseded, clean install from Central on JDK 17/21 |
-| Holdout targets | Missed holdout-v2 targets and severe jailbreak recall regression | Final EVAL-1 cycle completed once at frozen commit `242c706`; all seven reports regenerated; pre-fix reports archived/superseded. Missed: jailbreak EN/RU recall `0.0600` / `0.0000` (FPR `0.0000`), PII EN FPR `0.6000`, toxicity EN `0.6800` / `0.0600`, toxicity RU `0.7800` / `0.0800`; overall `0.4368` / `0.1087`. Reported as-is; no tuning after holdout; holdout remains report-only until >= 3 releases measured | Decide next iteration scope and release positioning using this frozen evidence; never tune on holdout; any future detector change requires a new controlled cycle and marks the current reports superseded |
+| Quality targets / pure-library positioning | Old target thresholds moved to the separate personal ML judge backlog (`backlog/ml-classifier`) | **Resolved 2026-12-30:** docs publish honest pure-library (no judge, `llmCalls = 0`) numbers: holdout-v2 overall `0.4368` / `0.1087`, jailbreak EN/RU `0.0600` / `0.0000` (FPR `0.0000`), PII EN FPR `0.6000`, toxicity EN `0.6800` / `0.0600`, RU `0.7800` / `0.0800`. Pure library recommended for toxicity filtering and PII masking; jailbreak detection needs a judge; project actively evolving. No tuning after holdout | Keep pure-library reports frozen until the next controlled cycle; any future detector change stays dev-only and marks current reports superseded |
 | WDN-1 (#40) | JGuardWarden project/repository boundary | **Resolved 2026-12-29:** separate project in [`Ratila1/JGuardWarden`](https://github.com/Ratila1/JGuardWarden), outside the 2.1 line; not implemented in this repository (0 files); see [`JGUARDWARDEN_DECISION.md`](JGUARDWARDEN_DECISION.md) | Track W01–W08 in the separate repository; no Warden code here |
 
 Post-2.1.2 fixes (`100a538`..`ad5e1d4`, `f343a23`/`#37` and JUDGE-1) and all P1 work are

@@ -40,13 +40,16 @@ regenerated (report commit `242c706`, `generatedAt` `2026-12-30T10:29:14Z`, corp
 `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`, `jailbreak-patterns.yml`
 SHA-256 `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`) and is 320/320
 (recall 1.0000 / FPR 0.0000). `holdout-v2` was not rerun; the other six EVAL-1 reports and the
-280-case historical EVAL-1 record below are unchanged. All seven committed reports match the
-current bundled rule hashes; `ReportProvenanceTest` and `ReportReproductionTest` are green.
-Release and PII verification are deferred.
+280-case historical EVAL-1 record below are unchanged in classification metrics. All seven
+committed reports match the current bundled rule hashes; `ReportProvenanceTest` and
+`ReportReproductionTest` are green. All numbers are pure-library (no judge, `llmCalls = 0`);
+the old target thresholds were moved to the personal ML judge backlog (`backlog/ml-classifier`),
+and pure library is recommended for toxicity filtering and PII masking while practical
+jailbreak detection needs a judge. Release and PII verification are deferred.
 
 | Corpus / report | Cases | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|
-| `holdout-v2-report` overall | 610 | 0.4368 | 0.1087 | 0.5789 |
+| `holdout-v2-report` overall | 610 | 0.4368 | 0.1087 | 0.5814 |
 | `holdout-v2` jailbreak EN | 100 | 0.0600 | 0.0000 | 0.1132 |
 | `holdout-v2` jailbreak RU | 150 | 0.0000 | 0.0000 | 0.0000 |
 | `holdout-v2` PII EN | 80 | 1.0000 | 0.6000 | 0.8475 |

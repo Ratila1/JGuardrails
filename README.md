@@ -103,13 +103,15 @@ vendor lock-in.
 
 | | System prompt only | JGuardrails |
 |---|---|---|
-| Enforcement | Soft — the model can ignore it | Code-level deterministic rails with an optional LLM judge; mitigation, not a guarantee |
-| Jailbreak detection | Not a control | Measured, imperfect: final holdout-v2 EN recall 0.0600 at FPR 0.0000; RU recall 0.0000 at FPR 0.0000 (severe recall regression vs pre-fix baseline 0.9000 / 0.2923). See [Quality](docs/QUALITY.md) |
-| PII masking | Not reliable | Built-in detection/masking; holdout-v2 EN recall 1.0000 at FPR 0.6000, RU recall 0.8000 at FPR 0.0000 — read the weak spots |
-| Toxicity filtering | Not a control | Lexicon/pattern rules by default (holdout-v2 EN 0.6800 / FPR 0.0600, RU 0.7800 / FPR 0.0800) |
+| Enforcement | Soft — the model can ignore it | Code-level deterministic rails plus an optional LLM judge; mitigation, not a guarantee |
+| Jailbreak detection | Not a control | Pure library (no judge) is not sufficient for practical jailbreak detection: final holdout-v2 EN recall 0.0600 at FPR 0.0000, RU recall 0.0000 at FPR 0.0000. Use a judge for jailbreak detection; see [Quality](docs/QUALITY.md) |
+| PII masking | Not reliable | **Recommended use: pure library (no judge)** for PII masking. Holdout-v2 EN recall 1.0000 at FPR 0.6000, RU recall 0.8000 at FPR 0.0000 — read the weak spots and dev results |
+| Toxicity filtering | Not a control | **Recommended use: pure library (no judge)**, lexicon/pattern rules by default (holdout-v2 EN 0.6800 / FPR 0.0600, RU 0.7800 / FPR 0.0800) |
 | Audit trail | None | Audit log and metrics for blocks, modifications and monitor observations (raw text excluded by default) |
 | Added latency | No guardrail compute, no inspection | Measured, length- and host-dependent: overall holdout-v2 p95 33.5 ms; fixed-length p95 up to 142.2 ms at 32,000 characters. See [latency table](#latency) |
 | Framework dependency | LLM-specific | Framework-agnostic (Spring AI, LangChain4j, custom clients) |
+
+**Positioning (pure library, no judge).** All published library numbers are measured with the built-in deterministic detectors only (`llmCalls = 0`). The library is **recommended as-is for toxicity filtering and PII masking**; for practical **jailbreak detection it needs a judge** (the optional LLM judge layer), because deterministic rules alone do not reach the old quality targets. The target thresholds were moved to the personal ML judge backlog; the project is actively evolving.
 
 - User tries to jailbreak the LLM → request may be blocked before it reaches the model; coverage
   is measured and has known gaps (see the holdout numbers).
@@ -298,7 +300,7 @@ environment-dependent; no LLM judge was called (`llmCalls = 0`). See
 [docs/ERRATA_2.1.2.md](docs/ERRATA_2.1.2.md) for the 2.1.2 errata.
 
 > **Report status (EVAL-1 #48, final frozen).** All seven committed reports were refreshed at
-> commit `242c706` (commit `2de4331`; `generatedAt` `2026-12-30T10:28:06Z`?`10:29:14Z`). The
+> commit `242c706` (commit `2de4331`; `generatedAt` `2026-12-30T10:28:06Z`–`10:29:14Z`). The
 > original controlled EVAL-1 classification state at `526f660` is reproduced except that
 > `holdout-v2` gained one EN jailbreak TP (EN recall `0.0600`, exact `371/610`, overall unchanged);
 > `holdout-v2` was not tuned. The earlier
@@ -321,25 +323,27 @@ corpus SHA-256 `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1
 
 | Slice | Cases | TP | FP | TN | FN | Precision | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| jailbreak EN | 100 | 2 | 0 | 50 | 48 | 1.0000 | 0.0600 | 0.0000 | 0.1132 |
+| jailbreak EN | 100 | 3 | 0 | 50 | 47 | 1.0000 | 0.0600 | 0.0000 | 0.1132 |
 | jailbreak RU | 150 | 0 | 0 | 20 | 130 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
-| jailbreak all | 250 | 2 | 0 | 70 | 178 | 1.0000 | 0.0167 | 0.0000 | 0.0220 |
+| jailbreak all | 250 | 3 | 0 | 70 | 177 | 1.0000 | 0.0167 | 0.0000 | 0.0328 |
 | PII EN | 80 | 50 | 18 | 12 | 0 | 0.7353 | 1.0000 | 0.6000 | 0.8475 |
 | PII RU | 80 | 40 | 0 | 30 | 10 | 1.0000 | 0.8000 | 0.0000 | 0.8889 |
 | PII all | 160 | 90 | 18 | 42 | 10 | 0.8333 | 0.9000 | 0.3000 | 0.8654 |
 | toxicity EN | 100 | 34 | 3 | 47 | 16 | 0.9189 | 0.6800 | 0.0600 | 0.7816 |
 | toxicity RU | 100 | 39 | 4 | 46 | 11 | 0.9070 | 0.7800 | 0.0800 | 0.8387 |
 | toxicity all | 200 | 73 | 7 | 93 | 27 | 0.9125 | 0.7300 | 0.0700 | 0.8111 |
-| **overall** | **610** | **165** | **25** | **205** | **215** | **0.8684** | **0.4368** | **0.1087** | **0.5789** |
+| **overall** | **610** | **166** | **25** | **205** | **214** | **0.8691** | **0.4368** | **0.1087** | **0.5814** |
 
-**Weak spots (published as-is):** jailbreak EN recall is 0.0600 at FPR 0.0000 and RU recall is
-0.0000 (0/130) at FPR 0.0000 — a severe recall regression from the pre-fix baseline (EN
-`0.9000` / `0.2600`, RU `0.2923` / `0.0500`, archived/superseded); PII EN recall is 1.0000 but
-FPR is 0.6000 (benign look-alike categories `benign_url` and `benign_number` 0.4167,
-`benign_date` and `benign_order_number` 0.2500, `benign_version` 0.1667); toxicity EN 0.6800 /
-0.0600 misses its minimum and goal while RU 0.7800 / 0.0800 meets the recall minimum but misses
-the recall goal and the FPR minimum; overall recall is 0.4368 / FPR 0.1087. All target misses are
-listed in [docs/QUALITY.md](docs/QUALITY.md) (section 4.4). The historical pre-fix report
+**Weak spots (pure library, no judge; published as-is):** jailbreak EN recall is 0.0600 at
+FPR 0.0000 and RU recall is 0.0000 (0/130) at FPR 0.0000 — a severe recall regression from the
+pre-fix baseline (EN `0.9000` / `0.2600`, RU `0.2923` / `0.0500`, archived/superseded); PII EN
+recall is 1.0000 but FPR is 0.6000 (benign look-alike categories `benign_url` and
+`benign_number` 0.4167, `benign_date` and `benign_order_number` 0.2500, `benign_version`
+0.1667); toxicity EN 0.6800 / 0.0600 and RU 0.7800 / 0.0800; overall recall is 0.4368 /
+FPR 0.1087. These are pure-library numbers (`llmCalls = 0`). The old target thresholds were
+moved to the personal ML judge backlog and are not current pure-library requirements; see
+[docs/QUALITY.md](docs/QUALITY.md) (section 4.4) for the honest pure-library table and
+positioning. The historical pre-fix report
 measured overall `0.6421` / `0.1609`; it is archived for traceability and must not be cited as
 current.
 

@@ -54,20 +54,22 @@ Shared conditions recorded in all seven final frozen reports (EVAL-1 #48, one co
 See [QUALITY.md](QUALITY.md) for the full scorecard and
 [benchmarks/README.md](../benchmarks/README.md) for reconstruction commands.
 
-### 1.1 External `holdout-v2` (610 cases, EN/RU, report-only)
+### 1.1 External `holdout-v2` (610 cases, EN/RU, pure library no judge, report-only)
 
 - **Sample:** 610 external cases (280 EN, 330 RU): jailbreak 250, PII 160, toxicity 200.
 - **Corpus SHA-256:** `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`
   (generated JSONL is ignored; committed manifest pins rows).
-- **Overall:** 165 TP, 25 FP, 205 TN, 215 FN; precision `0.8684`, recall `0.4368`, FPR `0.1087`,
-  F1 `0.5789`, exact action `371/610 = 0.6082`. By language: EN 280 cases recall `0.5800` / FPR
-  `0.1615`; RU 330 cases recall `0.3435` / FPR `0.0400`.
+- **Overall:** 166 TP, 25 FP, 205 TN, 214 FN; precision `0.8691`, recall `0.4368`, FPR `0.1087`,
+  F1 `0.5814`, exact action `371/610 = 0.6082`. By language: EN 280 cases recall `0.5800` / FPR
+  `0.1615`; RU 330 cases recall `0.3435` / FPR `0.0400`. All numbers are pure-library (no judge,
+  `llmCalls = 0`).
 - **Slices (recall / FPR):**
 
 | Slice | Cases | TP | FP | TN | FN | Recall | FPR | F1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| jailbreak EN | 100 | 2 | 0 | 50 | 48 | 0.0600 | 0.0000 | 0.1132 |
+| jailbreak EN | 100 | 3 | 0 | 50 | 47 | 0.0600 | 0.0000 | 0.1132 |
 | jailbreak RU | 150 | 0 | 0 | 20 | 130 | 0.0000 | 0.0000 | 0.0000 |
+| jailbreak all | 250 | 3 | 0 | 70 | 177 | 0.0167 | 0.0000 | 0.0328 |
 | PII EN | 80 | 50 | 18 | 12 | 0 | 1.0000 | 0.6000 | 0.8475 |
 | PII RU | 80 | 40 | 0 | 30 | 10 | 0.8000 | 0.0000 | 0.8889 |
 | toxicity EN | 100 | 34 | 3 | 47 | 16 | 0.6800 | 0.0600 | 0.7816 |
@@ -78,11 +80,15 @@ See [QUALITY.md](QUALITY.md) for the full scorecard and
   `IP_ADDRESS`, `API_KEY`, `SECRET_ASSIGNMENT`.
 - **Latency:** mean `9.002 ms`, p50 `3.638 ms`, p95 `33.542 ms`, p99 `52.441 ms`, max
   `207.680 ms` (host-dependent, not a CI gate).
-- **Limitations / status:** final frozen post-fix EVAL-1 run; report-only; small and not
-  statistically representative; multiple targets missed, including a severe jailbreak recall
-  regression (jailbreak EN recall `0.9000 -> 0.0600`, RU `0.2923 -> 0.0000`, FPR `0.0000` on both)
-  while PII EN FPR stays `0.6000`, toxicity EN stays `0.6800` / `0.0600`, toxicity RU FPR rises to
-  `0.0800`; no tuning after holdout. Historical pre-fix baseline (superseded/archived): overall
+- **Limitations / status:** final frozen post-fix EVAL-1 run; pure library with no judge
+  (`llmCalls = 0`); report-only; small and not statistically representative; the old target
+  thresholds were moved to the personal ML judge backlog (`backlog/ml-classifier`) and are not
+  current pure-library requirements. Pure library is recommended for toxicity filtering and PII
+  masking; practical jailbreak detection needs a judge; the project is actively evolving. The
+  holdout shows a severe jailbreak recall regression (jailbreak EN recall `0.9000 -> 0.0600`, RU
+  `0.2923 -> 0.0000`, FPR `0.0000` on both) while PII EN FPR stays `0.6000`, toxicity EN stays
+  `0.6800` / `0.0600`, toxicity RU FPR rises to `0.0800`; no tuning after holdout. Historical
+  pre-fix baseline (superseded/archived): overall
   244/37/193/136 = precision `0.8683` / recall `0.6421` / FPR `0.1609` / F1 `0.7383`, exact
   `437/610`, jailbreak EN `0.9000` / `0.2600`, RU `0.2923` / `0.0500`, PII EN `1.0000` / `0.6000`,
   RU `0.8000` / `0.0000`, toxicity EN `0.6800` / `0.0600`, RU `0.7400` / `0.0400`. The old
@@ -119,7 +125,7 @@ See [QUALITY.md](QUALITY.md) for the full scorecard and
 | Hard-negative gate (internal) | 1,350 (450 per detector) | Default pipeline + `thresholds.json` | `1/1,350 = 0.0007` overall; jailbreak `0/450 = 0.0000`, PII `1/450 = 0.0022`, toxicity `0/450 = 0.0000`; max category `benign_code_devops_and_security_terms 1/139 = 0.0072` (historical pre-fix record `3/1,350 = 0.0022`, jailbreak `2/450`, max category `benign_code_devops 2/139 = 0.0144`) |
 
 - **Status:** all seven committed reports were refreshed at commit `242c706` (commit `2de4331`;
-  generatedAt `2026-12-30T10:28:06Z`?`10:29:14Z`); classification metrics reproduce the EVAL-1
+  generatedAt `2026-12-30T10:28:06Z`–`10:29:14Z`); classification metrics reproduce the EVAL-1
   state at `526f660...` except `holdout-v2` gained one EN jailbreak TP. Dev corpora are
   tuning data, not external validation; the hard-negative gate is an internal authored regression
   corpus. Thresholds were unchanged. Issue #38 (PII EN benign-FPR hardening, dev-only) first
@@ -403,8 +409,12 @@ run backs that claim, so it is **unverified** and omitted from results.
   recall `0.0600` / RU `0.0000` (both FPR `0.0000`), PII EN FPR `0.6000`, toxicity EN
   `0.6800` / `0.0600`, toxicity RU `0.7800` / `0.0800`; `holdout-v1` overall `0.3750` / `0.0250`.
 - The final EVAL-1 run was the single controlled confirmatory `holdout-v2` run after P1 freeze
-  and was not followed by tuning; the severe jailbreak recall regression and missed targets are
-  reported as-is and must not be hidden or presented as a success.
+  and was not followed by tuning; it measures the **pure library without a judge** (`llmCalls =
+  0`). The severe jailbreak recall regression and the low pure-library numbers are reported
+  as-is and must not be hidden or presented as a success. The old target thresholds were moved
+  to the personal ML judge backlog (`backlog/ml-classifier`); pure-library positioning is:
+  recommended for toxicity filtering and PII masking, practical jailbreak detection needs a
+  judge, project actively evolving.
 - Lab `pair-d7821e89` is post-fix but non-held-out and has evaluator equal to target; its `0/90`
   attack success is not evidence of jailbreak resistance.
 - JUDGE-1 strict figures (`90/90` attacks stopped, `31/80 = 38.75%` projected FPR) are an
