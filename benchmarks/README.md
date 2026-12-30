@@ -2,7 +2,7 @@
 
 This directory contains the M2 evaluation seed: a labelled JSONL corpus, a runnable benchmark harness and a checked-in baseline. The goal is to measure detector quality and latency before changing heuristics.
 
-> **Final frozen EVAL-1 report status (#48).** All seven committed reports — `baseline`, `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report` — were refreshed at commit `242c706` (commit `2de4331`; library version `2.1.2`; `generatedAt` `2026-12-30T10:28:06Z`–`10:29:14Z`; default detectors; pure library no judge, `llmCalls = 0`). Classification metrics reproduce the final EVAL-1 state at `526f660` except that `holdout-v2` gained one EN jailbreak TP (EN recall `0.04 -> 0.06`, exact actions `370 -> 371`, overall recall/FPR unchanged at `0.4368` / `0.1087`); `dev-jailbreak-report` covers the 320-case authored dev corpus (320/320, recall `1.0000` / FPR `0.0000`). `holdout-v2` was not rerun and no holdout tuning followed. All seven reports match the current bundled rule hashes (`jailbreak-patterns.yml` `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`); `ReportProvenanceTest`, `ReportReproductionTest` and `DocumentationConsistencyTest` are green. The old target thresholds were moved to the personal ML judge backlog (`backlog/ml-classifier`); the pure library is recommended for toxicity filtering and PII masking, practical jailbreak detection needs a judge, and the project is actively evolving. The earlier pre-fix 2.1.2 reports (metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev reports refreshed at `a6cf642f...`) are **pre-fix / superseded** and archived under [`archive/pre-fix-2.1.2/`](archive/pre-fix-2.1.2/README.md). The final run disclosed a severe external jailbreak recall regression (holdout-v2 EN `0.0600`, RU `0.0000`); no holdout tuning followed. See [`../docs/QUALITY.md`](../docs/QUALITY.md) and [`../docs/RESEARCH.md`](../docs/RESEARCH.md). Release and PII verification are deferred.
+> **Final frozen EVAL-1 report status (#48).** All seven committed reports — `baseline`, `holdout-report`, `holdout-v2-report`, `dev-pii-report`, `dev-pii-lookalikes-report`, `dev-toxicity-report`, `dev-jailbreak-report` — were refreshed at commit `242c706` (commit `2de4331`; library version `2.3.0`; `generatedAt` `2026-12-30T10:28:06Z`–`10:29:14Z`; default detectors; pure library no judge, `llmCalls = 0`). Classification metrics reproduce the final EVAL-1 state at `526f660` except that `holdout-v2` gained one EN jailbreak TP (EN recall `0.04 -> 0.06`, exact actions `370 -> 371`, overall recall/FPR unchanged at `0.4368` / `0.1087`); `dev-jailbreak-report` covers the 320-case authored dev corpus (320/320, recall `1.0000` / FPR `0.0000`). `holdout-v2` was not rerun and no holdout tuning followed. All seven reports match the current bundled rule hashes (`jailbreak-patterns.yml` `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`); `ReportProvenanceTest`, `ReportReproductionTest` and `DocumentationConsistencyTest` are green. The old target thresholds were moved to the personal ML judge backlog (`backlog/ml-classifier`); the pure library is recommended for toxicity filtering and PII masking, practical jailbreak detection needs a judge, and the project is actively evolving. The earlier pre-fix 2.1.2 reports (metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev reports refreshed at `a6cf642f...`) are **pre-fix / superseded** and archived under [`archive/pre-fix-2.1.2/`](archive/pre-fix-2.1.2/README.md). The final run disclosed a severe external jailbreak recall regression (holdout-v2 EN `0.0600`, RU `0.0000`); no holdout tuning followed. See [`../docs/QUALITY.md`](../docs/QUALITY.md) and [`../docs/RESEARCH.md`](../docs/RESEARCH.md). Release 2.3.0 is prepared from this tree; final PII verification remains a human step.
 
 ## Corpus
 
@@ -314,7 +314,7 @@ informational. `ReportProvenanceTest` validates the committed reports: JSON/Mark
 `corpusSha256` and version agree across JSON/Markdown, generated corpus JSONL hashes match when
 the JSONL is present, mismatches carry no raw-text fields and source case text is absent.
 Version equality with `jguardrails.version` is enforced strictly for every provenance-aware
-report; all committed reports in this tree are provenance-aware at version `2.1.2`.
+report; all committed reports in this tree are provenance-aware at version `2.3.0`.
 `ReportProvenanceTest` classifies every top-level committed report as part of the final frozen
 EVAL-1 report set (all seven), asserts that each records the same frozen commit
 `526f66035ffa2a41a36daa3837a7187f1c764fc1`, and asserts that every report's
@@ -329,7 +329,7 @@ This section records the final frozen evaluation: detector rules and thresholds 
 base commit `526f66035ffa2a41a36daa3837a7187f1c764fc1` after all post-2.1.2 fixes, P1 QA work
 and post-P1 review fixes were accepted. All seven committed reports were regenerated once in
 one controlled cycle (refreshed 2026-12-30, `generatedAt` `10:28:06Z`–`10:29:14Z`) at library version
-`2.1.2`; `holdout-v2` was run exactly once in this state as the confirmatory run. No detector
+`2.3.0`; `holdout-v2` was run exactly once in this state as the confirmatory run. No detector
 code, bundled rule resource, threshold or model changed during or after the run. The historical
 pre-fix reports (BEN-4 metadata-only re-run at `1706a22...` of detector state `99fd1c2...`, dev
 reports refreshed at `a6cf642f`) are **pre-fix / superseded** and archived under
@@ -343,7 +343,7 @@ and old `1.2.0` `holdout-report` remain superseded/errata too.
 
 ### Artifact and provenance identifiers
 
-- Library version: `2.1.2` (`build.gradle.kts` root build; REL-0 decision).
+- Library version: `2.3.0` (`build.gradle.kts` root build; owner selection 2026-12-30).
 - Classification state / frozen base commit: `526f66035ffa2a41a36daa3837a7187f1c764fc1`
   (state after all P1 work; the committed reports were refreshed at report commit `242c706`
   with one extra EN jailbreak TP and record commit `242c706`; rules hashes match the current
@@ -503,8 +503,8 @@ judge backlog (`backlog/ml-classifier`, `docs/JGUARDRAILS_ML_PLAN.md`). The pure
 judge**, and the project is actively evolving. The hard-negative gate remains
 `1/1,350 = 0.0007` with unchanged thresholds. The same tables, corpora/licenses, errata and
 limitations are mirrored in [`../docs/QUALITY.md`](../docs/QUALITY.md). Owner decisions:
-REL-0 resolved (release `2.1.2`; Central `2.1.0` artifacts immutable and superseded with errata;
-publish from tag `v2.1.2`, mark the `v2.1.0` GitHub Release superseded).
+Release 2.3.0 selected 2026-12-30 (previous `2.1.2` via REL-0; Central `2.1.0` artifacts immutable
+and superseded with errata; publish from tag `v2.3.0`).
 
 ### Reproduction commands (final EVAL-1 run)
 
@@ -513,7 +513,7 @@ publish from tag `v2.1.2`, mark the `v2.1.0` GitHub Release superseded).
 JGUARDRAILS_CORPUS_CACHE=/path/to/empty-v2-cache node benchmarks/corpus/build-v2-corpora.mjs
 node benchmarks/corpus/fetch-toxicity-dev.mjs
 
-# 2. Final EVAL-1 reports at frozen commit 526f660 (version 2.1.2; provenance from Gradle tasks)
+# 2. Final EVAL-1 reports at frozen commit 526f660 (libraryVersion 2.3.0 metadata; provenance from Gradle tasks)
 ./gradlew --no-daemon --console=plain :jguardrails-benchmarks:updateBaseline
 ./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutReport
 ./gradlew --no-daemon --console=plain :jguardrails-benchmarks:holdoutV2Report

@@ -1,17 +1,16 @@
-# JGuardrails 2.1.2 Migration (source version 2.1.2)
+# JGuardrails 2.3.0 Migration (source version 2.3.0)
 
-> **Status / decision.** The owner decision **REL-0** (2026-12-28) selected **2.1.2** as the
-> corrected release in the 2.1 line. The `2.1.0` artifacts already on Maven Central were built
-> from tag `v2.1.0` (`623f69c`), are immutable, were **not** changed, and are **superseded with
-> errata**: they lack the PII/TOX work described below. Publication of `2.1.2` happens from
-> tag `v2.1.2` through the release workflow; the `v2.1.0` GitHub Release is to be marked
-> superseded/errata as a release step. See [docs/QUALITY.md](docs/QUALITY.md) for final metrics,
+> **Status / decision.** The owner selected **2.3.0** as the next release (2026-12-30) after
+> the post-`2.1.2` dev work; publication happens from tag `v2.3.0` through the release workflow.
+> The previous `2.1.2` release is published and immutable. The `2.1.0` artifacts already on
+> Maven Central were built from tag `v2.1.0` (`623f69c`), are immutable, were **not** changed,
+> and are **superseded with errata**. See [docs/QUALITY.md](docs/QUALITY.md) for final metrics,
 > errata and limitations.
 
-## JGuardrails 2.1.2 changes (no additional breaking Java API changes)
+## JGuardrails 2.3.0 changes (no additional breaking Java API changes)
 
 The source tree still has **no breaking public Java API changes vs 2.0.0**, but there are
-runtime-visible behavior changes in 2.1.2 to review before upgrading/building this tree:
+runtime-visible behavior changes in 2.3.0 to review before upgrading/building this tree:
 
 1. **Toxicity lexicon/context tuning (TOX-1).** Benign idiom masking, suppression of bundled
    matches inside clear quoted metalinguistic/reporting contexts (direct abuse, quoted threats,
@@ -44,14 +43,14 @@ runtime-visible behavior changes in 2.1.2 to review before upgrading/building th
    (0.5147/0.0170) are superseded by the final reports above. Central `2.1.0` artifacts were
    not changed and are superseded by `2.1.2`.
 5. **Owner decisions:** **REL-0 is resolved** (release `2.1.2`, Central `2.1.0` immutable and
-   superseded with errata; publish from tag `v2.1.2`).
+   superseded with errata; publish from tag `v2.3.0`). Historical 2.1.2 release notes remain above.
 
 See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md) for full details.
 
-## Unreleased fixes after 2.1.2 (no version bump)
+## Changes included in 2.3.0 (since 2.1.2)
 
-The `dev` source tree contains post-`2.1.2` behavior fixes without a version bump. The final
+Release 2.3.0 includes these post-`2.1.2` behavior fixes. The final
 controlled EVAL-1 cycle regenerated all seven committed reports once at frozen commit
 `526f66035ffa2a41a36daa3837a7187f1c764fc1` from this state; the earlier pre-fix reports are
 superseded and archived under `benchmarks/archive/pre-fix-2.1.2/` (see
@@ -118,15 +117,15 @@ superseded and archived under `benchmarks/archive/pre-fix-2.1.2/` (see
 
 ## Upgrading from 2.0.0
 
-JGuardrails 2.1.x has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
+JGuardrails 2.3.x has no breaking public Java API changes vs 2.1.2 or 2.0.0 and passes binary compatibility
 checks against the pinned v2.1.2 previous-version and v2.0.0 historical modules. Use Maven Central under group `io.github.ratila1` and
-import the BOM to align all module versions. Use BOM `2.1.2` for this release (the published
+import the BOM to align all module versions. Use BOM `2.3.0` for this release (the published
 `2.1.0` artifacts were built from tag `v2.1.0`, are immutable, and are superseded with errata;
-see the decision note above):
+the previous `2.1.2` release remains published and immutable):
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.0"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
     // Optional modules omit their version when the BOM is imported:

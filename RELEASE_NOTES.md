@@ -1,8 +1,57 @@
-# JGuardrails 2.1.2 — Release Notes
+# JGuardrails 2.3.0 ? Release Notes
 
+Date: 2026-12-30 ? Release: `2.3.0` (tag `v2.3.0`) ? Previous released tag: `v2.1.2` ? License: Apache-2.0
 
-> **Post-2.1.2 dev note (no release):** current `dev` reports were refreshed at commit `242c706` (commit `2de4331`), superseding the `242c706` / `242c706` report state for current development: holdout-v2 gained one EN jailbreak TP (EN recall 0.04 -> 0.06; overall 0.4368 -> 0.4368; exact 370 -> 371; FPR unchanged). Original EVAL-1 at `526f660` and the 2.1.2 release artifacts remain historical; no version/tag/Maven publication changed.
+> **Release status.** The owner selected **2.3.0** as the next release (2026-12-30) after the
+> post-`2.1.2` dev work. The `2.1.0` and `2.1.2` releases remain published and immutable; the
+> `2.1.0` Central artifacts are superseded with errata. Publication of `2.3.0` happens from tag
+> `v2.3.0` through the release workflow. There are **no breaking public Java API changes vs
+> 2.1.2 or 2.0.0**. All published detector numbers are measured with the pure deterministic
+> library and no judge (`llmCalls = 0`): the pure library is recommended for toxicity filtering
+> and PII masking; practical jailbreak detection needs a judge; the project is actively evolving.
 
+## Changes since 2.1.2
+
+- **Honest pure-library metrics and positioning:** `holdout-v2` overall recall `0.4368` / FPR
+  `0.1087` (exact `371/610`); jailbreak EN `0.0600` / RU `0.0000` (FPR `0.0000`); PII EN
+  `1.0000` / `0.6000`, RU `0.8000` / `0.0000`; toxicity EN `0.6800` / `0.0600`, RU `0.7800` /
+  `0.0800`; holdout-v1 overall `0.3750` / `0.0250`; dev PII `0.8284` / `0.0000` (combined with
+  look-alikes `0.8468` / `0.0000`), dev toxicity `0.8270` / `0.0090`, authored dev jailbreak
+  `1.0000` / `0.0000`. The old target thresholds were moved to the separate personal ML judge
+  backlog (`backlog/ml-classifier`). Reports carry `libraryVersion = 2.3.0` metadata while their
+  evaluation provenance remains frozen at commit `242c706` (no holdout tuning).
+- **Opt-in judge `COMPROMISE` verdict policy:** `llm-judge.verdict-policy: compromise` keeps
+  strict bands except masked-PII input and output Jailbreak-only `Controversial` verdicts;
+  default remains `strict`. Lab `with_judge` sample-170: strict 90/90 defended at FPR 31/80
+  (38.75%); compromise 90/90 at FPR 3/80 (3.75%); score-only 90/90 at FPR 11/80 (13.75%).
+- **Detector encoding coverage:** default `maxDecodeDepth` raised to 4 (configurable up to 32),
+  with embedded/wrapped base64 and hex token views and a benign technical-mention guard.
+- **Jailbreak coverage and dev corpus:** split coverage corpus
+  (`benchmarks/corpus/jailbreak-coverage-split.jsonl`, 48 cases: train/dev/calibration/blind),
+  five generalized patterns, and the authored dev jailbreak corpus expanded to 320 cases.
+- **Runtime opt-outs and fixes included from dev:** PII phone/date and trailing-delimiter fixes,
+  Russian `???` secret-context rule, quoted prompt-injection follow-on fix, toxicity
+  technical-object exemption fix, strict judge verdict projection/weights, fallback metadata,
+  and builder/YAML opt-outs restoring 2.1.2 behavior. See [CHANGELOG.md](CHANGELOG.md) and
+  [MIGRATION.md](MIGRATION.md).
+- **Maven Central and BOM:** use `io.github.ratila1:jguardrails-bom:2.3.0`; signed Central
+  Portal bundle, sources, javadoc, CycloneDX SBOM and binary-compatibility checks against
+  pinned v2.1.2 and v2.0.0 baselines remain in place.
+
+### Remaining release steps for 2.3.0
+
+1. Merge the release PR into `main` and tag `v2.3.0` on the merged release commit; push the tag.
+2. Let the `Release` workflow build/test, sign, upload the Central Portal bundle, wait for
+   `deploymentState=PUBLISHED`, and create the GitHub Release `v2.3.0`.
+3. Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.3.0` and the GitHub
+   Release assets/checksums/SBOM.
+4. Complete the final human PII release verification (PII review sign-off condition) and mark
+   GitHub Release `v2.1.0` superseded/errata with a pointer to `2.3.0` if still unmarked.
+5. Verify a clean consumer build/install from Maven Central with BOM `2.3.0` on JDK 17 and 21.
+
+---
+
+## Historical: JGuardrails 2.1.2 ? Release Notes
 
 Date: 2026-12-29 · Release: `2.1.2` (tag `v2.1.2`) · Previous released tag: `v2.0.0` · License: Apache-2.0
 
@@ -92,7 +141,7 @@ reports; the post-release final EVAL-1 cycle at frozen commit `526f660` regenera
   report is `benchmarks/holdout-v2-report.md` (corpus SHA-256
   `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1`, commit `99fd1c2`).
 - **Holdout-v1 report version:** the old report recorded version `1.2.0`; it was regenerated
-  in BEN-4 at `2.1.0` and re-run at library version `2.1.2` for release metadata only (same
+  in BEN-4 at `2.1.0` and re-run at version `2.1.2` for release metadata only (same
   240-case corpus, same SHA-256
   `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa`, same numbers). It remains
   historical and EN-only.

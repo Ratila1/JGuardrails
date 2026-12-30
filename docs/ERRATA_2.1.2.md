@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 
-Status: **errata for 2.1.2 evaluation documentation and the current `dev` source tree**. The
+Status: **historical errata for 2.1.2 evaluation documentation; current release is 2.3.0**. The
 source version remains `2.1.2`; no new tag, release or version bump was created. The published
 Maven Central `2.1.2` artifacts and the `v2.1.2` tag are immutable and were not changed by this
 errata.
@@ -10,7 +10,7 @@ errata.
 ## What was wrong
 
 1. **Pre-fix 2.1.2 reports were not the current evaluation state.** The reports labeled
-   `libraryVersion = 2.1.2` from commit `1706a22feb361dc429968986d680d9ffd343e174` (detector state
+   version `2.1.2` (then `libraryVersion`) from commit `1706a22feb361dc429968986d680d9ffd343e174` (detector state
    `99fd1c2`) were metadata-only refreshes of the older detector state. They were superseded by
    the EVAL-1 reports and are archived under
    [`benchmarks/archive/pre-fix-2.1.2/`](../benchmarks/archive/pre-fix-2.1.2/README.md). They must

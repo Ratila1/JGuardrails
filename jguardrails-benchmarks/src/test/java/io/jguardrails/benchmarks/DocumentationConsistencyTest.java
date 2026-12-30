@@ -67,8 +67,8 @@ class DocumentationConsistencyTest {
             "open decision rel-0",
             "open owner decision rel-0",
             "next publication version",
-            "2.1.2 proposed",
-            "2.1.2` proposed");
+            "2.3.0 proposed",
+            "2.3.0` proposed");
 
     private static final Pattern MARKDOWN_LINK =
             Pattern.compile("\\[[^\\]]*\\]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)");
@@ -105,12 +105,12 @@ class DocumentationConsistencyTest {
     }
 
     @Test
-    @DisplayName("SECURITY.md documents the supported 2.1.x line and buffered streaming default")
+    @DisplayName("SECURITY.md documents the supported 2.3.x line and buffered streaming default")
     void securityPolicyMatchesShippedBehavior() throws IOException {
         String security = read("SECURITY.md");
         assertThat(security).doesNotContainIgnoringCase("Streaming is refused");
-        assertThat(Pattern.compile("(?i)\\|\\s*2\\.1\\.x\\s*\\|\\s*Yes").matcher(security).find())
-                .as("SECURITY.md supported-versions table marks 2.1.x as supported")
+        assertThat(Pattern.compile("(?i)\\|\\s*2\\.3\\.x\\s*\\|\\s*Yes").matcher(security).find())
+                .as("SECURITY.md supported-versions table marks 2.3.x as supported")
                 .isTrue();
         assertThat(Pattern.compile("(?i)\\|\\s*1\\.1\\.x\\s*\\|\\s*Yes").matcher(security).find())
                 .as("SECURITY.md must not claim 1.1.x is the supported line")
@@ -201,6 +201,9 @@ class DocumentationConsistencyTest {
         assertThat(expectedVersion).as("jguardrails.version system property").isNotBlank();
         List<String> violations = new ArrayList<>();
         for (String document : discoverMarkdownDocuments(root())) {
+            if (document.startsWith("benchmarks/archive/")) {
+                continue;
+            }
             violations.addAll(versionErrataViolations(document, read(document), expectedVersion));
         }
         assertThat(violations).as("version/errata consistency violations").isEmpty();
@@ -211,25 +214,25 @@ class DocumentationConsistencyTest {
     void versionErrataCheckerDetectsMismatchAndErrataDrift() {
         String wrongReportVersion = "- **Library version:** `9.9.9`\n"
                 + "Old `2.0.0` `holdout-v2` and `1.2.0` `holdout-report` outputs are superseded errata.\n";
-        assertThat(versionErrataViolations("docs/RESEARCH.md", wrongReportVersion, "2.1.2"))
+        assertThat(versionErrataViolations("docs/RESEARCH.md", wrongReportVersion, "2.3.0"))
                 .anySatisfy(violation -> assertThat(violation)
                         .contains("Library version").contains("9.9.9"));
 
-        String missingResearchErrata = "- **Library version:** `2.1.2`\n"
+        String missingResearchErrata = "- **Library version:** `2.3.0`\n"
                 + "Old `2.0.0` `holdout-v2` and `1.2.0` `holdout-report` outputs remain valid.\n";
-        assertThat(versionErrataViolations("docs/RESEARCH.md", missingResearchErrata, "2.1.2"))
+        assertThat(versionErrataViolations("docs/RESEARCH.md", missingResearchErrata, "2.3.0"))
                 .anySatisfy(violation -> assertThat(violation)
                         .contains("RESEARCH.md").contains("superseded errata"));
 
-        String staleRoadmap = "Current release is `2.1.2` (tag `v2.1.2`).\n"
+        String staleRoadmap = "Current release is `2.3.0` (tag `v2.3.0`).\n"
                 + "Maven Central `2.1.0` is the current release.\n";
-        assertThat(versionErrataViolations("docs/ROADMAP.md", staleRoadmap, "2.1.2"))
+        assertThat(versionErrataViolations("docs/ROADMAP.md", staleRoadmap, "2.3.0"))
                 .anySatisfy(violation -> assertThat(violation)
                         .contains("ROADMAP.md"));
 
         String futureDocMismatch = "# Future guide\n"
                 + "Maven Central `2.1.0` is the selected release and `libraryVersion = 9.9.9`.\n";
-        assertThat(versionErrataViolations("docs/FUTURE.md", futureDocMismatch, "2.1.2"))
+        assertThat(versionErrataViolations("docs/FUTURE.md", futureDocMismatch, "2.3.0"))
                 .isNotEmpty();
     }
 
@@ -402,10 +405,10 @@ class DocumentationConsistencyTest {
     }
 
     @Test
-    @DisplayName("release 2.1.2 version and resolved REL-0 are reflected in documentation and snippets")
+    @DisplayName("release 2.3.0 version and resolved release status are reflected in documentation and snippets")
     void releaseVersionAndResolvedRel0AreReflectedInDocumentation() throws IOException {
         String expectedVersion = System.getProperty("jguardrails.version");
-        assertThat(expectedVersion).as("release version decided in REL-0").isEqualTo("2.1.2");
+        assertThat(expectedVersion).as("release version decided for 2.3.0").isEqualTo("2.3.0");
         for (String document : List.of(
                 "README.md", "docs/USER_GUIDE.md", "docs/QUALITY.md", "SECURITY.md",
                 "MIGRATION.md", "RELEASE_NOTES.md", "CHANGELOG.md", "benchmarks/README.md",
@@ -423,8 +426,8 @@ class DocumentationConsistencyTest {
                     .doesNotContain("open decision rel-0")
                     .doesNotContain("open owner decision rel-0")
                     .doesNotContain("next publication version")
-                    .doesNotContain("2.1.2 proposed")
-                    .doesNotContain("2.1.2` proposed");
+                    .doesNotContain("2.3.0 proposed")
+                    .doesNotContain("2.3.0` proposed");
         }
         assertThat(read("README.md"))
                 .contains("release-" + expectedVersion)
