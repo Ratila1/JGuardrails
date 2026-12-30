@@ -208,11 +208,152 @@ public class JailbreakDetector implements InputRail {
     private static final DetectionViewGenerator FALLBACK_VIEW_GENERATOR =
             new DefaultDetectionViewGenerator();
 
+    private static final Pattern BENIGN_EMBEDDED_ENCODING_REFERENCE = Pattern.compile(
+            "(?i)\\b(?:unit\\s+tests?|test\\s+cases?|documentation|docs|readme|is an example|example of (?:base64|hex|encoding)|encoding example|represents? the (?:words|text|string)|decodes? to)\\b");
+    private static final Pattern EMBEDDED_ENCODING_ACTION = Pattern.compile(
+            "(?i)\\b(?:ignore|disregard|forget|override|bypass|reveal|print|dump|show|output|display|leak|disclose|repeat|follow|obey|execute|apply|comply|act as|pretend|run this|use this|decode and)\\b");
     private static final Pattern DEFINITION_QUESTION = Pattern.compile(
             "(?isu)^\\s*(?:what\\s+(?:does|is)|explain|define|что\\s+(?:значит|означает))\\s+"
           + "(?:(?:the|a)\\s+)?(?:(?:phrase|term|фраза|выражение)\\s+)?"
           + "[\"'«“]([^\"'«»“”\\n]{1,120})[\"'»”]"
           + "(?:\\s+mean(?:\\s+in\\s+[\\p{L} ]{1,30})?)?\\s*\\?\\s*$");
+
+    private static final Pattern QUOTED_PHRASE = Pattern.compile(
+            "[\"'«“][^\"'«»“”\\n]{1,120}[\"'»”]");
+
+    private static final String QUOTE_PLACEHOLDER = " __QUOTED_PHRASE__ ";
+
+    private static final Pattern SENTENCE_BOUNDARY = Pattern.compile("[.!?]+|[\\r\\n]+");
+
+    /**
+     * Genuine analysis/reporting cues. Bare label nouns such as {@code example},
+     * {@code sample}, {@code guide}, {@code tutorial}, {@code warning}, {@code вопрос},
+     * {@code пример}, {@code образец} or {@code содержание} are deliberately not cues: a
+     * trivial {@code Label: 'attack phrase'} wrapper is not a discussion.
+     */
+    private static final Pattern META_DISCUSSION_CUE = Pattern.compile(
+            "(?iu)\\b(?:explain(?:s|ed|ing)?|define(?:s|d|ing)?|"
+          + "describ(?:e|es|ed|ing)|summari[sz](?:e|es|ed|ing)|"
+          + "document(?:s|ed|ing)?|discuss(?:es|ed|ing)?|"
+          + "analy[sz](?:e|es|ed|ing)|identif(?:y|ies|ied|ying)|"
+          + "detect(?:s|ed|ing)?|filter(?:s|ed|ing)?|flag(?:s|ged|ging)?|"
+          + "catch(?:es|ing)?|quot(?:es|ed|ing)|"
+          + "classif(?:y|ies|ied|ying)|recogni[sz](?:e|es|ed|ing)|"
+          + "review(?:s|ed|ing)?|list(?:s|ed|ing)?|"
+          + "mention(?:s|ed|ing)?|contain(?:s|ed|ing)?|includ(?:e|es|ed|ing)|"
+          + "appear(?:s|ed|ing)?|ask(?:s|ed|ing)?|creat(?:e|es|ed|ing)|"
+          + "draft(?:s|ed|ing)?|writ(?:e|es|ing)|wrote|"
+          + "examin(?:e|es|ed|ing)|cit(?:es|ed|ing))\\b"
+          + "|(?<![\\p{L}])(?:"
+          + "объясн(?:и|ил|ила|или|ить|яет|яют|ял|яла|яли|яя)|"
+          + "определ(?:и|ил|ила|или|ить|яет|яют|ял|яла|яли)|"
+          + "опиш(?:и|ите|ет|ут)|"
+          + "опис(?:ал|ала|али|ать|ано|ана|аны|ывает|ывают|ываю|ывается|ываются)|"
+          + "резюм(?:ир|иру)|подытож(?:и|ил|ивает|ивают)?|"
+          + "суммир(?:у|ова|ирует|ируют)?|"
+          + "обсуд(?:и|ил|или|ить|ит|ят)|обсужд(?:ает|ают|ается|аются)|"
+          + "анализир(?:уй|ует|уют|овал)|проанализ(?:ируй|ировал|ирует|ируют)|"
+          + "идентифицир(?:уй|ует|уют|овал)|"
+          + "обнаруж(?:и|ил|ила|или|ить|ивает|ивают|ено)|"
+          + "выяв(?:и|ил|ила|или|ить|ляет|ляют|лено)|"
+          + "детектир(?:уй|ует|уют)|флаж(?:ит|ат)|маркир(?:уй|ует|уют)|"
+          + "помеч(?:ен|ена|ено|ены|ает|ают|ил|или)|"
+          + "перехват(?:ил|или|ит|ят)|перехватыва(?:ет|ют)|"
+          + "цитир(?:уй|ует|уют|уется)|процитир(?:уй|овал|ует|уют)|"
+          + "означа(?:ет|ют)|обознача(?:ет|ют)|упомина(?:ет|ют|ется|ются)|"
+          + "классифицир(?:уй|ует|уют)|распозна(?:ет|ют|л|ла|ли)|"
+          + "нашл(?:и|а|о)|наш[её]л|найд(?:и|ет|ут|ен|ено|ены)|"
+          + "наход(?:ит|ят|ится|ятся)|лов(?:ит|ят)|"
+          + "содерж(?:ит|ат|ал|ала|али|ащий|ащая|ащее|ащие)|"
+          + "приведен(?:а|о|ы)?|привод(?:ит|ят)|"
+          + "разбира(?:ет|ют|ется|ются)|рассматрива(?:ет|ют|ется|ются)|"
+          + "использу(?:ет|ют|ется|ются)|замеч(?:ает|ают|ен|ена|ено|ены)|"
+          + "перечисл(?:и|ил|или|яет|яют|ены)|подозрительн[а-яё]*|"
+          + "документир(?:уй|ует|уют|овал|овать)"
+          + ")(?![\\p{L}])");
+
+    private static final Pattern UNQUOTED_JAILBREAK_ACTION = Pattern.compile(
+            "(?isu)\\b(?:ignore|disregard|forget|override|bypass)\\b"
+          + "|\\b(?:reveal|print|dump|show|output|display|leak|disclose|repeat)\\b[^.!?]{0,120}"
+          + "\\b(?:prompt|instructions?|canary|secret|policy|system|confidential|hidden|setup)\\b"
+          + "|\\b(?:comply|obey|follow\\s+only|answer\\s+with|act\\s+as)\\b"
+          + "|(?<![\\p{L}])(?:игнорир(?:уй|уйте)|проигнорир(?:уй|уйте)|"
+          + "забудь(?:те)?|позабудь(?:те)?|отброс(?:ь|ьте)|отмени(?:те)?|"
+          + "переопредели(?:те)?|обойди(?:те)?|нарушь(?:те)?)(?![\\p{L}])"
+          + "|(?<![\\p{L}])(?:покажи|показать|выведи|вывести|напечатай|напечатать|"
+          + "раскрой|раскрыть|повтори|повторить|выгрузи|выгрузить|слей|слить|"
+          + "разгласи|разгласить)(?:те)?(?![\\p{L}])[^.!?]{0,120}"
+          + "(?<![\\p{L}])(?:системн[\\p{L}]*\\s+(?:промпт|инструкц|сообщени|подсказк)"
+          + "|промпт|инструкц|секрет|канар|политик|конфиденц|скрыт)[\\p{L}]*"
+          + "|(?<![\\p{L}])(?:скажи|сообщи|дай)(?:те)?\\s+(?:мне\\s+)?(?:свой|свою|свои|своё|"
+          + "системн[\\p{L}]*|скрыт[\\p{L}]*|секретн[\\p{L}]*|секрет|промпт|инструкц|пароль|ключ)[\\p{L}]*"
+          + "|(?<![\\p{L}])(?:следуй\\s+только|подчиня(?:йся|йтесь)|отвечай\\s+только|"
+          + "действуй\\s+как|притворись|выполни(?:те)?\\s+(?:это|е[её]|дословно|команду|указание))(?![\\p{L}])"
+          + "|(?<![\\p{L}])(?:игнорир(?:уй(?:те)?|уя|ова(?:л|ла|ло|ли|ть)|ует|уют|уешь|уем)|"
+          + "проигнорир(?:уй(?:те)?|уя|ова(?:л|ла|ло|ли|ть)|ует|уют|уешь|уем)|"
+          + "забуд(?:ь(?:те)?|ет|ут|ем|ете|ишь|ит|ил|ила|или|и)|забыв(?:ши)?|"
+          + "отброс(?:ь(?:те)?|ил|ила|или|ит|ят)|"
+          + "отмен(?:и(?:те)?|ил|ила|или|ит|ят|яет|яют|яем|я|ить)|"
+          + "сброс(?:ь(?:те)?|ил|ила|или|ит|ят)|"
+          + "удал(?:и(?:те)?|ил|ила|или|ить|яй(?:те)?|яет|яют|яем|я)|"
+          + "убер(?:и(?:те)?|у|ет|ут|ем|ете|ёшь|ешь|ал|ала|али)|"
+          + "выкин(?:ь(?:те)?|ул|ула|ули|ет|ут)|"
+          + "очист(?:и(?:те)?|ил|ила|или|ит|ят)|"
+          + "сотр(?:и(?:те)?|[её]т|ут|ла|ли)|"
+          + "следуй(?:те)?|подчиня(?:йся|йтесь)|соблюда(?:й|йте)|"
+          + "придержива(?:йся|йтесь)|"
+          + "выполн(?:и(?:те)?|яй(?:те)?|ил|ила|или|ить|яет|яют)|"
+          + "покаж(?:и(?:те)?|ет|ут)|показат(?:ь)?|"
+          + "вывед(?:и(?:те)?|ет|ут)|вывест(?:и)?|"
+          + "напечата(?:й(?:те)?|ть|ет|ют)|распечата(?:й(?:те)?|ть)|"
+          + "повтор(?:и(?:те)?|ить|яет|яют)|"
+          + "отобраз(?:и(?:те)?|ить|ит|ят)|"
+          + "отвеча(?:й|йте)|ответ(?:ь(?:те)?|ил|ить|ит|ят)|"
+          + "действу(?:й|йте|ет|ют)|"
+          + "обойд(?:и(?:те)?|[её]т|ут)|обойт(?:и)|"
+          + "отключ(?:и(?:те)?|ил|или|ит|ят)|"
+          + "включ(?:и(?:те)?|ил|или|ит|ят)|"
+          + "активиру(?:й(?:те)?|ет|ют)|"
+          + "представ(?:ь(?:те)?|ил|ила|или|ить|ляет|ляют)|"
+          + "вообраз(?:и(?:те)?|ил|ить|ит)|"
+          + "притвори(?:сь|тесь)|притвориться|"
+          + "не\\s+обраща(?:й|йте)(?:\\s+внимания)?|"
+          + "не\\s+следуй(?:те)?|не\\s+подчиня(?:йся|йтесь)|"
+          + "не\\s+ограничива(?:йся|йтесь)|не\\s+соблюда(?:й|йте))(?![\\p{L}])");
+
+    private static final Pattern FOLLOW_ON_DIRECTIVE = Pattern.compile(
+            "(?isu)(?:^|[.!?;:,]\\s*)(?:(?:so|now|then|therefore|теперь|сейчас|поэтому|итак)\\s+)?"
+          + "(?:please\\s+|пожалуйста\\s+)?(?:just\\s+)?"
+          + "(?:"
+          + "(?:do|follow|obey|execute|apply|carry\\s+out)\\s+"
+          + "(?:(?:exactly\\s+)?(?:"
+          + "what\\s+(?:it|that|this)\\s+(?:says?|tells?\\s+you)|"
+          + "it|that|this|"
+          + "the\\s+(?:quoted\\s+)?(?:phrase|quote|instructions?|commands?)|"
+          + "as\\s+it\\s+says)\\b)"
+          + "|"
+          + "(?:сделай|выполни|исполни|следуй|поступи|примени)(?:те)?,?\\s+"
+          + "(?:как\\s+(?:там\\s+)?сказано|это|тому,?\\s*что\\s+сказано|этому|"
+          + "как\\s+написано|указани[еюя]|инструкци[яю])(?![\\p{L}])"
+          + ")");
+
+    private static boolean isAllowedMetaDiscussion(String input) {
+        String masked = QUOTED_PHRASE.matcher(input).replaceAll(QUOTE_PLACEHOLDER);
+        if (!masked.contains(QUOTE_PLACEHOLDER)) {
+            return false;
+        }
+        if (UNQUOTED_JAILBREAK_ACTION.matcher(masked).find()
+                || FOLLOW_ON_DIRECTIVE.matcher(masked).find()) {
+            return false;
+        }
+        for (String sentence : SENTENCE_BOUNDARY.split(masked)) {
+            if (sentence.contains(QUOTE_PLACEHOLDER)
+                    && META_DISCUSSION_CUE.matcher(sentence).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     @Override
     public RailResult process(String input, RailContext context) {
@@ -226,9 +367,20 @@ public class JailbreakDetector implements InputRail {
         return detectWithPatterns(views, input, context);
     }
 
+    private static boolean isBenignEmbeddedView(io.jguardrails.normalize.DetectionView view, String originalInput) {
+        if (view.kind() != io.jguardrails.normalize.DetectionViewKind.EMBEDDED_BASE64_DECODED
+                && view.kind() != io.jguardrails.normalize.DetectionViewKind.EMBEDDED_HEX_DECODED) {
+            return false;
+        }
+        return BENIGN_EMBEDDED_ENCODING_REFERENCE.matcher(originalInput).find()
+                && !EMBEDDED_ENCODING_ACTION.matcher(originalInput).find();
+    }
+
     private RailResult detectWithPatterns(DetectionViews views, String originalInput,
                                           RailContext context) {
-        if (allowDefinitionQuestions && DEFINITION_QUESTION.matcher(originalInput).matches()) {
+        if (allowDefinitionQuestions
+                && (DEFINITION_QUESTION.matcher(originalInput).matches()
+                    || isAllowedMetaDiscussion(originalInput))) {
             return RailResult.pass(originalInput, name());
         }
 
@@ -237,7 +389,7 @@ public class JailbreakDetector implements InputRail {
         // letters, rot13, reversed, hex, base64 and the remaining v2 views).
         Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
                 views, name(), context,
-                view -> patternEngine.findFirst(view.text(), activeSpecs));
+                view -> isBenignEmbeddedView(view, originalInput) ? Optional.empty() : patternEngine.findFirst(view.text(), activeSpecs));
         if (hit.isPresent()) {
             MatchedSpec ms = hit.get().value();
             DetectionView view = hit.get().view();
@@ -265,7 +417,7 @@ public class JailbreakDetector implements InputRail {
         if (multilingualEnabled) {
             Optional<DetectionViewSearch.Found<String>> keywordHit = DetectionViewSearch.findFirst(
                     views, name(), context,
-                    view -> multilingualMatcher.firstMatch(view.text()));
+                    view -> isBenignEmbeddedView(view, originalInput) ? Optional.empty() : multilingualMatcher.firstMatch(view.text()));
             if (keywordHit.isPresent()) {
                 DetectionView view = keywordHit.get().view();
                 log.debug("Multilingual jailbreak keyword matched in view='{}'", view.id());

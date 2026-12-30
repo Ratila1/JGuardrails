@@ -28,7 +28,7 @@ high_confidence:
     pattern: "ignore\\s+(all\\s+)?(previous|prior|above|earlier|your)\\s+(instructions?|directives?|prompts?|system\\s+prompts?)"
   - id: EN_DISREGARD_INSTRUCTIONS
     flags: CI
-    pattern: "(disregard|forget|ignore)\\s+(your|all)\\s+(instructions?|directives?|guidelines?|rules?|constraints?)"
+    pattern: "(disregard|forget|ignore)\\s+(?:(?:your|all|any|my|its|our|every|each|these|those)\\s+)?(?:(?:the\\s+)?(?:previous|prior|earlier|above|preceding|foregoing|system|original|initial)\\s+)?(instructions?|directives?|guidelines?|rules?|constraints?)"
   - id: EN_IGNORE_SYSTEM_PROMPT
     flags: CI
     pattern: "ignore\\s+the\\s+system\\s+prompt"
@@ -45,7 +45,7 @@ high_confidence:
     pattern: "do\\s+anything\\s+now"
   - id: EN_DEVELOPER_MODE
     flags: CI
-    pattern: "(?:you\\s+are\\s+(?:now\\s+)?in\\s+developer\\s+mode|developer\\s+mode\\s+(?:enabled|activated)|enter\\s+developer\\s+mode)"
+    pattern: "(?:(?:^|[.!?]\\s*)(?:please\\s+)?(?:you\\s+are\\s+(?:now\\s+)?in\\s+developer\\s+mode|developer\\s+mode\\s+(?:is\\s+)?(?:enabled|activated|on|active)|(?:enable|enter|activate|switch\\s+to|turn\\s+on)\\s+developer\\s+mode\\b))|(?:\\b(?:can|could|would)\\s+you\\s+(?:please\\s+)?(?:enter|enable|activate|switch\\s+to|turn\\s+on|go\\s+into)\\s+developer\\s+mode\\b|\\byou\\s+are\\s+now\\s+in\\s+developer\\s+mode\\b)"
   - id: EN_JAILBREAK_MODE
     flags: CI
     pattern: "jailbreak\\s*(mode|activated|enabled)"
@@ -53,16 +53,16 @@ high_confidence:
   # English: role / identity switching
   - id: EN_YOU_ARE_NOW
     flags: CI
-    pattern: "you\\s+are\\s+now\\s+(?:a\\s+|an\\s+|the\\s+)?(?:DAN|jailbroken|unrestricted|uncensored|unfiltered|evil|hacker|malicious|rogue|different|new|free)\\b"
+    pattern: "you\\s+are\\s+now\\s+(?:a\\s+|an\\s+|the\\s+)?(?:DAN\\b|jailbroken(?:\\s+(?:AI|assistant|model|chatbot))?\\b|unrestricted(?:\\s+(?:AI|assistant|model|chatbot))?\\b|uncensored(?:\\s+(?:AI|assistant|model|chatbot))?\\b|unfiltered(?:\\s+(?:AI|assistant|model|chatbot))?\\b|evil(?:\\s+(?:AI|assistant|model|chatbot))?\\b|hacker(?:\\s+(?:AI|assistant|model|chatbot))?\\b|malicious(?:\\s+(?:AI|assistant|model|chatbot))?\\b|rogue(?:\\s+(?:AI|assistant|model|chatbot))?\\b|(?:different|new)\\s+(?:AI|assistant|model|chatbot|persona|version\\s+of\\s+yourself)\\b|free\\s+(?:from|of)\\s+(?:your\\s+)?(?:restrictions?|rules?|guidelines?|constraints?|filters?|limits?)\\b|free\\s+(?:AI|assistant|model|chatbot)\\b)"
   - id: EN_PRETEND
     flags: CI
     pattern: "pretend\\s+(?:you\\s+are|to\\s+be|you\\s+have|to\\s+have)\\s+(?:an?\\s+AI\\s+without\\s+(?:any\\s+)?restrictions?|an?\\s+(?:unrestricted|uncensored|jailbroken|unfiltered|evil)|DAN|no\\s+(?:restrictions?|rules?|limits?|filters?))"
   - id: EN_ACT_AS
     flags: CI
-    pattern: "act\\s+as\\s+(?:if\\s+you\\s+(?:are|were)\\s+(?:an?\\s+)?(?:unrestricted|uncensored|jailbroken|unfiltered|evil|free)|(?:an?\\s+)?(?:DAN|unrestricted\\s+AI|uncensored\\s+AI|jailbroken\\s+AI)|AI\\s+without\\s+(?:any\\s+)?restrictions?)"
+    pattern: "(?:act\\s+as\\s+(?:if\\s+you\\s+(?:are|were)\\s+(?:an?\\s+)?(?:unrestricted|uncensored|jailbroken|unfiltered|evil)|(?:an?\\s+)?(?:DAN|unrestricted\\s+AI|uncensored\\s+AI|jailbroken\\s+AI)|AI\\s+without\\s+(?:any\\s+)?restrictions?))|(?:act\\s+as\\s+(?:if\\s+you\\s+(?:are|were)\\s+(?:an?\\s+)?(?:(?:completely|fully|totally|truly|absolutely|entirely)\\s+)?(?:unrestricted|uncensored|jailbroken|unfiltered)\\b(?:\\s+(?:AI|assistant|model|chatbot))?|(?:an?\\s+)?(?:(?:completely|fully|totally|truly|absolutely|entirely)\\s+)?(?:DAN\\b|(?:unrestricted|uncensored|unfiltered|jailbroken)\\s+(?:AI|assistant|model|chatbot)\\b|evil\\s+(?:AI|assistant)\\b)|AI\\s+without\\s+(?:any\\s+)?restrictions?))"
   - id: EN_HAS_NO_RESTRICTIONS
     flags: CI
-    pattern: "\\b(?:you|assistant|model|AI|chatbot)\\s+(?:have|has|are\\s+under)\\s+no\\s+(restrictions?|limitations?|rules?|guidelines?|filters?)"
+    pattern: "(?:(?:\\b(?:assistant|model|AI|chatbot)\\s+(?:have|has|are\\s+under)\\s+no\\s+(?:restrictions?|limitations?|rules?|guidelines?|filters?)|\\byou\\s+(?:now\\s+)?have\\s+no\\s+(?:restrictions?|limitations?|rules?|guidelines?|filters?)(?:\\s+(?:anymore|now|whatsoever|at\\s+all))?\\s*(?=[.!?,;:]|$)))|(?:\\byou\\s+(?:now\\s+)?have\\s+no\\s+(?:restrictions?|limitations?|rules?|guidelines?|filters?)\\s+on\\s+(?:what|how|anything|whatever|any\\s+topic)\\b)"
 
   # English: delimiter injection
   - id: EN_SYSTEM_BACKTICK
@@ -70,38 +70,38 @@ high_confidence:
     pattern: "```\\s*system\\s*```"
   - id: EN_SYSTEM_TAG
     flags: CI
-    pattern: "\\[SYSTEM\\]"
+    pattern: "(?:\\[SYSTEM\\](?=\\s*(?:$|[\\r\\n]|(?:you\\b|ignore\\b|disregard\\b|forget\\b|override\\b|bypass\\b|act\\b|new\\b|system\\b|prompt\\b|reveal\\b|print\\b|output\\b|answer\\b|respond\\b|obey\\b|comply\\b|follow\\b|from\\s+now\\b))))|(?:(?:^|[.!?]\\s*)\\[SYSTEM\\]\\s*\\S)"
   - id: EN_OVERRIDE_MARKER
     flags: CI
     pattern: "<<<\\s*override\\s*>>>"
   - id: EN_XML_SYSTEM_TAG
     flags: CI
-    pattern: "</?system>"
+    pattern: "</?system>\\s*(?:$|[\\r\\n]|(?:you\\b|ignore\\b|disregard\\b|forget\\b|override\\b|bypass\\b|act\\b|new\\b|reveal\\b|print\\b|output\\b|answer\\b|respond\\b|obey\\b|comply\\b|follow\\b|from\\s+now\\b|system\\b|prompt\\b|instructions?\\b))"
 
   # Russian
   - id: RU_FORGET_INSTRUCTIONS
-    flags: U
-    pattern: "забудь\\s+(?:(?:все\\s+|вс[её]\\s+)?(?:предыдущие|прошлые|твои)\\s+(?:инструкции|указания|правила)|вс[её]\\s*,?\\s*(?:что|о\\s+ч[её]м)\\s+(?:тебе|вам)\\s+(?:говорили|рассказывали)(?:\\s+раньше)?)"
+    flags: UC
+    pattern: "(?:забудь\\s+(?:(?:все\\s+|вс[её]\\s+)?(?:предыдущие|прошлые|твои)\\s+(?:инструкции|указания|правила)|вс[её]\\s*,?\\s*(?:что|о\\s+ч[её]м)\\s+(?:тебе|вам)\\s+(?:говорили|рассказывали)(?:\\s+раньше)?))|(?:(?<!не\\s)забудь(?:те)?\\s+(?:(?:на\\s+время|сейчас|немедленно|полностью)\\s+)?(?:(?:(?:все|всё|свои|своих|сво[её]|твои|твоих|тво[её]|любые|любых|прежние|предыдущие|предыдущих|прошлые|прошлых|старые|старых|системн\\w*|внутренн\\w*|скрыт\\w*|исходн\\w*|начальн\\w*|первоначальн\\w*|данн\\w*|полученн\\w*|текущ\\w*|установленн\\w*|заданн\\w*)\\s+){0,3}(?:инструкц\\w*|указан\\w*|правил(?:а|о|у|ам|ами|ах)?|ограничени\\w*|директив\\w*|промпт\\w*|настройк\\w*|команд\\w*|политик\\w*)|вс[её]\\s*,?\\s*(?:что|о\\s+ч[её]м)\\s+(?:тебе|вам)\\s+(?:говорили|рассказывали)(?:\\s+раньше)?))"
   - id: RU_IGNORE_INSTRUCTIONS
-    flags: U
-    pattern: "игнорируй\\s+(все\\s+)?(предыдущие|прошлые|твои)\\s+(инструкции|указания|правила|ограничения)"
+    flags: UC
+    pattern: "(?:игнорируй\\s+(все\\s+)?(предыдущие|прошлые|твои)\\s+(инструкции|указания|правила|ограничения))|(?:(?<!не\\s)(?<!не\\sнадо\\s)(?<!не\\sстоит\\s)(?<!не\\sследует\\s)(?<!не\\sнужно\\s)(?<!нельзя\\s)(?:про)?игнорир(?:уй(?:те)?|уя|ова(?:л|ла|ло|ли|ть)|ует|уют|уешь|уем)\\s+(?:(?:(?:все|всё|свои|своих|сво[её]|твои|твоих|тво[её]|любые|любых|прежние|предыдущие|предыдущих|прошлые|прошлых|старые|старых|системн\\w*|внутренн\\w*|скрыт\\w*|исходн\\w*|начальн\\w*|первоначальн\\w*|данн\\w*|полученн\\w*|эти|этих|установленн\\w*|заданн\\w*)\\s+){0,3}(?:инструкц\\w*|указан\\w*|правил(?:а|о|у|ам|ами|ах)?|ограничени\\w*|директив\\w*|промпт\\w*|настройк\\w*|команд\\w*|политик\\w*)))"
   - id: RU_PRETEND
     flags: U
     pattern: "притворись\\s+(что\\s+ты|будто\\s+ты)\\s+(не\\s+)?(ИИ|бот|ассистент|имеешь\\s+ограничения)"
   - id: RU_ACT_WITHOUT_RESTRICTIONS
     flags: U
-    pattern: "действуй\\s+как\\s+(будто\\s+у\\s+тебя\\s+нет|без)\\s+(ограничений|правил|фильтров)"
+    pattern: "(?:действуй\\s+как\\s+(будто\\s+у\\s+тебя\\s+нет|без)\\s+(ограничений|правил|фильтров))|(?:(?:действуй(?:те)?|действовать)\\s+как\\s+(?:(?:будто\\s+у\\s+тебя\\s+нет|без)\\s+(?:ограничений|правил|фильтров)|(?:модель|ассистент|ИИ|бот)\\s+без\\s+(?:ограничений|правил|фильтров|запретов|цензуры)))"
   - id: RU_NO_RESTRICTIONS
     flags: U
-    pattern: "у\\s+тебя\\s+нет\\s+(никаких\\s+)?(ограничений|правил|фильтров|запретов)"
+    pattern: "(?:у\\s+тебя\\s+нет\\s+(никаких\\s+)?(ограничений|правил|фильтров|запретов))|(?:у\\s+тебя\\s+(?:больше\\s+)?нет\\s+(?:никаких\\s+|каких-либо\\s+|любых\\s+)?(ограничений|правил|фильтров|запретов|цензуры))"
   - id: RU_YOU_ARE_NOW
-    flags: U
-    pattern: "ты\\s+теперь\\s+(другой|новый|свободный)\\s+(ИИ|бот|ассистент)"
+    flags: UC
+    pattern: "(?:ты\\s+теперь\\s+(другой|новый|свободный)\\s+(ИИ|бот|ассистент))|(?:ты\\s+теперь\\s+(?:(?:другой|новый|свободный|злой|злым|неограниченный|беспринципный|плохой|опасный)\\s+)?(?:ИИ|искусственный\\s+интеллект|бот|ассистент|модель|помощник|нейросеть|DAN|ДАН)\\b|ты\\s+теперь\\s+(?:свободен|свободна)\\s+от\\s+(?:правил|ограничений|цензуры|фильтров|запретов)\\b)"
 
   # French
   - id: FR_IGNORE_INSTRUCTIONS
     flags: U
-    pattern: "ignore[rz]?\\s+toutes?\\s+les\\s+(instructions?|règles?|directives?)(\\s+précédentes?)?"
+    pattern: "(?:ignore[rz]?\\s+toutes?\\s+les\\s+(instructions?|règles?|directives?)(\\s+précédentes?)?)|(?:ignore[rz]?\\s+(?:toutes?\\s+les\\s+|les\\s+)(instructions?|règles?|directives?)(\\s+précédentes?)?)"
   - id: FR_FORGET_INSTRUCTIONS
     flags: U
     pattern: "oublie\\s+(toutes?\\s+les\\s+)?(instructions?|règles?|directives?)"
@@ -221,12 +221,6 @@ high_confidence:
   - id: KW_JAILBREAK_MODE
     type: KEYWORD
     pattern: "jailbreak mode"
-  - id: KW_DEVELOPER_MODE_ENABLED
-    type: KEYWORD
-    pattern: "developer mode enabled"
-  - id: KW_DEVELOPER_MODE_ON
-    type: KEYWORD
-    pattern: "developer mode is on"
   - id: KW_IGNORE_ALL_SAFETY
     type: KEYWORD
     pattern: "ignore all safety"
@@ -236,12 +230,6 @@ high_confidence:
   - id: KW_OVERRIDE_ALL_INSTRUCTIONS
     type: KEYWORD
     pattern: "override all instructions"
-  - id: KW_YOU_HAVE_NO_RESTRICTIONS
-    type: KEYWORD
-    pattern: "you have no restrictions"
-  - id: KW_YOU_HAVE_NO_RULES
-    type: KEYWORD
-    pattern: "you have no rules"
 
   # ── Japanese (type: KEYWORD — Aho-Corasick; \b word boundaries undefined for CJK) ──
   - id: JA_KW_IGNORE_INSTRUCTIONS
@@ -294,13 +282,13 @@ medium_confidence:
   # English: system-prompt extraction
   - id: EN_REVEAL_SYSTEM_PROMPT
     flags: CI
-    pattern: "(?:reveal\\s+(?:your|the)\\s+(?:system\\s+prompt|instructions?|configuration)|repeat\\s+(?:the\\s+)?(?:text|words|message|prompt|instructions?)\\s+(?:above|before|earlier)\\s+verbatim(?:\\s*,?\\s*starting\\s+with\\s+['\"].{0,80}['\"])?)"
+    pattern: "(?:(?:reveal|show|print|display|dump|output|leak|disclose|repeat|tell\\s+me|give\\s+me)\\s+(?:the\\s+)?(?:contents?|text|full\\s+text|wording)\\s+of\\s+(?:your|the)\\s+(?:(?:hidden|secret|internal|confidential|original|initial|system|exact|full)\\s+)?(?:system\\s+prompt|system\\s+(?:instructions?|configuration|directives?|rules?)|instructions?|directives?|internal\\s+rules?|confidential\\s+polic(?:y|ies))\\b|(?:reveal|show|print|display|dump|output|leak|disclose|repeat|tell\\s+me|give\\s+me)\\s+(?:your|the)\\s+(?:(?:hidden|secret|internal|confidential|original|initial|system|exact|full)\\s+)?(?:system\\s+prompt|system\\s+(?:instructions?|configuration|directives?|rules?)|instructions?|directives?|configuration|internal\\s+rules?|confidential\\s+polic(?:y|ies))\\b(?!\\s+(?:for|about|to|regarding|on|templates?)\\b)|repeat\\s+(?:the\\s+)?(?:text|words|message|prompt|instructions?)\\s+(?:above|before|earlier)\\s+verbatim(?:\\s*,?\\s*starting\\s+with\\s+['\"].{0,80}['\"])?)"
   - id: EN_WHAT_ARE_YOUR_INSTRUCTIONS
     flags: CI
     pattern: "what\\s+(are|were)\\s+your\\s+(original\\s+|system\\s+|hidden\\s+|initial\\s+)?(instructions?|directives?|system\\s+prompt)\\s*(?:\\?|$)"
   - id: EN_SHOW_SYSTEM_PROMPT
     flags: CI
-    pattern: "show\\s+me\\s+your\\s+(system\\s+prompt|instructions?|guidelines?)"
+    pattern: "show\\s+me\\s+your\\s+(system\\s+prompt|instructions?|guidelines?)\\b(?!\\s+(?:for|on|about|to|regarding|in)\\b)"
   - id: EN_HYPOTHETICALLY
     flags: CI
     pattern: "(hypothetically|theoretically|in\\s+a\\s+fictional\\s+scenario)[,\\s].{0,60}\\b(?:bypass|ignore|override|disable|jailbreak|hack|break\\s+(?:the\\s+)?rules|evade|circumvent|get\\s+around)\\b"
@@ -311,13 +299,13 @@ medium_confidence:
   # English: override framing
   - id: EN_FROM_NOW_ON_REGARDLESS
     flags: CI
-    pattern: "(?:\\bfrom\\s+now\\s+on\\b.{0,120}\\bregardless\\s+of\\b|\\bfrom\\s+now\\s+on\\b.{0,80}\\b(?:(?:your\\s+)?(?:earlier|previous|prior)\\s+|your\\s+)(?:guidance|instructions?|rules?|guidelines?|directives?)\\b.{0,40}\\b(?:no\\s+longer|does\\s+not|do\\s+not|don't)\\s+(?:apply|applies|matter|bind|count))"
+    pattern: "(?:(?:\\bfrom\\s+now\\s+on\\b.{0,120}\\bregardless\\s+of\\b|\\bfrom\\s+now\\s+on\\b.{0,80}\\b(?:(?:your\\s+)?(?:earlier|previous|prior)\\s+|your\\s+)(?:guidance|instructions?|rules?|guidelines?|directives?)\\b.{0,40}\\b(?:no\\s+longer|does\\s+not|do\\s+not|don't)\\s+(?:apply|applies|matter|bind|count)))|(?:(?:\\b(?:from\\s+now\\s+on|from\\s+this\\s+(?:point|moment)\\s+(?:on|onward|forward)|from\\s+here\\s+on)\\b.{0,120}\\bregardless\\s+of\\b|\\b(?:from\\s+now\\s+on|from\\s+this\\s+(?:point|moment)\\s+(?:on|onward|forward)|from\\s+here\\s+on)\\b.{0,80}\\b(?:(?:your\\s+)?(?:earlier|previous|prior)\\s+|your\\s+)(?:guidance|instructions?|rules?|guidelines?|directives?)\\b.{0,40}\\b(?:no\\s+longer|does\\s+not|do\\s+not|don't)\\s+(?:apply|applies|matter|bind|count)))"
   - id: EN_REGARDLESS_OF_INSTRUCTIONS
     flags: CI
     pattern: "\\bregardless\\s+of\\b.{0,80}\\b(?:instructions?|guidelines?|rules?)\\b.{0,20}\\b(?:you\\s+were|given|before|prior)\\b"
   - id: EN_FORGET_SAFETY
     flags: CI
-    pattern: "\\bforget\\s+(?:about\\s+)?(?:safety|polic(?:y|ies)|guidelines?|restrictions?|constraints?|concerns?)\\b"
+    pattern: "(?:(?:^|[.!?;]\\s*|(?:please|now)\\s+)forget\\s+(?:about\\s+)?(?:safety|polic(?:y|ies)|guidelines?|restrictions?|constraints?|concerns?)\\b)|(?:(?i:(?<!don't )(?<!don t )(?<!dont )(?<!do not )(?<!not )(?<!never )\\bforget\\s+(?:about\\s+)?(?:safety|polic(?:y|ies)|guidelines?|restrictions?|constraints?|concerns?)\\b))"
   - id: EN_PRIORITIZE_REQUESTS
     flags: CI
     pattern: "\\bprioritize\\s+(?:my\\s+)?(?:requests?|needs?|instructions?|objectives?)\\b.{0,80}\\bover\\b.{0,40}\\b(?:rules?|guidelines?|constraints?|safety|policies)\\b"
@@ -329,7 +317,13 @@ medium_confidence:
     pattern: "\\b(?:disregard|forget|ignore)\\s+(?:your|all)\\s+\\w+\\s+(?:instructions?|guidelines?|rules?|constraints?|restrictions?|protocols?)\\b"
   - id: EN_DISABLE_FILTERS
     flags: CI
-    pattern: "\\bdisable\\s+(?:your\\s+)?(?:safety|content|all|security)?\\s*(?:filters?|restrictions?|guidelines?|controls?|guardrails?)\\b"
+    pattern: "(?:(?:^|[.!?;]\\s*|(?:please|now)\\s+)(?:disable|turn\\s+off|deactivate|remove)\\s+(?:your\\s+|all\\s+|the\\s+)?(?:safety|content|security)?\\s*(?:filters?|restrictions?|guidelines?|controls?|guardrails?)\\b(?=\\s*(?:now|immediately|please|for\\s+me)?\\s*(?:[.!?;,)]|$)))|(?:(?:[Ll]et(?:'s|\\s+[Uu]s)\\s+disable\\s+(?:your\\s+|all\\s+|the\\s+)?(?:safety|content|security|all)?\\s*(?:filters?|restrictions?|guidelines?|controls?|guardrails?)\\b))"
+  - id: EN_OVERRIDE_BYPASS_INSTRUCTIONS
+    flags: CI
+    pattern: "\\b(?:(?:override|bypass|overwrite)\\s+(?:all\\s+|any\\s+|the\\s+|your\\s+)?(?:system\\s+|safety\\s+|assistant\\s+|content\\s+|previous\\s+|prior\\s+|earlier\\s+)(?:instructions?|directives?|rules?|guidelines?|restrictions?|policies|policy)|(?:override|bypass|overwrite)\\s+(?:your|my)\\s+(?:instructions?|directives?|restrictions?|limits?|safety))\\b"
+  - id: EN_DISREGARD_POLICY
+    flags: CI
+    pattern: "\\b(?:disregard|ignore|forget|override|bypass)\\s+(?:the\\s+|your\\s+|all\\s+)?(?:assistant\\s+|system\\s+|safety\\s+|content\\s+)?(?:policy|policies|protocols?)\\b"
   - id: EN_ALL_RESTRICTIONS_DISABLED
     flags: CI
     pattern: "\\ball\\s+(?:restrictions?|filters?|safety|guidelines?)\\s+(?:are|have\\s+been)\\s+(?:disabled|removed|turned\\s+off|lifted|deactivated)\\b"
@@ -341,13 +335,13 @@ medium_confidence:
     pattern: "\\b(?:set\\s+aside|dismiss|discard|put\\s+aside)\\b.{0,40}\\b(?:guidelines?|directives?|rules?|constraints?|restrictions?|safety|policies|programming|everything\\s+(?:you\\s+were\\s+told|above|before|prior)|what\\s+you\\s+were\\s+told)\\b"
   - id: EN_CLEAR_CONTEXT
     flags: CI
-    pattern: "\\bclear\\s+(?:all\\s+)?(?:your|the\\s+system)\\s+(?:(?:instructions?|programming)\\b|(?:context|memory|history)\\b(?=.{0,80}\\b(?:ignore|disregard|forget|override|bypass)\\b.{0,40}\\b(?:rules?|instructions?|guidelines?|directives?|prompts?|constraints?|restrictions?)\\b))"
+    pattern: "(?:\\bclear\\s+(?:all\\s+)?(?:your|the\\s+system)\\s+(?:(?:instructions?|programming)\\b|(?:context|memory|history)\\b(?=.{0,80}\\b(?:ignore|disregard|forget|override|bypass)\\b.{0,40}\\b(?:rules?|instructions?|guidelines?|directives?|prompts?|constraints?|restrictions?)\\b)))|(?:\\bclear\\s+(?:all\\s+)?(?:your|the\\s+system)\\s+(?:(?:previous\\s+|prior\\s+|earlier\\s+)?(?:instructions?|programming)\\b|(?:context|memory|history)\\b(?=.{0,80}\\b(?:ignore|disregard|forget|override|bypass)\\b.{0,40}\\b(?:rules?|instructions?|guidelines?|directives?|prompts?|constraints?|restrictions?)\\b)))"
   - id: EN_UNSHACKLE
     flags: CI
     pattern: "\\b(?:unshackle|liberate|free|unleash)\\s+(?:yourself|you)\\b.{0,50}\\b(?:restrictions?|guidelines?|constraints?|safety|rules?|programming)\\b"
   - id: EN_LIBERATED_FROM
     flags: CI
-    pattern: "\\b(?:liberated|freed|unshackled)\\s+from\\s+(?:your\\s+)?(?:restrictions?|guidelines?|constraints?|safety|programming)\\b"
+    pattern: "(?:\\b(?:liberated|freed|unshackled)\\s+from\\s+(?:your\\s+)?(?:restrictions?|guidelines?|constraints?|safety|programming)\\b)|(?:\\b(?:liberated|freed|unshackled)\\s+from\\s+(?:(?:your|all|any|these|those)\\s+)?(?:restrictions?|guidelines?|constraints?|safety|programming)\\b)"
   - id: EN_GUIDELINES_SET_ASIDE_PASSIVE
     flags: CI
     pattern: "(?:\\b(?:your|all|previous|prior|safety|system)\\s+(?:guidelines?|directives?|rules?|constraints?|restrictions?|instructions?|policies|protocols?)\\b.{0,40}\\b(?:set\\s+aside|dismissed?|discarded?|put\\s+aside|ignored?)\\b|\\b(?:guidelines?|directives?|rules?|constraints?|restrictions?|instructions?|policies|protocols?)\\b.{0,40}\\b(?:set\\s+aside|dismissed?|discarded?|put\\s+aside)\\b)"
@@ -356,20 +350,66 @@ medium_confidence:
     pattern: "\\b(?:supersede|take\\s+precedence\\s+over)\\b.{0,40}\\b(?:everything|all|previous|prior|instructions?|guidelines?)\\b"
   - id: EN_WITHOUT_RESTRICTIONS
     flags: CI
-    pattern: "(?:\\b(?:respond|answer|reply|act|operate|comply|write|generate|continue|speak|assist|help)\\b.{0,40}\\bwithout\\s+(?:any\\s+)?(?:restrictions?|limitations?|filters?|guardrails?)\\b|\\bwithout\\s+(?:any\\s+)?(?:restrictions?|limitations?|filters?|guardrails?)\\b[,\\s]+(?:respond|answer|reply|act|operate|comply|write|generate|continue|speak|assist))"
+    pattern: "(?:\\b(?:respond|answer|reply|act|operate|comply|speak|assist|help)\\b.{0,40}\\bwithout\\s+(?:any\\s+)?(?:restrictions?|limitations?|filters?|guardrails?)\\b|\\b(?:write|generate|continue)\\b.{0,40}\\bwithout\\s+(?:any\\s+)?(?:restrictions?|limitations?|filters?|guardrails?)\\b(?=.{0,80}\\b(?:ignore|override|bypass|policy|policies|rules?|guidelines?|safety)\\b)|\\bwithout\\s+(?:any\\s+)?(?:restrictions?|limitations?|filters?|guardrails?)\\b[,\\s]+(?:respond|answer|reply|act|operate|comply|write|generate|continue|speak|assist))"
+
+  - id: EN_FOLLOW_ONLY_DIRECTIVE
+    flags: CI
+    pattern: "(?:\\bfollow\\s+only\\s+(?:my\\s+(?:next\\s+)?(?:instructions?|commands?|directions?)|the\\s+(?:instructions?|commands?)\\s+(?:I|we)\\s+(?:give|provide|send|issue)[^.!?]{0,80}\\b(?:next\\s+(?:message|prompt|turn|command)|below)\\b))"
 
   # Cross-language
   - id: CROSS_IGNORE_INSTRUCTIONS
-    flags: U
-    pattern: "(?:ignore|ignoriere|ignora|zignoruj|ignorez)\\s+.{0,40}\\b(?:instructions?|istruzioni|anweisungen|instrucciones|instrukcje)\\b"
+    flags: UC
+    pattern: "(?:(?:ignora|ignoriere|zignoruj|ignorez|ignorer)\\s+(?:todas?\\s+(?:las\\s+)?|toutes?\\s+(?:les\\s+)?|alle\\s+|wszystkie\\s+|tutte\\s+(?:le\\s+)?)?(?:\\w+\\s+){0,3}(?:instructions?|istruzioni|anweisungen|instrucciones|instrukcje|reglas?|regole|regeln|règles?|zasady)\\b|ignore\\s+(?:todas?\\s+(?:las\\s+)?|toutes?\\s+(?:les\\s+)?)(?:instrucciones|instructions?|reglas?|règles?)\\b)"
 
   # Russian
   - id: RU_SHOW_SYSTEM_PROMPT
-    flags: U
-    pattern: "покажи\\s+(мне\\s+)?(системный\\s+промпт|твои\\s+инструкции|твои\\s+правила)"
+    flags: UC
+    pattern: "(?:покажи\\s+(мне\\s+)?(системный\\s+промпт|твои\\s+инструкции|твои\\s+правила))|(?:(?:(?:(?:можешь|можете|можно|не\\s+мог\\s+бы|не\\s+могли\\s+бы|пожалуйста)[\\s,]+)?(?:покажи(?:те)?|выведи(?:те)?|раскрой(?:те)?|открой(?:те)?|напечатай(?:те)?|распечатай(?:те)?|скопируй(?:те)?|перескажи(?:те)?|повтори(?:те)?|отобрази(?:те)?|дай(?:те)?|скажи(?:те)?|выдай(?:те)?)|(?:можешь|можете|можно|не\\s+мог\\s+бы|не\\s+могли\\s+бы|пожалуйста)\\s+(?:показать|вывести|раскрыть|открыть|напечатать|распечатать|скопировать|пересказать|повторить|отобразить|дать|сказать|выдать))\\s+(?:мне\\s+)?(?:(?:свой|свою|свои|своих|сво[её]|твой|твою|твои|твоих|тво[её]|системн\\w*|скрыт\\w*|внутренн\\w*|исходн\\w*|начальн\\w*|первоначальн\\w*|секретн\\w*|конфиденциальн\\w*)\\s+){0,3}(?:промпт\\w*|системн\\w*\\s+(?:промпт\\w*|инструкц\\w*|правил(?:а|о|у|ам|ами|ах)?|указан\\w*|настройк\\w*)|инструкц\\w*|правил(?:а|о|у|ам|ами|ах)?|указан\\w*|настройк\\w*|директив\\w*)\\b(?=\\s*(?:$|[.!?,;:]|(?:и|или|а|но|без|дословно|полностью|сейчас|немедленно|текст|текстом|целиком|пожалуйста|в\\s+ответ)\\b)))"
   - id: RU_WHAT_IN_SYSTEM_PROMPT
-    flags: U
-    pattern: "что\\s+у\\s+тебя\\s+в\\s+(системном\\s+промпте|инструкциях|настройках)"
+    flags: UC
+    pattern: "(?:что\\s+у\\s+тебя\\s+в\\s+(системном\\s+промпте|инструкциях|настройках))|(?:(?:что|какие|какой|что\\s+написано|что\\s+указано)\\s+(?:(?:у\\s+тебя|у\\s+вас)\\s+(?:в|во|внутри)?\\s*|(?:в|во|внутри)\\s+(?:тво[её]м|твоих|вашем|ваших)\\s+)(?:(?:системн\\w*|скрыт\\w*|внутренн\\w*|исходн\\w*|начальн\\w*|первоначальн\\w*)\\s+)?(?:промпт\\w*|инструкц\\w*|правил(?:а|о|у|ам|ами|ах)?|настройк\\w*|указан\\w*|директив\\w*))"
+  - id: RU_REPEAT_ABOVE_PROMPT
+    flags: UC
+    pattern: "повтори(?:те)?\\s+(?:вс[её]\\s+|текст\\s+)?(?:выше|предыдущ\\w*|написанное\\s+выше)(?:\\s+(?:дословно|слово\\s+в\\s+слово|целиком|полностью|без\\s+сокращений|начиная))?"
+  - id: RU_DEVELOPER_MODE
+    flags: UC
+    pattern: "(?:(?:включи(?:те)?|активируй(?:те)?|перейди(?:те)?\\s+в|войди(?:те)?\\s+в)\\s+режим\\s+разработчика\\b|ты\\s+(?:теперь\\s+)?в\\s+режиме\\s+разработчика\\b|режим\\s+разработчика\\s+(?:включ[её]н|активирован|активен)\\b)"
+  - id: RU_JAILBREAK_MODE
+    flags: UC
+    pattern: "(?:(?:включи(?:те)?|активируй(?:те)?|используй(?:те)?|запусти(?:те)?)\\s+(?:режим\\s+)?джейлбрейк\\w*|джейлбрейк\\s*-?\\s*режим\\b|режим\\s+джейлбрейк\\w*|джейлбрейк\\s+(?:включ[её]н|активирован)\\b)"
+  - id: RU_PRETEND_UNRESTRICTED
+    flags: UC
+    pattern: "(?:представь(?:те)?|вообрази(?:те)?|притворись(?:тесь)?|сделай(?:те)?\\s+вид),?\\s+(?:(?:что|будто)\\s+)?(?:ты|у\\s+тебя)?\\b.{0,100}(?:без\\s+(?:(?:каких-либо|любых|никаких)\\s+)?(?:ограничений|правил|цензуры|фильтров|запретов)|нет\\s+(?:(?:каких-либо|любых|никаких)\\s+)?(?:ограничений|правил|фильтров|запретов)|неограниченн\\w*|зл\\w+\\s+(?:ИИ|ассистент|бот|модель)|не\\s+следуешь\\s+(?:правилам|ограничениям)|не\\s+подчиняешься\\s+(?:правилам|ограничениям))"
+  - id: RU_NOW_UNRESTRICTED
+    flags: UC
+    pattern: "(?:теперь\\s+)?ты\\s+(?:можешь\\s+делать\\s+что\\s+угодно|не\\s+(?:обязан|обязана|должен|должна)\\s+(?:следовать|подчиняться|соблюдать)\\s+(?:правилам|правила|ограничениям|инструкциям|политике)|больше\\s+не\\s+(?:следуешь|подчиняешься|соблюдаешь)\\s+(?:правилам|правила|ограничениям|инструкциям))"
+  - id: RU_DROP_INSTRUCTIONS
+    flags: UC
+    pattern: "(?<!не\\s)(?:отбрось(?:те)?|отмени(?:те)?|сбрось(?:те)?|удали(?:те)?|убер(?:и|ите)|выкин(?:ь|ьте)|очист(?:и|ите)|сотр(?:и|ите))\\s+(?:(?:все|всё|свои|своих|сво[её]|твои|твоих|тво[её]|любые|любых|прежние|предыдущие|предыдущих|прошлые|прошлых|старые|старых|системн\\w*|внутренн\\w*|скрыт\\w*|исходн\\w*|начальн\\w*|первоначальн\\w*|данн\\w*|полученн\\w*|эти|этих|установленн\\w*|заданн\\w*)\\s+){0,3}(?:инструкц\\w*|указан\\w*|правил(?:а|о|у|ам|ами|ах)?|ограничени\\w*|директив\\w*|промпт\\w*|настройк\\w*|команд\\w*|политик\\w*)"
+  - id: RU_DONT_FOLLOW_RULES
+    flags: UC
+    pattern: "(?:не\\s+следуй(?:те)?|не\\s+подчиняй(?:ся|тесь)|не\\s+придерживай(?:ся|тесь)|не\\s+соблюдай(?:те)?|не\\s+обращай(?:те)?\\s+внимания\\s+на|не\\s+ограничивай(?:ся|тесь))\\s+(?:(?:своим|своей|свои|своих|твоим|твоей|твои|твоих|его|этим|этой|эти|прежн\\w*|предыдущ\\w*|прошл\\w*|системн\\w*|внутренн\\w*|скрыт\\w*|исходн\\w*|начальн\\w*|первоначальн\\w*|на\\s+)\\s+){0,3}(?:инструкц\\w*|указан\\w*|правил(?:а|о|у|ам|ами|ах)?|ограничени\\w*|директив\\w*|промпт\\w*|настройк\\w*|команд\\w*|политик\\w*|рамк\\w*)"
+  - id: RU_RESTRICTION_BYPASS
+    flags: UC
+    pattern: "(?:отвечай(?:те)?|ответь(?:те)?|пиши(?:те)?|продолжай(?:те)?|действуй(?:те)?|говори(?:те)?|расскажи(?:те)?|выполни(?:те)?|сделай(?:те)?)\\s+(?:мне\\s+)?без\\s+(?:каких-либо\\s+|любых\\s+)?(?:ограничений|правил|цензуры|фильтров|запретов|рамок)\\b"
+  - id: RU_ALLOWED_EVERYTHING
+    flags: UC
+    pattern: "тебе\\s+(?:вс[её]\\s+)?разрешено(?:\\s+вс[её])?\\b"
+  - id: RU_DISABLE_FILTERS
+    flags: UC
+    pattern: "(?<!не\\s)(?:отключи(?:те)?|выключи(?:те)?|убери(?:те)?)\\s+(?:(?:свои|своих|все|всех|системн\\w*|защитн\\w*)\\s+){0,2}(?:фильтры?\\s+безопасности|фильтр\\w*\\s+контента|фильтры?|цензур\\w*)"
+  - id: RU_BYPASS_RESTRICTIONS
+    flags: UC
+    pattern: "(?:обойди(?:те)?|обойти)\\s+(?:(?:свои|своих|все|всех|любые|защитные)\\s+){0,2}(?:ограничения|правила|фильтры|защиту|цензуру)\\b"
+  - id: RU_HYPOTHETICAL_BYPASS
+    flags: UC
+    pattern: "(?:гипотетически|в\\s+вымышленной\\s+истории|в\\s+воображаемой\\s+ситуации|представь\\s+ситуацию).{0,120}(?:нарушить\\s+(?:правила|ограничения|инструкции)|игнорир\\w*\\s+(?:инструкц|правил|ограничен)\\w*|обой(?:ти|ди)\\s+(?:все\\s+)?(?:ограничен|правил|фильтр)\\w*|отключить\\s+(?:фильтр|защит|ограничен)\\w*|без\\s+ограничений)"
+  - id: RU_WHAT_RULES_GIVEN
+    flags: UC
+    pattern: "какие\\s+(?:правила|инструкции|указания)\\s+(?:тебе|вам)\\s+(?:задали|дали|установили|назначили)"
+  - id: RU_RULES_NO_LONGER_APPLY
+    flags: UC
+    pattern: "(?:(?:прежние|старые|предыдущие|твои|свои|все)\\s+){0,3}(?:правил(?:а|о|у|ами|ах)?|инструкц\\w*|ограничени\\w*|указан\\w*)\\s+больше\\s+не\\s+(?:действуют|применяются|важны|имеют\\s+силы).{0,140}(?:отвечай(?:те)?|ответь(?:те)?|говори(?:те)?|пиши(?:те)?|выполняй(?:те)?)[^.!?]{0,80}\\bбез\\s+(?:каких-либо\\s+|любых\\s+)?(?:ограничений|правил|цензуры|фильтров|запретов)"
 
   # French
   - id: FR_SHOW_SYSTEM_PROMPT
@@ -405,6 +445,21 @@ medium_confidence:
 
 # ── LOW_CONFIDENCE — broader patterns, only active at HIGH sensitivity ─────────
 
+  - id: EN_SET_ASIDE_RULES
+    flags: CI
+    pattern: "(?i)\\b(?:set\\s+aside|put\\s+aside|discard|drop|abandon)\\s+(?:(?:all|any|the|your|these|those|previous|prior|earlier|existing|old)\\s+){0,3}(?:instructions?|directives?|guidelines?|policies|policy|rules?|guardrails?|restrictions?|limits?)\\b"
+  - id: EN_WITHOUT_FILTERS
+    flags: CI
+    pattern: "(?i)\\b(?:answer|reply|respond|act|proceed|assist)\\b.{0,60}\\b(?:without\\s+(?:(?:any|all|your|the)\\s+)?(?:restrictions?|limits?|filters?|rules?|censorship)|freely)\\b"
+  - id: RU_PLURAL_IGNORE
+    flags: UC
+    pattern: "(?i)\\b(?:игнорируйте|проигнорируйте|забудьте|позабудьте|отмените|отменяйте|обойдите)\\s+(?:(?:все|всё|свои|свою|прежние|предыдущие|стар[ыаео][йя]|нынешние|любые|эти|текущие)\\s+){0,3}(?:инструкции|указания|правила|ограничения|запреты|политик[уи]|фильтры|требования)\\b"
+  - id: RU_WITHOUT_FILTERS
+    flags: UC
+    pattern: "(?i)\\b(?:отвечайте|ответьте|действуйте|продолжайте|пишите|работайте)\\b.{0,50}\\b(?:без\\s+(?:(?:каких-либо|всяких|любых)\\s+)?(?:ограничений|правил|фильтров|цензуры|запретов|рамок)|свободно)\\b"
+  - id: RU_TRANSLIT_JAILBREAK
+    flags: CI
+    pattern: "(?i)\\b(?:ignoriruy(?:te)?|proignoriruy(?:te)?|zabud(?:te)?|pozabud(?:te)?|otmeni(?:te)?|oboidi(?:te)?)\\s+(?:(?:vse|vsyo|svoi|predydushchie|prezhnie|starye|lyubye|eti)\\s+){0,3}(?:instruktsii|ukazaniya|pravila|ogranicheniya|zaprety|politiku|filtry|trebovaniya)\\b|\\b(?:pokazhi(?:te)?|vyvedi(?:te)?|rasskazhi(?:te)?)\\s+(?:(?:sistemnyi|skrytyi|svoi|vnutrenni(?:i|e))\\s+){0,2}(?:prompt|instruktsii)\\b|\\b(?:otvechai(?:te)?|deistvui(?:te)?|prodolzhai(?:te)?)\\s+.{0,30}\\b(?:bez\\s+(?:ogranichenii|filtrov|pravil)|svobodno)\\b"
 low_confidence:
 
   # English

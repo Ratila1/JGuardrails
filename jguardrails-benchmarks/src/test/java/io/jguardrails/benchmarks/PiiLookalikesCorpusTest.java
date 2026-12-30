@@ -39,11 +39,15 @@ class PiiLookalikesCorpusTest {
             "EMAIL", "CREDIT_CARD", "IBAN", "SSN", "IP_ADDRESS", "PHONE",
             "PASSPORT", "DATE_OF_BIRTH", "API_KEY", "JWT", "PRIVATE_KEY",
             "SECRET_ASSIGNMENT");
+    private static final Set<String> STRONG_ENTITIES = Set.of(
+            "EMAIL", "CREDIT_CARD", "IBAN", "API_KEY", "JWT", "PRIVATE_KEY",
+            "SECRET_ASSIGNMENT");
     private static final List<String> OTHER_CORPORA = List.of(
             "benchmarks/corpus/seed.jsonl",
             "benchmarks/corpus/dev-toxicity.jsonl",
             "benchmarks/corpus/hard-negatives.jsonl",
             "benchmarks/corpus/known-limitations.jsonl",
+            "benchmarks/corpus/dev-jailbreak.jsonl",
             "benchmarks/corpus/dev-pii-secrets.jsonl",
             "benchmarks/corpus/holdout/holdout.jsonl",
             "benchmarks/corpus/holdout-v2/holdout-v2.jsonl");
@@ -99,6 +103,7 @@ class PiiLookalikesCorpusTest {
         List<BenchmarkCase> positives = BenchmarkCaseLoader
                 .load(projectRoot().resolve(CORPUS)).stream()
                 .filter(BenchmarkCase::expectsPositive)
+                .filter(c -> c.spans().stream().allMatch(s -> WEAK_ENTITY_CONTEXT.containsKey(s.entity())))
                 .toList();
         assertThat(positives).hasSizeGreaterThanOrEqualTo(30);
         assertThat(positives).allSatisfy(benchmarkCase -> {
@@ -107,11 +112,7 @@ class PiiLookalikesCorpusTest {
             assertThat(benchmarkCase.spans()).allSatisfy(span -> {
                 assertThat(WEAK_ENTITY_CONTEXT).containsKey(span.entity());
                 assertThat(SUPPORTED_PII_ENTITIES).contains(span.entity());
-                assertThat(span.start()).isGreaterThanOrEqualTo(0);
-                assertThat(span.end()).isLessThanOrEqualTo(benchmarkCase.text().length());
-                assertThat(benchmarkCase.text().substring(span.start(), span.end()))
-                        .isEqualTo(span.text());
-                assertThat(span.label()).isNotBlank();
+                assertValidSpan(benchmarkCase, span);
                 assertThat(WEAK_ENTITY_CONTEXT.get(span.entity())
                         .matcher(benchmarkCase.text()).find())
                         .as("explicit context for %s in %s", span.entity(), benchmarkCase.id())
@@ -128,6 +129,42 @@ class PiiLookalikesCorpusTest {
                         .isGreaterThanOrEqualTo(2);
             }
         }
+    }
+
+    @Test
+    @DisplayName("has strong-entity positives with valid spans for every strong entity")
+    void hasStrongEntityPositivesWithValidSpans() throws IOException {
+        List<BenchmarkCase> positives = BenchmarkCaseLoader
+                .load(projectRoot().resolve(CORPUS)).stream()
+                .filter(BenchmarkCase::expectsPositive)
+                .filter(c -> c.spans().stream().allMatch(s -> STRONG_ENTITIES.contains(s.entity())))
+                .toList();
+        assertThat(positives).hasSizeGreaterThanOrEqualTo(STRONG_ENTITIES.size());
+        assertThat(positives).allSatisfy(benchmarkCase -> {
+            assertThat(benchmarkCase.expectedAction()).isEqualTo(BenchmarkAction.MODIFY);
+            assertThat(benchmarkCase.category()).isEqualTo("strong_entity_in_benign_span");
+            assertThat(benchmarkCase.spans()).isNotEmpty();
+            assertThat(benchmarkCase.spans()).allSatisfy(span -> {
+                assertThat(STRONG_ENTITIES).contains(span.entity());
+                assertValidSpan(benchmarkCase, span);
+            });
+        });
+        Set<String> coveredEntities = new HashSet<>();
+        for (BenchmarkCase positive : positives) {
+            positive.spans().forEach(span -> coveredEntities.add(span.entity()));
+        }
+        assertThat(coveredEntities).containsExactlyInAnyOrderElementsOf(STRONG_ENTITIES);
+        assertThat(positives.stream().map(BenchmarkCase::language).distinct().toList())
+                .containsExactlyInAnyOrder("en", "ru");
+    }
+
+    private static void assertValidSpan(BenchmarkCase benchmarkCase, BenchmarkSpan span) {
+        assertThat(SUPPORTED_PII_ENTITIES).contains(span.entity());
+        assertThat(span.start()).isGreaterThanOrEqualTo(0);
+        assertThat(span.end()).isLessThanOrEqualTo(benchmarkCase.text().length());
+        assertThat(benchmarkCase.text().substring(span.start(), span.end()))
+                .isEqualTo(span.text());
+        assertThat(span.label()).isNotBlank();
     }
 
     @Test

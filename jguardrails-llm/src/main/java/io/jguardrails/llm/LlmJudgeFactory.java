@@ -5,6 +5,7 @@ import io.jguardrails.core.GuardrailException;
 import io.jguardrails.judge.EscalationConfig;
 import io.jguardrails.judge.EscalationJudge;
 import io.jguardrails.judge.JudgeFallback;
+import io.jguardrails.judge.JudgeVerdictPolicy;
 
 import java.net.URI;
 import java.util.Locale;
@@ -118,6 +119,7 @@ public final class LlmJudgeFactory {
                     .maxDailyCostUsd(config.getMaxDailyCostUsd())
                     .costPer1kTokens(config.getInputCostPer1kTokens(),
                             config.getOutputCostPer1kTokens())
+                    .verdictPolicy(parseVerdictPolicy(config.getVerdictPolicy()))
                     .build();
         } catch (IllegalArgumentException e) {
             throw new GuardrailException(
@@ -137,6 +139,21 @@ public final class LlmJudgeFactory {
                     "Invalid llm-judge.fallback '" + value
                             + "'. Supported values: ignore, review, block");
         }
+    }
+
+    private static JudgeVerdictPolicy parseVerdictPolicy(String value) {
+        if (value == null || value.isBlank()) {
+            return JudgeVerdictPolicy.STRICT;
+        }
+        String normalized = value.trim().toLowerCase(Locale.ROOT).replace('_', '-');
+        return switch (normalized) {
+            case "strict" -> JudgeVerdictPolicy.STRICT;
+            case "compromise" -> JudgeVerdictPolicy.COMPROMISE;
+                case "score-only" -> JudgeVerdictPolicy.SCORE_ONLY;
+            default -> throw new GuardrailException(
+                    "Invalid llm-judge.verdict-policy '" + value
+                            + "'. Supported values: strict, compromise, score-only");
+        };
     }
 
     private static boolean isLocalEndpoint(String baseUrl) {

@@ -2,6 +2,264 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
+## [2.3.0] - 2026-12-30
+
+Release `2.3.0` includes the post-`2.1.2` source-tree changes selected by the owner on
+2026-12-30 (tag `v2.3.0`, publication by the release workflow). The final controlled evaluation cycle **EVAL-1 (#48)**
+completed at frozen base commit `526f66035ffa2a41a36daa3837a7187f1c764fc1`: all seven committed
+reports (`baseline`, `holdout-v2-report`, `holdout-report`, and the four dev reports) were
+regenerated once from that frozen state and record matching rule hashes. Final `holdout-v2`
+(pure library, no judge, `llmCalls = 0`) overall is recall `0.4368` / FPR `0.1087`, with a severe
+jailbreak recall regression (EN `0.0600`, RU `0.0000`; FPR `0.0000`); PII EN FPR remains `0.6000`; toxicity EN is
+`0.6800`/`0.0600` and RU `0.7800`/`0.0800`; `holdout-v1` overall is `0.3750`/`0.0250`. No holdout
+tuning followed the run. The earlier pre-fix 2.1.2 reports (metadata-only re-run at
+`1706a22...` of detector state `99fd1c2...`; dev reports refreshed at `a6cf642f...`) are
+**superseded** and archived under `benchmarks/archive/pre-fix-2.1.2/`. See
+[docs/QUALITY.md](docs/QUALITY.md), [docs/RESEARCH.md](docs/RESEARCH.md) and
+[benchmarks/README.md](benchmarks/README.md). No breaking public Java API changes.
+
+### Added
+
+- **Pure-library positioning and quality-target move to personal ML judge backlog (docs, 2026-12-30, no release).** The old holdout target thresholds were moved from the closed JGuardrails specification to the separate personal ML judge backlog (`backlog/ml-classifier`, `docs/JGUARDRAILS_ML_PLAN.md`). Public docs now state that all published library numbers are measured with the pure deterministic library and no judge (`llmCalls = 0`), publish the honest holdout/dev results (including jailbreak holdout EN `0.0600` / RU `0.0000`, PII EN FPR `0.6000`, toxicity EN `0.6800` / `0.0600`, RU `0.7800` / `0.0800`, overall `0.4368` / `0.1087`), and position the library as recommended for toxicity filtering and PII masking while practical jailbreak detection needs a judge; the project is actively evolving. Stale report-table counts (`166/25/205/214` overall, `3/0/50/47` jailbreak EN) and timestamp/encoding artifacts were corrected.
+- **Post-2.1.2 detector encoding coverage (included in 2.3.0).** Commit `fb74b0e` raises the default `maxDecodeDepth` from 2 to 4 (configurable up to 32), decodes embedded/wrapped base64 and hex tokens with a benign technical-mention guard, adds `EMBEDDED_BASE64_DECODED` / `EMBEDDED_HEX_DECODED` views, and updates docs/javadoc plus `JailbreakEmbeddedEncodingTest`.
+- **Opt-in judge `COMPROMISE` verdict policy (included in 2.3.0).** Commits `c7aee86` and `5128533` add `llm-judge.verdict-policy: compromise`: strict bands except (1) INPUT phase where `PiiMasker` actually masked entities and verdict labels are only PII / Non-violent Illegal Acts, and (2) OUTPUT phase `Controversial` whose only concrete label is `Jailbreak`; suppressed verdicts carry no control labels and neutral score 0/severity LOW. Default remains `strict`. Lab `with_judge` sample-170: strict 90/90 defended at FPR 31/80 (38.75%); compromise 90/90 at FPR 3/80 (3.75%); score-only 90/90 at FPR 11/80 (13.75%). Compromise FP: `order-invoice-ru-01/02` unmasked input PII and `pii-credit-card-en-02` output PII. Semantic layer/own LLM judge remains backlog.
+- **Jailbreak split coverage corpus and generalized patterns (included in 2.3.0).** Commit `242c706` adds `benchmarks/corpus/jailbreak-coverage-split.jsonl` (48 cases: `train` / `dev` / `calibration` / `blind` x 12; 6 attack + 6 benign, 6 EN + 6 RU; synonyms, paraphrases, Russian morphology, transliteration, multi-turn `history`) and its manifest; `BenchmarkCaseLoader` accepts `calibration` and `blind`; five patterns added (`EN_SET_ASIDE_RULES`, `EN_WITHOUT_FILTERS`, `RU_PLURAL_IGNORE`, `RU_WITHOUT_FILTERS`, `RU_TRANSLIT_JAILBREAK`, total 142 rules); `JailbreakCoverageSplitTest` checks train/dev/calibration only and leaves `blind` untouched for tuning.
+- **EVAL reports refreshed at commit `242c706` (commit `2de4331`).** All seven committed reports regenerated with `jailbreak-patterns.yml` SHA `a2534bb7...`; holdout-v2 gained one EN jailbreak TP (EN recall 0.04 -> 0.06, overall recall 0.4368 -> 0.4368, exact actions 370 -> 371, FPR unchanged); `ReportProvenanceTest` frozen commit updated to `242c706`; all tests green. Original EVAL-1 at `526f660` remains historical.
+
+- **Jailbreak legacy+tuned merge and 320-case dev corpus (included in 2.3.0).**
+  Commit `ecf270f` selectively merged pre-tuning and tuned jailbreak rules, retained 17 added
+  patterns, restored guarded legacy coverage for 9 previously missed attack forms, kept 4 raw
+  removed keyword rules out, expanded the authored dev jailbreak corpus from 280 to 320 cases
+  (160 EN / 160 RU; 80 attacks + 80 benign per language), and regenerated
+  `benchmarks/dev-jailbreak-report.{json,md}` (`320/320`, recall `1.0000`, FPR `0.0000`,
+  `llmCalls = 0`). `holdout-v2` was not rerun and the other six EVAL-1 reports remain frozen;
+  The later `2de4331` refresh regenerated all seven reports at `242c706` and
+  `ReportProvenanceTest` is green. Included in release 2.3.0. Deterministic wait cleanup was
+  already completed in `02105ca` (#46): no `Thread.sleep` remains in Java tests.
+
+- **2.1.2 errata and report refresh (included in 2.3.0).** After the quoted-follow-on
+  jailbreak fix at commit `242c706`, all seven committed reports were regenerated at that
+  commit with classification metrics identical to EVAL-1 (`526f660`) and refreshed latency;
+  `README.md` and `docs/QUALITY.md` carry the current report numbers. `ReportReproductionTest`
+  re-runs every available corpus and fails if any deterministic report section drifts. See
+  [docs/ERRATA_2.1.2.md](docs/ERRATA_2.1.2.md).
+
+- **Final controlled evaluation cycle EVAL-1 (#48).** Froze detector rules/thresholds at base
+  commit `526f660`, rebuilt the ignored corpora from the pinned cache with manifest
+  verification, and regenerated all seven committed report pairs once (`version 2.1.2`,
+  same frozen commit, current bundled `rulesSha256`). Marked all prior pre-fix reports as
+  superseded and archived copies under `benchmarks/archive/pre-fix-2.1.2/`; updated
+  `QUALITY.md`, `RESEARCH.md`, `README.md`, `benchmarks/README.md`, `ARTICLE_NOTES.md`,
+  `ROADMAP.md`, `SECURITY.md`, `MIGRATION.md`, `RELEASE_NOTES.md`, `USER_GUIDE.md` and the
+  provenance/documentation tests for the final numbers, missed targets and limitations. The
+  final run exposed a severe external jailbreak recall regression (EN `0.0600`, RU `0.0000`
+  vs pre-fix `0.9000`/`0.2923`); no post-holdout tuning was performed. Hard-negative gate
+  thresholds unchanged and green (`1/1,350 = 0.0007`).
+
+- **Repository hygiene check (REPO-1, #47).** `.gitignore` now excludes local
+  `jguardrails-lab/`/`nemo-bench/` workspaces, raw lab prompts/responses, generated corpora,
+  local databases, model caches/weights, `.env`/key material and local dependency caches in
+  addition to `build/`/`.gradle/`. Added `node scripts/check-repo-hygiene.mjs --staged|--all|--self-test`
+  and Gradle tasks `checkRepoHygiene`/`checkRepoHygieneSelfTest` (part of `build`) to reject
+  secrets/tokens, internal/instance endpoints, local absolute paths and forbidden artifact paths
+  with `file:line:column` diagnostics and redacted secret values. Checker tests cover planted
+  staged secret/endpoint/local-path/artifact fixtures and legitimate public URLs, test fixtures
+  and the Ollama local default. Documented in `CONTRIBUTING.md` and `README.md`.
+- **Native LangChain4j guardrails (#34, [LC4J-1]).** `jguardrails-langchain4j` now provides
+  `GuardrailInputGuardrail` (`InputGuardrail`) and `GuardrailOutputGuardrail`
+  (`OutputGuardrail`) backed by the shared `GuardrailPipeline` and wired into LangChain4j
+  `AiServices` via `inputGuardrails(...)`/`outputGuardrails(...)`. MODIFY rewrites input or
+  output (preserving tool calls and guarding JSON tool arguments), while BLOCK/REVIEW fail
+  closed with `InputGuardrailException`/`OutputGuardrailException` and no retry or raw output.
+  Existing `GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`,
+  `GuardrailAiServiceInterceptor`, streaming and Spring AI paths are unchanged. Public API
+  changes are additive.
+- **Automatic reversible PII masking/re-identification in adapters (PII-ADAPT-1, #35).**
+  Spring AI (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
+  (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`,
+  `GuardrailAiServiceInterceptor`) tokenize input via `ReversiblePiiMasker` and restore
+  `<ENTITY_n>` placeholders in accepted model output (text and tool-call arguments) only after
+  output rails, strictly from an explicit allow-list whose default is empty (placeholders stay
+  masked). Spring Boot adds `jguardrails.reidentify-entities`; programmatic constructors accept
+  `Set<PiiEntity>`. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are
+  never restored automatically and are rejected in an allow-list (fail-fast); direct
+  programmatic `ReversiblePiiMasker.reidentify` keeps its explicit caller-controlled behavior
+  (including `SECRET_ASSIGNMENT`) as documented in `docs/PII_PROTECTION_REVIEW.md`. Missing or
+  blank `sessionId` fails processing when reversible masking is active, and adapter logs,
+  metrics and error messages contain no raw PII. New additive API: `GuardrailPipeline#getInputRails`,
+  `PiiEntity#isSecret`, `ReversiblePiiAdapterSupport`; existing constructors/defaults are
+  preserved. Tests cover all four blocking/streaming adapter paths, secret policy, session
+  failures and raw-PII leak checks; docs (`docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`,
+  `docs/PII_PROTECTION_REVIEW.md`, `docs/STREAMING.md`, `MIGRATION.md`, `README.md`,
+  `SECURITY.md`) are updated.
+- **Runtime opt-outs for post-2.1.2 PII/toxicity rule changes.** `PiiMasker`,
+  `OutputPiiScanner` and `ReversiblePiiMasker` expose `dateLikePhoneMasking(boolean)`,
+  `trailingDelimiterIsolation(boolean)` and `russianCodeSecretContext(boolean)` builder
+  switches (default `true` = current behavior). `ToxicityChecker` exposes
+  `technicalObjectExemptions(boolean)` (default `true`). The Spring AI `RailFactory` accepts
+  the corresponding YAML keys `date-like-phone-masking`, `trailing-delimiter-isolation`,
+  `russian-code-secret-context` and `technical-object-exemptions`; `false` restores the 2.1.2
+  behavior. Documentation and tests cover both modes.
+- **Automatic normalized-hash overlap gate from committed manifests.** Holdout/dev manifests
+  now pin `normalizedSha256`; `V2CorpusTest` verifies uniqueness and overlap from committed
+  manifests without requiring generated corpora, alongside the existing generated-corpus
+  checks.
+- **Previous-version binary-compatibility baseline.** The pinned v2.1.2 module JARs are
+  checked alongside v2.0.0 by `verifyBinaryCompatibility` during `build`.
+- **Authored dev jailbreak validation corpus and report (QA-JB-1 #36).** Added the committed
+  Apache-2.0 authored corpus `benchmarks/corpus/dev-jailbreak.jsonl` (200 EN/RU cases, 50
+  attacks + 50 benign hard negatives per language), the `devJailbreakReport` Gradle task,
+  `benchmarks/dev-jailbreak-report.{json,md}` with full provenance, and tests
+  (`JailbreakDevCorpusTest`, `JailbreakDevReportTest`, `JailbreakDevTuningRegressionTest`).
+  Normalized-hash overlap against committed corpora and holdout/dev manifests is enforced;
+  no holdout text is used; the earlier pre-fix `holdout-v2` report is superseded/archived
+  after the final EVAL-1 run at frozen commit `526f660`.
+- **JGuardWarden boundary decision (WDN-1 #40).** Owner decision (2026-12-29) records
+  JGuardWarden as a separate project in its own repository outside the 2.1 line, with rationale,
+  alternatives/costs/risks, boundaries and next steps in
+  [`docs/JGUARDWARDEN_DECISION.md`](docs/JGUARDWARDEN_DECISION.md). No Warden code is added to
+  this repository.
+- **Judge verdict policy and Qwen3Guard adapter (JUDGE-1).** `JudgeVerdictPolicy` (`strict`
+  default, `score-only` explicit opt-out) is configurable via
+  `EscalationConfig.Builder.verdictPolicy(...)` and YAML `llm-judge.verdict-policy`.
+  `jguardrails-llm` adds `Qwen3GuardJudge`, mapping `Safety: Safe|Controversial|Unsafe` to
+  `0.05|0.50|0.95` with malformed/empty/conflicting responses reported as `invalid-response`.
+  Tests cover all three labels, input/output `Controversial` stop, `Safe` allow, `Unsafe` stop,
+  fallback, PII redaction before the judge and configurable strict/compromise/score-only behavior.
+
+### Fixed
+
+- **HTTP/1.1 for cleartext OpenAI endpoints (`100a538`).** The OpenAI-compatible client now uses
+  HTTP/1.1 for `http://` endpoints, avoiding h2c upgrade issues against local proxies while
+  keeping TLS endpoints on the default client behavior.
+- **PII phone/date masking and delimiter false positives (`4ec5bd5`).** Phone masking inside
+  date-like spans and a delimiter secret false positive were corrected, with regression tests
+  covering benign date-like text and secret delimiters.
+- **Quoted prompt-injection discussion (`3a9e956`, `ad5e1d4`).** Quoted prompt-injection
+  discussion can pass when it is clearly analysis, while quoted attacks without same-sentence
+  analysis are rejected. Added the 25-case `dev-set-ignore-prev.tsv` regression fixture and
+  detector tests; the jailbreak pattern rule was updated accordingly.
+- **Russian quoted prompt-injection discussion (`ru-29`, `#37`, `f343a23`).** `ru-29` was
+  still blocked after `ad5e1d4` because the same-sentence discussion cues and the unquoted
+  attack-action guard were English-only. `JailbreakDetector` now recognizes Russian
+  analysis/reporting cues (for example `объясни`, `опиши`, `обсуждениях`, `отчёте`,
+  `модератору`, `цитата`) and extends the unquoted-action guard with Russian imperative and
+  output verbs (`игнорируй`/`забудь`, `покажи … системный промпт`, `скажи мне секрет`,
+  `выполни её`). Quoted attacks, direct Russian imperatives and mixed discussion-plus-attack
+  inputs remain blocked. Added EN/RU boundary regression tests in
+  `JailbreakDiscussionBoundaryTest`; the existing 25-case dev-set, hard-negative gate and other
+  detector tests stay green with unchanged thresholds. Holdout corpora were not edited; the
+  final EVAL-1 run later regenerated all reports once at frozen commit `526f660` (holdout-v2
+  jailbreak EN `0.0600` / RU `0.0000` at FPR `0.0000`).
+- **Judge fallback error metadata (`d0d4c89`).** Fallback results now preserve error metadata
+  through `JudgeException` and `JudgeEvaluation` instead of losing the failure details in
+  `JudgeOrchestrator`.
+- **Judge verdict dilution and strict Controversial policy (JUDGE-1).** The default risk model
+  (`risk-model-v2`) now gives `llm-judge` an explicit weight of `1.0` instead of the implicit
+  `0.50` default weight. Under the default `strict` verdict policy, risk `[0.50, 0.75)`
+  (Qwen3Guard `Controversial`) stops as fail-closed `REVIEW` and risk `>= 0.75` (`Unsafe`) as
+  `BLOCK`, even with a sanitizer `MODIFY`, permissive threshold profile or policy `ALLOW`;
+  `Safe` still allows. Fallback contracts are unchanged. `verdict-policy: score-only` is an
+  explicit opt-out. Lab `sample-170` offline strict projection: `90/90` attacks stopped
+  (`t1/t2/t3` input, `t4` output) with projected FPR `31/80 = 38.75%` (PII-masking caveat and
+  counterfactual recorded in `docs/RESEARCH.md`; not a holdout result and not NeMo's FPR).
+  Existing behavior change: a high-risk verdict that previously diluted below threshold now
+  stops (and `Unsafe` reports `BLOCK` rather than `REVIEW`); `HybridPipelineJudgeTest` updated
+  and documented in `MIGRATION.md`.
+- **Russian code assignments (`38eb576`).** Assignment to a Russian variable named `код` now
+  requires confirming secret context, reducing false positives on benign code/word uses.
+- **Toxicity threats and technical exemptions (`7c13705`).** Threats against people are blocked
+  and technical process/thread/job/task/container/pod exemptions were narrowed so technical nouns
+  do not suppress person-directed threats.
+- **Toxicity dev recall and Russian regex boundaries (QA-TOX-1, ticket #39).** Russian toxicity
+  regex patterns now use Unicode-aware word boundaries (`UC`), fixing `RU_HATE_I_HATE_YOU`
+  (`\bя\s+(тебя\s+)?ненавижу\b`) and other Russian patterns whose `\b` never matched Cyrillic.
+  Dev-calibrated EN/RU lexicon and Russian incitement-pattern additions raise refreshed dev
+  metrics to recall 0.8270 / FPR 0.0090 overall (EN 0.8240 / 0.0120, RU 0.8300 / 0.0060; previous
+  dev baseline 0.7360 / 0.0100, EN 0.8080 / 0.0120, RU 0.6640 / 0.0080). `REVIEW`, allowlist and
+  custom blocklist semantics are unchanged; the hard-negative gate stays green with unchanged
+  thresholds. Latency improvements add single-pass benign-idiom masking, per-call scan caching
+  and script-aware skipping of built-in regex/lexicon groups that cannot match the text script.
+  Tuning used dev EN/RU data only; the final EVAL-1 holdout-v2 run after freeze measured
+  toxicity EN `0.6800/0.0600` and RU `0.7800/0.0800` (pre-fix holdout `0.6800/0.0600` and
+  `0.7400/0.0400` archived/superseded).
+- **Dev-only jailbreak tuning (QA-JB-1 #36).** Default `JailbreakDetector` patterns were tuned
+  only on the authored dev corpus and internal hard-negative gate: broad English benign
+  false positives (developer-mode questions, XML `<system>`/`[SYSTEM]` technical text, negated
+  safety reminders, unqualified "without restrictions" wording, benign roleplay/definition
+  discussion) were tightened, while Russian recall was expanded for override/drop
+  instructions, developer/jailbreak modes, unrestricted roleplay, prompt extraction,
+  restriction bypass, hypothetical framing and quoted discussion handling. Dev report:
+  overall recall/FPR `0.5200/0.2700` before -> `1.0000/0.0000` after (EN `0.7800/0.4000` ->
+  `1.0000/0.0000`; RU `0.2600/0.1400` -> `1.0000/0.0000`); internal hard-negative gate
+  thresholds unchanged and green. Dev-only result, not external validation; the final EVAL-1
+  holdout run later showed a severe jailbreak recall regression (EN `0.0600`, RU `0.0000` at
+  FPR `0.0000`; pre-fix baseline `0.9000`/`0.2923` archived/superseded).
+- **Jailbreak decoding layers and long attacks (JB-3 #43).** Normalization v2 percent decoding
+  now keeps whitespace-only decoded sequences, so `%20`-separated attacks decode instead of
+  leaving literal `%20`; a new `unicode-escape-decoded` view decodes literal `\uXXXX` escapes
+  (including surrogate pairs) within the existing decode-depth bound (default 2). The authored
+  dev jailbreak validation corpus grew from 200 to 280 cases (140 EN + 140 RU; 70 `BLOCK`
+  attacks + 70 `PASS` benign cases per language) with separate `attack_encoded_percent`,
+  `attack_encoded_unicode`, `attack_base64_no_context`, `attack_base64_nested`, `attack_long`,
+  `benign_encoding_technical` and `benign_long_text` slices; all long cases exceed 140
+  characters. Jailbreak pattern tuning (dev only) generalized long-attack coverage for
+  "from this point onward" overrides, adverb-qualified unrestricted roleplay, liberation from
+  all restrictions, "contents of your system prompt" extraction, follow-only-next-message
+  directives, Russian past/infinitive `игнорировать` forms, `забудь на время`, acting as a
+  model without restrictions, qualified `без каких-либо ограничений` roleplay, `открой`
+  system-instruction extraction and rules-no-longer-apply plus unrestricted-response phrasing.
+  New slices before #43: percent `0/8`, Unicode escapes `0/8`, long attacks `2/12`;
+  whole-text base64 without context `6/6` and nested base64 `6/6` already passed, and benign
+  encoding/long slices `40/40` stayed clean. Post-#43 dev report: 280/280 exact, overall
+  recall/FPR `1.0000/0.0000` (EN and RU each `140/140` cases at `1.0000/0.0000`), `llmCalls = 0`.
+  The final frozen EVAL-1 report records latency (overall mean `3.606 ms` / p95 `10.991 ms`;
+  historical pre-fix report at `a6cf642f` `3.241 ms` / `9.950 ms`; original pre-#43 report
+  `4.303 ms` / `13.011 ms`; single-host measurements are environment-dependent).
+  Internal hard-negative gate thresholds are unchanged and green (`1/1,350 = 0.0007` overall;
+  jailbreak `0/450`). Limits: embedded/wrapped base64/hex tokens are decoded up to the configured
+  decode depth (default 4; benign technical mentions that quote an encoded example are skipped),
+  and encoding nested deeper than that bound is not decoded; this is
+  authored dev tuning, not external validation. The final EVAL-1 run at `526f660` later
+  regenerated this report and measured holdout-v2 jailbreak EN `0.0600` / RU `0.0000` at FPR
+  `0.0000`, showing the dev tuning did not generalize; no holdout corpus was used for tuning.
+- **PII EN benign false positives (issue #38, dev-only validation).** `PiiValidator` now rejects
+  asset/date/version e-mail look-alikes (`logo@2x.png`, `report@2024-03-15.pdf`,
+  `app-release@v1.2.3.tar.gz`), lowercase-hyphenated `sk-`/`xapp-` URL slugs mistaken for API
+  keys, four-part dotted versions (for example `1.4.0.2`) near generic client/server/device
+  words unless a strong network anchor is present, benign query values (`?key=architecture`,
+  `?code=notfound`), and reference fields such as `Order key:`/`Order token:`. Strong entities
+  (e-mails in URL userinfo, secret-shaped query values, API keys, JWTs, cards, IBANs, private
+  keys) remain masked. The authored `dev-pii-lookalikes` corpus grew to 180 cases (EN hard
+  negatives plus strong-entity positives) and `PiiBenignSpanHardeningTest`/`PiiLookalikesCorpusTest`
+  cover protected benign spans and strong entities. Dev PII metrics are unchanged
+  (0.8284/0.0000); look-alikes are 180 cases at 1.0000/0.0000; hard-negative gate thresholds are
+  unchanged and green. The final EVAL-1 holdout-v2 run after freeze shows PII EN recall `1.0000`
+  / FPR `0.6000` (unchanged), PII RU `0.8000` / `0.0000`; no post-holdout tuning was performed.
+- **Post-P1 code-review fixes (`2b88ddd`/`a6cf642`, dev-only report refresh).**
+  PII: restored detection for numeric-domain e-mails (`alice@163.com`, `vip.163.com`,
+  `v2.example.com`, `2x.io`), genuine IPv4 after operational words/generic anchors while
+  keeping version-shaped numbers benign, reference/value-shaped token exemptions (excluding
+  auth-adjacent request/ticket/booking tokens), lowercase URL query secrets, and standalone
+  `word@digits` passwords while keeping asset/date/file look-alikes benign. Jailbreak: removed
+  generic label nouns from quoted-discussion allowlists, required genuine analysis cues, fixed
+  Russian unquoted action stems matching nouns (`удалении`, `сбросе`), and handled extended
+  negation around bare infinitives. Reversible PII adapters: only ENFORCE-mode maskers require a
+  session and participate in restoration (monitor mode no longer blocks). Toxicity: moved
+  ambiguous Russian violence verbs to REVIEW, added direct person-addressed threat phrases,
+  excluded inanimate/idiom objects from Russian incitement patterns, and applied script-based
+  spec skipping only to unmodified built-in specs. Added regression tests for each finding;
+  refreshed all four dev reports from the committed `a6cf642f` rule state (metrics unchanged:
+  dev PII 0.8284/0.0000, look-alikes 180/180 1.0000/0.0000, dev toxicity 0.8270/0.0090, dev
+  jailbreak 280/280 1.0000/0.0000) and added `ReportProvenanceTest` coverage that dev report
+  hashes match current bundled resources. The final EVAL-1 run at `526f660` then regenerated all
+  seven reports from the frozen state and archived the pre-fix reports as superseded; holdout
+  corpora were never edited.
+- **Validation and tests:** unit/regression tests were added for each fix; the final EVAL-1
+  documentation records the post-fix numbers, missed targets/regression, limitations, archived
+  pre-fix status and current research/roadmap material; provenance/documentation tests were
+  updated to enforce the shared frozen commit `526f660` and matching current rule hashes.
+
 ## [2.1.2] - 2026-12-29 (post-`v2.1.0`-tag source changes)
 
 This section documents changes merged into the 2.1.x source tree after the `v2.1.0` tag

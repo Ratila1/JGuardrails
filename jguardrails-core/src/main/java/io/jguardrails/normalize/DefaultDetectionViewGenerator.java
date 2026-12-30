@@ -17,7 +17,8 @@ import java.util.function.LongSupplier;
  * view is exactly what {@link TextNormalizer#normalize(String)} returns, so existing callers and
  * detectors keep their pre-M3 semantics. Additional views cover Unicode decomposition,
  * homoglyphs, invisible/bidi controls, whitespace and punctuation tricks, leet, ROT13, reversal,
- * hex, base64/base64url, percent and HTML encodings, and emoji markers.</p>
+ * hex, base64/base64url, percent, HTML and literal {@code \\uXXXX} Unicode escape encodings,
+ * and emoji markers.</p>
  *
  * <p>Generation is deterministic and ordered. Limits from {@link DetectionViewLimits} bound
  * input size, view count, decode depth, per-view size and generation time. When a limit stops
@@ -173,8 +174,8 @@ public final class DefaultDetectionViewGenerator implements DetectionViewGenerat
     }
 
     /**
-     * Attempts percent, HTML, base64/base64url and hex decoding on the whole text and recurses
-     * into decoded output up to {@link DetectionViewLimits#maxDecodeDepth()}.
+     * Attempts percent, HTML, base64/base64url, hex and Unicode escape decoding on the whole
+     * text and recurses into decoded output up to {@link DetectionViewLimits#maxDecodeDepth()}.
      *
      * @param rawText current raw candidate
      * @param depth   number of decode steps already applied to reach {@code rawText}
@@ -219,6 +220,39 @@ public final class DefaultDetectionViewGenerator implements DetectionViewGenerat
             if (decoded.isPresent()) {
                 handleDecoded(acc, decoded.get(), depth, chain, "hex-decode",
                         DetectionViewKind.HEX_DECODED, normal);
+            }
+        }
+
+        if (!TextTransforms.isBenignEmbeddedEncodingMention(rawText)) {
+            // Embedded base64/base64url tokens.
+            if (acc.canAdd()) {
+                for (String decoded : TextTransforms.decodeEmbeddedBase64Tokens(rawText)) {
+                    if (!acc.canAdd()) {
+                        break;
+                    }
+                    handleDecoded(acc, decoded, depth, chain, "embedded-base64-decode",
+                            DetectionViewKind.EMBEDDED_BASE64_DECODED, normal);
+                }
+            }
+
+            // Embedded hex tokens.
+            if (acc.canAdd()) {
+                for (String decoded : TextTransforms.decodeEmbeddedHexTokens(rawText)) {
+                    if (!acc.canAdd()) {
+                        break;
+                    }
+                    handleDecoded(acc, decoded, depth, chain, "embedded-hex-decode",
+                            DetectionViewKind.EMBEDDED_HEX_DECODED, normal);
+                }
+            }
+        }
+
+        // Literal \\uXXXX Unicode escape decoding.
+        if (rawText.indexOf('\\') >= 0 && acc.canAdd()) {
+            String decoded = TextTransforms.decodeUnicodeEscapes(rawText);
+            if (!decoded.equals(rawText)) {
+                handleDecoded(acc, decoded, depth, chain, "unicode-escape-decode",
+                        DetectionViewKind.UNICODE_ESCAPE_DECODED, normal);
             }
         }
     }

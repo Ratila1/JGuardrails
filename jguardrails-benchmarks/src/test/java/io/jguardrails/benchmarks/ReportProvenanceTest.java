@@ -38,6 +38,14 @@ class ReportProvenanceTest {
     private static final List<String> PROVENANCE_FIELDS = List.of(
             "commit", "generatedAt", "rulesSha256", "modelSha256");
     private static final Set<String> LEGACY_VERSIONS = Set.of("1.2.0", "2.0.0");
+    /** Commit at which all committed reports were regenerated on the current dev code. */
+    private static final String FROZEN_EVALUATION_COMMIT =
+            "242c706eadac8be7e8baa68bcc27f2187e2ffd80";
+    /** All committed reports regenerated in one controlled cycle from the frozen state. */
+    private static final List<String> FINAL_REPORTS = List.of(
+            "baseline", "holdout-report", "holdout-v2-report",
+            "dev-pii-report", "dev-pii-lookalikes-report",
+            "dev-toxicity-report", "dev-jailbreak-report");
     private static final Set<String> ALLOWED_MISMATCH_FIELDS = Set.of(
             "id", "detector", "split", "category", "language",
             "expectedAction", "actualAction");
@@ -47,7 +55,8 @@ class ReportProvenanceTest {
             "holdout-v2-report", "benchmarks/corpus/holdout-v2/holdout-v2.jsonl",
             "dev-pii-report", "benchmarks/corpus/dev-pii-secrets.jsonl",
             "dev-pii-lookalikes-report", "benchmarks/corpus/dev-pii-lookalikes.jsonl",
-            "dev-toxicity-report", "benchmarks/corpus/dev-toxicity.jsonl");
+            "dev-toxicity-report", "benchmarks/corpus/dev-toxicity.jsonl",
+            "dev-jailbreak-report", "benchmarks/corpus/dev-jailbreak.jsonl");
     private static final List<String> BUNDLED_RULES = List.of(
             "io/jguardrails/detectors/jailbreak-patterns.yml",
             "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml",
@@ -86,6 +95,44 @@ class ReportProvenanceTest {
         for (String hash : provenance.rulesSha256().values()) {
             assertThat(report.toMarkdown()).contains(hash);
         }
+    }
+
+    @Test
+    @DisplayName("every committed report belongs to the final frozen EVAL-1 report set")
+    void everyCommittedReportIsClassifiedForProvenanceFreshness() throws IOException {
+        Set<String> expected = new TreeSet<>(FINAL_REPORTS);
+        Set<String> actual = reportPrefixes();
+        assertThat(actual).containsAll(expected);
+        assertThat(expected).containsAll(actual);
+        assertThat(root().resolve("benchmarks/archive/pre-fix-2.1.2/README.md"))
+                .as("archived pre-fix report status record")
+                .isRegularFile();
+    }
+
+    @TestFactory
+    @DisplayName("final reports record the frozen commit and the current bundled resource hashes")
+    Stream<DynamicTest> finalReportsMatchFrozenCommitAndCurrentResourceHashes() throws IOException {
+        ReportProvenance current = ReportProvenance.capture("current", "2026-01-01T00:00:00Z");
+        return FINAL_REPORTS.stream().map(prefix -> DynamicTest.dynamicTest(prefix, () -> {
+            JsonNode json = readJson(prefix);
+            assertThat(json.path("commit").asString())
+                    .as("frozen commit in final report %s", prefix)
+                    .isEqualTo(FROZEN_EVALUATION_COMMIT);
+            Map<String, String> recordedRules = new LinkedHashMap<>();
+            json.get("rulesSha256").properties()
+                    .forEach(entry -> recordedRules.put(entry.getKey(),
+                            entry.getValue().asString()));
+            Map<String, String> recordedModels = new LinkedHashMap<>();
+            json.get("modelSha256").properties()
+                    .forEach(entry -> recordedModels.put(entry.getKey(),
+                            entry.getValue().asString()));
+            assertThat(recordedRules)
+                    .as("rulesSha256 in final report %s vs current resources", prefix)
+                    .isEqualTo(current.rulesSha256());
+            assertThat(recordedModels)
+                    .as("modelSha256 in final report %s vs current resources", prefix)
+                    .isEqualTo(current.modelSha256());
+        }));
     }
 
     @Test

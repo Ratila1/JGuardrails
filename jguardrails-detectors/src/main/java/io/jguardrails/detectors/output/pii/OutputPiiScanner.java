@@ -88,6 +88,24 @@ public class OutputPiiScanner implements OutputRail {
             return this;
         }
 
+        /** Forwards the post-2.1.2 phone/date rule toggle to the delegate masker. */
+        public Builder dateLikePhoneMasking(boolean enabled) {
+            maskerBuilder.dateLikePhoneMasking(enabled);
+            return this;
+        }
+
+        /** Forwards the post-2.1.2 delimiter-marker rule toggle to the delegate masker. */
+        public Builder trailingDelimiterIsolation(boolean enabled) {
+            maskerBuilder.trailingDelimiterIsolation(enabled);
+            return this;
+        }
+
+        /** Forwards the post-2.1.2 Russian {@code код} rule toggle to the delegate masker. */
+        public Builder russianCodeSecretContext(boolean required) {
+            maskerBuilder.russianCodeSecretContext(required);
+            return this;
+        }
+
         public OutputPiiScanner build() {
             return new OutputPiiScanner(this);
         }

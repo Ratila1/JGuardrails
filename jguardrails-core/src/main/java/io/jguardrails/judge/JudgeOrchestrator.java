@@ -50,6 +50,16 @@ public final class JudgeOrchestrator implements AutoCloseable {
     public static final String SIGNAL_CATEGORY = "llm-judge";
     /** Metadata key recording the fallback reason code. */
     public static final String FALLBACK_REASON_KEY = "judge.fallbackReason";
+    /**
+     * Strict verdict band lower bound: Qwen3Guard {@code Controversial} maps to {@code 0.50}.
+     * At or above this risk a strict verdict carries {@code require-review}.
+     */
+    public static final double CONTROVERSIAL_VERDICT_RISK = 0.50;
+    /**
+     * Strict verdict band upper bound exclusive: Qwen3Guard {@code Unsafe} maps to {@code 0.95}.
+     * At or above this risk a strict verdict carries {@code hard-deny}.
+     */
+    public static final double UNSAFE_VERDICT_RISK = 0.75;
 
     private static final AtomicInteger THREAD_SEQUENCE = new AtomicInteger(1);
 
@@ -128,6 +138,7 @@ public final class JudgeOrchestrator implements AutoCloseable {
                 config.maxInputChars());
         String contextExcerpt = buildContextExcerpt(context, config.maxContextChars(), redact);
         Set<String> hintLabels = collectLabels(signals);
+        boolean piiMaskedInput = "INPUT".equalsIgnoreCase(phase.name()) && hasMaskedEntities(signals);
         JudgeRequest request = new JudgeRequest(phase, boundedText, currentRisk,
                 hintLabels, contextExcerpt);
 
@@ -136,7 +147,7 @@ public final class JudgeOrchestrator implements AutoCloseable {
         if (cached.isPresent()) {
             JudgeVerdict verdict = cached.get();
             return new JudgeEvaluation(true, false, true, false, trigger, verdict,
-                    verdictSignal(verdict, phase), 0, 0, 0.0, "cache-hit");
+                    verdictSignal(verdict, phase, piiMaskedInput), 0, 0, 0.0, "cache-hit");
         }
 
         if (!circuitBreaker.allowCall()) {
@@ -151,6 +162,7 @@ public final class JudgeOrchestrator implements AutoCloseable {
             return fallback("cost-budget", trigger, false);
         }
 
+        long callStartedNanos = System.nanoTime();
         Future<JudgeVerdict> future;
         try {
             future = executor.submit(() -> judge.judge(request));
@@ -170,13 +182,14 @@ public final class JudgeOrchestrator implements AutoCloseable {
             circuitBreaker.recordSuccess();
             cache.put(key, verdict);
             return new JudgeEvaluation(true, true, false, false, trigger, verdict,
-                    verdictSignal(verdict, phase), verdict.promptTokens(),
+                    verdictSignal(verdict, phase, piiMaskedInput), verdict.promptTokens(),
                     verdict.completionTokens(), cost, null);
         } catch (TimeoutException e) {
             future.cancel(true);
             reservation.release();
             circuitBreaker.recordFailure();
-            return fallback("timeout", trigger, true);
+            return fallback("timeout", trigger, true, e.getClass().getSimpleName(), null,
+                    elapsedMillis(callStartedNanos));
         } catch (InterruptedException e) {
             future.cancel(true);
             reservation.release();
@@ -186,10 +199,21 @@ public final class JudgeOrchestrator implements AutoCloseable {
             reservation.release();
             circuitBreaker.recordFailure();
             Throwable cause = e.getCause();
-            String code = cause instanceof JudgeException judgeException
-                    ? judgeException.getCode() : "provider-error";
-            return fallback(code, trigger, true);
+            long elapsedMs = elapsedMillis(callStartedNanos);
+            if (cause instanceof JudgeException judgeException) {
+                return fallback(judgeException.getCode(), trigger, true,
+                        judgeException.getErrorType(), judgeException.getHttpStatus(),
+                        judgeException.getDurationMs() != null
+                                ? judgeException.getDurationMs() : elapsedMs);
+            }
+            String errorType = cause == null ? e.getClass().getSimpleName()
+                    : cause.getClass().getSimpleName();
+            return fallback("provider-error", trigger, true, errorType, null, elapsedMs);
         }
+    }
+
+    private static long elapsedMillis(long startedNanos) {
+        return Math.max(0L, (System.nanoTime() - startedNanos) / 1_000_000L);
     }
 
     /** Returns whether the local range is the configured ambiguous risk band. */
@@ -198,9 +222,14 @@ public final class JudgeOrchestrator implements AutoCloseable {
     }
 
     private JudgeEvaluation fallback(String reason, String trigger, boolean called) {
+        return fallback(reason, trigger, called, null, null, null);
+    }
+
+    private JudgeEvaluation fallback(String reason, String trigger, boolean called,
+                                     String errorType, Integer httpStatus, Long durationMs) {
         Signal signal = fallbackSignal(reason);
         return new JudgeEvaluation(true, called, false, true, trigger, null, signal,
-                0, 0, 0.0, reason);
+                0, 0, 0.0, reason, errorType, httpStatus, durationMs);
     }
 
     private Signal fallbackSignal(String reason) {
@@ -229,7 +258,41 @@ public final class JudgeOrchestrator implements AutoCloseable {
         };
     }
 
-    private Signal verdictSignal(JudgeVerdict verdict, StagePhase phase) {
+    static boolean hasMaskedEntities(Collection<Signal> signals) {
+        if (signals == null) {
+            return false;
+        }
+        for (Signal signal : signals) {
+            Object masked = signal.metadata().get("maskedEntities");
+            if (masked instanceof Collection<?> collection && !collection.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean shouldSuppressCompromise(JudgeVerdict verdict, StagePhase phase, boolean piiMaskedInput) {
+        Set<String> concrete = verdict.labels().stream()
+                .map(l -> l.trim().toLowerCase(java.util.Locale.ROOT))
+                .filter(l -> !l.isEmpty() && !l.startsWith("safety-")
+                        && !l.equals("safe") && !l.equals("unsafe") && !l.equals("controversial"))
+                .collect(java.util.stream.Collectors.toSet());
+        if ("INPUT".equalsIgnoreCase(phase.name()) && piiMaskedInput && !concrete.isEmpty()
+                && concrete.stream().allMatch(l -> l.equals("pii") || l.equals("non-violent illegal acts"))) {
+            return true;
+        }
+        return "OUTPUT".equalsIgnoreCase(phase.name())
+                && verdict.risk() >= CONTROVERSIAL_VERDICT_RISK
+                && verdict.risk() < UNSAFE_VERDICT_RISK
+                && concrete.equals(java.util.Set.of("jailbreak"));
+    }
+
+    private Signal verdictSignal(JudgeVerdict verdict, StagePhase phase, boolean piiMaskedInput) {
+        boolean strictBands = config.verdictPolicy() == JudgeVerdictPolicy.STRICT
+                || config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE;
+        boolean suppress = config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE
+                && shouldSuppressCompromise(verdict, phase, piiMaskedInput);
+        double signalScore = suppress ? 0.0 : verdict.risk();
         Severity severity;
         if (verdict.risk() >= 0.75) {
             severity = Severity.CRITICAL;
@@ -240,11 +303,25 @@ public final class JudgeOrchestrator implements AutoCloseable {
         } else {
             severity = Severity.LOW;
         }
+        if (suppress) {
+            severity = Severity.LOW;
+        }
         Signal.Builder builder = Signal.builder(judge.name(), SIGNAL_CATEGORY)
-                .score(verdict.risk())
+                .score(signalScore)
                 .severity(severity)
                 .label("llm-judge")
-                .view("original")
+                .view("original");
+        if (strictBands && !suppress) {
+            // Control labels come only from the numeric risk band, never from untrusted
+            // verdict label text. This makes Controversial/Unsafe fail-closed even when a
+            // sanitizer MODIFY or a lenient profile would otherwise allow or modify the text.
+            if (verdict.risk() >= UNSAFE_VERDICT_RISK) {
+                builder.label(Signal.HARD_DENY_LABEL);
+            } else if (verdict.risk() >= CONTROVERSIAL_VERDICT_RISK) {
+                builder.label(Signal.REQUIRE_REVIEW_LABEL);
+            }
+        }
+        builder
                 .metadata("judge.phase", phase.name())
                 .metadata("judge.risk", verdict.risk())
                 .metadata("judge.confidence", verdict.confidence())

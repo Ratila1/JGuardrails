@@ -468,6 +468,7 @@ function manifestEntries(rows) {
       revision: pinnedRevision(source),
       line: Number(lineText),
       sha256: sha256(row.text),
+      normalizedSha256: textHash(row.text),
     };
   });
 }
@@ -487,7 +488,7 @@ function verifyOrWriteManifest(file, rows) {
   for (let i = 0; i < generated.length; i++) {
     const expected = generated[i];
     const actual = committed[i] || {};
-    for (const field of ['id', 'source', 'revision', 'line', 'sha256']) {
+    for (const field of ['id', 'source', 'revision', 'line', 'sha256', 'normalizedSha256']) {
       if (actual[field] !== expected[field]) {
         throw new Error(
           `Manifest mismatch for ${rel} row ${i + 1} (${expected.id}): `
@@ -545,7 +546,7 @@ function buildReadme(holdoutCounts, devCounts) {
     '',
     '## Separation',
     '',
-    'The generated JSONL is not committed; provenance and text hashes are pinned in `manifest.jsonl`, which `build-v2-corpora.mjs` verifies before writing the corpus. `V2CorpusTest` always checks the manifest and, when the generated JSONL exists, checks that normalized texts are unique inside this corpus and do not overlap the existing dev corpora, `dev-pii-secrets.jsonl`, or the old holdout. The overlap test reports only hash counts; it never prints example text.',
+    'The generated JSONL is not committed; provenance, raw text hashes and normalized text hashes are pinned in `manifest.jsonl`, which `build-v2-corpora.mjs` verifies before writing the corpus. `V2CorpusTest` always checks the manifest and the normalized-hash overlap gate from the committed manifests without requiring generated corpora; when the generated JSONL exists, it also checks schema, counts and full-corpus uniqueness/overlap against the existing dev corpora, `dev-pii-secrets.jsonl`, and the old holdout. The overlap test reports only hash counts; it never prints example text.',
     '',
     'The separate tuning corpus is `benchmarks/corpus/dev-pii-secrets.jsonl` (see its sources JSON and `benchmarks/README.md`). It is the only corpus used for R04 tuning.',
     '',
@@ -857,6 +858,32 @@ async function main() {
   console.log('dev-pii-secrets total', dev.length, Object.fromEntries(keyCounts(dev)));
   console.log('holdout sources', dedupedHoldoutSources.map(s => `${s.dataset} (${s.license})`).join(', '));
   console.log('dev sources', devSourceDocs.map(s => `${s.dataset} (${s.license})`).join(', '));
+}
+
+function runSelfTest() {
+  const good = [
+    { row: { label: 0, text: 'блядь это тестовый токсичный текст для проверки' } },
+    { row: { label: 0, text: 'пиздец ещё один токсичный текст для проверки' } },
+    { row: { label: 1, text: 'это нормальный спокойный текст для проверки' } },
+    { row: { label: 1, text: 'и ещё один обычный спокойный текст для проверки' } }
+  ];
+  assertMnwaLabelDirection(good);
+  const inverted = good.map(({ row }) => ({ row: { ...row, label: row.label === 0 ? 1 : 0 } }));
+  let rejected = false;
+  try {
+    assertMnwaLabelDirection(inverted);
+  } catch (err) {
+    rejected = true;
+  }
+  if (!rejected) {
+    throw new Error('Mnwa label direction self-test failed: inverted labels were accepted');
+  }
+  console.log('mnwa label direction self-test OK');
+}
+
+if (process.argv.includes('--self-test')) {
+  runSelfTest();
+  process.exit(0);
 }
 
 main().catch(err => {

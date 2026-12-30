@@ -5,12 +5,15 @@ import io.jguardrails.context.ConversationMessage;
 import io.jguardrails.context.MessageRole;
 import io.jguardrails.context.TrustLevel;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.detectors.input.pii.PiiEntity;
+import io.jguardrails.detectors.input.pii.ReversiblePiiAdapterSupport;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -34,6 +37,7 @@ public class GuardrailAiServiceInterceptor {
 
     private final GuardrailPipeline pipeline;
     private final Function<String, RailContext> contextFactory;
+    private final ReversiblePiiAdapterSupport piiReidentifier;
 
     /**
      * Creates an interceptor backed by the given pipeline. A structured conversation context
@@ -53,8 +57,20 @@ public class GuardrailAiServiceInterceptor {
      */
     public GuardrailAiServiceInterceptor(GuardrailPipeline pipeline,
                                          Function<String, RailContext> contextFactory) {
+        this(pipeline, contextFactory, Set.of());
+    }
+
+    /**
+     * Creates an interceptor with a context factory and an explicit allow-list of entity types
+     * that may be restored in the response after output rails.
+     */
+    public GuardrailAiServiceInterceptor(GuardrailPipeline pipeline,
+                                         Function<String, RailContext> contextFactory,
+                                         Set<PiiEntity> reidentifyEntities) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.contextFactory = contextFactory;
+        this.piiReidentifier = new ReversiblePiiAdapterSupport(
+                this.pipeline, reidentifyEntities);
     }
 
     /**
@@ -90,6 +106,10 @@ public class GuardrailAiServiceInterceptor {
         Objects.requireNonNull(context, "context must not be null");
         Objects.requireNonNull(aiInvoker, "aiInvoker must not be null");
 
+        if (piiReidentifier.isSessionMissing(context)) {
+            log.info("GuardrailAiServiceInterceptor: input stopped");
+            return pipeline.blockedResponse(context);
+        }
         PipelineExecutionResult inputResult = pipeline.processInput(userInput, context);
         if (inputResult.isStopped()) {
             log.info("GuardrailAiServiceInterceptor: input stopped");
@@ -99,7 +119,10 @@ public class GuardrailAiServiceInterceptor {
         String aiResponse = aiInvoker.apply(inputResult.getText());
 
         PipelineExecutionResult outputResult = pipeline.processOutput(aiResponse, userInput, context);
-        return outputResult.getText();
+        if (outputResult.isStopped()) {
+            return outputResult.getText();
+        }
+        return piiReidentifier.reidentify(outputResult.getText(), context);
     }
 
     private RailContext createContext(String userInput) {

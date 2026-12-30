@@ -17,6 +17,8 @@ import io.jguardrails.detectors.output.toxicity.ToxicityChecker;
 import io.jguardrails.pipeline.PipelineBuilder;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,11 +37,18 @@ final class RailFactory {
     private static final Set<String> OUTPUT_LENGTH_KEYS = Set.of("max-characters", "truncate");
     private static final Set<String> JAILBREAK_KEYS =
             Set.of("sensitivity", "mode", "multilingual-enabled");
-    private static final Set<String> PII_KEYS = Set.of("entities", "strategy");
-    private static final Set<String> REVERSIBLE_PII_KEYS = Set.of("entities");
+    private static final Set<String> PII_KEYS = Set.of(
+            "entities", "strategy",
+            "date-like-phone-masking", "trailing-delimiter-isolation",
+            "russian-code-secret-context");
+    private static final Set<String> REVERSIBLE_PII_KEYS = Set.of(
+            "entities",
+            "date-like-phone-masking", "trailing-delimiter-isolation",
+            "russian-code-secret-context");
     private static final Set<String> TOPIC_KEYS = Set.of("mode", "topics", "custom-topics");
     private static final Set<String> TOXICITY_KEYS = Set.of(
             "categories", "multilingual-enabled", "lexicon-enabled",
+            "technical-object-exemptions",
             "blocklist", "block-list", "custom-block-list",
             "allowlist", "allow-list", "custom-allow-list");
     private static final Set<String> CONTEXT_KEYS = Set.of();
@@ -155,6 +164,10 @@ final class RailFactory {
     private static PiiMasker buildPiiMasker(RailDefinition definition, Map<String, Object> config) {
         PiiMasker.Builder builder = PiiMasker.builder().priority(definition.getPriority());
         applyPiiConfig(config, "pii-mask", builder::entities, builder::strategy);
+        applyPiiRuleOptions(config, "pii-mask",
+                builder::dateLikePhoneMasking,
+                builder::trailingDelimiterIsolation,
+                builder::russianCodeSecretContext);
         return builder.build();
     }
 
@@ -165,6 +178,10 @@ final class RailFactory {
         if (config.containsKey("entities")) {
             builder.entities(parseEntities(config, "reversible-pii-masker"));
         }
+        applyPiiRuleOptions(config, "reversible-pii-masker",
+                builder::dateLikePhoneMasking,
+                builder::trailingDelimiterIsolation,
+                builder::russianCodeSecretContext);
         return builder.build();
     }
 
@@ -173,6 +190,10 @@ final class RailFactory {
         OutputPiiScanner.Builder builder = OutputPiiScanner.builder()
                 .priority(definition.getPriority());
         applyPiiConfig(config, "output-pii-scan", builder::entities, builder::strategy);
+        applyPiiRuleOptions(config, "output-pii-scan",
+                builder::dateLikePhoneMasking,
+                builder::trailingDelimiterIsolation,
+                builder::russianCodeSecretContext);
         return builder.build();
     }
 
@@ -186,6 +207,46 @@ final class RailFactory {
             strategyConsumer.accept(enumValue(
                     config, "strategy", PiiMaskingStrategy.class, type));
         }
+    }
+
+    private static void applyPiiRuleOptions(Map<String, Object> config, String type,
+                                            java.util.function.Consumer<Boolean> dateLikePhoneConsumer,
+                                            java.util.function.Consumer<Boolean> delimiterConsumer,
+                                            java.util.function.Consumer<Boolean> russianCodeConsumer) {
+        if (config.containsKey("date-like-phone-masking")) {
+            dateLikePhoneConsumer.accept(booleanValue(
+                    config, "date-like-phone-masking", true, type));
+        }
+        if (config.containsKey("trailing-delimiter-isolation")) {
+            delimiterConsumer.accept(booleanValue(
+                    config, "trailing-delimiter-isolation", true, type));
+        }
+        if (config.containsKey("russian-code-secret-context")) {
+            russianCodeConsumer.accept(booleanValue(
+                    config, "russian-code-secret-context", true, type));
+        }
+    }
+
+    static Set<PiiEntity> parseReidentifyEntities(List<String> names) {
+        if (names == null || names.isEmpty()) {
+            return Set.of();
+        }
+        EnumSet<PiiEntity> entities = EnumSet.noneOf(PiiEntity.class);
+        for (String name : names) {
+            if (name == null || name.isBlank()) {
+                throw new GuardrailException(
+                        "jguardrails.reidentify-entities must not contain blank values");
+            }
+            PiiEntity entity = enumValue(
+                    name.trim(), PiiEntity.class, "reidentify-entities", "entities");
+            if (entity.isSecret()) {
+                throw new GuardrailException(
+                        "Automatic PII re-identification never restores secret entities: "
+                                + entity.name());
+            }
+            entities.add(entity);
+        }
+        return Collections.unmodifiableSet(entities);
     }
 
     private static PiiEntity[] parseEntities(Map<String, Object> config, String type) {
@@ -280,6 +341,10 @@ final class RailFactory {
         if (config.containsKey("lexicon-enabled")) {
             builder.lexiconEnabled(
                     booleanValue(config, "lexicon-enabled", true, "toxicity-check"));
+        }
+        if (config.containsKey("technical-object-exemptions")) {
+            builder.technicalObjectExemptions(
+                    booleanValue(config, "technical-object-exemptions", true, "toxicity-check"));
         }
         for (String key : List.of("blocklist", "block-list", "custom-block-list")) {
             if (config.containsKey(key)) {

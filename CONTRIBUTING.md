@@ -5,6 +5,7 @@ Thank you for improving JGuardrails.
 ## Development setup
 
 - Use JDK 17 or newer (CI runs 17, 21 and 25).
+- Use Node.js 18 or newer for the repository hygiene check and the `.mjs` corpus scripts.
 - Build and verify with the Gradle wrapper:
 
 ```bash
@@ -22,6 +23,43 @@ Thank you for improving JGuardrails.
 ```bash
 ./gradlew :jguardrails-benchmarks:test --tests "*FprRegressionGateTest"
 ```
+
+## Repository hygiene
+
+Keep generated corpora, raw lab prompts/responses, local databases, model caches, `.env`/key
+material, and the local `jguardrails-lab/` and `nemo-bench/` workspaces out of git. Lab and NeMo
+data stays local (only documented aggregates and case IDs belong in `docs/RESEARCH.md`); the
+ignore rules are in `.gitignore`. `build/` and `.gradle/` are ignored as well.
+
+Before committing or pushing, run the staged scan:
+
+```bash
+node scripts/check-repo-hygiene.mjs --staged
+```
+
+It scans staged blobs and fails with `file:line:column` diagnostics (secret values are redacted)
+for secrets/tokens (cloud/provider keys, private keys, JWTs, secret assignments), internal or
+instance endpoints (private/loopback addresses, `*.internal`/`*.local` hosts, metadata URLs,
+embedded URL credentials), local absolute paths (Windows drive/UNC and POSIX home paths) and
+forbidden local artifact paths (lab/NeMo workspaces, raw lab prompts/responses, generated
+corpora, local databases, model caches/weights, `build/`, `.gradle/`, `.env` and key files).
+
+Other useful commands:
+
+```bash
+node scripts/check-repo-hygiene.mjs --all          # scan all tracked files
+node scripts/check-repo-hygiene.mjs --self-test    # planted secret/endpoint/path/artifact demo
+node scripts/check-repo-hygiene.mjs                # staged + tracked (used by Gradle)
+./gradlew checkRepoHygiene                         # same scan via Gradle wrapper
+./gradlew checkRepoHygieneSelfTest                 # checker tests via Gradle wrapper
+```
+
+`./gradlew build` runs both hygiene tasks as part of `check`. Exemptions are deliberately
+narrow: committed synthetic evaluation corpora under `benchmarks/corpus/` (they intentionally
+contain synthetic PII/secrets/private-IP fixtures), unit-test fixtures under `src/test/` for
+endpoint/URL rules only, the documented local-first Ollama default `http://localhost:11434`, and
+one documented IP-masking example in `docs/USER_GUIDE.md`. Use synthetic fixtures in tests and
+never commit real secrets, raw lab prompts/responses, instance endpoints or local paths.
 
 ## Rules for changes
 

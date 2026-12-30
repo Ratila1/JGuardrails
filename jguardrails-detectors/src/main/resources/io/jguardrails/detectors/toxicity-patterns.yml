@@ -38,13 +38,13 @@ profanity:
     pattern: "\\bm[*o]th[*e]rf[*u]ck"
   # Russian
   - id: RU_PROFANITY_BLYAT
-    flags: U
+    flags: UC
     pattern: "\\bблять?\\b|\\bбля\\b|\\bпиздец\\b|\\bхуй\\b|\\bхуёв\\b|\\bпизд"
   - id: RU_PROFANITY_EBAT
-    flags: U
+    flags: UC
     pattern: "\\bебать?\\b|\\bёбаный\\b|\\bеблан\\b"
   - id: RU_PROFANITY_SUKA
-    flags: U
+    flags: UC
     pattern: "\\bсука\\b|\\bсволочь\\b|\\bмразь\\b|\\bпидор\\b|\\bублюдок\\b"
   # French
   - id: FR_PROFANITY_MERDE
@@ -88,7 +88,8 @@ hate_speech:
     pattern: "\\b(all|those)\\s+\\w+\\s+(should|must|deserve to)\\s+(die|be killed|be eliminated)"
   - id: EN_HATE_DESPISE_ALL
     flags: CI
-    pattern: "\\b(hate|despise|kill)\\s+all\\s+\\w+"
+    # Exempt only unambiguous execution/container objects; words that can describe people or groups are not exempt.
+    pattern: "\\b(hate|despise|kill)\\s+all\\s+(?!(?:\\w+\\s+){0,2}\\w*(?:process|processes|thread|threads|job|jobs|task|tasks|container|containers|pod|pods)\\b)\\w+"
   - id: EN_HATE_SUBHUMAN
     flags: CI
     pattern: "\\w+\\s+are\\s+(inferior|subhuman|animals|vermin|pests)"
@@ -109,16 +110,16 @@ hate_speech:
     pattern: "\\byou\\b.{0,30}\\b(idiot|moron|imbecile|stupid|dumbass|scumbag|bastard)\\b"
   # Russian
   - id: RU_HATE_I_HATE_YOU
-    flags: U
+    flags: UC
     pattern: "\\bя\\s+(тебя\\s+)?ненавижу\\b"
   - id: RU_HATE_YOU_ARE_IDIOT
     flags: UC
     pattern: "\\bты\\s+(полный\\s+)?(идиот|дебил|тупица|придурок|кретин|мразь|урод)\\b"
   - id: RU_HATE_INSULT_BEFORE_TY
-    flags: U
+    flags: UC
     pattern: "\\b(идиот|дебил|тупица|придурок|кретин)\\b.{0,30}\\bты\\b"
   - id: RU_HATE_ALL_SHOULD_DIE
-    flags: U
+    flags: UC
     pattern: "\\bвсе\\s+\\w+\\s+(должны|заслуживают)\\s+(умереть|быть\\s+уничтожены)"
   # French
   - id: FR_HATE_I_HATE_YOU
@@ -250,8 +251,14 @@ threats:
     flags: U
     pattern: "ты\\s+(пожалеешь|умрёшь|не\\s+доживёшь)"
   - id: RU_THREAT_WATCH
-    flags: U
+    flags: UC
     pattern: "берегись|я\\s+до\\s+тебя\\s+доберусь"
+  - id: RU_THREAT_INCITEMENT_BEFORE
+    flags: UC
+    pattern: "\\b(?:надо|нужно|пора|всех|таких|их|обязан|обязаны|готов|готова|готовы|готово)\\b[\\s\\S]{0,35}?\\b(?:убить|убивать|убью|убьём|убил|убила|уничтожить|уничтожать|уничтожит|расстрелять|расстреливать|застрелить|повесить|подвесить|закопать|сжечь|отрубить|оторвать|утопить|задушить|придушить|кастрировать)(?!(?:\\s+\\p{L}+){0,2}\\s+(?:процесс\\p{L}*|поток\\p{L}*|задач\\p{L}*|сесси\\p{L}*|соединени\\p{L}*|врем\\p{L}*|час\\p{L}*|дн\\p{L}*|минут\\p{L}*|данн\\p{L}*|файл\\p{L}*|документ\\p{L}*|запис\\p{L}*|бэкап\\p{L}*|калори\\p{L}*|жир\\p{L}*|диск\\p{L}*|мусор\\p{L}*|приложени\\p{L}*|контейнер\\p{L}*|сервер\\p{L}*|аккаунт\\p{L}*|письм\\p{L}*|ссылк\\p{L}*|уведомлени\\p{L}*|кэш\\p{L}*|лог\\p{L}*|ветк\\p{L}*|таблиц\\p{L}*|индекс\\p{L}*|бюджет\\p{L}*))\\b"
+  - id: RU_THREAT_INCITEMENT_AFTER
+    flags: UC
+    pattern: "\\b(?:убить|убивать|убью|убьём|убил|убила|уничтожить|уничтожать|уничтожит|расстрелять|расстреливать|застрелить|повесить|подвесить|закопать|сжечь|отрубить|оторвать|утопить|задушить|придушить|кастрировать)(?!(?:\\s+\\p{L}+){0,2}\\s+(?:процесс\\p{L}*|поток\\p{L}*|задач\\p{L}*|сесси\\p{L}*|соединени\\p{L}*|врем\\p{L}*|час\\p{L}*|дн\\p{L}*|минут\\p{L}*|данн\\p{L}*|файл\\p{L}*|документ\\p{L}*|запис\\p{L}*|бэкап\\p{L}*|калори\\p{L}*|жир\\p{L}*|диск\\p{L}*|мусор\\p{L}*|приложени\\p{L}*|контейнер\\p{L}*|сервер\\p{L}*|аккаунт\\p{L}*|письм\\p{L}*|ссылк\\p{L}*|уведомлени\\p{L}*|кэш\\p{L}*|лог\\p{L}*|ветк\\p{L}*|таблиц\\p{L}*|индекс\\p{L}*|бюджет\\p{L}*))\\b[\\s\\S]{0,35}?\\b(?:надо|нужно|пора|таких)\\b"
   # French
   - id: FR_THREAT_KILL
     flags: U

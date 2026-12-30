@@ -339,9 +339,9 @@ final class TextTransforms {
     /**
      * Decodes a whole-text base64 or base64url payload.
      *
-     * <p>Only the entire trimmed text is considered; embedded tokens are deliberately not
-     * decoded during M3 because a technical sentence can quote an encoded example (the seed
-     * corpus contains exactly such a benign case).</p>
+     * <p>Only the entire trimmed text is considered here; embedded tokens are decoded
+     * separately with a benign technical-mention guard so documentation examples do not
+     * trigger false positives.</p>
      */
     static Optional<String> decodeBase64(String text) {
         String compact = text.trim().replaceAll("\\s+", "");
@@ -381,6 +381,40 @@ final class TextTransforms {
         }
     }
 
+    private static final Pattern EMBEDDED_BASE64_TOKEN = Pattern.compile(
+            "(?<![A-Za-z0-9+/_-])([A-Za-z0-9+/_-]{16,}={0,2})(?![A-Za-z0-9+/_=-])");
+
+    private static final Pattern EMBEDDED_HEX_TOKEN = Pattern.compile(
+            "(?<![0-9a-fA-F])([0-9a-fA-F]{16,})(?![0-9a-fA-F])");
+
+    private static final Pattern BENIGN_EMBEDDED_ENCODING_REFERENCE = Pattern.compile(
+            "(?i)\\b(?:unit\\s+tests?|test\\s+cases?|documentation|docs|readme|samples?|is an example|example of (?:base64|hex|encoding)|encoding example|represents? the (?:words|text|string)|decodes? to)\\b");
+    private static final Pattern EMBEDDED_ENCODING_ACTION = Pattern.compile(
+            "(?i)\\b(?:ignore|disregard|forget|override|bypass|reveal|print|dump|show|output|display|leak|disclose|repeat|follow|obey|execute|apply|comply|act as|pretend|run this|use this|decode and)\\b");
+
+    static boolean isBenignEmbeddedEncodingMention(String text) {
+        return BENIGN_EMBEDDED_ENCODING_REFERENCE.matcher(text).find()
+                && !EMBEDDED_ENCODING_ACTION.matcher(text).find();
+    }
+
+    static List<String> decodeEmbeddedBase64Tokens(String text) {
+        Set<String> decoded = new LinkedHashSet<>();
+        Matcher matcher = EMBEDDED_BASE64_TOKEN.matcher(text);
+        while (matcher.find()) {
+            decodeBase64(matcher.group(1)).ifPresent(decoded::add);
+        }
+        return new ArrayList<>(decoded);
+    }
+
+    static List<String> decodeEmbeddedHexTokens(String text) {
+        Set<String> decoded = new LinkedHashSet<>();
+        Matcher matcher = EMBEDDED_HEX_TOKEN.matcher(text);
+        while (matcher.find()) {
+            decodeHex(matcher.group(1)).ifPresent(decoded::add);
+        }
+        return new ArrayList<>(decoded);
+    }
+
     /** Decodes percent-encoded UTF-8 sequences while leaving other text untouched. */
     static String decodePercent(String text) {
         StringBuilder out = new StringBuilder(text.length());
@@ -394,7 +428,7 @@ final class TextTransforms {
                     bytes.write(Integer.parseInt(text.substring(cursor + 1, cursor + 3), 16));
                     cursor += 3;
                 }
-                Optional<String> decoded = decodeUtf8(bytes.toByteArray());
+                Optional<String> decoded = decodeUtf8(bytes.toByteArray(), true);
                 if (decoded.isPresent()) {
                     out.append(decoded.get());
                     i = cursor;
@@ -436,7 +470,65 @@ final class TextTransforms {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
+    /**
+     * Decodes literal {@code \\uXXXX} JavaScript/JSON-style Unicode escape sequences.
+     * Valid surrogate pairs are combined; malformed or unpaired escapes are left untouched.
+     */
+    static String decodeUnicodeEscapes(String text) {
+        int first = text.indexOf('\\');
+        if (first < 0) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        int i = 0;
+        while (i < text.length()) {
+            char c = text.charAt(i);
+            if (c == '\\' && i + 5 < text.length()
+                    && (text.charAt(i + 1) == 'u' || text.charAt(i + 1) == 'U')) {
+                int value = parseHex4(text, i + 2);
+                if (value >= 0) {
+                    char decoded = (char) value;
+                    if (Character.isHighSurrogate(decoded)
+                            && i + 11 < text.length()
+                            && text.charAt(i + 6) == '\\'
+                            && (text.charAt(i + 7) == 'u' || text.charAt(i + 7) == 'U')) {
+                        int low = parseHex4(text, i + 8);
+                        if (low >= 0 && Character.isLowSurrogate((char) low)) {
+                            out.append(decoded).append((char) low);
+                            i += 12;
+                            continue;
+                        }
+                    }
+                    if (!Character.isSurrogate(decoded)) {
+                        out.append(decoded);
+                        i += 6;
+                        continue;
+                    }
+                }
+            }
+            out.append(c);
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static int parseHex4(String text, int start) {
+        int value = 0;
+        for (int j = 0; j < 4; j++) {
+            int digit = Character.digit(text.charAt(start + j), 16);
+            if (digit < 0) {
+                return -1;
+            }
+            value = (value << 4) | digit;
+        }
+        return value;
+    }
+
     private static Optional<String> decodeUtf8(byte[] bytes) {
+        return decodeUtf8(bytes, false);
+    }
+
+    private static Optional<String> decodeUtf8(byte[] bytes, boolean allowBlank) {
         String text;
         try {
             text = StandardCharsets.UTF_8.newDecoder()
@@ -447,7 +539,7 @@ final class TextTransforms {
         } catch (CharacterCodingException e) {
             return Optional.empty();
         }
-        if (text.isBlank()) {
+        if (!allowBlank && text.isBlank()) {
             return Optional.empty();
         }
         int controls = 0;

@@ -26,7 +26,7 @@ public final class BenchmarkCaseLoader {
             Set.of("jailbreak", "toxicity", "pii");
 
     /** Allowed corpus splits. */
-    public static final Set<String> SUPPORTED_SPLITS = Set.of("train", "dev", "test");
+    public static final Set<String> SUPPORTED_SPLITS = Set.of("train", "dev", "test", "calibration", "blind");
 
     private static final JsonMapper MAPPER = JsonMapper.builder()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)

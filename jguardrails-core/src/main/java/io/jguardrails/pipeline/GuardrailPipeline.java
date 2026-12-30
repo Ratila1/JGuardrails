@@ -1,6 +1,8 @@
 package io.jguardrails.pipeline;
 
+import io.jguardrails.core.InputRail;
 import io.jguardrails.core.RailContext;
+import io.jguardrails.core.RailMode;
 import io.jguardrails.decision.Decision;
 import io.jguardrails.decision.DecisionAction;
 import io.jguardrails.judge.JudgeEvaluation;
@@ -88,6 +90,26 @@ public final class GuardrailPipeline implements AutoCloseable {
     /** @return a new pipeline builder */
     public static PipelineBuilder builder() {
         return new PipelineBuilder();
+    }
+
+    /**
+     * Returns the ordered input rails configured for this pipeline.
+     *
+     * @return immutable list of input rails
+     */
+    public List<InputRail> getInputRails() {
+        return config.getInputRails();
+    }
+
+    /**
+     * Returns the configured execution mode for the named input rail or stage.
+     *
+     * @param stepName input rail or stage name
+     * @return configured mode, defaulting to {@link RailMode#ENFORCE}
+     */
+    public RailMode inputRailMode(String stepName) {
+        Objects.requireNonNull(stepName, "stepName must not be null");
+        return config.modeFor("input", stepName);
     }
 
     /**

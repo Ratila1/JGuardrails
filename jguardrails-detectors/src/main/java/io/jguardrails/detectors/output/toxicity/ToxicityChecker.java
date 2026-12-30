@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -97,6 +98,10 @@ import java.util.regex.Pattern;
 public class ToxicityChecker implements OutputRail {
 
     private static final Logger log = LoggerFactory.getLogger(ToxicityChecker.class);
+    static final String LEGACY_TECHNICAL_OBJECT_PATTERN_ID = "EN_HATE_DESPISE_ALL_LEGACY";
+    private static final Pattern LEGACY_TECHNICAL_OBJECT_PATTERN = Pattern.compile(
+            "\\b(hate|despise|kill)\\s+all\\s+\\w+",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 
     /** Toxicity categories that can be individually enabled. */
     public enum Category {
@@ -112,9 +117,41 @@ public class ToxicityChecker implements OutputRail {
     private final String name;
     private final boolean enabled;
     private final int priority;
+    private static final Set<String> BUILTIN_CYRILLIC_REGEX_IDS = builtInRegexIds("RU_");
+    private static final Set<String> BUILTIN_LATIN_REGEX_IDS =
+            builtInRegexIds("EN_", "FR_", "DE_", "ES_", "PL_", "IT_");
+
+    private static Set<String> builtInRegexIds(String... prefixes) {
+        Set<String> ids = new HashSet<>();
+        List<List<PatternSpec>> groups = List.of(
+                ToxicityPatterns.PROFANITY_SPECS,
+                ToxicityPatterns.HATE_SPEECH_SPECS,
+                ToxicityPatterns.THREATS_SPECS,
+                ToxicityPatterns.SELF_HARM_SPECS,
+                ToxicityPatterns.THIRD_PERSON_ABUSE_SPECS);
+        for (List<PatternSpec> group : groups) {
+            for (PatternSpec spec : group) {
+                if (spec.type() != PatternSpec.Type.REGEX) {
+                    continue;
+                }
+                for (String prefix : prefixes) {
+                    if (spec.id().startsWith(prefix)) {
+                        ids.add(spec.id());
+                        break;
+                    }
+                }
+            }
+        }
+        return Set.copyOf(ids);
+    }
+
     private final Set<Category> categories;
     /** Active spec list — controls which patterns the engine is asked to evaluate. */
     private final List<PatternSpec> activeSpecs;
+    /** Same spec order minus built-in Cyrillic regex specs (safe when text has no Cyrillic). */
+    private final List<PatternSpec> activeSpecsNoCyrillic;
+    /** Same spec order minus built-in Latin-script regex specs (safe when text has no Latin). */
+    private final List<PatternSpec> activeSpecsNoLatin;
     /** Matching backend — resolves spec ids to actual matching logic. */
     private final TextPatternEngine patternEngine;
     private final boolean multilingualEnabled;
@@ -131,6 +168,10 @@ public class ToxicityChecker implements OutputRail {
                 ? EnumSet.allOf(Category.class) : builder.categories);
         this.multilingualEnabled = builder.multilingualEnabled;
         this.activeSpecs        = buildActiveSpecs(builder, this.categories);
+        this.activeSpecsNoCyrillic = excludeSpecs(activeSpecs,
+                scriptFilterableIds(builder, BUILTIN_CYRILLIC_REGEX_IDS));
+        this.activeSpecsNoLatin    = excludeSpecs(activeSpecs,
+                scriptFilterableIds(builder, BUILTIN_LATIN_REGEX_IDS));
         this.patternEngine      = buildEngine(builder);
         this.multilingualMatcher = buildKeywordMatcher(builder, this.categories);
         this.lexicon            = buildLexicon(builder);
@@ -141,6 +182,43 @@ public class ToxicityChecker implements OutputRail {
         this.activeCategoryNames = Set.copyOf(active);
         this.allowlistPattern = ToxicityLexicon.compileAllowlist(builder.customAllowTerms)
                 .orElse(null);
+    }
+
+    /**
+     * Script-based skipping is only valid for unmodified built-in regex specs. Custom engines
+     * and file-overridden specs (even when keyed by a built-in id) are always evaluated.
+     */
+    private static Set<String> scriptFilterableIds(Builder builder, Set<String> builtinIds) {
+        if (builder.engineOverride != null || builder.overrideSpecs != null
+                || builder.overrideEnginePatterns != null) {
+            return Set.of();
+        }
+        Set<String> overridden = new HashSet<>();
+        for (Map.Entry<String, Pattern> entry : builder.customWordEntries) {
+            overridden.add(entry.getKey());
+        }
+        for (String id : builder.extraEnginePatterns.keySet()) {
+            overridden.add(id);
+        }
+        for (PatternSpec spec : builder.extraSpecs) {
+            overridden.add(spec.id());
+        }
+        if (overridden.isEmpty()) {
+            return builtinIds;
+        }
+        Set<String> filtered = new HashSet<>(builtinIds);
+        filtered.removeAll(overridden);
+        return Set.copyOf(filtered);
+    }
+
+    private static List<PatternSpec> excludeSpecs(List<PatternSpec> specs, Set<String> excludedIds) {
+        List<PatternSpec> filtered = new ArrayList<>(specs.size());
+        for (PatternSpec spec : specs) {
+            if (!excludedIds.contains(spec.id())) {
+                filtered.add(spec);
+            }
+        }
+        return List.copyOf(filtered);
     }
 
     private static ToxicityLexicon buildLexicon(Builder builder) {
@@ -162,6 +240,11 @@ public class ToxicityChecker implements OutputRail {
             if (categories.contains(Category.THREATS))            specs.addAll(ToxicityPatterns.THREATS_SPECS);
             if (categories.contains(Category.SELF_HARM))          specs.addAll(ToxicityPatterns.SELF_HARM_SPECS);
             if (categories.contains(Category.THIRD_PERSON_ABUSE)) specs.addAll(ToxicityPatterns.THIRD_PERSON_ABUSE_SPECS);
+            if (categories.contains(Category.HATE_SPEECH)
+                    && !builder.technicalObjectExemptions
+                    && builder.engineOverride == null) {
+                specs.add(new PatternSpec(LEGACY_TECHNICAL_OBJECT_PATTERN_ID, "hate_speech"));
+            }
         }
         // Inline custom blocked words (auto-id)
         for (Map.Entry<String, Pattern> e : builder.customWordEntries) {
@@ -189,6 +272,9 @@ public class ToxicityChecker implements OutputRail {
             rb.register(e.getKey(), e.getValue());
         }
         rb.registerAll(builder.extraEnginePatterns);
+        if (!builder.technicalObjectExemptions) {
+            rb.register(LEGACY_TECHNICAL_OBJECT_PATTERN_ID, LEGACY_TECHNICAL_OBJECT_PATTERN);
+        }
         RegexPatternEngine regexEngine = rb.build();
 
         // ── Keyword sub-engine ────────────────────────────────────────────────
@@ -240,11 +326,16 @@ public class ToxicityChecker implements OutputRail {
                 .orElseGet(() -> FALLBACK_VIEW_GENERATOR.generate(output));
 
         String canonicalText = views.canonical().text();
+        ViewWork work = new ViewWork();
 
         // ── Phase 1: spec-based pattern matching across shared detection views ────
         Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
                 views, name(), context,
-                view -> findPatternHit(maskAllowlisted(view.text()), view, canonicalText));
+                view -> {
+                    String masked = work.benignMasked(view);
+                    return findPatternHit(masked, view, canonicalText,
+                            work.specsFor(view, masked));
+                });
         if (hit.isPresent()) {
             MatchedSpec ms = hit.get().value();
             DetectionView view = hit.get().view();
@@ -273,7 +364,7 @@ public class ToxicityChecker implements OutputRail {
                 view -> view.kind() == DetectionViewKind.REVERSED
                         ? Optional.empty()
                         : findLexiconBlockMatch(
-                                maskAllowlisted(view.text()), view, canonicalText));
+                                work.benignMasked(view), view, canonicalText));
         if (lexiconBlock.isPresent()) {
             return blockFromLexicon(lexiconBlock.get(),
                     "Toxic content detected in LLM response: unambiguous toxicity lexicon match");
@@ -283,7 +374,7 @@ public class ToxicityChecker implements OutputRail {
         if (multilingualEnabled) {
             Optional<DetectionViewSearch.Found<String>> mlHit = DetectionViewSearch.findFirst(
                     views, name(), context,
-                    view -> multilingualMatcher.firstMatch(maskAllowlisted(view.text())));
+                    view -> multilingualMatcher.firstMatch(work.allowlisted(view)));
             if (mlHit.isPresent()) {
                 DetectionView view = mlHit.get().view();
                 log.debug("Multilingual toxicity keyword matched in view='{}'", view.id());
@@ -307,7 +398,7 @@ public class ToxicityChecker implements OutputRail {
                 view -> view.kind() == DetectionViewKind.REVERSED
                         ? Optional.empty()
                         : findLexiconReviewMatch(
-                                maskAllowlisted(view.text()), view, canonicalText));
+                                work.benignMasked(view), view, canonicalText));
         if (lexiconReview.isPresent()) {
             return reviewFromLexicon(lexiconReview.get());
         }
@@ -317,6 +408,41 @@ public class ToxicityChecker implements OutputRail {
 
     private String maskAllowlisted(String text) {
         return allowlistPattern == null ? text : ToxicityLexicon.maskAllowlisted(text, allowlistPattern);
+    }
+
+    /**
+     * Per-call cache of allowlist/benign-idiom masking and script-aware spec selection, shared
+     * across the phases so the same view is never masked or partitioned twice.
+     */
+    private final class ViewWork {
+        private final Map<String, String> allowlisted = new HashMap<>();
+        private final Map<String, String> masked = new HashMap<>();
+        private final Map<String, List<PatternSpec>> specs = new HashMap<>();
+
+        String allowlisted(DetectionView view) {
+            return allowlisted.computeIfAbsent(view.id(), id -> maskAllowlisted(view.text()));
+        }
+
+        String benignMasked(DetectionView view) {
+            return masked.computeIfAbsent(view.id(),
+                    id -> ToxicityContext.maskBenignIdioms(allowlisted(view)));
+        }
+
+        List<PatternSpec> specsFor(DetectionView view, String maskedText) {
+            return specs.computeIfAbsent(view.id(), id -> selectSpecs(maskedText));
+        }
+    }
+
+    private List<PatternSpec> selectSpecs(String text) {
+        boolean hasCyrillic = ToxicityContext.containsCyrillic(text);
+        boolean hasLatin = ToxicityContext.containsLatin(text);
+        if (!hasLatin) {
+            return activeSpecsNoLatin;
+        }
+        if (!hasCyrillic) {
+            return activeSpecsNoCyrillic;
+        }
+        return activeSpecs;
     }
 
     /**
@@ -341,11 +467,10 @@ public class ToxicityChecker implements OutputRail {
         return view.text();
     }
 
-    private Optional<MatchedSpec> findPatternHit(String text, DetectionView view,
-                                                 String canonicalText) {
-        String work = ToxicityContext.maskBenignIdioms(text);
+    private Optional<MatchedSpec> findPatternHit(String work, DetectionView view,
+                                                 String canonicalText, List<PatternSpec> specs) {
         for (int guard = 0; guard < ToxicityContext.maxSuppressedHits(); guard++) {
-            Optional<MatchedSpec> found = patternEngine.findFirst(work, activeSpecs);
+            Optional<MatchedSpec> found = patternEngine.findFirst(work, specs);
             if (found.isEmpty()) {
                 return Optional.empty();
             }
@@ -364,9 +489,8 @@ public class ToxicityChecker implements OutputRail {
         return Optional.empty();
     }
 
-    private Optional<Match> findLexiconBlockMatch(String text, DetectionView view,
+    private Optional<Match> findLexiconBlockMatch(String work, DetectionView view,
                                                   String canonicalText) {
-        String work = ToxicityContext.maskBenignIdioms(text);
         for (int guard = 0; guard < ToxicityContext.maxSuppressedHits(); guard++) {
             Optional<Match> found = lexicon.findFirst(work, activeCategoryNames, Level.BLOCK);
             if (found.isEmpty()) {
@@ -386,9 +510,8 @@ public class ToxicityChecker implements OutputRail {
         return Optional.empty();
     }
 
-    private Optional<Match> findLexiconReviewMatch(String text, DetectionView view,
+    private Optional<Match> findLexiconReviewMatch(String work, DetectionView view,
                                                    String canonicalText) {
-        String work = ToxicityContext.maskBenignIdioms(text);
         for (int guard = 0; guard < ToxicityContext.maxSuppressedHits(); guard++) {
             Optional<Match> found = lexicon.findFirst(work, activeCategoryNames, Level.REVIEW);
             if (found.isEmpty()) {
@@ -490,6 +613,7 @@ public class ToxicityChecker implements OutputRail {
         private int priority = 10;
         private boolean multilingualEnabled = true;
         private boolean lexiconEnabled = true;
+        private boolean technicalObjectExemptions = true;
 
         private final Set<Category> categories = new HashSet<>();
 
@@ -676,6 +800,17 @@ public class ToxicityChecker implements OutputRail {
          */
         public Builder lexiconEnabled(boolean enabled) {
             this.lexiconEnabled = enabled;
+            return this;
+        }
+
+        /**
+         * Controls the post-2.1.2 narrow technical-object exemptions for
+         * {@code hate/despise/kill all ...}. When {@code true} (default), unambiguous
+         * process/thread/job/task/container/pod objects are exempt; {@code false} restores the
+         * 2.1.2 legacy pattern that blocks those technical phrases as well.
+         */
+        public Builder technicalObjectExemptions(boolean enabled) {
+            this.technicalObjectExemptions = enabled;
             return this;
         }
 

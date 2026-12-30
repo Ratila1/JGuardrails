@@ -27,6 +27,14 @@ import java.util.regex.Pattern;
  * are restored. Token metadata contains no raw values, and logs contain only entity counts.
  * A non-blank session id is required for masking; missing context session ids are blocked,
  * while re-identification leaves the text unchanged.</p>
+ *
+ * <p>The Spring AI and LangChain4j adapters use {@link ReversiblePiiAdapterSupport} for
+ * automatic post-output-rail restoration: their allow-list is empty by default, must contain
+ * only non-secret entities, and secret entities ({@link PiiEntity#API_KEY},
+ * {@link PiiEntity#JWT}, {@link PiiEntity#PRIVATE_KEY}, {@link PiiEntity#SECRET_ASSIGNMENT})
+ * are never restored automatically. Calling {@link #reidentify(String, RailContext, PiiEntity...)}
+ * directly is an explicit caller-controlled API and retains its existing behavior for all
+ * entity types, including {@code SECRET_ASSIGNMENT}.</p>
  */
 public class ReversiblePiiMasker implements InputRail {
 
@@ -35,6 +43,7 @@ public class ReversiblePiiMasker implements InputRail {
     private final int priority;
     private final Set<PiiEntity> entities;
     private final PiiVault vault;
+    private final PiiValidationOptions validationOptions;
 
     private ReversiblePiiMasker(Builder builder) {
         this.name = builder.name;
@@ -45,6 +54,10 @@ public class ReversiblePiiMasker implements InputRail {
         this.vault = builder.vault != null ? builder.vault
                 : new PiiVault(builder.maxEntriesPerSession, builder.maxSessions,
                         builder.ttl, builder.clock == null ? Clock.systemUTC() : builder.clock);
+        this.validationOptions = new PiiValidationOptions(
+                builder.dateLikePhoneMasking,
+                builder.trailingDelimiterIsolation,
+                builder.russianCodeSecretContext);
     }
 
     @Override
@@ -85,7 +98,7 @@ public class ReversiblePiiMasker implements InputRail {
             while (matcher.find()) {
                 String original = matcher.group();
                 if (!PiiValidator.isValid(entity, original, currentText,
-                        matcher.start(), matcher.end())) {
+                        matcher.start(), matcher.end(), validationOptions)) {
                     continue;
                 }
                 String prefix = "";
@@ -99,7 +112,7 @@ public class ReversiblePiiMasker implements InputRail {
                     }
                 } else if (entity == PiiEntity.SECRET_ASSIGNMENT) {
                     int start = PiiValidator.secretAssignmentValueOffset(original);
-                    int end = PiiValidator.secretAssignmentValueEnd(original);
+                    int end = PiiValidator.secretAssignmentValueEnd(original, validationOptions);
                     if (start > 0 && end > start && end <= original.length()) {
                         prefix = original.substring(0, start);
                         valueToTokenize = original.substring(start, end);
@@ -135,6 +148,11 @@ public class ReversiblePiiMasker implements InputRail {
 
     /**
      * Re-identifies only the explicitly allowed entity types for the context session.
+     *
+     * <p>This is the explicit caller-controlled API: it can restore any entity type named by
+     * the caller, including {@code SECRET_ASSIGNMENT}; callers own the resulting exposure.
+     * Adapter automatic restoration instead goes through {@link ReversiblePiiAdapterSupport}
+     * and never restores secret entities.</p>
      *
      * @param text    tokenized text
      * @param context execution context containing the session id
@@ -172,6 +190,9 @@ public class ReversiblePiiMasker implements InputRail {
         private int maxSessions = PiiVault.DEFAULT_MAX_SESSIONS;
         private Duration ttl = Duration.ofMinutes(30);
         private Clock clock;
+        private boolean dateLikePhoneMasking = true;
+        private boolean trailingDelimiterIsolation = true;
+        private boolean russianCodeSecretContext = true;
 
         private Builder() {}
 
@@ -186,6 +207,24 @@ public class ReversiblePiiMasker implements InputRail {
 
         public Builder entities(PiiEntity... entities) {
             this.entities.addAll(Arrays.asList(entities));
+            return this;
+        }
+
+        /** Controls the post-2.1.2 phone/date rule; default {@code true}. */
+        public Builder dateLikePhoneMasking(boolean enabled) {
+            this.dateLikePhoneMasking = enabled;
+            return this;
+        }
+
+        /** Controls the post-2.1.2 trailing-delimiter rule; default {@code true}. */
+        public Builder trailingDelimiterIsolation(boolean enabled) {
+            this.trailingDelimiterIsolation = enabled;
+            return this;
+        }
+
+        /** Controls the post-2.1.2 Russian {@code код} context rule; default {@code true}. */
+        public Builder russianCodeSecretContext(boolean required) {
+            this.russianCodeSecretContext = required;
             return this;
         }
 

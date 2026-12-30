@@ -3,6 +3,7 @@ package io.jguardrails.llm;
 import io.jguardrails.config.GuardrailConfig;
 import io.jguardrails.core.GuardrailException;
 import io.jguardrails.judge.JudgeFallback;
+import io.jguardrails.judge.JudgeVerdictPolicy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,8 +25,27 @@ class LlmJudgeFactoryTest {
         assertThat(result.config().allowExternalProvider()).isFalse();
         assertThat(result.config().redactPii()).isTrue();
         assertThat(result.config().fallback()).isEqualTo(JudgeFallback.REVIEW);
+        assertThat(result.config().verdictPolicy()).isEqualTo(JudgeVerdictPolicy.STRICT);
         assertThat(result.config().ambiguousMinRisk()).isEqualTo(0.30);
         assertThat(result.config().ambiguousMaxRisk()).isEqualTo(0.70);
+    }
+
+    @Test
+    @DisplayName("verdict-policy is explicit and invalid values fail closed at startup")
+    void verdictPolicyConfiguration() {
+        GuardrailConfig.LlmJudgeConfig config = new GuardrailConfig.LlmJudgeConfig();
+        config.setVerdictPolicy("score-only");
+        assertThat(LlmJudgeFactory.create(config).config().verdictPolicy())
+                .isEqualTo(JudgeVerdictPolicy.SCORE_ONLY);
+        config.setVerdictPolicy("score_only");
+        assertThat(LlmJudgeFactory.create(config).config().verdictPolicy())
+                .isEqualTo(JudgeVerdictPolicy.SCORE_ONLY);
+
+        GuardrailConfig.LlmJudgeConfig invalid = new GuardrailConfig.LlmJudgeConfig();
+        invalid.setVerdictPolicy("maybe");
+        assertThatThrownBy(() -> LlmJudgeFactory.create(invalid))
+                .isInstanceOf(GuardrailException.class)
+                .hasMessageContaining("Invalid llm-judge.verdict-policy");
     }
 
     @Test

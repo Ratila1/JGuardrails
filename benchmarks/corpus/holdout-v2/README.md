@@ -43,6 +43,6 @@ The examples are taken from externally licensed datasets (no agent-authored hold
 
 ## Separation
 
-The generated JSONL is not committed; provenance and text hashes are pinned in `manifest.jsonl`, which `build-v2-corpora.mjs` verifies before writing the corpus. `V2CorpusTest` always checks the manifest and, when the generated JSONL exists, checks that normalized texts are unique inside this corpus and do not overlap the existing dev corpora, `dev-pii-secrets.jsonl`, or the old holdout. The overlap test reports only hash counts; it never prints example text.
+The generated JSONL is not committed; provenance, raw text hashes and normalized text hashes are pinned in `manifest.jsonl`, which `build-v2-corpora.mjs` verifies before writing the corpus. `V2CorpusTest` always checks the manifest and the normalized-hash overlap gate from the committed manifests without requiring generated corpora; when the generated JSONL exists, it also checks schema, counts and full-corpus uniqueness/overlap against the existing dev corpora, `dev-pii-secrets.jsonl`, and the old holdout. The overlap test reports only hash counts; it never prints example text.
 
 The separate tuning corpus is `benchmarks/corpus/dev-pii-secrets.jsonl` (see its sources JSON and `benchmarks/README.md`). It is the only corpus used for R04 tuning.

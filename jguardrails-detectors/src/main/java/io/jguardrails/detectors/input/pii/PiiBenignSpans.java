@@ -30,10 +30,16 @@ final class PiiBenignSpans {
     private static final Pattern VERSION_SUFFIX = Pattern.compile(
             "(?i)^(?:[-+](?:rc|alpha|beta|snapshot|preview|dev|build|generic|amd64|arm64)\\b.*)");
 
-    /** Version context prefix (EN/RU) immediately preceding a dotted version number. */
+    /**
+     * Genuine version context prefix (EN/RU) immediately preceding a dotted version number.
+     * Generic operational verbs/locations such as {@code runs}, {@code install} or
+     * {@code image} are deliberately absent so they cannot hide a real IPv4 address.
+     */
     static final Pattern VERSION_CONTEXT = Pattern.compile(
             "(?iu)(?<![\\p{L}])(?:version|release|runtime|app|application|build|firmware|"
                     + "driver|kernel|library|api|revision|patch|update|upgrade|"
+                    + "ships?|shipped|models?|"
+                    + "sdk|plugin|extension|module|package|tag|snapshot|os|"
                     + "верси\\p{L}*|прошив\\p{L}*|сборк\\p{L}*|релиз\\p{L}*|ядр\\p{L}*|"
                     + "драйвер\\p{L}*|библиотек\\p{L}*|приложени\\p{L}*|обновлени\\p{L}*|"
                     + "исправлени\\p{L}*)\\s*$");
@@ -58,6 +64,11 @@ final class PiiBenignSpans {
      * weak (ambiguous numeric/document format). Strong entities bypass benign-span protection.
      */
     static boolean isProtectedForWeakEntity(PiiEntity entity, String text, int start, int end) {
+        return isProtectedForWeakEntity(entity, text, start, end, true);
+    }
+
+    static boolean isProtectedForWeakEntity(PiiEntity entity, String text, int start, int end,
+                                            boolean dateLikePhoneMasking) {
         if (!entity.requiresContext()) {
             return false;
         }
@@ -79,7 +90,8 @@ final class PiiBenignSpans {
         if (isInsideVersion(text, start, end)) {
             return true;
         }
-        return entity != PiiEntity.DATE_OF_BIRTH && isInsideDate(text, start, end);
+        return entity != PiiEntity.DATE_OF_BIRTH
+                && isInsideDate(text, start, end, dateLikePhoneMasking);
     }
 
     /** Returns {@code true} when a version-like dotted number starts at or overlaps the match. */
@@ -197,14 +209,18 @@ final class PiiBenignSpans {
         return false;
     }
 
-    private static boolean isInsideDate(String text, int start, int end) {
+    private static boolean isInsideDate(String text, int start, int end,
+                                        boolean dateLikePhoneMasking) {
         int from = Math.max(0, start - 20);
         int to = Math.min(text.length(), end + 20);
         Matcher matcher = DATE_TOKEN.matcher(text.substring(from, to));
         while (matcher.find()) {
             int dateStart = from + matcher.start();
             int dateEnd = from + matcher.end();
-            if (start < dateEnd && end > dateStart) {
+            boolean overlapsOrContains = dateLikePhoneMasking
+                    ? dateStart <= start && end <= dateEnd
+                    : start < dateEnd && end > dateStart;
+            if (overlapsOrContains) {
                 return true;
             }
         }

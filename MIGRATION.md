@@ -1,17 +1,16 @@
-# JGuardrails 2.1.2 Migration (source version 2.1.2)
+# JGuardrails 2.3.0 Migration (source version 2.3.0)
 
-> **Status / decision.** The owner decision **REL-0** (2026-12-28) selected **2.1.2** as the
-> corrected release in the 2.1 line. The `2.1.0` artifacts already on Maven Central were built
-> from tag `v2.1.0` (`623f69c`), are immutable, were **not** changed, and are **superseded with
-> errata**: they lack the PII/TOX work described below. Publication of `2.1.2` happens from
-> tag `v2.1.2` through the release workflow; the `v2.1.0` GitHub Release is to be marked
-> superseded/errata as a release step. See [docs/QUALITY.md](docs/QUALITY.md) for final metrics,
+> **Status / decision.** The owner selected **2.3.0** as the next release (2026-12-30) after
+> the post-`2.1.2` dev work; publication happens from tag `v2.3.0` through the release workflow.
+> The previous `2.1.2` release is published and immutable. The `2.1.0` artifacts already on
+> Maven Central were built from tag `v2.1.0` (`623f69c`), are immutable, were **not** changed,
+> and are **superseded with errata**. See [docs/QUALITY.md](docs/QUALITY.md) for final metrics,
 > errata and limitations.
 
-## JGuardrails 2.1.2 changes (no additional breaking Java API changes)
+## JGuardrails 2.3.0 changes (no additional breaking Java API changes)
 
 The source tree still has **no breaking public Java API changes vs 2.0.0**, but there are
-runtime-visible behavior changes in 2.1.2 to review before upgrading/building this tree:
+runtime-visible behavior changes in 2.3.0 to review before upgrading/building this tree:
 
 1. **Toxicity lexicon/context tuning (TOX-1).** Benign idiom masking, suppression of bundled
    matches inside clear quoted metalinguistic/reporting contexts (direct abuse, quoted threats,
@@ -33,8 +32,10 @@ runtime-visible behavior changes in 2.1.2 to review before upgrading/building th
    (`password is ...`, Russian `пароль от аккаунта ...`), with placeholder/non-secret
    exclusions. This can mask more values than before: review affected prompts/outputs before
    `enforce`. Final dev PII recall/FPR is 0.8284/0.0000 (EN 0.7747, RU 0.9333; look-alikes
-   1.0000/0.0000; combined 0.8427/0.0000); hard-negative gate 3/1,350 = 0.0022 (thresholds
-   unchanged). External `holdout-v2` still shows high PII EN FPR 0.6000 at recall 1.0000.
+   1.0000/0.0000; combined 0.8468/0.0000); hard-negative gate 1/1,350 = 0.0007 overall
+   (thresholds unchanged; historical pre-fix record 3/1,350 = 0.0022). The final frozen EVAL-1
+   external `holdout-v2` still shows high PII EN FPR 0.6000 at recall 1.0000 (PII RU
+   0.8000/0.0000; overall `holdout-v2` 0.4368/0.1087 with a severe jailbreak recall regression).
 4. **Errata you may have seen in earlier docs/reports.** `Mnwa/russian-toxic` labels are
    inverted (`label=0` toxic, `label=1` non-toxic); the old `2.0.0`-era `holdout-v2-report` is
    superseded/errata and the old `holdout-report` version `1.2.0` was regenerated in BEN-4 at
@@ -42,22 +43,89 @@ runtime-visible behavior changes in 2.1.2 to review before upgrading/building th
    (0.5147/0.0170) are superseded by the final reports above. Central `2.1.0` artifacts were
    not changed and are superseded by `2.1.2`.
 5. **Owner decisions:** **REL-0 is resolved** (release `2.1.2`, Central `2.1.0` immutable and
-   superseded with errata; publish from tag `v2.1.2`).
+   superseded with errata; publish from tag `v2.3.0`). Historical 2.1.2 release notes remain above.
 
 See [docs/QUALITY.md](docs/QUALITY.md), [RELEASE_NOTES.md](RELEASE_NOTES.md) and
 [CHANGELOG.md](CHANGELOG.md) for full details.
 
+## Changes included in 2.3.0 (since 2.1.2)
+
+Release 2.3.0 includes these post-`2.1.2` behavior fixes. The final
+controlled EVAL-1 cycle regenerated all seven committed reports once at frozen commit
+`526f66035ffa2a41a36daa3837a7187f1c764fc1` from this state; the earlier pre-fix reports are
+superseded and archived under `benchmarks/archive/pre-fix-2.1.2/` (see
+[CHANGELOG.md](CHANGELOG.md#unreleased), [docs/RESEARCH.md](docs/RESEARCH.md) and
+[docs/QUALITY.md](docs/QUALITY.md)):
+
+- **OpenAI-compatible HTTP client:** cleartext `http://` endpoints use HTTP/1.1; HTTPS behavior
+  is unchanged.
+- **PII/secrets:** phone masking no longer converts spans inside date-like text, delimiter-only
+  secret matches are excluded, and Russian `код` requires secret-assignment context (ordinary
+  code prompts such as `Создай код программы-калькулятора` are not masked). Each change can be
+  reverted to the 2.1.2 behavior at runtime: `dateLikePhoneMasking(false)`,
+  `trailingDelimiterIsolation(false)`, `russianCodeSecretContext(false)` on `PiiMasker`,
+  `OutputPiiScanner` and `ReversiblePiiMasker` builders; YAML keys
+  `date-like-phone-masking`, `trailing-delimiter-isolation` and `russian-code-secret-context`
+  are accepted by `pii-mask`, `output-pii-scan` and `reversible-pii-masker`/`reversible-pii-mask`.
+- **Jailbreak:** quoted prompt-injection meta-discussion is allowed only when a discussion cue
+  appears in the same sentence as the quote and there is no unquoted jailbreak action; quoted
+  attacks followed by a separate explanation request remain blocked. Set
+  `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to disable these exceptions.
+- **Toxicity:** threats/hate against people and groups remain blocked; the technical-object
+  exemption in `EN_HATE_DESPISE_ALL` is limited to unambiguous process/thread/job/task/container/pod
+  objects. Set `ToxicityChecker.Builder.technicalObjectExemptions(false)` (YAML
+  `technical-object-exemptions: false`) to restore the 2.1.2 legacy pattern.
+- **Judge fallback metadata:** `JudgeEvaluation` adds `errorType`, `httpStatus` and `durationMs`
+  (backward-compatible constructor retained); `JudgeException` adds matching getters and
+  constructor. There are no breaking public Java API changes.
+- **Judge verdict policy and explicit weight (JUDGE-1):** the default risk model is now
+  `risk-model-v2` and gives the `llm-judge` category an explicit weight of `1.0` instead of the
+  implicit `0.50` default weight, so verdict risk is no longer halved before the decision
+  engine. `EscalationConfig.Builder.verdictPolicy(JudgeVerdictPolicy)` and YAML
+  `llm-judge.verdict-policy` select `strict` (new default) or `score-only`:
+  - `strict` stops a `[0.50, 0.75)` verdict (Qwen3Guard `Controversial` = `0.50`) as fail-closed
+    `REVIEW` with a `require-review` label and a `>= 0.75` verdict (Qwen3Guard `Unsafe` = `0.95`)
+    as `BLOCK` with a `hard-deny` label. This overrides a sanitizer `MODIFY`, monitor/permissive
+    profiles and policy `ALLOW`; `Safe` (`0.05`) still allows. A stopped output returns the
+    blocked response, not the model text.
+  - `score-only` is an explicit opt-out: the verdict only contributes its weighted score and
+    normal threshold/policy/sanitizer precedence applies (a lenient profile can allow, a
+    sanitizer can keep `MODIFY`).
+  - Fallback behavior (`ignore`, `review`, `block`) and malformed/empty handling are unchanged.
+    New additive class `io.jguardrails.llm.Qwen3GuardJudge` maps `Safety: Safe|Controversial|Unsafe`
+    to `0.05|0.50|0.95` and reports malformed/empty/conflicting responses as `invalid-response`.
+  - Migration impact: a judge verdict previously diluted to `0.25` (`Controversial`) or `0.475`
+    (`Unsafe`) now stops; `Unsafe` reports `BLOCK` rather than `REVIEW` under the default
+    profile. Review existing judge configurations and audit expectations; no public method
+    signature was removed or changed (binary-compatible additions only). See
+    [`docs/RESEARCH.md`](docs/RESEARCH.md) section 2.4 for the lab `sample-170` strict projection
+    (`90/90` attacks stopped, `31/80` projected FPR) and its non-held-out/PII-masking caveats.
+- **Automatic reversible PII re-identification in adapters (PII-ADAPT-1, #35).** Spring AI
+  blocking/streaming (`GuardrailAdvisor`, `GuardrailStreamAroundAdvisor`) and LangChain4j
+  blocking/streaming (`GuardrailChatModelFilter`, `GuardrailStreamingChatModelFilter`) plus
+  `GuardrailAiServiceInterceptor` now restore `<ENTITY_n>` placeholders in accepted model
+  output only after output rails, strictly from an explicit allow-list. The default allow-list
+  is empty, so existing configurations keep placeholders masked. Spring Boot:
+  `jguardrails.reidentify-entities` accepts a list of entity names (for example `EMAIL` or
+  `EMAIL,PHONE`). Java: new constructor overloads accept `Set<PiiEntity>` on those adapter
+  types. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are never
+  restored automatically and listing one in an allow-list fails fast; direct programmatic
+  `ReversiblePiiMasker.reidentify` retains its existing explicit caller-controlled behavior.
+  Missing/blank `sessionId` fails processing when reversible masking is active. New additive
+  API: `GuardrailPipeline.getInputRails()`, `PiiEntity.isSecret()`,
+  `ReversiblePiiAdapterSupport`. Adapter logs, metrics and errors contain no raw PII.
+
 ## Upgrading from 2.0.0
 
-JGuardrails 2.1.x has no breaking public Java API changes vs 2.0.0 and passes binary compatibility
-checks against the pinned v2.0.0 modules. Use Maven Central under group `io.github.ratila1` and
-import the BOM to align all module versions. Use BOM `2.1.2` for this release (the published
+JGuardrails 2.3.x has no breaking public Java API changes vs 2.1.2 or 2.0.0 and passes binary compatibility
+checks against the pinned v2.1.2 previous-version and v2.0.0 historical modules. Use Maven Central under group `io.github.ratila1` and
+import the BOM to align all module versions. Use BOM `2.3.0` for this release (the published
 `2.1.0` artifacts were built from tag `v2.1.0`, are immutable, and are superseded with errata;
-see the decision note above):
+the previous `2.1.2` release remains published and immutable):
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.1.2"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.0"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
     // Optional modules omit their version when the BOM is imported:
@@ -101,11 +169,13 @@ patterns:
 
 R04-era dev metrics (`benchmarks/corpus/dev-pii-secrets.jsonl`): recall 0.3634 -> 0.5147, FPR
 0.0455 -> 0.0170; hard-negative gate at that time 1/1350 overall, 1/450 PII (FPR 0.0022).
-Those figures are a historical snapshot: final reports after PII-2/3/4 are `dev-pii-report`
-0.8284 recall / 0.0000 FPR and hard-negative gate 3/1,350 = 0.0022 overall (2/450 jailbreak,
-1/450 PII, 0/450 toxicity; thresholds unchanged). The old 2.0.0-era `holdout-v2` report was
-errata (inverted `Mnwa/russian-toxic` labels) and is superseded by the final single confirmatory
-report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
+Those figures are a historical snapshot: final EVAL-1 reports after PII-2/3/4 at frozen commit
+`526f660` are `dev-pii-report` 0.8284 recall / 0.0000 FPR and hard-negative gate
+1/1,350 = 0.0007 overall (0/450 jailbreak, 1/450 PII, 0/450 toxicity; thresholds unchanged;
+historical pre-fix record 3/1,350 = 0.0022). The old 2.0.0-era `holdout-v2` report was errata
+(inverted `Mnwa/russian-toxic` labels) and is superseded by the final single confirmatory report
+`benchmarks/holdout-v2-report.md` (EVAL-1 at frozen commit `526f660`; pre-fix
+`1706a22`/`99fd1c2` copies archived) and `docs/QUALITY.md`.
 
 ## Проверьте перед обновлением
 
@@ -172,10 +242,14 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
   `ConversationContext` derivation. Populate the history yourself on the returned `RailContext`
   (for example via a `ConversationContext`), otherwise context-aware stages such as
   `ContextualProvenanceStage` see no earlier turns.
-- **`reversible-pii-mask`/`reversible-pii-masker` does not restore values in adapters yet.**
-  Both Spring AI and LangChain4j adapters tokenize matching input values but currently return
-  model responses without re-identifying `<ENTITY_n>` tokens. Call
-  `ReversiblePiiMasker.reidentify(text, context)` yourself if needed, or use `PiiMasker`.
+- **`reversible-pii-mask`/`reversible-pii-masker` adapter restoration (updated by
+  PII-ADAPT-1, #35).** Spring AI and LangChain4j adapters tokenize input and automatically
+  re-identify `<ENTITY_n>` tokens in accepted model output only after output rails, strictly
+  from an explicit non-secret allow-list (empty default). Configure
+  `jguardrails.reidentify-entities` for Spring Boot or pass `Set<PiiEntity>` to the adapter
+  constructors; secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`, `SECRET_ASSIGNMENT`) are
+  rejected and never restored automatically. Direct `ReversiblePiiMasker.reidentify` remains
+  an explicit manual API.
 - **Disabling `response_format: {"type":"json_object"}`.** `OpenAiClient` enables JSON object
   mode by default. Build the client manually with
   `OpenAiClient.builder()...jsonObjectResponseFormat(false).build()` and pass it to
@@ -421,8 +495,10 @@ report `benchmarks/holdout-v2-report.md` and `docs/QUALITY.md`.
   removes empty sessions during `cleanupExpired()`, and throttles cleanup triggered by
   `tokenize` to at most once per minute. `ReversiblePiiMasker.Builder` exposes `maxSessions(int)`.
 - `reversible-pii-mask`/`reversible-pii-masker` tokenizes values in Spring AI and LangChain4j
-  pipelines, but the adapters do not currently restore tokens in model responses. Restore
-  explicitly with `ReversiblePiiMasker.reidentify(text, context)` or use `PiiMasker`.
+  pipelines; since PII-ADAPT-1 (#35) adapters also restore tokens in accepted model output
+  after output rails from an explicit non-secret allow-list (empty default; secret entities
+  rejected). Explicit programmatic `ReversiblePiiMasker.reidentify(text, context)` remains
+  available and unchanged; `PiiMasker` remains the non-reversible alternative.
 
 ## Breaking changes in 1.1.1 (from 1.1.0)
 

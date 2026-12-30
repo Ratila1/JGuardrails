@@ -4,17 +4,18 @@
 
 | Version | Supported |
 |---|---|
-| 2.1.x | Yes (security fixes for the 2.1 line) |
-| 1.1.x | No (upgrade to 2.1.x) |
-| 1.0.x | No (upgrade to 2.1.x) |
+| 2.3.x | Yes (security fixes for the 2.3 line) |
+| 2.1.x | No (upgrade to 2.3.x) |
+| 1.1.x | No (upgrade to 2.3.x) |
+| 1.0.x | No (upgrade to 2.3.x) |
 | < 1.0 | No |
 
-The source tree is on the 2.1.x line (release version `2.1.2`). The owner decision REL-0
-(2026-12-28) selects `2.1.2` as the corrected release. The `2.1.0` artifacts already on Maven
-Central were built from tag `v2.1.0`, are immutable, were not changed by the later source work
-in this tree, and are superseded with errata (see [docs/QUALITY.md](docs/QUALITY.md)).
-Publication of `2.1.2` happens from tag `v2.1.2` through the release workflow; the `v2.1.0`
-GitHub Release is to be marked superseded/errata as a release step.
+The source tree is on the 2.3.x line (release version `2.3.0`, owner selection 2026-12-30).
+The previous `2.1.2` release is published on Maven Central and GitHub Release. The `2.1.0`
+artifacts already on Maven Central were built from tag `v2.1.0`, are immutable, were not
+changed by the later source work in this tree, and are superseded with errata (see
+[docs/QUALITY.md](docs/QUALITY.md)). Publication of `2.3.0` happens from tag `v2.3.0` through
+the release workflow.
 
 ## Reporting a vulnerability
 
@@ -40,11 +41,13 @@ You can expect an acknowledgement within 5 business days and a remediation plan 
   an optional LLM judge (off by default, never overrides a decision to `ALLOW`). Rules can miss
   novel attacks and produce false positives on unusual text. **Do not treat a PASS as proof of
   safety.** Measured weak spots
-  and methodology are published in [docs/QUALITY.md](docs/QUALITY.md); on the final external
-  `holdout-v2` (default configuration) overall recall/FPR is 0.6421/0.1609, jailbreak EN
-  0.9000/0.2600, jailbreak RU 0.2923/0.0500, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000,
-  toxicity EN 0.6800/0.0600 and toxicity RU 0.7400/0.0400. For high-risk or regulated use,
-  combine JGuardrails with additional controls.
+  and methodology are published in [docs/QUALITY.md](docs/QUALITY.md); on the final frozen EVAL-1
+  external `holdout-v2` (default configuration) overall recall/FPR is 0.4368/0.1087, jailbreak EN
+  0.0600/0.0000, jailbreak RU 0.0000/0.0000, PII EN 1.0000/0.6000, PII RU 0.8000/0.0000,
+  toxicity EN 0.6800/0.0600 and toxicity RU 0.7800/0.0800. The pre-fix 2.1.2 baseline
+  (overall 0.6421/0.1609; jailbreak EN 0.9000/0.2600, RU 0.2923/0.0500) is superseded and archived
+  under `benchmarks/archive/pre-fix-2.1.2/`; the external jailbreak recall regression is
+  published as-is. For high-risk or regulated use, combine JGuardrails with additional controls.
 - **Streaming is buffered by default, not refused.** Spring AI
   `GuardrailStreamAroundAdvisor` uses `jguardrails.streaming=buffered` by default: it accumulates
   the complete model response (bounded by `jguardrails.streaming-max-chars`, default `100000`),
@@ -58,12 +61,20 @@ You can expect an acknowledgement within 5 business days and a remediation plan 
   `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or
   `PiiMasker.Builder.hmacSecret(...)`. Without a secret, an ephemeral per-instance key is used
   and tokens are not stable across restarts.
+- Automatic reversible PII re-identification in Spring AI and LangChain4j adapters (blocking
+  and buffered streaming) runs only after output rails and strictly from an explicit non-secret
+  allow-list; the default allow-list is empty (placeholders stay masked). Missing/blank
+  `sessionId` fails processing. Secret entities (`API_KEY`, `JWT`, `PRIVATE_KEY`,
+  `SECRET_ASSIGNMENT`) are never restored automatically and are rejected in allow-list
+  configuration; only an explicit programmatic `ReversiblePiiMasker.reidentify` call can
+  restore them, and that caller owns the exposure. Adapter logs, metrics and errors contain
+  no raw PII.
 - PII detection separates `STRONG` checksum/credential entities (masked wherever they appear,
   including inside URLs) from `WEAK` context-dependent entities that skip protected benign spans
   (URLs, e-mail tokens, versions, unlabeled dates and order/invoice/ticket references). PII
   runs on original text only; obfuscated/encoded PII is not decoded. Checksum/context rules
-  reduce but cannot eliminate false positives or false negatives; the external holdout still
-  shows a high PII EN false-positive rate (0.6000).
+  reduce but cannot eliminate false positives or false negatives; the final EVAL-1 external
+  holdout still shows a high PII EN false-positive rate (0.6000).
 - Monitor mode observes and records findings without blocking; it is intended for rollout and
   tuning, not as an enforcement control. Review monitor events, metrics and audit entries
   before switching a rail to enforce.
@@ -73,6 +84,6 @@ You can expect an acknowledgement within 5 business days and a remediation plan 
 - Generated SBOMs and release checksums are attached to GitHub releases; published artifacts
   are GPG-signed and uploaded to Maven Central through the Central Portal. Maven Central
   `2.1.0` artifacts come from tag `v2.1.0`, were not modified by later source changes in this
-  tree, and are superseded by `2.1.2` (REL-0 resolved).
+  tree, and are superseded by `2.3.0`.
 - Release dependencies are checked by `checkNoJackson2` and tests; report any vulnerable
   dependency privately if it is not yet covered by an advisory.

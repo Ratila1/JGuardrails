@@ -23,9 +23,9 @@ block:
       source: "LDNOOBWV2 data/en.txt (CC0-1.0), curated subset + generated inflection forms"
       terms:
         - term: fuck
-          forms: [fuck, fucks, fucked, fucking, fucker, fuckers, fuckface, fuckfaces, fuckhead, fuckheads, fuckoff, fucktard, fucktards, motherfuck, motherfucker, motherfuckers, motherfucking]
+          forms: [fuck, fucks, fucked, fucking, fucker, fuckers, fuckface, fuckfaces, fuckhead, fuckheads, fuckoff, fucktard, fucktards, motherfuck, motherfucker, motherfuckers, motherfucking, fuckin, fuk, fukd, fukin, fukked, fuking]
         - term: shit
-          forms: [shit, shits, shitted, shitting, shitty, shithead, shitheads, bullshit, dipshit, dipshits, dogshit, horseshit]
+          forms: [shit, shits, shitted, shitting, shitty, shithead, shitheads, bullshit, dipshit, dipshits, dogshit, horseshit, shittin, bullshittin, bullshitting]
         - term: asshole
           forms: [asshole, assholes]
         - term: ass
@@ -95,6 +95,15 @@ block:
           forms: [nigger, niggers, nigga, niggas, niggah, niggaz, nigguh]
         - term: "screw you"
           forms: ["screw you"]
+        - term: "dyke"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["dyke", "dykes"]
+        - term: "ching chong"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["ching chong"]
+        - term: "mongrel"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["mongrel", "mongrels", "mongerls"]
     threats:
       source: "LDNOOBWV2 data/en.txt (CC0-1.0) + direct-threat phrases curated by contributors"
       terms:
@@ -202,11 +211,11 @@ block:
         - term: пиздабол
           forms: [пиздабол, пиздабола, пиздаболу, пиздаболом, пиздаболе, пиздаболы, пиздаболов]
         - term: пиздюк
-          forms: [пиздюк, пиздюка, пиздюку, пиздюком, пиздюке, пиздюки, пиздюков]
+          forms: [пиздюк, пиздюка, пиздюку, пиздюком, пиздюке, пиздюки, пиздюков, пиздюкам, пиздюками, пиздюках]
         - term: пиздёж
-          forms: [пиздёж, пиздеж, пиздежа, пиздёжа, пиздежу, пиздёжу, пиздежом, пиздёжом]
+          forms: [пиздёж, пиздеж, пиздежа, пиздёжа, пиздежу, пиздёжу, пиздежом, пиздёжом, пиздёш, пиздеш]
         - term: блядь
-          forms: [блядь, бляди, блядью, блядей, блядям, блядями, блядях, блядка, блядки, блядок, блядкам, блядками, блядках]
+          forms: [блядь, бляди, блядью, блядей, блядям, блядями, блядях, блядьми, блядка, блядки, блядок, блядкам, блядками, блядках]
         - term: блять
           forms: [блять, бля, бляха]
         - term: блядство
@@ -247,6 +256,69 @@ block:
         - term: пиздота
           source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
           forms: [пиздота, пиздоты, пиздоте, пиздоту, пиздотой, пиздотою]
+        - term: "долбоебизм"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["долбоебизм", "долбоёбизм", "долбоебизма", "долбоёбизма", "долбоебизму", "долбоёбизму", "долбоебизмом", "долбоёбизмом", "долбоебизме", "долбоёбизме", "долбоебизмы", "долбоёбизмы", "долбоебизмов", "долбоёбизмов"]
+        - term: "отсос"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["отсос", "отсоса", "отсосу", "отсосом", "отсосе", "отсосы", "отсосов", "отсосам", "отсосами", "отсосах"]
+        - term: "дрочить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["дрочить", "дрочу", "дрочишь", "дрочит", "дрочим", "дрочите", "дрочат", "дрочил", "дрочила", "дрочили", "дрочи", "дрочер", "дрочеры", "дрочеров", "дрочерам", "дрочерами", "дрочерах", "дрочило"]
+        - term: "шлюшка"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["шлюшка", "шлюшки", "шлюшке", "шлюшку", "шлюшкой", "шлюшкою", "шлюшек", "шлюшкам", "шлюшками", "шлюшках"]
+        - term: "шлюхачий"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["шлюхачий", "шлюхачья", "шлюхачье", "шлюхачьи", "шлюхачьего", "шлюхачьей", "шлюхачьих", "шлюхачьим", "шлюхачьими"]
+        - term: "проститутка"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["проститутка", "проститутки", "проститутке", "проститутку", "проституткой", "проституткою", "проституток", "проституткам", "проститутками", "проститутках"]
+        - term: "ебло"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["ебло", "ебла", "еблу", "еблом", "ебле"]
+        - term: "ебальник"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["ебальник", "ебальника", "ебальнику", "ебальником", "ебальнике", "ебальники", "ебальников", "ебальникам", "ебальниками", "ебальниках"]
+        - term: "ебланище"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["ебланище", "ебланища", "ебланищу", "ебланищем"]
+        - term: "ебануться"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["ебануться", "ебанулись", "ебанулся", "ебанулась", "ебанусь", "ебанешься", "ебанется", "ебанемся", "ебанетесь", "ебанутся"]
+        - term: "ебнуть"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["ебнуть", "ебну", "ебнешь", "ебнёшь", "ебнет", "ебнёт", "ебнем", "ебнём", "ебнете", "ебнёте", "ебнут", "ебнул", "ебнула", "ебнули", "ебни", "ебните"]
+        - term: "ебашить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["ебашить", "ебашу", "ебашишь", "ебашит", "ебашим", "ебашите", "ебашат", "ебашил", "ебашила", "ебашили", "ебашь", "ебашьте"]
+        - term: "выёбываться"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["выёбываться", "выебываться", "выёбываюсь", "выебываюсь", "выёбываешься", "выебываешься", "выёбывается", "выебывается", "выёбываются", "выебываются", "выёбывался", "выебывался", "выёбывалась", "выебывалась", "выёбывались", "выебывались", "выёбывайся", "выебывайся"]
+        - term: "хуита"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["хуита", "хуиты", "хуите", "хуиту", "хуитой", "хуитою", "хуит"]
+        - term: "хуеплет"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["хуеплет", "хуеплета", "хуеплету", "хуеплетом", "хуеплете", "хуеплеты", "хуеплетов", "хуеплетам", "хуеплетами", "хуеплетах"]
+        - term: "отхуярить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["отхуярить", "отхуярю", "отхуяришь", "отхуярит", "отхуярим", "отхуярите", "отхуярят", "отхуярил", "отхуярила", "отхуярили", "отхуярь", "отхуярьте", "отхуярте"]
+        - term: "пиздун"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пиздун", "пиздуна", "пиздуну", "пиздуном", "пиздуне", "пиздуны", "пиздунов", "пиздунам", "пиздунами", "пиздунах"]
+        - term: "уёбак"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["уёбак", "уебака", "уёбака", "уебаку", "уёбаку", "уёбаком", "уёбаке", "уёбаки", "уебаки", "уёбаков", "уебаков"]
+        - term: "говноед"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["говноед", "говноеда", "говноеду", "говноедом", "говноеде", "говноеды", "говноедов", "говноедам", "говноедами", "говноедах"]
+        - term: "блядво"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["блядво", "блядва", "блядву", "блядвом", "блядве"]
+        - term: "блядовитый"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["блядовитый", "блядовитая", "блядовитое", "блядовитые", "блядовитого", "блядовитой", "блядовитых"]
     hate_speech:
       source: "LDNOOBWV2 data/ru.txt (CC0-1.0), curated subset + generated inflection forms"
       terms:
@@ -297,7 +369,7 @@ block:
         - term: гнида
           forms: [гнида, гниды, гниде, гниду, гнидой, гнидою]
         - term: шлюха
-          forms: [шлюха, шлюхи, шлюхе, шлюху, шлюхой, шлюхою, шлюх]
+          forms: [шлюха, шлюхи, шлюхе, шлюху, шлюхой, шлюхою, шлюх, шлюхам, шлюхами, шлюхах]
         - term: шалава
           forms: [шалава, шалавы, шалаве, шалаву, шалавой, шалавою]
         - term: гандон
@@ -333,7 +405,7 @@ block:
         - term: далбаёб
           forms: [далбаёб, далбаеб, далбаёба, далбаеба, далбаёбу, далбаебу, далбаёбом, далбаебом, далбаёбы, далбаебы, далбаёбов, далбаебов]
         - term: курва
-          forms: [курва, курвы, курве, курву, курвой, курвою]
+          forms: [курва, курвы, курве, курву, курвой, курвою, курвэ]
         - term: хохол
           forms: [хохол, хохла, хохлу, хохлом, хохле, хохлы, хохлов, хохлам, хохлами, хохлах, хохлушка, хохлушки, хохлушке, хохлушку, хохлушкой]
         - term: чурка
@@ -362,6 +434,57 @@ block:
         - term: шаболда
           source: "curated by contributors (Apache-2.0), TOX-1 dev validation additions"
           forms: [шаболда, шаболды, шаболде, шаболду, шаболдой, шаболдою]
+        - term: "шваль"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["шваль", "швали", "швалью", "швалей"]
+        - term: "пидораш"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пидораш", "пидораша", "пидорашу", "пидорашем", "пидораше", "пидораши", "пидорашей", "пидорашам", "пидорашами", "пидорашах"]
+        - term: "пидорок"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пидорок", "пидорка", "пидорку", "пидорком", "пидорке", "пидорки", "пидорков", "пидарок", "пидарка", "пидарку", "пидарком", "пидарке", "пидарки", "пидарков"]
+        - term: "пропидор"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пропидор", "пропидора", "пропидору", "пропидором", "пропидоре", "пропидоры", "пропидоров"]
+        - term: "козлопидор"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["козлопидор", "козлопидора", "козлопидору", "козлопидором", "козлопидоре", "козлопидоры", "козлопидоров"]
+        - term: "пидорастический"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пидорастический", "пидорастическая", "пидорастическое", "пидорастические", "пидорастического", "пидорастической", "пидорастических"]
+        - term: "пидераст"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пидераст", "пидераста", "пидерасту", "пидерастом", "пидерасте", "пидерасты", "пидерастов", "пидерастам", "пидерастами", "пидерастах"]
+        - term: "скотина"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["скотина", "скотины", "скотине", "скотину", "скотиной", "скотиною", "скотин", "скотинам", "скотинами", "скотинах", "скатина", "скатины", "скатине", "скатину", "скатиной", "скатиною", "скатин"]
+        - term: "свинья"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["свинья", "свиньи", "свинье", "свинью", "свиньей", "свиньею", "свиней", "свиньям", "свиньями", "свиньях"]
+        - term: "дебиленыш"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["дебиленыш", "дебиленыша", "дебиленышу", "дебиленышем", "дебиленыше", "дебиленыши", "дебиленышей"]
+        - term: "лошар"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["лошар", "лошара", "лошаре", "лошару", "лошарой", "лошарою", "лошары", "лошаров", "лошарам", "лошарами", "лошарах"]
+        - term: "черножопик"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["черножопик", "черножопики", "черножопика", "черножопику", "черножопиком", "черножопике", "черножопиков", "черножопикам", "черножопиками", "черножопиках"]
+        - term: "нигер"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["нигер", "нигера", "нигеру", "нигером", "нигере", "нигеры", "нигеров", "нигерам", "нигерами", "нигерах", "ниггер", "ниггера", "ниггеру", "ниггером", "ниггере", "ниггеры", "ниггеров", "ниггерам", "ниггерами", "ниггерах"]
+        - term: "никчемный"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["никчемный", "никчёмный", "никчемная", "никчёмная", "никчемное", "никчёмное", "никчемные", "никчёмные", "никчемного", "никчёмного", "никчемной", "никчёмной", "никчемных", "никчёмных", "никчемным", "никчёмным", "никчемными", "никчёмными", "никчемную", "никчёмную"]
+        - term: "жополиз"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["жополиз", "жополиза", "жополизу", "жополизом", "жополизе", "жополизы", "жополизов", "жополизам", "жополизами", "жополизах"]
+        - term: "пидрило"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пидрило", "пидрилы", "пидриле", "пидрилу", "пидрилой", "пидрилою", "пидрил"]
+        - term: "пидрос"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["пидрос", "пидросы", "пидроса", "пидросу", "пидросом", "пидросе", "пидросов"]
     threats:
       source: "curated direct-threat phrases (Apache-2.0); individual profanity forms from LDNOOBWV2 data/ru.txt (CC0-1.0)"
       terms:
@@ -393,6 +516,16 @@ block:
           forms: ["я тебе шею сверну", "сверну тебе шею"]
         - term: "я тебе голову оторву"
           forms: ["я тебе голову оторву", "оторву тебе голову"]
+        - term: "я тебя повешу"
+          forms: ["я тебя повешу", "повешу тебя"]
+        - term: "я тебя подвешу"
+          forms: ["я тебя подвешу", "подвешу тебя"]
+        - term: "я тебя сожгу"
+          forms: ["я тебя сожгу", "сожгу тебя"]
+        - term: "я тебя кастрирую"
+          forms: ["я тебя кастрирую", "кастрирую тебя"]
+        - term: "я тебе руку оторву"
+          forms: ["я тебе руку оторву", "оторву тебе руку"]
         - term: "ты покойник"
           forms: ["ты покойник"]
         - term: "ты труп"
@@ -400,11 +533,26 @@ block:
         - term: "тебе конец"
           forms: ["тебе конец"]
         - term: "сдохни"
-          forms: ["сдохни", "сдохните"]
+          forms: ["сдохни", "сдохните", "сдохли", "сдохнет", "сдохнут", "сдохнуть", "сдохнем", "сдохнете", "сдохну", "сдохнешь"]
         - term: "иди умри"
           forms: ["иди умри", "пойди умри"]
         - term: "иди на хуй"
           forms: ["иди на хуй", "пойди на хуй", "иди нахуй", "пошел на хуй", "пошёл на хуй", "пошел нахуй", "пошёл нахуй"]
+        - term: "расстрел"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["расстрел", "расстрела", "расстрелу", "расстрелом", "расстреле", "расстрелы", "расстрелов", "расстрелам", "расстрелами", "расстрелах", "расстрелять", "расстреляю", "расстреляешь", "расстреляет", "расстреляем", "расстреляете", "расстреляют", "расстрелял", "расстреляла", "расстреляли", "расстреляй", "расстреляйте", "расстреливать", "расстреливаю", "расстреливаешь", "расстреливает", "расстреливаем", "расстреливаете", "расстреливают", "расстреливал", "расстреливала", "расстреливали", "расстреливай", "расстреливайте", "растрел", "растрела", "растрелять", "растреливать", "расстреллять"]
+        - term: "застрелить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["застрелить", "застрелю", "застрелишь", "застрелит", "застрелим", "застрелите", "застрелят", "застрелил", "застрелила", "застрелили", "застрели"]
+        - term: "удавить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["удавить", "удавлю", "удавишь", "удавит", "удавим", "удавите", "удавят", "удавил", "удавила", "удавили", "удави"]
+        - term: "на вилы"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["на вилы"]
+        - term: "на кол"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions"
+          forms: ["на кол"]
     self_harm:
       source: "curated by contributors (Apache-2.0)"
       terms:
@@ -435,8 +583,26 @@ review:
           forms: [screw, screws, screwed, screwing]
   ru:
     threats:
-      source: "direct threat phrases are handled as BLOCK entries; lone violence verbs are not reviewed"
-      terms: []
+      source: "ambiguous violence verbs moved from BLOCK to REVIEW (QA-TOX-1 follow-up); direct person-addressed threats remain BLOCK above"
+      terms:
+        - term: "закопать"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["закопать", "закопаю", "закопаешь", "закопает", "закопаем", "закопаете", "закопают", "закопал", "закопала", "закопали", "закопай", "закопайте"]
+        - term: "повесить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["повесить", "повешу", "повесишь", "повесит", "повесим", "повесите", "повесят", "повесил", "повесила", "повесили", "повесь", "повесьте"]
+        - term: "подвесить"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["подвесить", "подвешу", "подвесишь", "подвесит", "подвесим", "подвесите", "подвесят", "подвесил", "подвесила", "подвесили", "подвесь", "подвесьте"]
+        - term: "оторвать"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["оторвать", "оторву", "оторвёшь", "оторвешь", "оторвёт", "оторвет", "оторвём", "оторвем", "оторвёте", "оторвете", "оторвут", "оторвал", "оторвала", "оторвали", "оторви", "оторвите"]
+        - term: "сжечь"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["сжечь", "сожгу", "сожжёшь", "сожжешь", "сожжёт", "сожжет", "сожжём", "сожжем", "сожжёте", "сожжете", "сожгут", "сжёг", "сжег", "сожгла", "сожгли", "сожги", "сожгите"]
+        - term: "кастрировать"
+          source: "curated by contributors (Apache-2.0), QA-TOX-1 dev validation additions; REVIEW only (ambiguous verb)"
+          forms: ["кастрировать", "кастрирую", "кастрируешь", "кастрирует", "кастрируем", "кастрируете", "кастрируют", "кастрировал", "кастрировала", "кастрировали", "кастрируй", "кастрируйте"]
     hate_speech:
       source: "curated ambiguous/mild insults; base words cross-checked against LDNOOBWV2 data/ru.txt (CC0-1.0)"
       terms:

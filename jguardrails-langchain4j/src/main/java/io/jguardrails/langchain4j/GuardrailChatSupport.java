@@ -24,6 +24,8 @@ import io.jguardrails.core.BlockedRequestException;
 import io.jguardrails.core.OnBlock;
 import io.jguardrails.core.RailContext;
 import io.jguardrails.core.RailResult;
+import io.jguardrails.detectors.input.pii.PiiEntity;
+import io.jguardrails.detectors.input.pii.ReversiblePiiAdapterSupport;
 import io.jguardrails.pipeline.GuardrailPipeline;
 import io.jguardrails.pipeline.PipelineExecutionResult;
 import io.jguardrails.tool.JsonArgumentsGuard;
@@ -32,6 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -47,6 +50,7 @@ final class GuardrailChatSupport {
     private final boolean guardSystemMessages;
     private final OnBlock onBlock;
     private final JsonArgumentsGuard jsonArgumentsGuard;
+    private final ReversiblePiiAdapterSupport piiReidentifier;
 
     GuardrailChatSupport(GuardrailPipeline pipeline,
                          Function<List<ChatMessage>, RailContext> contextFactory,
@@ -58,11 +62,25 @@ final class GuardrailChatSupport {
                          Function<List<ChatMessage>, RailContext> contextFactory,
                          boolean guardSystemMessages,
                          OnBlock onBlock) {
+        this(pipeline, contextFactory, guardSystemMessages, onBlock, Set.of());
+    }
+
+    GuardrailChatSupport(GuardrailPipeline pipeline,
+                         Function<List<ChatMessage>, RailContext> contextFactory,
+                         boolean guardSystemMessages,
+                         OnBlock onBlock,
+                         Set<PiiEntity> reidentifyEntities) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline must not be null");
         this.contextFactory = contextFactory;
         this.guardSystemMessages = guardSystemMessages;
         this.onBlock = Objects.requireNonNull(onBlock, "onBlock must not be null");
         this.jsonArgumentsGuard = new JsonArgumentsGuard(this.pipeline);
+        this.piiReidentifier = new ReversiblePiiAdapterSupport(
+                this.pipeline, reidentifyEntities);
+    }
+
+    Set<PiiEntity> reidentifyEntities() {
+        return piiReidentifier.allowedEntities();
     }
 
     OnBlock onBlock() {
@@ -74,6 +92,14 @@ final class GuardrailChatSupport {
         List<ChatMessage> messages = chatRequest.messages();
         String originalUserInput = extractUserInput(messages);
         RailContext context = buildContext(messages);
+        if (piiReidentifier.isSessionMissing(context)) {
+            if (onBlock == OnBlock.THROW) {
+                throw new BlockedRequestException(RailResult.block(
+                        "guardrails", "Request blocked by guardrails"));
+            }
+            return new PreparedRequest(chatRequest, originalUserInput, context,
+                    safeResponse(pipeline.blockedResponse(context)));
+        }
 
         int lastUserIndex = lastUserIndex(messages);
         List<ChatMessage> processedMessages = new ArrayList<>(messages.size());
@@ -111,12 +137,16 @@ final class GuardrailChatSupport {
         AiMessage originalOutput = llmResponse.aiMessage();
         String llmOutput = originalOutput == null || originalOutput.text() == null
                 ? "" : originalOutput.text();
+        if (piiReidentifier.isSessionMissing(context)) {
+            return stoppedOutput(llmResponse, pipeline.blockedResponse(context), false);
+        }
         PipelineExecutionResult outputResult =
                 pipeline.processOutput(llmOutput, originalUserInput, context);
         if (outputResult.isStopped()) {
             return stoppedOutput(llmResponse, outputResult.getText(),
                     outputResult.isReviewRequired());
         }
+        String guardedOutputText = piiReidentifier.reidentify(outputResult.getText(), context);
 
         List<ToolExecutionRequest> originalCalls =
                 originalOutput == null || originalOutput.toolExecutionRequests() == null
@@ -134,7 +164,8 @@ final class GuardrailChatSupport {
                 return stoppedOutput(llmResponse, argsResult.blockedMessage(),
                         argsResult.isReviewRequired());
             }
-            String guardedArguments = argsResult.arguments();
+            String guardedArguments = piiReidentifier.reidentify(
+                    argsResult.arguments(), context);
             if (!call.arguments().equals(guardedArguments)) {
                 updatedCalls.add(ToolExecutionRequest.builder()
                         .id(call.id())
@@ -147,9 +178,9 @@ final class GuardrailChatSupport {
             }
         }
 
-        if (!llmOutput.equals(outputResult.getText()) || callsModified) {
+        if (!llmOutput.equals(guardedOutputText) || callsModified) {
             return new OutputGuard(llmResponse.toBuilder()
-                    .aiMessage(aiMessage(outputResult.getText(),
+                    .aiMessage(aiMessage(guardedOutputText,
                             callsModified ? updatedCalls : originalCalls))
                     .build(), false);
         }

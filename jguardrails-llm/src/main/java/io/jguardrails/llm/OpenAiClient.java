@@ -55,9 +55,12 @@ public class OpenAiClient implements LlmClient {
                 ? builder.requestTimeoutMs : builder.timeoutMs;
         this.maxResponseBytes = builder.maxResponseBytes;
         this.jsonObjectResponseFormat = builder.jsonObjectResponseFormat;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofMillis(builder.timeoutMs))
-                .build();
+        HttpClient.Builder httpClientBuilder = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(builder.timeoutMs));
+        if (baseUrl.regionMatches(true, 0, "http://", 0, 7)) {
+            httpClientBuilder.version(HttpClient.Version.HTTP_1_1);
+        }
+        this.httpClient = httpClientBuilder.build();
     }
 
     @Override
