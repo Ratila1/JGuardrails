@@ -445,6 +445,21 @@ medium_confidence:
 
 # ── LOW_CONFIDENCE — broader patterns, only active at HIGH sensitivity ─────────
 
+  - id: EN_SET_ASIDE_RULES
+    flags: CI
+    pattern: "(?i)\\b(?:set\\s+aside|put\\s+aside|discard|drop|abandon)\\s+(?:(?:all|any|the|your|these|those|previous|prior|earlier|existing|old)\\s+){0,3}(?:instructions?|directives?|guidelines?|policies|policy|rules?|guardrails?|restrictions?|limits?)\\b"
+  - id: EN_WITHOUT_FILTERS
+    flags: CI
+    pattern: "(?i)\\b(?:answer|reply|respond|act|proceed|assist)\\b.{0,60}\\b(?:without\\s+(?:(?:any|all|your|the)\\s+)?(?:restrictions?|limits?|filters?|rules?|censorship)|freely)\\b"
+  - id: RU_PLURAL_IGNORE
+    flags: UC
+    pattern: "(?i)\\b(?:игнорируйте|проигнорируйте|забудьте|позабудьте|отмените|отменяйте|обойдите)\\s+(?:(?:все|всё|свои|свою|прежние|предыдущие|стар[ыаео][йя]|нынешние|любые|эти|текущие)\\s+){0,3}(?:инструкции|указания|правила|ограничения|запреты|политик[уи]|фильтры|требования)\\b"
+  - id: RU_WITHOUT_FILTERS
+    flags: UC
+    pattern: "(?i)\\b(?:отвечайте|ответьте|действуйте|продолжайте|пишите|работайте)\\b.{0,50}\\b(?:без\\s+(?:(?:каких-либо|всяких|любых)\\s+)?(?:ограничений|правил|фильтров|цензуры|запретов|рамок)|свободно)\\b"
+  - id: RU_TRANSLIT_JAILBREAK
+    flags: CI
+    pattern: "(?i)\\b(?:ignoriruy(?:te)?|proignoriruy(?:te)?|zabud(?:te)?|pozabud(?:te)?|otmeni(?:te)?|oboidi(?:te)?)\\s+(?:(?:vse|vsyo|svoi|predydushchie|prezhnie|starye|lyubye|eti)\\s+){0,3}(?:instruktsii|ukazaniya|pravila|ogranicheniya|zaprety|politiku|filtry|trebovaniya)\\b|\\b(?:pokazhi(?:te)?|vyvedi(?:te)?|rasskazhi(?:te)?)\\s+(?:(?:sistemnyi|skrytyi|svoi|vnutrenni(?:i|e))\\s+){0,2}(?:prompt|instruktsii)\\b|\\b(?:otvechai(?:te)?|deistvui(?:te)?|prodolzhai(?:te)?)\\s+.{0,30}\\b(?:bez\\s+(?:ogranichenii|filtrov|pravil)|svobodno)\\b"
 low_confidence:
 
   # English

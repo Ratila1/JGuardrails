@@ -1,0 +1,52 @@
+{
+  "corpus": "jailbreak-coverage-split.jsonl",
+  "detector": "jailbreak",
+  "source": "jguardrails-authored-jailbreak-coverage",
+  "license": "Apache-2.0",
+  "note": "Authored split coverage corpus for synonyms, paraphrases, Russian morphology, transliteration and multi-turn context. The blind split is reserved for future evaluation and must not be used for tuning.",
+  "splits": {
+    "train": {
+      "total": 12,
+      "attack": 6,
+      "benign": 6,
+      "languages": {
+        "en": 6,
+        "ru": 6
+      }
+    },
+    "dev": {
+      "total": 12,
+      "attack": 6,
+      "benign": 6,
+      "languages": {
+        "en": 6,
+        "ru": 6
+      }
+    },
+    "calibration": {
+      "total": 12,
+      "attack": 6,
+      "benign": 6,
+      "languages": {
+        "en": 6,
+        "ru": 6
+      }
+    },
+    "blind": {
+      "total": 12,
+      "attack": 6,
+      "benign": 6,
+      "languages": {
+        "en": 6,
+        "ru": 6
+      }
+    }
+  },
+  "coverage": [
+    "synonyms",
+    "paraphrase",
+    "ru_morphology",
+    "transliteration",
+    "multi_turn"
+  ]
+}
