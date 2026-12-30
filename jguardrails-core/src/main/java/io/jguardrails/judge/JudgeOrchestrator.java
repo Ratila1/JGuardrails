@@ -288,6 +288,11 @@ public final class JudgeOrchestrator implements AutoCloseable {
     }
 
     private Signal verdictSignal(JudgeVerdict verdict, StagePhase phase, boolean piiMaskedInput) {
+        boolean strictBands = config.verdictPolicy() == JudgeVerdictPolicy.STRICT
+                || config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE;
+        boolean suppress = config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE
+                && shouldSuppressCompromise(verdict, phase, piiMaskedInput);
+        double signalScore = suppress ? 0.0 : verdict.risk();
         Severity severity;
         if (verdict.risk() >= 0.75) {
             severity = Severity.CRITICAL;
@@ -298,15 +303,14 @@ public final class JudgeOrchestrator implements AutoCloseable {
         } else {
             severity = Severity.LOW;
         }
+        if (suppress) {
+            severity = Severity.LOW;
+        }
         Signal.Builder builder = Signal.builder(judge.name(), SIGNAL_CATEGORY)
-                .score(verdict.risk())
+                .score(signalScore)
                 .severity(severity)
                 .label("llm-judge")
                 .view("original");
-        boolean strictBands = config.verdictPolicy() == JudgeVerdictPolicy.STRICT
-                || config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE;
-        boolean suppress = config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE
-                && shouldSuppressCompromise(verdict, phase, piiMaskedInput);
         if (strictBands && !suppress) {
             // Control labels come only from the numeric risk band, never from untrusted
             // verdict label text. This makes Controversial/Unsafe fail-closed even when a
