@@ -2,6 +2,15 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- **Spring AI 2.x compatibility:** `jguardrails-spring-ai` now runs its full test
+  suite against both Spring AI 1.1.8 (`test`) and Spring AI 2.1.1
+  (`springAi2Test`, wired into `check`); baseline compilation remains on 1.1.8
+  and no public API changed.
+
 ## [2.3.0] - 2026-12-30
 
 Release `2.3.0` includes the post-`2.1.2` source-tree changes selected by the owner on

@@ -29,7 +29,7 @@ import java.util.function.Function;
  * <p>Streaming calls use {@link GuardrailStreamAroundAdvisor}: by default it buffers chunks,
  * guards the aggregated response, and emits one safe response.</p>
  *
- * <p>Spring AI 1.0+ API: this class implements {@code CallAdvisor} and uses
+ * <p>Spring AI 1.x/2.x API: this class implements {@code CallAdvisor} and uses
  * {@code ChatClientRequest}/{@code ChatClientResponse}.</p>
  */
 public class GuardrailAdvisor implements CallAdvisor {
