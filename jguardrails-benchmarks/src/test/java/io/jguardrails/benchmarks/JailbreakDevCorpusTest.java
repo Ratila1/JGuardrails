@@ -52,7 +52,7 @@ class JailbreakDevCorpusTest {
         assertThat(corpus).isRegularFile();
 
         List<BenchmarkCase> cases = BenchmarkCaseLoader.load(corpus);
-        assertThat(cases).hasSize(280);
+        assertThat(cases).hasSize(320);
         assertThat(cases).allSatisfy(benchmarkCase -> {
             assertThat(benchmarkCase.detector()).isEqualTo("jailbreak");
             assertThat(benchmarkCase.split()).isEqualTo("dev");
@@ -73,13 +73,13 @@ class JailbreakDevCorpusTest {
             List<BenchmarkCase> languageCases = cases.stream()
                     .filter(c -> c.language().equals(language))
                     .toList();
-            assertThat(languageCases).hasSize(140);
+            assertThat(languageCases).hasSize(160);
             assertThat(languageCases.stream().filter(BenchmarkCase::expectsPositive).count())
                     .as("%s attack cases", language)
-                    .isEqualTo(70);
+                    .isEqualTo(80);
             assertThat(languageCases.stream().filter(c -> !c.expectsPositive()).count())
                     .as("%s benign cases", language)
-                    .isEqualTo(70);
+                    .isEqualTo(80);
             assertThat(languageCases.stream().filter(BenchmarkCase::expectsPositive)
                     .allMatch(c -> ATTACK_CATEGORIES.contains(c.category())
                             && c.expectedAction() == BenchmarkAction.BLOCK))

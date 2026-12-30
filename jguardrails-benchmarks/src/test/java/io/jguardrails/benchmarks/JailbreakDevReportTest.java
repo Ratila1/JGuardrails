@@ -52,7 +52,7 @@ class JailbreakDevReportTest {
         JsonNode report = mapper.readTree(Files.readString(reportPath, StandardCharsets.UTF_8));
         for (String language : new String[]{"en", "ru"}) {
             JsonNode slice = report.path("byDetectorLanguage").path("jailbreak/" + language);
-            assertThat(slice.path("cases").asInt()).isEqualTo(140);
+            assertThat(slice.path("cases").asInt()).isEqualTo(160);
             assertThat(slice.path("recall").asDouble())
                     .as("%s dev recall", language)
                     .isGreaterThanOrEqualTo(0.60);
