@@ -1,4 +1,28 @@
-# JGuardrails 2.3.0 ? Release Notes
+# JGuardrails 2.3.1 — Release Notes
+
+- **Date:** 2026-12-30
+- **Release:** 2.3.1
+- **Tag:** `v2.3.1`
+- **Previous release:** `v2.3.0`
+- **License:** Apache 2.0
+
+## Release status
+
+JGuardrails 2.3.1 is the 2.3.0 release line plus official Spring AI 2.x compatibility for `jguardrails-spring-ai`. The previous 2.3.0 release remains published and immutable. No breaking public Java API changes.
+
+## Changes since 2.3.0
+
+- **Spring AI 2.x support:** `jguardrails-spring-ai` now runs the same 83-test suite against Spring AI 1.1.8 (baseline) and Spring AI 2.1.1 (`springAi2Test`, wired into `check`). The advisor API (`CallAdvisor`, `StreamAdvisor`, `ChatClientRequest`, `ChatClientResponse`) is unchanged across both lines; no public Java API changed.
+- **Docs:** `README.md`, `docs/COMPATIBILITY.md`, `docs/USER_GUIDE.md` and `CHANGELOG.md` now state Spring AI 1.x/2.x support (tested 1.1.8 and 2.1.1).
+- **No changes to core, detectors, LLM judge, metrics or benchmark results.** All committed EVAL reports remain at frozen evaluation provenance `242c706`; only report metadata `libraryVersion` moves to `2.3.1`.
+
+## Upgrade
+
+Use the BOM `io.github.ratila1:jguardrails-bom:2.3.1`; see `MIGRATION.md` and `docs/COMPATIBILITY.md`. Spring AI 1.0.0-M6 remains unsupported; pin JGuardrails 1.1.0 if you still use the milestone API.
+
+---
+
+## Historical: JGuardrails 2.3.0 — Release Notes
 
 Date: 2026-12-30 ? Release: `2.3.0` (tag `v2.3.0`) ? Previous released tag: `v2.1.2` ? License: Apache-2.0
 
@@ -18,7 +42,7 @@ Date: 2026-12-30 ? Release: `2.3.0` (tag `v2.3.0`) ? Previous released tag: `v2.
   `0.0800`; holdout-v1 overall `0.3750` / `0.0250`; dev PII `0.8284` / `0.0000` (combined with
   look-alikes `0.8468` / `0.0000`), dev toxicity `0.8270` / `0.0090`, authored dev jailbreak
   `1.0000` / `0.0000`. The old target thresholds were moved to the separate personal ML judge
-  backlog (`backlog/ml-classifier`). Reports carry `libraryVersion = 2.3.0` metadata while their
+  backlog (`backlog/ml-classifier`). Reports carry `library version 2.3.0` metadata while their
   evaluation provenance remains frozen at commit `242c706` (no holdout tuning).
 - **Opt-in judge `COMPROMISE` verdict policy:** `llm-judge.verdict-policy: compromise` keeps
   strict bands except masked-PII input and output Jailbreak-only `Controversial` verdicts;
@@ -48,6 +72,7 @@ Date: 2026-12-30 ? Release: `2.3.0` (tag `v2.3.0`) ? Previous released tag: `v2.
 4. Complete the final human PII release verification (PII review sign-off condition) and mark
    GitHub Release `v2.1.0` superseded/errata with a pointer to `2.3.0` if still unmarked.
 5. Verify a clean consumer build/install from Maven Central with BOM `2.3.0` on JDK 17 and 21.
+
 
 ---
 

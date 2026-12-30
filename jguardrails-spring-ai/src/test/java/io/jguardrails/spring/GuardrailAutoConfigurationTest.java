@@ -51,6 +51,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("GuardrailAutoConfiguration")
+@SuppressWarnings("removal")
 class GuardrailAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -59,12 +60,19 @@ class GuardrailAutoConfigurationTest {
     @Test
     @DisplayName("auto-configuration metadata is registered")
     void autoConfigurationMetadataExists() throws Exception {
-        try (InputStream stream = getClass().getResourceAsStream(
-                "/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports")) {
-            assertThat(stream).isNotNull();
-            String content = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-            assertThat(content).contains("io.jguardrails.spring.GuardrailAutoConfiguration");
+        String resource = "/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports";
+        java.util.Enumeration<java.net.URL> resources =
+                getClass().getClassLoader().getResources(resource.substring(1));
+        boolean found = false;
+        while (resources.hasMoreElements() && !found) {
+            try (InputStream stream = resources.nextElement().openStream()) {
+                String content = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+                found = content.contains("io.jguardrails.spring.GuardrailAutoConfiguration");
+            }
         }
+        assertThat(found)
+                .as("GuardrailAutoConfiguration must be registered in %s", resource)
+                .isTrue();
     }
 
     @Test

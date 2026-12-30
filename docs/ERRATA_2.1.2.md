@@ -2,7 +2,7 @@
 
 Date: 2026-12-30
 
-Status: **historical errata for 2.1.2 evaluation documentation; current release is 2.3.0**. The
+Status: **historical errata for 2.1.2 evaluation documentation; current release is 2.3.1**. The
 source version remains `2.1.2`; no new tag, release or version bump was created. The published
 Maven Central `2.1.2` artifacts and the `v2.1.2` tag are immutable and were not changed by this
 errata.

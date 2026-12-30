@@ -1,13 +1,11 @@
 # Releasing
 
-Releases are published from CI on tags matching `v<version>` (for example `v2.3.0`). The tag
+Releases are published from CI on tags matching `v<version>` (for example `v2.3.1`). The tag
 must equal the project version printed by `./gradlew -q printVersion`.
 
-The current release is `2.3.0` (owner selection, 2026-12-30). The previous `2.1.2` release is
-published on Maven Central and GitHub Release. Maven Central `2.1.0` artifacts were built from
+The current release is `2.3.1` (owner selection, 2026-12-30). The previous `2.3.0` release is published on Maven Central and GitHub Release, and the earlier `2.1.2` release remains published. Maven Central `2.1.0` artifacts were built from
 tag `v2.1.0` and are immutable and superseded with errata; the `v2.1.0` tag is not moved. The
-`2.3.0` release is published from tag `v2.3.0` through the release workflow; after publication,
-mark the `v2.1.0` GitHub Release superseded/errata with a pointer to `2.3.0` if still unmarked.
+`2.3.1` release is published from tag `v2.3.1` through the release workflow; the `v2.1.0` GitHub Release is already marked superseded/errata; update its pointer to `2.3.1` after publication.
 
 ## Required GitHub secrets
 
@@ -64,19 +62,19 @@ Without a signing key, local builds still work but the release workflow refuses 
 local dry run without a signing key produces unsigned artifacts (no `.asc` signatures) in the
 staging repository and Central Portal bundle. Do not commit private keys or tokens. The local
 staging repository is written to `build/staging-repository/`; the bundle is
-`build/distributions/jguardrails-2.3.0-central-portal.zip` and the SBOM is
+`build/distributions/jguardrails-2.3.1-central-portal.zip` and the SBOM is
 `build/reports/cyclonedx-bom.json`.
 
-## Release checklist for 2.3.0 (human steps after local verification)
+## Release checklist for 2.3.1 (human steps after local verification)
 
 | Step | Status | Owner |
 |---|---|---|
-| Version `2.3.0` in `build.gradle.kts`, docs, BOM snippets and reports metadata | Prepared in `dev` | Agent |
+| Version `2.3.1` in `build.gradle.kts`, docs, BOM snippets and reports metadata | Prepared in `dev` | Agent |
 | Full build on JDK 17/21/25, `verifyBinaryCompatibility`, `checkNoJackson2`, hard-negative gate, docs/provenance tests | Pending local verification | Agent |
 | Release PR `dev -> main` reviewed and merged by owner | Pending | Human |
-| Tag `v2.3.0` on merged release commit and push (do not move `v2.1.2` or `v2.1.0`) | Pending | Human/Agent after approval |
-| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.3.0` | Pending | Agent verification |
-| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.3.0` and GitHub Release assets/checksums | Pending | Agent/human |
+| Tag `v2.3.1` on merged release commit and push (do not move `v2.1.2` or `v2.1.0`) | Pending | Human/Agent after approval |
+| `Release` workflow signs, uploads to Central Portal, waits for `PUBLISHED`, creates GitHub Release `v2.3.1` | Pending | Agent verification |
+| Verify Maven Central metadata/artifacts for `io.github.ratila1:*:2.3.1` and GitHub Release assets/checksums | Pending | Agent/human |
 | Final human PII verification (PII review sign-off condition) | Pending | Human |
-| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.3.0` | Pending / check current state | Human |
-| Clean consumer build/install from Maven Central with BOM `2.3.0` on JDK 17 and 21 | Pending | Agent/human |
+| Mark GitHub Release `v2.1.0` superseded/errata with pointer to `2.3.1` | Pending / check current state | Human |
+| Clean consumer build/install from Maven Central with BOM `2.3.1` on JDK 17 and 21 | Pending | Agent/human |

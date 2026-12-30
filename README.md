@@ -12,7 +12,7 @@ $$ │  $$ │$$ │  $$ │$$ │  $$ │$$  __$$ │$$ │      $$ │  $$ │
 ```
 
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-blue.svg)](https://openjdk.org/projects/jdk/17/)
-[![Release](https://img.shields.io/badge/release-2.3.0-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.3.0)
+[![Release](https://img.shields.io/badge/release-2.3.1-blue.svg)](https://github.com/Ratila1/JGuardrails/releases/tag/v2.3.1)
 [![License](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![JitPack](https://jitpack.io/v/Ratila1/JGuardrails.svg)](https://jitpack.io/#Ratila1/JGuardrails)
 [![Build](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ratila1/JGuardrails/actions/workflows/ci.yml)
@@ -23,24 +23,24 @@ vendor lock-in.
 
 > A system prompt is a request. Guardrails are enforcement.
 
-**Line in this tree:** 2.3.x (release version `2.3.0`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
+**Line in this tree:** 2.3.x (release version `2.3.1`) · **Java:** 17+ (CI: 17, 21, 25) · **License:** Apache-2.0
 
 **Docs:** [User guide](docs/USER_GUIDE.md) · [Quality & evaluation](docs/QUALITY.md) · [Research results](docs/RESEARCH.md) · [Roadmap](docs/ROADMAP.md) · [Release notes](RELEASE_NOTES.md) · [Migration](MIGRATION.md) · [Compatibility](docs/COMPATIBILITY.md) · [Streaming](docs/STREAMING.md) · [Benchmarks](benchmarks/README.md) · [Security](SECURITY.md) · [Article evidence notes](docs/ARTICLE_NOTES.md)
 
-> **Release status.** The owner selected **2.3.0** as the next release (2026-12-30). The
+> **Release status.** The owner selected **2.3.1** as the next release (2026-12-30). The
 > `io.github.ratila1` 2.1.0 artifacts on Maven Central were built from the earlier v2.1.0 tag
 > (`623f69c`), are immutable, and are **superseded with errata**: they were not changed and do
 > **not** include the PII confidence/recall work or toxicity tuning present in this tree. The
-> previous `2.1.2` release is published on Maven Central and GitHub Release; publication of
-> `2.3.0` happens from tag `v2.3.0` through the release workflow. See
+> previous `2.3.0` release is published on Maven Central and GitHub Release, and the earlier `2.1.2` release remains published; publication of
+> `2.3.1` happens from tag `v2.3.1` through the release workflow. See
 > [docs/QUALITY.md](docs/QUALITY.md) and [docs/RELEASING.md](docs/RELEASING.md).
 
-### 2.3.x at a glance (release version 2.3.0)
+### 2.3.x at a glance (release version 2.3.1)
 
 - **Maven Central and BOM:** `io.github.ratila1` coordinates with `jguardrails-bom` aligning all
   module versions, signed Central Portal bundles, SBOM and verified publication before the GitHub
-  release. Central `2.1.0` artifacts are immutable and superseded; `2.3.0` is the release prepared
-  from this tree and is published from tag `v2.3.0`.
+  release. Central `2.1.0` artifacts are immutable and superseded; `2.3.1` is the release prepared
+  from this tree and is published from tag `v2.3.1`.
 - **Hardened PII & secrets:** `STRONG` entities (email, Luhn+BIN card, IBAN mod-97, API keys,
   JWT, private key, secret assignment) are masked anywhere including URLs; `WEAK` entities
   (phone, SSN, passport, date of birth, IP address) require context/anchor and skip protected
@@ -70,7 +70,7 @@ vendor lock-in.
 - **Release confidence:** `verifyBinaryCompatibility` (japicmp against pinned previous-version
   v2.1.2 and historical v2.0.0 module baselines), no breaking public Java API changes vs 2.0.0,
   runnable Spring Boot example in `jguardrails-examples`.
-- **Streaming, adapters and controls:** Spring AI 1.x and LangChain4j 1.x adapters guard history,
+- **Streaming, adapters and controls:** Spring AI 1.x/2.x and LangChain4j 1.x adapters guard history,
   tool calls/results and all output generations; LangChain4j 1.x also provides native
   `InputGuardrail`/`OutputGuardrail` wrappers (`GuardrailInputGuardrail`/`GuardrailOutputGuardrail`)
   for `AiServices` with fail-closed BLOCK/REVIEW and MODIFY semantics; streaming is buffered-and-guarded by default
@@ -155,7 +155,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.0"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.1"))
 
     // Core + built-in detectors
     implementation("io.github.ratila1:jguardrails-core")
@@ -171,8 +171,8 @@ dependencies {
 > **Important:** Central `2.1.0` was published from tag `v2.1.0` (`623f69c`) before the PII,
 > TOX-1 and BEN changes in this source tree. Those immutable artifacts were not modified and are
 > **superseded with errata**; do not assume Central `2.1.0` contains these changes. Release
-> `2.3.0` is prepared from this tree and published from tag `v2.3.0` by the
-> release workflow. Until the `2.3.0` artifacts are visible on Central, build this tree locally
+> `2.3.1` is prepared from this tree and published from tag `v2.3.1` by the
+> release workflow. Until the `2.3.1` artifacts are visible on Central, build this tree locally
 > (`./gradlew publishToMavenLocal`; see the [User Guide](docs/USER_GUIDE.md#installation)) or pin
 > the released `2.1.0` artifacts and accept that they lack the newer PII rules.
 
@@ -193,7 +193,7 @@ dependencies {
 ```
 
 Gradle Groovy, Maven snippets, building from source and local publication with
-`io.github.ratila1:*:2.3.0` coordinates and the BOM are in the
+`io.github.ratila1:*:2.3.1` coordinates and the BOM are in the
 [User Guide](docs/USER_GUIDE.md#installation). Signed Central Portal bundles, GPG signing,
 SBOM, binary compatibility checks and release workflow details are in
 [docs/RELEASING.md](docs/RELEASING.md).
@@ -251,7 +251,7 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | `jguardrails-core` | Pipeline, decisions, policy, risk, context, audit, metrics |
 | `jguardrails-detectors` | Built-in input/output rails, patterns and checksum detectors |
 | `jguardrails-llm` | Local-first LLM clients and escalation judge |
-| `jguardrails-spring-ai` | Spring AI 1.x `ChatClient` advisor integration |
+| `jguardrails-spring-ai` | Spring AI 1.x/2.x `ChatClient` advisor integration |
 | `jguardrails-langchain4j` | LangChain4j 1.x `ChatModel`/`StreamingChatModel` wrappers and native `InputGuardrail`/`OutputGuardrail` wrappers |
 | `jguardrails-micrometer` | Micrometer / OTLP metrics adapter |
 | `jguardrails-benchmarks` | Benchmark runner, reports, red-team CLI and FPR regression gate |
@@ -269,11 +269,11 @@ Spring Boot auto-configuration is available from `jguardrails-spring-ai`; LangCh
 | Integration | Required line | Tested version |
 |---|---|---|
 | Java | 17+ (`options.release=17`) | 17, 21, 25 |
-| Spring AI | 1.0+ (`CallAdvisor`, `ChatClientRequest`, `ChatClientResponse`) | 1.1.8 |
+| Spring AI | 1.0+ and 2.x (`CallAdvisor`, `ChatClientRequest`, `ChatClientResponse`) | 1.1.8, 2.1.1 |
 | LangChain4j | 1.0+ (`ChatModel.chat`, `StreamingChatModel.chat`, `InputGuardrail`/`OutputGuardrail`) | 1.25.0 |
 | Jackson | 3.x (`tools.jackson.*`) | 3.1.4 |
 
-Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 2.1.x; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
+Spring AI `1.0.0-M6` and LangChain4j `0.32.0` APIs are **not** supported by 2.3.1; if you cannot migrate yet, pin JGuardrails `1.1.0`. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) and [MIGRATION.md](MIGRATION.md).
 
 ---
 
@@ -290,7 +290,7 @@ Final EVAL-1 evaluation reports are committed in [`benchmarks/`](benchmarks/READ
 [`benchmarks/holdout-report.md`](benchmarks/holdout-report.md) (JSON twins alongside). Full
 methodology, sources/licenses, errata and the honest target scorecard are in
 [`docs/QUALITY.md`](docs/QUALITY.md). All numbers below are copied from the committed reports at
-library version `2.3.0`, refreshed at commit
+library version `2.3.1`, refreshed at commit
 `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (commit `2de4331`; classification metrics reproduce
 the EVAL-1 state at `526f660` except that `holdout-v2` gained one EN jailbreak TP: EN recall
 `0.0600`, exact `371/610`, overall recall/FPR unchanged; latency was refreshed on the same host;
@@ -498,7 +498,9 @@ and exemptions are in [CONTRIBUTING.md](CONTRIBUTING.md#repository-hygiene).
 
 Apache License 2.0 — see [LICENSE](LICENSE).
 
-## Changes in 2.3.0 (since 2.1.2)
+## Changes in 2.3.1 (since 2.1.2)
+
+- **Spring AI 2.x support:** `jguardrails-spring-ai` now runs the same test suite against Spring AI 1.1.8 and 2.1.1; the advisor API works on both lines and `springAi2Test` is wired into `check`.
 
 - Detector decoding defaults upgraded (commit `fb74b0e`): `maxDecodeDepth=4`, embedded/wrapped base64 and hex token views with benign technical-mention guard.
 - Opt-in judge policy `COMPROMISE` (commits `c7aee86` / `5128533`): strict bands with masked-PII input and output Jailbreak-only Controversial exceptions; default remains `strict`.

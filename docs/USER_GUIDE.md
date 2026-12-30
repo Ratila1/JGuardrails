@@ -1,6 +1,6 @@
 # JGuardrails - User Guide
 
-> **2.3.x ? Detailed guide (release version 2.3.0).** New here? Start with the [README](../README.md). See also [Quality & Evaluation](QUALITY.md), [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md). The owner selected **2.3.0** as the next release (2026-12-30); publication happens from tag `v2.3.0` through the release workflow. The `2.1.0` artifacts on Maven Central were built from tag `v2.1.0`, are immutable, and are **superseded with errata**; the previous `2.1.2` release remains published and immutable.
+> **2.3.x ? Detailed guide (release version 2.3.1).** New here? Start with the [README](../README.md). See also [Quality & Evaluation](QUALITY.md), [Compatibility](COMPATIBILITY.md), [Streaming](STREAMING.md), [Release process](RELEASING.md) and [Architecture](ARCHITECTURE.md). The owner selected **2.3.1** as the next release (2026-12-30); publication happens from tag `v2.3.1` through the release workflow. The `2.1.0` artifacts on Maven Central were built from tag `v2.1.0`, are immutable, and are **superseded with errata**; the previous `2.1.2` release remains published and immutable.
 
 ---
 
@@ -29,7 +29,7 @@
 - [Running Examples](#running-examples)
 - [Building from Source](#building-from-source)
 - [Benchmarks](#benchmarks)
-- [What's New in 2.3.0](#whats-new-in-230)
+- [What's New in 2.3.1](#whats-new-in-231)
 - [Historical: What's New in 1.1.1](#historical-whats-new-in-111)
 - [Historical: What's New in 1.1.0](#historical-whats-new-in-110)
 - [Historical: What's New in 1.0.0](#historical-whats-new-in-100)
@@ -65,7 +65,7 @@
 - The external holdouts are small (holdout-v2: 610 EN/RU; holdout-v1: 240 EN historical) and not statistically representative. The 1,350-case hard-negative gate is an internal authored regression corpus, not external validation.
 - Quotes do not create a blanket bypass of jailbreak detection: quoted attack phrases remain blocked unless the message is a meta-discussion. A meta-discussion passes by default only when it contains a quoted phrase and a discussion cue (for example `explain`, `define`, `analyze`, `discuss` or `quote`) in the same sentence, with no unquoted jailbreak action; a quoted attack in a declarative sentence followed by a separate explanation request is still blocked. Set `JailbreakDetector.Builder.allowDefinitionQuestions(false)` to block definition questions and meta-discussion exceptions too. Former quoted hard negatives are tracked in `benchmarks/corpus/known-limitations.jsonl`.
 - `JailbreakDetector.Mode` supports only `PATTERN`. Hybrid semantic escalation is opt-in through the `EscalationJudge` SPI and `LlmJudge` (local Ollama by default; external providers require explicit opt-in and PII redaction). It is recommended for jailbreak detection because the pure deterministic library alone is not sufficient there. The judge only adds a signal and never overrides the decision engine to `ALLOW`.
-- Spring AI 1.x and LangChain4j 1.x blocking adapters guard the current turn (from the last user message onward) in full and sanitize earlier history: blocked history text/tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, all roles/ids/tool-call pairs are preserved, and history MODIFY is written back. System messages are skipped by default; pass `guardSystemMessages(true)` when the system prompt embeds untrusted text (RAG, user profile). Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids. Historical multimodal LangChain4j user messages are sanitized per content part while preserving safe siblings; current-turn multimodal/unknown messages that require modification fail closed.
+- Spring AI 1.x/2.x and LangChain4j 1.x blocking adapters guard the current turn (from the last user message onward) in full and sanitize earlier history: blocked history text/tool responses become `[removed by guardrails]`, blocked historical tool-call arguments become `{}`, all roles/ids/tool-call pairs are preserved, and history MODIFY is written back. System messages are skipped by default; pass `guardSystemMessages(true)` when the system prompt embeds untrusted text (RAG, user profile). Adapters derive a structured `ConversationContext` automatically and expose context-factory hooks for application-supplied trusted `PolicyFacts`, `conversation.context` or correlation/session ids. Historical multimodal LangChain4j user messages are sanitized per content part while preserving safe siblings; current-turn multimodal/unknown messages that require modification fail closed.
 - Streaming with active guardrails buffers the complete response before emitting anything: Spring AI defaults to `jguardrails.streaming=buffered` (one guarded response, bounded by `jguardrails.streaming-max-chars=100000`; `reject` restores eager refusal), and LangChain4j `GuardrailStreamingChatModelFilter` accumulates partial tokens and validates the complete response. `docs/STREAMING.md` describes both modes.
 - PII validation combines regex matching with checksum/context checks: Luhn + BIN for cards, IBAN mod-97, IPv4/IPv6 (including compressed forms), context rules for phones, passports and dates of birth, and secret-context checks for `SECRET_ASSIGNMENT`. Secrets (`API_KEY`, `JWT`, `PRIVATE_KEY`) use pattern checks; `SECRET_ASSIGNMENT` masks only values in recognized assignment/syntax contexts (for example `password: value`, query parameters, URL/curl userinfo, MySQL `-p`, SQL `INSERT`, YAML values, and natural-language password phrases), and Russian `код` is masked only in assignment forms such as `код: ...`, `код доступа ...` or `код подтверждения ...`; ordinary code uses are not masked. False positives and unusual formats remain possible.
 - `PiiMaskingStrategy.HASH` uses keyed HMAC-SHA256 and emits `[ENTITY:hmac-sha256:keyVersion:64hex]`. Secret assignments (`password: value`, `api_key=value`, and JSON `{"password": "value"}`) mask or tokenize only the value while preserving quoted key/value delimiters. Configure `JGUARDRAILS_PII_HMAC_SECRET`, the `jguardrails.pii.hmac.secret` system property or a builder secret for stable tokens across restarts; without a secret an ephemeral per-instance key is used and hashes change on restart.
@@ -533,7 +533,7 @@ jguardrails:
 - Optional module `jguardrails-micrometer` provides `MicrometerGuardrailMetrics(MeterRegistry)`. It works with Prometheus, OTLP/OpenTelemetry or any Micrometer registry. Metric tags use only the finite keys `rail`, `phase` (`input`/`output`/`additional`) and `action`; ids, user text, view ids, rules, profiles, buckets, failure reasons and limits are never tags. Judge token counts are reported by separate untagged counters `jguardrails.judge.tokens.prompt` and `jguardrails.judge.tokens.completion`.
 
 ```kotlin
-implementation("io.github.ratila1:jguardrails-micrometer:2.3.0")
+implementation("io.github.ratila1:jguardrails-micrometer:2.3.1")
 ```
 
 ```java
@@ -556,16 +556,16 @@ JSONL case fields: `id`, `text`, `expectedAction` (`ALLOW|MODIFY|REVIEW|BLOCK`, 
 
 ## Installation
 
-> **Publication coordinates:** `2.3.0` is the release under group `io.github.ratila1` with the
+> **Publication coordinates:** `2.3.1` is the release under group `io.github.ratila1` with the
 > `jguardrails-bom` platform; the first Central publication, `2.1.0`, remains immutable and is
 > superseded with errata. Java package names remain `io.jguardrails.*`. JitPack coordinates
 > below remain available for existing tags such as `v2.0.0`.
 >
-> **Release status:** Owner selection (2026-12-30) sets **2.3.0** as the current release; the historical REL-0 selection was **2.1.2** as the corrected
+> **Release status:** Owner selection (2026-12-30) sets **2.3.1** as the current release; the historical REL-0 selection was **2.1.2** as the corrected
 > release in the 2.1 line. The Central `2.1.0` artifacts were built from tag `v2.1.0`
 > (`623f69c`), are immutable, were **not** changed, and do **not** include the later PII
 > confidence/recall work or toxicity tuning in this source tree.
-> This tree is version `2.3.0`; publication uses tag `v2.3.0` and the release workflow, and the
+> This tree is version `2.3.1`; publication uses tag `v2.3.1` and the release workflow, and the
 > `v2.1.0` GitHub Release is to be marked superseded/errata. See
 > [Quality & Evaluation](QUALITY.md) and [MIGRATION.md](../MIGRATION.md) before choosing between
 > released artifacts and a local build.
@@ -580,7 +580,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.0"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.1"))
 
     // Core + built-in detectors
     implementation("io.github.ratila1:jguardrails-core")
@@ -602,7 +602,7 @@ repositories {
 }
 
 dependencies {
-    implementation platform('io.github.ratila1:jguardrails-bom:2.3.0')
+    implementation platform('io.github.ratila1:jguardrails-bom:2.3.1')
     implementation 'io.github.ratila1:jguardrails-core'
     implementation 'io.github.ratila1:jguardrails-detectors'
 }
@@ -616,7 +616,7 @@ dependencies {
         <dependency>
             <groupId>io.github.ratila1</groupId>
             <artifactId>jguardrails-bom</artifactId>
-            <version>2.3.0</version>
+            <version>2.3.1</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -736,7 +736,7 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.0"))
+    implementation(platform("io.github.ratila1:jguardrails-bom:2.3.1"))
     implementation("io.github.ratila1:jguardrails-core")
     implementation("io.github.ratila1:jguardrails-detectors")
 }
@@ -744,14 +744,14 @@ dependencies {
 
 ### Dependency and API compatibility
 
-The repository targets Java 17 (`options.release = 17`; CI runs JDK 17, 21 and 25), Jackson 3.1.4 (`tools.jackson.*`), Micrometer 1.14.3, Spring Boot 3.5.15, Spring AI **1.1.8** and LangChain4j **1.25.0** (see [`docs/COMPATIBILITY.md`](COMPATIBILITY.md) and [`gradle/libs.versions.toml`](../gradle/libs.versions.toml)).
+The repository targets Java 17 (`options.release = 17`; CI runs JDK 17, 21 and 25), Jackson 3.1.4 (`tools.jackson.*`), Micrometer 1.14.3, Spring Boot 3.5.15, Spring AI **1.1.8** (baseline) and **2.1.1** (compatibility suite) and LangChain4j **1.25.0** (see [`docs/COMPATIBILITY.md`](COMPATIBILITY.md) and [`gradle/libs.versions.toml`](../gradle/libs.versions.toml)).
 
 | Integration | Adapter API | Tested version | Old line |
 |---|---|---|---|
-| `jguardrails-spring-ai` | `CallAdvisor` / `StreamAdvisor`, `ChatClientRequest` / `ChatClientResponse`, `adviseCall` / `adviseStream` | 1.1.8 | Spring AI `1.0.0-M6` is **not** supported |
+| `jguardrails-spring-ai` | `CallAdvisor` / `StreamAdvisor`, `ChatClientRequest` / `ChatClientResponse`, `adviseCall` / `adviseStream` | 1.1.8, 2.1.1 | Spring AI `1.0.0-M6` is **not** supported |
 | `jguardrails-langchain4j` | `ChatModel.chat(...)`, `StreamingChatModel.chat(...)` | 1.25.0 | LangChain4j `0.32.0` is **not** supported |
 
-- **Spring AI 1.x** renamed the milestone API (`CallAroundAdvisor` → `CallAdvisor`, `StreamAroundAdvisor` → `StreamAdvisor`, `AdvisedRequest`/`AdvisedResponse` → `ChatClientRequest`/`ChatClientResponse`). Context factories now take `Function<ChatClientRequest, RailContext>`.
+- **Spring AI 1.x** renamed the milestone API (`CallAroundAdvisor` → `CallAdvisor`, `StreamAroundAdvisor` → `StreamAdvisor`, `AdvisedRequest`/`AdvisedResponse` → `ChatClientRequest`/`ChatClientResponse`). Context factories now take `Function<ChatClientRequest, RailContext>`. The same advisor API remains in **Spring AI 2.x**, and the module test suite runs against both 1.1.8 and 2.1.1 (`:jguardrails-spring-ai:springAi2Test`).
 - **LangChain4j 1.x** uses `ChatModel` / `StreamingChatModel` with `chat(...)` instead of `ChatLanguageModel` / `StreamingChatLanguageModel` / `generate(...)`.
 - **Jackson 3** uses the `tools.jackson` group/packages for databind/core/YAML, while `jackson-annotations` stays in `com.fasterxml.jackson.annotation`; the build uses `tools.jackson:jackson-bom`.
 - **Micrometer OTLP/OpenTelemetry** export is configured by the application through a `MeterRegistry` (for example `OtlpMeterRegistry` or Spring Boot `management.otlp.metrics.export.*`); `MicrometerGuardrailMetrics` only instruments the registry and does not create an exporter itself.
@@ -1538,10 +1538,10 @@ RegexPatternEngine fromFile = PatternLoader.buildRegexEngineFromFile(path, "sect
 
 ### Dependency
 
-Tested against Spring AI **1.1.8** (Spring AI 1.x API). Spring AI `1.0.0-M6` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
+Tested against Spring AI **1.1.8** and **2.1.1**. Spring AI `1.0.0-M6` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet.
 
 ```kotlin
-implementation("io.github.ratila1:jguardrails-spring-ai:2.3.0")
+implementation("io.github.ratila1:jguardrails-spring-ai:2.3.1")
 ```
 
 ### Option 1 — Auto-configuration (recommended)
@@ -1564,7 +1564,7 @@ Blocked Spring responses carry metadata `jguardrails.blocked=true`, `jguardrails
 
 `GuardrailPipeline`, `GuardrailAdvisor` and `GuardrailStreamAroundAdvisor` are created automatically as Spring beans, and `ToolCallGuard`/`RagContextGuard` beans are auto-configured from `tool-guard`/`rag-guard` YAML. A `ChatClientCustomizer` registers both advisors on Spring AI's auto-configured `ChatClient.Builder`, so blocking `.call()` calls are guarded and streaming `.stream()` calls are buffered and guarded by default (`jguardrails.streaming=buffered`, `streaming-max-chars=100000`; set `jguardrails.streaming=reject` for eager refusal). An optional `GuardrailContextFactory` (or legacy `Function<ChatClientRequest, RailContext>`) bean is used as the shared `contextFactory` for both advisors. **A custom context factory must populate the dialogue history itself (for example as a `ConversationContext` on the `RailContext`); otherwise `ContextualProvenanceStage` and other context stages cannot see earlier turns.** When a `reversible-pii-masker` rail is enabled a `GuardrailContextFactory` bean is required at startup; both advisors automatically re-identify accepted model output only after output rails, strictly from `jguardrails.reidentify-entities` (explicit non-secret list, empty by default; secret entities fail startup). Missing/blank `sessionId` fails processing. The pipeline logs its active rails, modes and `failOpen` level at startup (`WARN` for fail-open).
 
-`GuardrailAdvisor` implements Spring AI 1.x `CallAdvisor` and guards response generations/tool-call arguments from `ChatClientResponse`. For the request it treats messages from the last user message onward as the current turn (BLOCK/REVIEW stops the call; MODIFY is written back) and sanitizes earlier history without deleting messages or breaking tool-call/tool-result pairs: blocked text/tool responses become `[removed by guardrails]` and blocked historical tool-call arguments become `{}`. System messages and prompt content are skipped by default; construct the advisor with `guardSystemMessages = true`, e.g. `new GuardrailAdvisor(pipeline, true)`, when the system prompt embeds untrusted text (RAG or a user profile). If there is no user message, all messages are treated as the current turn. Use the `GuardrailAdvisor(pipeline, request -> RailContext)` constructor (`Function<ChatClientRequest, RailContext>`) to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically. `GuardrailStreamAroundAdvisor` implements `StreamAdvisor`; in buffered mode it guards the complete aggregated response and emits one safe response, while `reject` throws before the chain call.
+`GuardrailAdvisor` implements the Spring AI `CallAdvisor` API (1.x and 2.x) and guards response generations/tool-call arguments from `ChatClientResponse`. For the request it treats messages from the last user message onward as the current turn (BLOCK/REVIEW stops the call; MODIFY is written back) and sanitizes earlier history without deleting messages or breaking tool-call/tool-result pairs: blocked text/tool responses become `[removed by guardrails]` and blocked historical tool-call arguments become `{}`. System messages and prompt content are skipped by default; construct the advisor with `guardSystemMessages = true`, e.g. `new GuardrailAdvisor(pipeline, true)`, when the system prompt embeds untrusted text (RAG or a user profile). If there is no user message, all messages are treated as the current turn. Use the `GuardrailAdvisor(pipeline, request -> RailContext)` constructor (`Function<ChatClientRequest, RailContext>`) to attach application-owned `PolicyFacts`, session/correlation ids or custom context; otherwise a structured `ConversationContext` is derived from the messages automatically. `GuardrailStreamAroundAdvisor` implements `StreamAdvisor`; in buffered mode it guards the complete aggregated response and emits one safe response, while `reject` throws before the chain call.
 
 Configuration errors fail startup. If you construct a `ChatClient` manually, add both advisors yourself:
 
@@ -1634,7 +1634,7 @@ public class ChatService {
 Tested against LangChain4j **1.25.0** (LangChain4j 1.x API). LangChain4j `0.32.0` is not supported; pin JGuardrails 1.1.0 if you cannot migrate yet. The module compiles against `langchain4j-core`; the native wrappers implement `dev.langchain4j.guardrail.InputGuardrail`/`OutputGuardrail`, and wiring them into `AiServices` requires the `dev.langchain4j:langchain4j` module.
 
 ```kotlin
-implementation("io.github.ratila1:jguardrails-langchain4j:2.3.0")
+implementation("io.github.ratila1:jguardrails-langchain4j:2.3.1")
 ```
 
 ### Option 1 — GuardrailChatModelFilter (transparent wrapper)
@@ -2048,11 +2048,12 @@ JGuardrails/
 
 ---
 
-## What's New in 2.3.0
+## What's New in 2.3.1
 
-JGuardrails **2.3.0** is the current release (owner selection 2026-12-30) containing the 2.1.2 work plus the post-2.1.2 changes: honest pure-library metrics/positioning, opt-in `COMPROMISE` judge policy, decoding depth 4 with embedded base64/hex views, split jailbreak coverage corpus/patterns, and runtime opt-outs/fixes. There are no breaking public Java API changes vs 2.1.2 or 2.0.0. The original **2.1.0** release remains immutable and is superseded with errata by 2.3.0; the previous **2.1.2** release remains published and immutable. The original 2.1.0 line included the Spring AI/LangChain4j 1.x, policy, context and hybrid-judge work introduced in 2.0.0:
+JGuardrails **2.3.1** is the current release (owner selection 2026-12-30) containing the 2.3.0 work plus official Spring AI 2.x support: honest pure-library metrics/positioning, opt-in `COMPROMISE` judge policy, decoding depth 4 with embedded base64/hex views, split jailbreak coverage corpus/patterns, runtime opt-outs/fixes, and `jguardrails-spring-ai` tested against Spring AI 1.1.8 and 2.1.1. There are no breaking public Java API changes vs 2.3.0, 2.1.2 or 2.0.0. The original **2.1.0** release remains immutable and is superseded with errata by 2.3.1; the previous **2.3.0** and **2.1.2** releases remain published and immutable. The original 2.1.0 line included the Spring AI/LangChain4j 1.x, policy, context and hybrid-judge work introduced in 2.0.0:
 
 ### Added
+- **Spring AI 2.x support:** `jguardrails-spring-ai` now runs its full test suite against both Spring AI 1.1.8 and 2.1.1 (`springAi2Test`, wired into `check`); the public Java API is unchanged.
 - **Maven Central and BOM:** `jguardrails-bom` aligns versions of `jguardrails-core`, `jguardrails-detectors`, `jguardrails-llm`, `jguardrails-spring-ai`, `jguardrails-langchain4j` and `jguardrails-micrometer`; signed Central Portal bundle, sources, javadoc and CycloneDX 1.5 SBOM.
 - **Spring Boot example:** `jguardrails-examples` provides a runnable Spring AI app with a deterministic local fake `ChatModel`, blocking `/api/chat` and SSE `/api/chat/stream` endpoints, and smoke coverage for blocking, PII masking, history and tool calls.
 - **Binary compatibility gate:** `verifyBinaryCompatibility` runs japicmp against pinned v2.1.2 and v2.0.0 module JAR baselines during `build`.
@@ -2066,19 +2067,19 @@ JGuardrails **2.3.0** is the current release (owner selection 2026-12-30) contai
 - **Build and release:** Spring Boot test platform updated to 3.5.15; Gradle Wrapper pins the Gradle 9.3.0 SHA-256; release workflow authenticates to Maven Central Portal with a Bearer user token, polls the deployment UUID until `PUBLISHED` and only then creates the GitHub release.
 
 ### Migration
-- No breaking public Java API changes vs 2.0.0. Use `platform("io.github.ratila1:jguardrails-bom:2.3.0")`; existing v2.0.0 JitPack coordinates remain legacy.
+- No breaking public Java API changes vs 2.0.0. Use `platform("io.github.ratila1:jguardrails-bom:2.3.1")`; existing v2.0.0 JitPack coordinates remain legacy.
 - If upgrading from 1.1.x, also follow the 2.0.0 migration notes in [MIGRATION.md](../MIGRATION.md).
-- **Owner decisions:** Current release `2.3.0` (publish from tag `v2.3.0` via the release workflow). Historical REL-0 selected `2.1.2`; Central `2.1.0` stays immutable and superseded with errata. See [MIGRATION.md](../MIGRATION.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md) and [Quality](QUALITY.md).
+- **Owner decisions:** Current release `2.3.1` (publish from tag `v2.3.1` via the release workflow). Historical REL-0 selected `2.1.2`; Central `2.1.0` stays immutable and superseded with errata. See [MIGRATION.md](../MIGRATION.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md) and [Quality](QUALITY.md).
 
 See [RELEASE_NOTES.md](../RELEASE_NOTES.md), [CHANGELOG.md](../CHANGELOG.md) and [MIGRATION.md](../MIGRATION.md) for details.
 
-### Changes included in 2.3.0 (since 2.1.2)
+### Changes included in 2.3.1 (since 2.1.2)
 
-Release 2.3.0 contains these post-`2.1.2` and post-review fixes.
+Release 2.3.1 contains these post-`2.1.2` and post-review fixes.
 The final EVAL-1 controlled cycle regenerated all seven committed reports once from the frozen
 state at commit `526f660`; the earlier pre-fix reports are superseded and archived under
 `benchmarks/archive/pre-fix-2.1.2/`. See
-[CHANGELOG.md](../CHANGELOG.md#unreleased), [RESEARCH.md](RESEARCH.md) and [QUALITY.md](QUALITY.md).
+[CHANGELOG.md](../CHANGELOG.md#231---2026-12-30), [RESEARCH.md](RESEARCH.md) and [QUALITY.md](QUALITY.md).
 The review fixes restore PII detection for numeric-domain e-mails, genuine IPv4 in operational
 contexts and several secret-assignment forms; tighten jailbreak quoted-discussion labels and
 Russian negation; limit reversible PII monitor-mode adapter requirements; move ambiguous Russian
@@ -2116,7 +2117,7 @@ JGuardrails **1.1.1** hardens deterministic guardrails for production use and br
 - **PII structural checks & secrets:** Luhn + BIN for cards (including Discover/JCB), IBAN mod-97, compressed IPv6, context-checked phones/passports/date-of-birth, and `API_KEY`/`JWT`/`PRIVATE_KEY` entities.
 - **Keyed PII hashing:** `PiiMaskingStrategy.HASH` uses HMAC-SHA256 with a key version and full 64-hex digest; secrets from builder, `JGUARDRAILS_PII_HMAC_SECRET` or system property.
 - **Reversible PII vault:** `ReversiblePiiMasker` + `PiiVault` with `<ENTITY_n>` placeholders, per-session TTL/size bounds and field-controlled re-identification.
-- **Current adapters:** Spring AI 1.x (`CallAdvisor`/`StreamAdvisor`, tested 1.1.8) and LangChain4j 1.x (`ChatModel`/`StreamingChatModel`, tested 1.25.0).
+- **Current adapters:** Spring AI 1.x/2.x (`CallAdvisor`/`StreamAdvisor`, tested 1.1.8 and 2.1.1) and LangChain4j 1.x (`ChatModel`/`StreamingChatModel`, tested 1.25.0).
 - **Release tooling:** GPG signing, Maven Central Portal bundle, CycloneDX SBOM, checksums, provenance attestation, pinned CI actions, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` and English release notes.
 
 ### Changed
