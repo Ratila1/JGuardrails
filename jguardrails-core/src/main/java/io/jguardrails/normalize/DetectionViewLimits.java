@@ -26,7 +26,7 @@ public record DetectionViewLimits(
 
     public static final int DEFAULT_MAX_INPUT_LENGTH = 100_000;
     public static final int DEFAULT_MAX_VIEWS = 24;
-    public static final int DEFAULT_MAX_DECODE_DEPTH = 2;
+    public static final int DEFAULT_MAX_DECODE_DEPTH = 4;
     public static final int DEFAULT_MAX_VIEW_LENGTH = 200_000;
     public static final Duration DEFAULT_MAX_GENERATION_TIME = Duration.ofMillis(200);
 
@@ -53,7 +53,7 @@ public record DetectionViewLimits(
     }
 
     /**
-     * Default limits: 100k chars input, 24 views, decode depth 2, 200k chars per view, 200 ms.
+     * Default limits: 100k chars input, 24 views, decode depth 4, 200k chars per view, 200 ms.
      *
      * @return default limits
      */

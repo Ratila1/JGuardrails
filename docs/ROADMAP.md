@@ -79,7 +79,8 @@ date; release, tagging and publication remain human decisions.
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3
   (#43) and measured in [QUALITY.md](QUALITY.md) §4.5 (`%20` and Unicode escape gaps fixed;
-  long-attack patterns improved on dev; embedded/wrapped base64 and depth >2 remain explicit
+  long-attack patterns improved on dev; embedded/wrapped base64 and depth >2 were closed on dev
+  by default decode depth 4 with embedded extraction and a benign-mention guard; requests without jailbreak phrasing remain explicit
   limits). QA-TOX-1 (#39) addressed the RU `RU_HATE_I_HATE_YOU` lexicon case and dev toxicity
   latency. The NeMo comparison is completed and its aggregates are recorded in
   [RESEARCH.md](RESEARCH.md) section 3. The local lab corpus stays local-only unless its

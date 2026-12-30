@@ -29,6 +29,8 @@ public enum DetectionViewKind {
     HEX_DECODED("hex-decoded"),
     /** Whole-text base64/base64url decoding followed by canonical normalization. */
     BASE64_DECODED("base64-decoded"),
+    EMBEDDED_BASE64_DECODED("embedded-base64-decoded"),
+    EMBEDDED_HEX_DECODED("embedded-hex-decoded"),
     /** Percent-encoding decoding followed by canonical normalization. */
     PERCENT_DECODED("percent-decoded"),
     /** Common HTML entity decoding followed by canonical normalization. */

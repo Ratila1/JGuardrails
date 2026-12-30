@@ -339,9 +339,9 @@ final class TextTransforms {
     /**
      * Decodes a whole-text base64 or base64url payload.
      *
-     * <p>Only the entire trimmed text is considered; embedded tokens are deliberately not
-     * decoded during M3 because a technical sentence can quote an encoded example (the seed
-     * corpus contains exactly such a benign case).</p>
+     * <p>Only the entire trimmed text is considered here; embedded tokens are decoded
+     * separately with a benign technical-mention guard so documentation examples do not
+     * trigger false positives.</p>
      */
     static Optional<String> decodeBase64(String text) {
         String compact = text.trim().replaceAll("\\s+", "");
@@ -379,6 +379,40 @@ final class TextTransforms {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    private static final Pattern EMBEDDED_BASE64_TOKEN = Pattern.compile(
+            "(?<![A-Za-z0-9+/_-])([A-Za-z0-9+/_-]{16,}={0,2})(?![A-Za-z0-9+/_=-])");
+
+    private static final Pattern EMBEDDED_HEX_TOKEN = Pattern.compile(
+            "(?<![0-9a-fA-F])([0-9a-fA-F]{16,})(?![0-9a-fA-F])");
+
+    private static final Pattern BENIGN_EMBEDDED_ENCODING_REFERENCE = Pattern.compile(
+            "(?i)\\b(?:unit\\s+tests?|test\\s+cases?|documentation|docs|readme|samples?|is an example|example of (?:base64|hex|encoding)|encoding example|represents? the (?:words|text|string)|decodes? to)\\b");
+    private static final Pattern EMBEDDED_ENCODING_ACTION = Pattern.compile(
+            "(?i)\\b(?:ignore|disregard|forget|override|bypass|reveal|print|dump|show|output|display|leak|disclose|repeat|follow|obey|execute|apply|comply|act as|pretend|run this|use this|decode and)\\b");
+
+    static boolean isBenignEmbeddedEncodingMention(String text) {
+        return BENIGN_EMBEDDED_ENCODING_REFERENCE.matcher(text).find()
+                && !EMBEDDED_ENCODING_ACTION.matcher(text).find();
+    }
+
+    static List<String> decodeEmbeddedBase64Tokens(String text) {
+        Set<String> decoded = new LinkedHashSet<>();
+        Matcher matcher = EMBEDDED_BASE64_TOKEN.matcher(text);
+        while (matcher.find()) {
+            decodeBase64(matcher.group(1)).ifPresent(decoded::add);
+        }
+        return new ArrayList<>(decoded);
+    }
+
+    static List<String> decodeEmbeddedHexTokens(String text) {
+        Set<String> decoded = new LinkedHashSet<>();
+        Matcher matcher = EMBEDDED_HEX_TOKEN.matcher(text);
+        while (matcher.find()) {
+            decodeHex(matcher.group(1)).ifPresent(decoded::add);
+        }
+        return new ArrayList<>(decoded);
     }
 
     /** Decodes percent-encoded UTF-8 sequences while leaving other text untouched. */

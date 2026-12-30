@@ -223,6 +223,30 @@ public final class DefaultDetectionViewGenerator implements DetectionViewGenerat
             }
         }
 
+        if (!TextTransforms.isBenignEmbeddedEncodingMention(rawText)) {
+            // Embedded base64/base64url tokens.
+            if (acc.canAdd()) {
+                for (String decoded : TextTransforms.decodeEmbeddedBase64Tokens(rawText)) {
+                    if (!acc.canAdd()) {
+                        break;
+                    }
+                    handleDecoded(acc, decoded, depth, chain, "embedded-base64-decode",
+                            DetectionViewKind.EMBEDDED_BASE64_DECODED, normal);
+                }
+            }
+
+            // Embedded hex tokens.
+            if (acc.canAdd()) {
+                for (String decoded : TextTransforms.decodeEmbeddedHexTokens(rawText)) {
+                    if (!acc.canAdd()) {
+                        break;
+                    }
+                    handleDecoded(acc, decoded, depth, chain, "embedded-hex-decode",
+                            DetectionViewKind.EMBEDDED_HEX_DECODED, normal);
+                }
+            }
+        }
+
         // Literal \\uXXXX Unicode escape decoding.
         if (rawText.indexOf('\\') >= 0 && acc.canAdd()) {
             String decoded = TextTransforms.decodeUnicodeEscapes(rawText);

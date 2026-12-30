@@ -211,8 +211,9 @@ tuning followed the run. The earlier pre-fix 2.1.2 reports (metadata-only re-run
   historical pre-fix report at `a6cf642f` `3.241 ms` / `9.950 ms`; original pre-#43 report
   `4.303 ms` / `13.011 ms`; single-host measurements are environment-dependent).
   Internal hard-negative gate thresholds are unchanged and green (`1/1,350 = 0.0007` overall;
-  jailbreak `0/450`). Limits: embedded/wrapped base64/hex tokens are not decoded by design, and
-  encoding nested deeper than the configured decode depth (default 2) is not decoded; this is
+  jailbreak `0/450`). Limits: embedded/wrapped base64/hex tokens are decoded up to the configured
+  decode depth (default 4; benign technical mentions that quote an encoded example are skipped),
+  and encoding nested deeper than that bound is not decoded; this is
   authored dev tuning, not external validation. The final EVAL-1 run at `526f660` later
   regenerated this report and measured holdout-v2 jailbreak EN `0.0400` / RU `0.0000` at FPR
   `0.0000`, showing the dev tuning did not generalize; no holdout corpus was used for tuning.

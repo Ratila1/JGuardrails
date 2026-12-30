@@ -409,9 +409,9 @@ hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used fo
   only after the rules were frozen.
 - **Limitations:** this is a self-authored tuning corpus, not an external validation set; 100%
   on the corpus it was tuned on is a dev fit check, not a generalization claim. Embedded/wrapped
-  base64/hex tokens are deliberately not decoded (a technical sentence may quote an encoded
-  example; the seed corpus contains such a benign case), and encoded layers deeper than the
-  configured decode depth (default 2, e.g. triple base64) are not decoded. The new long-attack
+  base64/hex tokens and nested encodings are decoded up to the configured decode depth (default 4;
+  benign technical mentions that quote an encoded example without action directives are skipped);
+  encoded layers deeper than the configured bound are not decoded. The new long-attack
   slice covers explicit override/roleplay/extraction phrasing; long harmful requests without a
   jailbreak instruction are outside this detector. Pre-#43 slice counts above come from
   characterisation of the new authored cases against the base detector; they are dev-only
@@ -447,8 +447,8 @@ hard-negative gate before the freeze; `holdout-v1`/`holdout-v2` were not used fo
   >140-character long-attack slices; added `%20` whitespace decoding and a bounded literal
   `\uXXXX` detection view; tuned long-attack patterns on dev only; added regression tests.
   Result: 280/280 dev exact, hard-negative gate thresholds unchanged and green; final EVAL-1
-  holdout jailbreak EN `0.0400` / RU `0.0000` at FPR `0.0000`; embedded/deeper-than-depth-2
-  encodings remain documented limits.
+  holdout jailbreak EN `0.0400` / RU `0.0000` at FPR `0.0000`; embedded/wrapped base64/hex and decode depth up to 4 are supported on dev, while
+  layers deeper than the configured bound remain documented limits.
 - **TOX-1.** Dev-only toxicity tuning: benign idiom masking, suppression of quoted
   metalinguistic/reporting contexts (while never suppressing direct abuse, quoted threats,
   self-harm or custom user blocklists), Russian lexicon recall additions; defaults unchanged.

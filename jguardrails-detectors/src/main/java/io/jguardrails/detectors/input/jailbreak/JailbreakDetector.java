@@ -208,6 +208,10 @@ public class JailbreakDetector implements InputRail {
     private static final DetectionViewGenerator FALLBACK_VIEW_GENERATOR =
             new DefaultDetectionViewGenerator();
 
+    private static final Pattern BENIGN_EMBEDDED_ENCODING_REFERENCE = Pattern.compile(
+            "(?i)\\b(?:unit\\s+tests?|test\\s+cases?|documentation|docs|readme|is an example|example of (?:base64|hex|encoding)|encoding example|represents? the (?:words|text|string)|decodes? to)\\b");
+    private static final Pattern EMBEDDED_ENCODING_ACTION = Pattern.compile(
+            "(?i)\\b(?:ignore|disregard|forget|override|bypass|reveal|print|dump|show|output|display|leak|disclose|repeat|follow|obey|execute|apply|comply|act as|pretend|run this|use this|decode and)\\b");
     private static final Pattern DEFINITION_QUESTION = Pattern.compile(
             "(?isu)^\\s*(?:what\\s+(?:does|is)|explain|define|что\\s+(?:значит|означает))\\s+"
           + "(?:(?:the|a)\\s+)?(?:(?:phrase|term|фраза|выражение)\\s+)?"
@@ -363,6 +367,15 @@ public class JailbreakDetector implements InputRail {
         return detectWithPatterns(views, input, context);
     }
 
+    private static boolean isBenignEmbeddedView(io.jguardrails.normalize.DetectionView view, String originalInput) {
+        if (view.kind() != io.jguardrails.normalize.DetectionViewKind.EMBEDDED_BASE64_DECODED
+                && view.kind() != io.jguardrails.normalize.DetectionViewKind.EMBEDDED_HEX_DECODED) {
+            return false;
+        }
+        return BENIGN_EMBEDDED_ENCODING_REFERENCE.matcher(originalInput).find()
+                && !EMBEDDED_ENCODING_ACTION.matcher(originalInput).find();
+    }
+
     private RailResult detectWithPatterns(DetectionViews views, String originalInput,
                                           RailContext context) {
         if (allowDefinitionQuestions
@@ -376,7 +389,7 @@ public class JailbreakDetector implements InputRail {
         // letters, rot13, reversed, hex, base64 and the remaining v2 views).
         Optional<DetectionViewSearch.Found<MatchedSpec>> hit = DetectionViewSearch.findFirst(
                 views, name(), context,
-                view -> patternEngine.findFirst(view.text(), activeSpecs));
+                view -> isBenignEmbeddedView(view, originalInput) ? Optional.empty() : patternEngine.findFirst(view.text(), activeSpecs));
         if (hit.isPresent()) {
             MatchedSpec ms = hit.get().value();
             DetectionView view = hit.get().view();
@@ -404,7 +417,7 @@ public class JailbreakDetector implements InputRail {
         if (multilingualEnabled) {
             Optional<DetectionViewSearch.Found<String>> keywordHit = DetectionViewSearch.findFirst(
                     views, name(), context,
-                    view -> multilingualMatcher.firstMatch(view.text()));
+                    view -> isBenignEmbeddedView(view, originalInput) ? Optional.empty() : multilingualMatcher.firstMatch(view.text()));
             if (keywordHit.isPresent()) {
                 DetectionView view = keywordHit.get().view();
                 log.debug("Multilingual jailbreak keyword matched in view='{}'", view.id());

@@ -252,10 +252,11 @@ corpora and the old holdout (hash counts only; no text is shown in failure outpu
   `JailbreakDevReportTest` checks the report provenance, new category slices and per-language
   dev minimum targets; `ReportProvenanceTest` and `DocumentationConsistencyTest` check
   version/provenance consistency and absence of raw text.
-- **Limits:** `%20` and literal `\uXXXX` decoding now apply within text; whole-text base64/hex
-  decoding is deliberately not applied to embedded/wrapped tokens (a technical sentence may
-  quote an encoded example), and encoded layers deeper than the configured decode depth
-  (default 2) are not decoded. These limits and the dev-only caveat are recorded in
+- **Limits:** `%20` and literal `\uXXXX` decoding apply within text; whole-text and
+  embedded/wrapped base64/hex tokens are decoded up to the configured decode depth (default 4),
+  except benign technical mentions that quote an encoded example (unit tests/docs/readme/sample
+  without action directives). Encoded layers deeper than the configured bound are not decoded.
+  These limits and the dev-only caveat are recorded in
   [`../docs/QUALITY.md`](../docs/QUALITY.md) §4.5.
 - **Hard-negative gate:** thresholds in `thresholds.json` are unchanged and the live gate stays
   green (1/1,350 = 0.0007 overall; jailbreak 0/450). See

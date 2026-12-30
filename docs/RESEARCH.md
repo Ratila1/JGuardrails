@@ -181,9 +181,9 @@ See [QUALITY.md](QUALITY.md) for the full scorecard and
   result: `1/1,350 = 0.0007` overall (jailbreak `0/450`, PII `1/450`, toxicity `0/450`), thresholds
   unchanged.
 - **Status/limits:** self-authored tuning corpus, not external validation; 100% is dev fit,
-  not generalization. Embedded/wrapped base64/hex tokens are deliberately not decoded, and
-  encoded layers deeper than decode depth 2 (for example triple base64) are not decoded; long
-  harmful requests without jailbreak phrasing remain outside the detector. The final frozen
+  not generalization. Embedded/wrapped base64/hex tokens and nested encodings are decoded up to
+  the configured decode depth (default 4, configurable; benign technical mentions that quote an
+  encoded example are skipped); layers deeper than the configured depth and long harmful requests without jailbreak phrasing remain explicit limits. The final frozen
   `holdout-v2` report at `526f660` shows the external jailbreak result for the same state:
   EN recall `0.0400` / FPR `0.0000`, RU recall `0.0000` / FPR `0.0000` (overall `0.0111` /
   `0.0000`); the pre-freeze 280/280 dev score did not generalize and this EVAL-1 regression is
