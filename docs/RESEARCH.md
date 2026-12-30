@@ -10,7 +10,7 @@ databases, instance endpoints and local paths are intentionally excluded.
 | Label | Meaning |
 |---|---|
 | **Pre-fix / superseded** | Generated before the post-`2.1.2` fixes and P1 work (`100a538`.., JUDGE-1, QA-JB-1/JB-3, QA-PII-1, QA-TOX-1, the post-P1 review fixes) or in the earlier dev refreshes (`a6cf642`). The pre-fix `holdout-v2`, `holdout-v1` and `baseline` reports (commit `1706a22`, detector state `99fd1c2`) are archived under `benchmarks/archive/pre-fix-2.1.2/` and superseded; their numbers are kept only for historical comparison. |
-| **Final frozen (post-fix, EVAL-1)** | All seven committed reports regenerated once in the final controlled cycle at frozen commit `526f660` (reports carry `libraryVersion` `2.3.0` metadata; frozen evaluation commit `242c706`) after all P1 changes; `holdout-v2` is the single confirmatory run for that state; bundled rule hashes match the current tree. |
+| **Final frozen (post-fix, EVAL-1)** | All seven committed reports regenerated once in the final controlled cycle at frozen commit `526f660` (reports carry `libraryVersion` `2.3.1` metadata; frozen evaluation commit `242c706`) after all P1 changes; `holdout-v2` is the single confirmatory run for that state; bundled rule hashes match the current tree. |
 | **Post-fix, not held-out** | Lab runs at `ad5e1d4` or an intermediate fix commit. These used a synthetic, non-held-out sample and the target model also acted as the evaluator; they are not external validation. |
 | **Invalid / not evidence** | Runs that failed validity gates, stubs without a real model, or claims without a saved run. Kept for transparency, never cited as a result. |
 
@@ -31,7 +31,7 @@ Shared conditions recorded in all seven final frozen reports (EVAL-1 #48, one co
 - **Report dates (`generatedAt`):** `2026-12-30T10:28:06Z`–`10:29:14Z`
 - **Report commit:** `242c706eadac8be7e8baa68bcc27f2187e2ffd80` (all seven refreshed reports;
   original controlled EVAL-1 state `526f66035ffa2a41a36daa3837a7187f1c764fc1`)
-- **Library version:** `2.3.0` (metadata label; frozen evaluation provenance at commit `242c706`)
+- **Library version:** `2.3.1` (metadata label; frozen evaluation provenance at commit `242c706`)
 - **Detector state:** post-freeze source tree at `242c706`; bundled rule hashes match the current
   source tree (recorded in every report and in
   [`benchmarks/README.md`](../benchmarks/README.md#bundled-rule-sha-256)):
@@ -168,7 +168,7 @@ See [QUALITY.md](QUALITY.md) for the full scorecard and
   jailbreak merge and the 320-case dev corpus), corpus SHA-256
   `d66032de62a900a11714b0765c553df56ec6f22be1d507664173e43d114a6aa7`,
   `jailbreak-patterns.yml` SHA-256
-  `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`, `libraryVersion = 2.3.0`,
+  `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`, `libraryVersion = 2.3.1`,
   `llmCalls = 0`. The EVAL-1 frozen 280-case report at commit `242c706` recorded corpus
   `39fb348e1234780be54378032978b79d44e552c7a4c8f3448ff1daef5493c50b` and patterns
   `a2534bb7c75294653041fe25c25f2cae8e235516cdfbc7f5f7a4e75ccabe88f9`; it remains the

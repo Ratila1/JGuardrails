@@ -2,7 +2,10 @@
 
 All notable changes are documented here. The project follows semantic versioning.
 
-## [Unreleased]
+## [2.3.1] - 2026-12-30
+
+Release 2.3.1 adds official Spring AI 2.x compatibility on top of the published 2.3.0 line and keeps the public Java API unchanged. The previous 2.3.0 release remains published and immutable.
+
 
 ### Added
 

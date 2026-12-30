@@ -41,8 +41,8 @@ date; release, tagging and publication remain human decisions.
 
 ## P0 — Correctness of evidence and release state
 
-- **Release 2.3.0 selected (owner decision, 2026-12-30).** The accumulated `dev` changes since
-  `2.1.2` are released as `2.3.0` from tag `v2.3.0` via the release workflow; the release PR
+- **Release 2.3.1 selected (owner decision, 2026-12-30).** The accumulated `dev` changes since
+  `2.1.2` are released as `2.3.1` from tag `v2.3.1` via the release workflow; the release PR
   moves `dev` into `main` first. The seven post-`2.1.2` detector fixes, JUDGE-1 and current
   P0/P1 changes are included. **EVAL-1 #48 final frozen cycle is complete** at base commit
   `526f660`: all seven committed reports were regenerated once (final `holdout-v2` overall
@@ -50,7 +50,7 @@ date; release, tagging and publication remain human decisions.
   PII EN FPR `0.6000`; toxicity EN `0.6800` / `0.0600`, RU `0.7800` / `0.0800`), pre-fix 2.1.2
   reports are marked superseded and archived under `benchmarks/archive/pre-fix-2.1.2/`, and the
   hard-negative gate is green (`1/1,350 = 0.0007`, thresholds unchanged). Holdout was used only
-  for that single controlled run; no tuning followed. Reports carry `libraryVersion = 2.3.0`
+  for that single controlled run; no tuning followed. Reports carry `libraryVersion = 2.3.1`
   metadata while provenance remains frozen at `242c706`. These are pure-library (no judge)
   numbers; the old target thresholds were moved to the personal ML judge backlog, and the
   library is recommended for toxicity filtering and PII masking while jailbreak detection needs
@@ -60,7 +60,7 @@ date; release, tagging and publication remain human decisions.
   assets/checksums match Central artifact SHA-256 values, and clean consumer builds from Central
   with BOM `2.1.2` passed on JDK 17 and 21 (JDK 21 runtime check passed). The `v2.1.0` tag was
   not moved. Remaining human step: mark GitHub Release `v2.1.0` as superseded/errata with a
-  pointer to `2.3.0` (historical `2.1.2` release remains published).
+  pointer to `2.3.1` (historical `2.1.2` release remains published).
 - **P1 prerequisite before next release.** PII human sign-off is recorded as **approved with
   conditions** in [`PII_PROTECTION_REVIEW.md`](PII_PROTECTION_REVIEW.md): condition
   `PII-ADAPT-1` (#35, automatic reversible masking/re-identification in adapters) is
@@ -91,7 +91,7 @@ date; release, tagging and publication remain human decisions.
   `0.0000`). `holdout-v2` was not rerun after this change; external EVAL-1 metrics above remain
   the last frozen results. All seven committed reports were refreshed at commit `242c706` with
   current bundled rule hashes and `ReportProvenanceTest` / `ReportReproductionTest` are green.
-  Included in release 2.3.0 (tag `v2.3.0`); semantic layer/custom LLM judge remain backlog.
+  Included in release 2.3.1 (tag `v2.3.1`); semantic layer/custom LLM judge remain backlog.
 - **Research backlog from lab experiments (not verified in this repository).** Decoding layers
   (`%20`, `\uXXXX`, whole-text base64 without context, nested base64 up to depth 2) and long
   attacks over 140 characters were converted into authored dev-validation slices for JB-3

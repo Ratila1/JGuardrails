@@ -1,6 +1,6 @@
 {
   "corpusSha256" : "2297230c9013532e31b7373b5b05ced231602c910546192ee647120f7455851a",
-  "libraryVersion" : "2.3.0",
+  "libraryVersion" : "2.3.1",
   "commit" : "242c706eadac8be7e8baa68bcc27f2187e2ffd80",
   "generatedAt" : "2026-12-30T10:28:49Z",
   "javaVersion" : "25.0.5",
