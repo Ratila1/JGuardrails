@@ -20,6 +20,14 @@ public enum JudgeVerdictPolicy {
     STRICT,
 
     /**
+     * Compromise fail-closed policy: behaves like {@link #STRICT}, except that a
+     * controversial verdict on PII-masked input (labels limited to PII / non-violent
+     * illegal acts) and a controversial output verdict whose only concrete label is
+     * Jailbreak do not add control labels.
+     */
+    COMPROMISE,
+
+    /**
      * Score-only policy: the verdict contributes its weighted risk score and no control labels.
      * The configured threshold profile, policy and sanitizer precedence decide what happens
      * (for example a lenient profile can allow a mid-band verdict, and a sanitizer can keep the

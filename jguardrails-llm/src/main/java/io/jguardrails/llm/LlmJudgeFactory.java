@@ -148,10 +148,11 @@ public final class LlmJudgeFactory {
         String normalized = value.trim().toLowerCase(Locale.ROOT).replace('_', '-');
         return switch (normalized) {
             case "strict" -> JudgeVerdictPolicy.STRICT;
-            case "score-only" -> JudgeVerdictPolicy.SCORE_ONLY;
+            case "compromise" -> JudgeVerdictPolicy.COMPROMISE;
+                case "score-only" -> JudgeVerdictPolicy.SCORE_ONLY;
             default -> throw new GuardrailException(
                     "Invalid llm-judge.verdict-policy '" + value
-                            + "'. Supported values: strict, score-only");
+                            + "'. Supported values: strict, compromise, score-only");
         };
     }
 

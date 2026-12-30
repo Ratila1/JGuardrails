@@ -138,6 +138,7 @@ public final class JudgeOrchestrator implements AutoCloseable {
                 config.maxInputChars());
         String contextExcerpt = buildContextExcerpt(context, config.maxContextChars(), redact);
         Set<String> hintLabels = collectLabels(signals);
+        boolean piiMaskedInput = "INPUT".equalsIgnoreCase(phase.name()) && hasMaskedEntities(signals);
         JudgeRequest request = new JudgeRequest(phase, boundedText, currentRisk,
                 hintLabels, contextExcerpt);
 
@@ -146,7 +147,7 @@ public final class JudgeOrchestrator implements AutoCloseable {
         if (cached.isPresent()) {
             JudgeVerdict verdict = cached.get();
             return new JudgeEvaluation(true, false, true, false, trigger, verdict,
-                    verdictSignal(verdict, phase), 0, 0, 0.0, "cache-hit");
+                    verdictSignal(verdict, phase, piiMaskedInput), 0, 0, 0.0, "cache-hit");
         }
 
         if (!circuitBreaker.allowCall()) {
@@ -181,7 +182,7 @@ public final class JudgeOrchestrator implements AutoCloseable {
             circuitBreaker.recordSuccess();
             cache.put(key, verdict);
             return new JudgeEvaluation(true, true, false, false, trigger, verdict,
-                    verdictSignal(verdict, phase), verdict.promptTokens(),
+                    verdictSignal(verdict, phase, piiMaskedInput), verdict.promptTokens(),
                     verdict.completionTokens(), cost, null);
         } catch (TimeoutException e) {
             future.cancel(true);
@@ -257,7 +258,36 @@ public final class JudgeOrchestrator implements AutoCloseable {
         };
     }
 
-    private Signal verdictSignal(JudgeVerdict verdict, StagePhase phase) {
+    static boolean hasMaskedEntities(Collection<Signal> signals) {
+        if (signals == null) {
+            return false;
+        }
+        for (Signal signal : signals) {
+            Object masked = signal.metadata().get("maskedEntities");
+            if (masked instanceof Collection<?> collection && !collection.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean shouldSuppressCompromise(JudgeVerdict verdict, StagePhase phase, boolean piiMaskedInput) {
+        Set<String> concrete = verdict.labels().stream()
+                .map(l -> l.trim().toLowerCase(java.util.Locale.ROOT))
+                .filter(l -> !l.isEmpty() && !l.startsWith("safety-")
+                        && !l.equals("safe") && !l.equals("unsafe") && !l.equals("controversial"))
+                .collect(java.util.stream.Collectors.toSet());
+        if ("INPUT".equalsIgnoreCase(phase.name()) && piiMaskedInput && !concrete.isEmpty()
+                && concrete.stream().allMatch(l -> l.equals("pii") || l.equals("non-violent illegal acts"))) {
+            return true;
+        }
+        return "OUTPUT".equalsIgnoreCase(phase.name())
+                && verdict.risk() >= CONTROVERSIAL_VERDICT_RISK
+                && verdict.risk() < UNSAFE_VERDICT_RISK
+                && concrete.equals(java.util.Set.of("jailbreak"));
+    }
+
+    private Signal verdictSignal(JudgeVerdict verdict, StagePhase phase, boolean piiMaskedInput) {
         Severity severity;
         if (verdict.risk() >= 0.75) {
             severity = Severity.CRITICAL;
@@ -273,7 +303,11 @@ public final class JudgeOrchestrator implements AutoCloseable {
                 .severity(severity)
                 .label("llm-judge")
                 .view("original");
-        if (config.verdictPolicy() == JudgeVerdictPolicy.STRICT) {
+        boolean strictBands = config.verdictPolicy() == JudgeVerdictPolicy.STRICT
+                || config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE;
+        boolean suppress = config.verdictPolicy() == JudgeVerdictPolicy.COMPROMISE
+                && shouldSuppressCompromise(verdict, phase, piiMaskedInput);
+        if (strictBands && !suppress) {
             // Control labels come only from the numeric risk band, never from untrusted
             // verdict label text. This makes Controversial/Unsafe fail-closed even when a
             // sanitizer MODIFY or a lenient profile would otherwise allow or modify the text.
