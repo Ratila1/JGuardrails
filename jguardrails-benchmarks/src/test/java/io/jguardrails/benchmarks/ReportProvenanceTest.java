@@ -40,7 +40,7 @@ class ReportProvenanceTest {
     private static final Set<String> LEGACY_VERSIONS = Set.of("1.2.0", "2.0.0");
     /** Commit at which all committed reports were regenerated on the current dev code. */
     private static final String FROZEN_EVALUATION_COMMIT =
-            "b2917564f0303742498a925b42047e6d2cadc482";
+            "242c706eadac8be7e8baa68bcc27f2187e2ffd80";
     /** All committed reports regenerated in one controlled cycle from the frozen state. */
     private static final List<String> FINAL_REPORTS = List.of(
             "baseline", "holdout-report", "holdout-v2-report",

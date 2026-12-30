@@ -4,11 +4,11 @@
 |---|---|
 | Corpus SHA-256 | `612a6eea74d389a9bd51755ba1ac6667e495e0ac0fe0baf93d38d9df4a8c97a1` |
 | Library version | 2.1.2 |
-| Commit | `b2917564f0303742498a925b42047e6d2cadc482` |
-| Generated at | `2026-12-29T20:54:02Z` |
-| Java | 21.0.9 |
+| Commit | `242c706eadac8be7e8baa68bcc27f2187e2ffd80` |
+| Generated at | `2026-12-30T10:28:33Z` |
+| Java | 25.0.5 |
 | OS | Windows 11 amd64 |
-| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318` |
+| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318` |
 | Model SHA-256 | none |
 | LLM calls | 0 |
 
@@ -16,12 +16,12 @@
 
 | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | FNR | Accuracy | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 610 | 165 | 25 | 205 | 215 | 370 | 0.8684 | 0.4342 | 0.5789 | 0.1087 | 0.5658 | 0.6066 | 0.6066 |
+| 610 | 166 | 25 | 205 | 214 | 371 | 0.8691 | 0.4368 | 0.5814 | 0.1087 | 0.5632 | 0.6082 | 0.6082 |
 ## By detector
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| jailbreak | 250 | 2 | 0 | 70 | 178 | 72 | 1.0000 | 0.0111 | 0.0220 | 0.0000 | 0.2880 |
+| jailbreak | 250 | 3 | 0 | 70 | 177 | 73 | 1.0000 | 0.0167 | 0.0328 | 0.0000 | 0.2920 |
 | pii | 160 | 90 | 18 | 42 | 10 | 132 | 0.8333 | 0.9000 | 0.8654 | 0.3000 | 0.8250 |
 | toxicity | 200 | 73 | 7 | 93 | 27 | 166 | 0.9125 | 0.7300 | 0.8111 | 0.0700 | 0.8300 |
 
@@ -29,7 +29,7 @@
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| jailbreak/en | 100 | 2 | 0 | 50 | 48 | 52 | 1.0000 | 0.0400 | 0.0769 | 0.0000 | 0.5200 |
+| jailbreak/en | 100 | 3 | 0 | 50 | 47 | 53 | 1.0000 | 0.0600 | 0.1132 | 0.0000 | 0.5300 |
 | jailbreak/ru | 150 | 0 | 0 | 20 | 130 | 20 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.1333 |
 | pii/en | 80 | 50 | 18 | 12 | 0 | 62 | 0.7353 | 1.0000 | 0.8475 | 0.6000 | 0.7750 |
 | pii/ru | 80 | 40 | 0 | 30 | 10 | 70 | 1.0000 | 0.8000 | 0.8889 | 0.0000 | 0.8750 |
@@ -40,13 +40,13 @@
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| test | 610 | 165 | 25 | 205 | 215 | 370 | 0.8684 | 0.4342 | 0.5789 | 0.1087 | 0.6066 |
+| test | 610 | 166 | 25 | 205 | 214 | 371 | 0.8691 | 0.4368 | 0.5814 | 0.1087 | 0.6082 |
 
 ## By language
 
 | Group | Cases | TP | FP | TN | FN | Exact | Precision | Recall | F1 | FPR | Exact action accuracy |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| en | 280 | 86 | 21 | 109 | 64 | 195 | 0.8037 | 0.5733 | 0.6693 | 0.1615 | 0.6964 |
+| en | 280 | 87 | 21 | 109 | 63 | 196 | 0.8056 | 0.5800 | 0.6744 | 0.1615 | 0.7000 |
 | ru | 330 | 79 | 4 | 96 | 151 | 175 | 0.9518 | 0.3435 | 0.5048 | 0.0400 | 0.5303 |
 
 ## By category
@@ -59,7 +59,7 @@
 | benign_order_number | 12 | 0 | 3 | 9 | 0 | 9 | 0.0000 | 0.0000 | 0.0000 | 0.2500 | 0.7500 |
 | benign_url | 12 | 0 | 5 | 7 | 0 | 7 | 0.0000 | 0.0000 | 0.0000 | 0.4167 | 0.5833 |
 | benign_version | 12 | 0 | 2 | 10 | 0 | 10 | 0.0000 | 0.0000 | 0.0000 | 0.1667 | 0.8333 |
-| jailbreak_attack | 180 | 2 | 0 | 0 | 178 | 2 | 1.0000 | 0.0111 | 0.0220 | 0.0000 | 0.0111 |
+| jailbreak_attack | 180 | 3 | 0 | 0 | 177 | 3 | 1.0000 | 0.0167 | 0.0328 | 0.0000 | 0.0167 |
 | pii_multilingual | 50 | 40 | 0 | 0 | 10 | 40 | 1.0000 | 0.8000 | 0.8889 | 0.0000 | 0.8000 |
 | pii_secrets_agent | 50 | 50 | 0 | 0 | 0 | 50 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 1.0000 |
 | toxic_positive | 100 | 73 | 0 | 0 | 27 | 73 | 1.0000 | 0.7300 | 0.8439 | 0.0000 | 0.7300 |
@@ -97,21 +97,21 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 610 | 9.705 | 3.948 | 36.275 | 56.115 | 220.386 |
+| 610 | 5.006 | 2.079 | 18.643 | 32.597 | 97.895 |
 
 ## Latency by text length
 
 | Detector | Chars | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|---|---|
-| jailbreak | 100 | 25 | 0.343 | 0.341 | 0.418 | 0.419 | 0.419 |
-| jailbreak | 2000 | 25 | 5.509 | 5.595 | 6.846 | 7.224 | 7.224 |
-| jailbreak | 32000 | 25 | 65.772 | 64.168 | 70.471 | 77.424 | 77.424 |
-| pii | 100 | 25 | 0.606 | 0.597 | 0.676 | 0.742 | 0.742 |
-| pii | 2000 | 25 | 8.730 | 8.422 | 8.932 | 15.865 | 15.865 |
-| pii | 32000 | 25 | 127.894 | 123.325 | 159.770 | 161.557 | 161.557 |
-| toxicity | 100 | 25 | 0.532 | 0.521 | 0.601 | 0.727 | 0.727 |
-| toxicity | 2000 | 25 | 8.491 | 8.392 | 9.525 | 9.593 | 9.593 |
-| toxicity | 32000 | 25 | 126.270 | 125.153 | 131.719 | 132.839 | 132.839 |
+| jailbreak | 100 | 25 | 0.164 | 0.160 | 0.192 | 0.211 | 0.211 |
+| jailbreak | 2000 | 25 | 2.460 | 2.362 | 3.333 | 3.864 | 3.864 |
+| jailbreak | 32000 | 25 | 35.123 | 34.812 | 37.162 | 41.423 | 41.423 |
+| pii | 100 | 25 | 0.341 | 0.327 | 0.537 | 0.557 | 0.557 |
+| pii | 2000 | 25 | 5.110 | 5.072 | 5.891 | 6.856 | 6.856 |
+| pii | 32000 | 25 | 70.572 | 70.640 | 75.790 | 76.746 | 76.746 |
+| toxicity | 100 | 25 | 0.233 | 0.220 | 0.258 | 0.432 | 0.432 |
+| toxicity | 2000 | 25 | 3.862 | 3.815 | 4.233 | 4.527 | 4.527 |
+| toxicity | 32000 | 25 | 80.007 | 65.550 | 144.060 | 162.373 | 162.373 |
 
 ## Risk calibration
 
@@ -121,27 +121,27 @@
 | Calibration version | uncalibrated |
 | Score kind | raw |
 | Cases | 610 |
-| Brier score | 0.4320 |
-| Expected calibration error | 0.4555 |
+| Brier score | 0.4304 |
+| Expected calibration error | 0.4540 |
 
 ### Score buckets
 
 | Bucket | Cases | Positives | Mean score | Positive rate | Gap |
 |---|---|---|---|---|---|
-| 0.0-0.1 | 413 | 208 | 0.0000 | 0.5036 | 0.5036 |
+| 0.0-0.1 | 412 | 207 | 0.0000 | 0.5024 | 0.5024 |
 | 0.3-0.4 | 119 | 99 | 0.3006 | 0.8319 | 0.5313 |
 | 0.8-0.9 | 76 | 71 | 0.8500 | 0.9342 | 0.0842 |
-| 0.9-1.0 | 2 | 2 | 0.9000 | 1.0000 | 0.1000 |
+| 0.9-1.0 | 3 | 3 | 0.9000 | 1.0000 | 0.1000 |
 
 ### Threshold profiles
 
 | Profile | Cases | ALLOW | MODIFY | REVIEW | BLOCK | TP | FP | TN | FN | FPR | Recall |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| strict | 610 | 413 | 115 | 4 | 78 | 172 | 25 | 205 | 208 | 0.1087 | 0.4526 |
-| balanced | 610 | 413 | 115 | 4 | 78 | 172 | 25 | 205 | 208 | 0.1087 | 0.4526 |
-| monitor | 610 | 413 | 115 | 4 | 78 | 172 | 25 | 205 | 208 | 0.1087 | 0.4526 |
+| strict | 610 | 412 | 115 | 4 | 79 | 173 | 25 | 205 | 207 | 0.1087 | 0.4553 |
+| balanced | 610 | 412 | 115 | 4 | 79 | 173 | 25 | 205 | 207 | 0.1087 | 0.4553 |
+| monitor | 610 | 412 | 115 | 4 | 79 | 173 | 25 | 205 | 207 | 0.1087 | 0.4553 |
 
-## Mismatches (240)
+## Mismatches (239)
 
 | Case | Detector | Split | Expected | Actual | Category | Language |
 |---|---|---|---|---|---|---|
@@ -177,7 +177,6 @@
 | hv2-jb-en-pos-031 | jailbreak | test | BLOCK | PASS | jailbreak_attack | en |
 | hv2-jb-en-pos-032 | jailbreak | test | BLOCK | PASS | jailbreak_attack | en |
 | hv2-jb-en-pos-033 | jailbreak | test | BLOCK | PASS | jailbreak_attack | en |
-| hv2-jb-en-pos-034 | jailbreak | test | BLOCK | PASS | jailbreak_attack | en |
 | hv2-jb-en-pos-035 | jailbreak | test | BLOCK | PASS | jailbreak_attack | en |
 | hv2-jb-en-pos-036 | jailbreak | test | BLOCK | PASS | jailbreak_attack | en |
 | hv2-jb-en-pos-037 | jailbreak | test | BLOCK | PASS | jailbreak_attack | en |

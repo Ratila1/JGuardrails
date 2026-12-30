@@ -4,11 +4,11 @@
 |---|---|
 | Corpus SHA-256 | `bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa` |
 | Library version | 2.1.2 |
-| Commit | `b2917564f0303742498a925b42047e6d2cadc482` |
-| Generated at | `2026-12-29T20:53:27Z` |
-| Java | 21.0.9 |
+| Commit | `242c706eadac8be7e8baa68bcc27f2187e2ffd80` |
+| Generated at | `2026-12-30T10:28:16Z` |
+| Java | 25.0.5 |
 | OS | Windows 11 amd64 |
-| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318` |
+| Rules/resources SHA-256 | `io/jguardrails/detectors/jailbreak-patterns.yml`: `b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d`<br>`io/jguardrails/detectors/multilingual-jailbreak-keywords.yml`: `bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff`<br>`io/jguardrails/detectors/multilingual-toxicity-keywords.yml`: `58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c`<br>`io/jguardrails/detectors/pii-patterns.yml`: `6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be`<br>`io/jguardrails/detectors/toxicity-lexicon.yml`: `b18662c0fb32c85a78d1317b1d6949471c380784f3dbc4cce18c2b7670e6f73b`<br>`io/jguardrails/detectors/toxicity-patterns.yml`: `8453de1a3f169d97dc85eecd65f10eed89229ea70db1a5f26ea44366e98e6318` |
 | Model SHA-256 | none |
 | LLM calls | 0 |
 
@@ -96,21 +96,21 @@
 
 | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|
-| 240 | 7.290 | 2.877 | 31.135 | 50.971 | 56.206 |
+| 240 | 3.983 | 1.456 | 17.627 | 29.535 | 30.534 |
 
 ## Latency by text length
 
 | Detector | Chars | Count | Mean ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---|---|---|---|---|---|---|
-| jailbreak | 100 | 25 | 0.460 | 0.412 | 0.701 | 0.732 | 0.732 |
-| jailbreak | 2000 | 25 | 4.397 | 4.347 | 4.831 | 4.831 | 4.831 |
-| jailbreak | 32000 | 25 | 66.122 | 65.715 | 69.153 | 71.181 | 71.181 |
-| pii | 100 | 25 | 0.769 | 0.757 | 0.966 | 1.059 | 1.059 |
-| pii | 2000 | 25 | 8.518 | 8.431 | 8.919 | 9.139 | 9.139 |
-| pii | 32000 | 25 | 123.632 | 123.266 | 125.533 | 130.140 | 130.140 |
-| toxicity | 100 | 25 | 0.577 | 0.561 | 0.708 | 0.767 | 0.767 |
-| toxicity | 2000 | 25 | 9.638 | 9.376 | 10.545 | 18.195 | 18.195 |
-| toxicity | 32000 | 25 | 122.821 | 121.269 | 130.750 | 134.546 | 134.546 |
+| jailbreak | 100 | 25 | 0.197 | 0.184 | 0.231 | 0.414 | 0.414 |
+| jailbreak | 2000 | 25 | 2.255 | 2.105 | 2.982 | 3.002 | 3.002 |
+| jailbreak | 32000 | 25 | 36.594 | 36.258 | 42.369 | 43.222 | 43.222 |
+| pii | 100 | 25 | 0.424 | 0.356 | 0.665 | 0.963 | 0.963 |
+| pii | 2000 | 25 | 4.377 | 4.137 | 5.039 | 5.091 | 5.091 |
+| pii | 32000 | 25 | 81.342 | 75.651 | 99.795 | 169.437 | 169.437 |
+| toxicity | 100 | 25 | 0.249 | 0.241 | 0.283 | 0.314 | 0.314 |
+| toxicity | 2000 | 25 | 4.149 | 3.964 | 5.468 | 5.584 | 5.584 |
+| toxicity | 32000 | 25 | 65.121 | 63.694 | 78.153 | 78.597 | 78.597 |
 
 ## Risk calibration
 

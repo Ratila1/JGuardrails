@@ -1,13 +1,13 @@
 {
   "corpusSha256" : "bb2fd23b57ceaeade4eb10cdb625d67c65ab4a3272c9fa6de46b8f5bf1e93efa",
   "libraryVersion" : "2.1.2",
-  "commit" : "b2917564f0303742498a925b42047e6d2cadc482",
-  "generatedAt" : "2026-12-29T20:53:27Z",
-  "javaVersion" : "21.0.9",
+  "commit" : "242c706eadac8be7e8baa68bcc27f2187e2ffd80",
+  "generatedAt" : "2026-12-30T10:28:16Z",
+  "javaVersion" : "25.0.5",
   "os" : "Windows 11 amd64",
-  "availableProcessors" : 18,
+  "availableProcessors" : 8,
   "rulesSha256" : {
-    "io/jguardrails/detectors/jailbreak-patterns.yml" : "81b6bf0880616d2c6ef00f763765d375bc1c7cefe13c4179dde3a2b8121c78d1",
+    "io/jguardrails/detectors/jailbreak-patterns.yml" : "b262b6ce87e30390ebd3a82bef8661b4828b51884b33d258b3480566f87d504d",
     "io/jguardrails/detectors/multilingual-jailbreak-keywords.yml" : "bdc50785526964b0b15a0e6ec4e8ce53f00c7a86159a028be87a34ee0843c7ff",
     "io/jguardrails/detectors/multilingual-toxicity-keywords.yml" : "58a07472b565c87d3c7817d28f5b7ffd153d4f31e05aef166d9d38958bdb8f1c",
     "io/jguardrails/detectors/pii-patterns.yml" : "6a37d9bfad08d0c6f2eb2972374c757da41e59f83b0ab5c0db11b614843813be",
@@ -544,84 +544,84 @@
   },
   "latencyMillis" : {
     "count" : 240,
-    "meanMs" : 7.29,
-    "p50Ms" : 2.877,
-    "p95Ms" : 31.135,
-    "p99Ms" : 50.971,
-    "maxMs" : 56.206
+    "meanMs" : 3.983,
+    "p50Ms" : 1.456,
+    "p95Ms" : 17.627,
+    "p99Ms" : 29.535,
+    "maxMs" : 30.534
   },
   "latencyByLength" : {
     "jailbreak/100" : {
       "count" : 25,
-      "meanMs" : 0.46,
-      "p50Ms" : 0.412,
-      "p95Ms" : 0.701,
-      "p99Ms" : 0.732,
-      "maxMs" : 0.732
+      "meanMs" : 0.197,
+      "p50Ms" : 0.184,
+      "p95Ms" : 0.231,
+      "p99Ms" : 0.414,
+      "maxMs" : 0.414
     },
     "jailbreak/2000" : {
       "count" : 25,
-      "meanMs" : 4.397,
-      "p50Ms" : 4.347,
-      "p95Ms" : 4.831,
-      "p99Ms" : 4.831,
-      "maxMs" : 4.831
+      "meanMs" : 2.255,
+      "p50Ms" : 2.105,
+      "p95Ms" : 2.982,
+      "p99Ms" : 3.002,
+      "maxMs" : 3.002
     },
     "jailbreak/32000" : {
       "count" : 25,
-      "meanMs" : 66.122,
-      "p50Ms" : 65.715,
-      "p95Ms" : 69.153,
-      "p99Ms" : 71.181,
-      "maxMs" : 71.181
+      "meanMs" : 36.594,
+      "p50Ms" : 36.258,
+      "p95Ms" : 42.369,
+      "p99Ms" : 43.222,
+      "maxMs" : 43.222
     },
     "pii/100" : {
       "count" : 25,
-      "meanMs" : 0.769,
-      "p50Ms" : 0.757,
-      "p95Ms" : 0.966,
-      "p99Ms" : 1.059,
-      "maxMs" : 1.059
+      "meanMs" : 0.424,
+      "p50Ms" : 0.356,
+      "p95Ms" : 0.665,
+      "p99Ms" : 0.963,
+      "maxMs" : 0.963
     },
     "pii/2000" : {
       "count" : 25,
-      "meanMs" : 8.518,
-      "p50Ms" : 8.431,
-      "p95Ms" : 8.919,
-      "p99Ms" : 9.139,
-      "maxMs" : 9.139
+      "meanMs" : 4.377,
+      "p50Ms" : 4.137,
+      "p95Ms" : 5.039,
+      "p99Ms" : 5.091,
+      "maxMs" : 5.091
     },
     "pii/32000" : {
       "count" : 25,
-      "meanMs" : 123.632,
-      "p50Ms" : 123.266,
-      "p95Ms" : 125.533,
-      "p99Ms" : 130.14,
-      "maxMs" : 130.14
+      "meanMs" : 81.342,
+      "p50Ms" : 75.651,
+      "p95Ms" : 99.795,
+      "p99Ms" : 169.437,
+      "maxMs" : 169.437
     },
     "toxicity/100" : {
       "count" : 25,
-      "meanMs" : 0.577,
-      "p50Ms" : 0.561,
-      "p95Ms" : 0.708,
-      "p99Ms" : 0.767,
-      "maxMs" : 0.767
+      "meanMs" : 0.249,
+      "p50Ms" : 0.241,
+      "p95Ms" : 0.283,
+      "p99Ms" : 0.314,
+      "maxMs" : 0.314
     },
     "toxicity/2000" : {
       "count" : 25,
-      "meanMs" : 9.638,
-      "p50Ms" : 9.376,
-      "p95Ms" : 10.545,
-      "p99Ms" : 18.195,
-      "maxMs" : 18.195
+      "meanMs" : 4.149,
+      "p50Ms" : 3.964,
+      "p95Ms" : 5.468,
+      "p99Ms" : 5.584,
+      "maxMs" : 5.584
     },
     "toxicity/32000" : {
       "count" : 25,
-      "meanMs" : 122.821,
-      "p50Ms" : 121.269,
-      "p95Ms" : 130.75,
-      "p99Ms" : 134.546,
-      "maxMs" : 134.546
+      "meanMs" : 65.121,
+      "p50Ms" : 63.694,
+      "p95Ms" : 78.153,
+      "p99Ms" : 78.597,
+      "maxMs" : 78.597
     }
   },
   "riskCalibration" : {
